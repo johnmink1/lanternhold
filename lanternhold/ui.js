@@ -1,4 +1,4 @@
-/* lh-build 202611302143 */
+/* lh-build 202611302220 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3355,7 +3355,7 @@
       if (heal && me) stats.push(['Healing', fmt(heal) + '/s']);
       if (c.armor) stats.push(['Blocks', Math.round(c.armor * 100) + '% of hits']);
       if (c.dodge) stats.push(['Dodges', Math.round(c.dodge * 100) + '% of hits']);
-      if (c.drain) stats.push(['Life drain', 'Heals party as it hits']);
+      if (c.drain) stats.push(['Life drain', 'Heals itself as the party hits']);
       const rk = L.resKind(id);
       if (rk) stats.push([rk === 'mana' ? 'Mana' : 'Stamina', Math.round(L.resOf(S, id)) + ' / ' + L.RES_MAX + ' (+' + L.resRegen(S, id).toFixed(1) + '/s)']);
       const wv = k => L.wearVal(S, id, k);
@@ -8228,6 +8228,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 149, date: 'November 2026', title: 'Necromancer life drain', items: [
+      'Life drain now heals only the Necromancer, not the whole party.',
+    ] },
     { v: 148, date: 'November 2026', title: 'Fixes from your reports', items: [
       'Normal and Hardcore play one at a time: opening one pauses the other until you press Play here.',
       'Time away now pays right when you return, also after switching saves or devices.',

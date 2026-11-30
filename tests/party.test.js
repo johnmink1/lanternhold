@@ -60,4 +60,12 @@ for (const h of CL) for (const c of CO) {
   const s = party('healer', [COMP.healer]);
   T.ok(L.healPerSec(s, 'you') > 0 && L.healPerSec(s, COMP.healer) > 0, 'two healers both heal');
 }
+// Life drain heals each Necromancer itself, never the rest of the party (John, 30 Nov 2026)
+{
+  const s = party('necro', [COMP.tank, COMP.necro]); holdFoe(s, t0); s.foe.hp = s.foe.max = 1e30;
+  for (const id of s.party) if (id) s.hp[id] = 1;
+  L.damageFoe(s, 1e6, t0, rng(1), [], null);
+  T.ok(s.hp.you > 1 && s.hp[COMP.necro] > 1, 'life drain heals both Necromancers');
+  T.ok(s.hp[COMP.tank] === 1, 'life drain does not heal the rest of the party');
+}
 process.exit(T.done() ? 1 : 0);
