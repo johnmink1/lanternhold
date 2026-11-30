@@ -146,10 +146,94 @@
       war: { side: 'covenant', units: ['Covenant Breacher', 'Bastion Deserter'] }, foe: { id: 'hound', name: 'Rift Hound' }, mod: 'enrage' },
     { name: 'The Rift Threshold',     adj: ['Unmade', 'Starborn', 'Hollow-lit'],    hue: 260, bg: ['#0e0a1f', '#030208'], accent: '#c9a6ff', boss: 'The Lampmother',
       war: { side: 'tide', units: ['Nyxborn Reaver', 'Rift Herald'] }, foe: { id: 'riftling', name: 'Riftling' }, mod: 'ward' },
+    // ---------- Act Two: The Keeperless Lantern (floors 151-230, John 30 Nov 2026) ----------
+    { name: 'The Lampless Stair',     adj: ['Wickless', 'Guttered', 'Sooted'],      hue: 20,  bg: ['#231a16', '#0b0807'], accent: '#d98c5f', boss: 'The Wick-Eater', act: 2,
+      war: { side: 'tide', units: ['Tide Wick-Thief', 'Gutter Brood'] }, mod: 'enrage' },
+    { name: 'The Gutterlight Halls',  adj: ['Gutterlit', 'Dripping', 'Amber'],      hue: 35,  bg: ['#2a2212', '#0e0b05'], accent: '#f0c25a', boss: 'Warden-Captain Hesk', act: 2,
+      war: { side: 'covenant', units: ['Covenant Lamp-Guard', 'Hall Warden'] }, mod: 'cleave' },
+    { name: 'The Murmuring Locks',    adj: ['Murmuring', 'Sluiced', 'Brass-bound'], hue: 175, bg: ['#102528', '#040c0d'], accent: '#5fc7c9', boss: 'The Lockmaster', act: 2,
+      war: { side: 'tide', units: ['Tide Lock-Breaker', 'Undertow Brood'] }, mod: 'regen' },
+    { name: 'The Cantor Vaults',      adj: ['Chanting', 'Gilded', 'Echoing'],       hue: 280, bg: ['#211633', '#0a0612'], accent: '#d6a6ff', boss: 'The Cantor Unending', act: 2,
+      war: { side: 'radiant', units: ['Ascendant Cantor', 'Radiant Vault-Keeper'] }, mod: 'ward' },
+    { name: 'The Hollow Court',       adj: ['Courtly', 'Ash-hung', 'Crownless'],    hue: 300, bg: ['#24172a', '#0c060f'], accent: '#c98fd6', boss: 'The Steward of Ash', act: 2,
+      war: { side: 'tide', units: ['Tide Courtier', 'Ashen Herald'] }, mod: 'venom' },
+    { name: 'The Wardwright’s Gallery', adj: ['Rune-cut', 'Half-carved', 'Chiselled'], hue: 200, bg: ['#162433', '#060b12'], accent: '#7fb8f0', boss: 'The Unfinished Ward', act: 2,
+      war: { side: 'covenant', units: ['Covenant Runecarver', 'Gallery Sentinel'] }, mod: 'swift' },
+    { name: 'The Nightbloom Fen',     adj: ['Nightbloom', 'Mired', 'Fragrant'],     hue: 320, bg: ['#26132a', '#0d050f'], accent: '#ff8fd0', boss: 'Mother Nightbloom', act: 2,
+      war: { side: 'tide', units: ['Tide Fenstalker', 'Bloom Brood'] }, mod: 'venom' },
+    { name: 'The Rootgate',           adj: ['Root-veined', 'Nexus-lit', 'Ancient'], hue: 55,  bg: ['#24230f', '#0b0b04'], accent: '#e8d86a', boss: 'The Rootwarden', act: 2,
+      war: { side: 'radiant', units: ['Ascendant Rootseeker', 'Radiant Gatebreaker'] }, mod: 'enrage' },
+    // ---------- Act Three: The War Comes Down (floors 231-310) ----------
+    { name: 'The Marching Stair',     adj: ['Trampled', 'Drum-shaken', 'Banner-hung'], hue: -10, bg: ['#2b1715', '#0f0706'], accent: '#ff8a6a', boss: 'Field-Marshal Corrow', act: 3,
+      war: { side: 'covenant', units: ['Covenant Vanguard', 'Iron Drummer'] }, mod: 'cleave' },
+    { name: 'The Warrens of the Three Banners', adj: ['Tri-banner', 'Contested', 'Barricaded'], hue: -35, bg: ['#2a1420', '#0e060b'], accent: '#ff7aa0', boss: 'The Banner-Eater', act: 3,
+      war: { side: 'tide', units: ['Tide Raider', 'Banner Brood'] }, mod: 'enrage' },
+    { name: 'The Lens Foundry',       adj: ['Ground-glass', 'Polished', 'Refracting'], hue: 185, bg: ['#142a30', '#050e11'], accent: '#8fe8f0', boss: 'Grand Lensmaster Ilvar', act: 3,
+      war: { side: 'radiant', units: ['Ascendant Lens-Grinder', 'Radiant Glasswright'] }, mod: 'ward' },
+    { name: 'The Tidewrack Docks',    adj: ['Tarred', 'Wrecked', 'Rope-strung'],    hue: 160, bg: ['#0f2622', '#040d0b'], accent: '#4fd1a8', boss: 'Admiral Gullet', act: 3,
+      war: { side: 'tide', units: ['Tide Corsair', 'Dockside Devourer'] }, mod: 'regen' },
+    { name: 'The Forking Dark',       adj: ['Forking', 'Twinned', 'Uncertain'],     hue: 240, bg: ['#151a30', '#05060f'], accent: '#a3b4ff', boss: 'The Two-Road Seer', act: 3,
+      war: { side: 'radiant', units: ['Ascendant Pathfinder', 'Radiant Oracle-Guard'] }, mod: 'swift' },
+    { name: 'The Sealed Library',     adj: ['Sealed', 'Inked', 'Forbidden'],        hue: 265, bg: ['#1d1530', '#08060f'], accent: '#b89cff', boss: 'The Archivist Below', act: 3,
+      war: { side: 'radiant', units: ['Ascendant Archivist', 'Radiant Censor'] }, mod: 'ward' },
+    { name: 'The Coinvaults',         adj: ['Coin-heaped', 'Ledgered', 'Gilt'],     hue: 45,  bg: ['#2b2410', '#0f0c04'], accent: '#ffd45a', boss: 'The Tallyman', act: 3,
+      war: { side: 'tide', units: ['Tide Paymaster', 'Coin Brood'] }, mod: 'venom' },
+    { name: 'The Undercellars',       adj: ['Flooded', 'Oil-black', 'Cracked'],     hue: 10,  bg: ['#261a12', '#0c0805'], accent: '#ffb257', boss: 'The Maw of the Tide', act: 3,
+      war: { side: 'tide', units: ['Tide Breacher', 'Devourer Maw'] }, mod: 'enrage' },
+    // ---------- Act Four: The Last Surge (floors 311-400) ----------
+    { name: 'The Waking Rift',        adj: ['Waking', 'Surging', 'Starlit'],        hue: 255, bg: ['#120e26', '#04030b'], accent: '#b9a6ff', boss: 'The Surgeborn', act: 4,
+      war: { side: 'tide', units: ['Nyxborn Surger', 'Rift Herald'] }, mod: 'swift' },
+    { name: 'The Unlit’s Throat',     adj: ['Breathless', 'Lightless', 'Hushed'],   hue: 230, bg: ['#0c0d1c', '#020208'], accent: '#8f9cff', boss: 'The Voice of the Unlit', act: 4,
+      war: { side: 'tide', units: ['Nyxborn Whisperer', 'Hushed Brood'] }, mod: 'ward' },
+    { name: 'The Covenant Deepworks', adj: ['Iron-sealed', 'Bulwarked', 'Oathbound'], hue: 15, bg: ['#26231e', '#0c0b09'], accent: '#e0c48f', boss: 'The Last Marshal', act: 4,
+      war: { side: 'covenant', units: ['Covenant Oathkeeper', 'Deepworks Bulwark'] }, mod: 'cleave' },
+    { name: 'The Ascendant Ladder',   adj: ['Ascending', 'Blinding', 'Haloed'],     hue: 50,  bg: ['#2a2614', '#0d0c05'], accent: '#fff0a0', boss: 'The Luminary Ascendant', act: 4,
+      war: { side: 'radiant', units: ['Ascendant Luminary', 'Radiant Rung-Guard'] }, mod: 'swift' },
+    { name: 'The Tide’s Gullet',      adj: ['Gulping', 'Bottomless', 'Brine-dark'], hue: 165, bg: ['#0c2120', '#030a0a'], accent: '#3fc9b0', boss: 'The Devourer Prime', act: 4,
+      war: { side: 'tide', units: ['Tide Devourer', 'Gullet Brood'] }, mod: 'regen' },
+    { name: 'The Field of Lanterns',  adj: ['Lantern-lit', 'Quiet', 'Remembering'], hue: 30,  bg: ['#2a2218', '#0e0b07'], accent: '#ffc98a', boss: 'The Lantern Shepherd', act: 4,
+      war: { side: 'covenant', units: ['Covenant Mourner', 'Lantern Ward'] }, mod: 'venom' },
+    { name: 'The Unsworn Roads',      adj: ['Crossroad', 'Toll-marked', 'Wandering'], hue: 90, bg: ['#1c2414', '#080b05'], accent: '#b8e07a', boss: 'The Ferryman of Debts', act: 4,
+      war: { side: 'tide', units: ['Tide Toll-Taker', 'Road Brood'] }, mod: 'enrage' },
+    { name: 'The Nexus Root',         adj: ['Rooted', 'Nexus-bright', 'Thrumming'], hue: 290, bg: ['#22102a', '#0b040e'], accent: '#e59cff', boss: 'The Rootheart Sentinel', act: 4,
+      war: { side: 'radiant', units: ['Ascendant Root-Claimant', 'Radiant Root-Holder'] }, mod: 'ward' },
+    { name: 'The Nyx Heart',          adj: ['Heartbeat', 'Rift-born', 'Final'],     hue: 270, bg: ['#160a24', '#05020b'], accent: '#d7b0ff', boss: 'The Nyx Heart', act: 4,
+      war: { side: 'tide', units: ['Nyxborn Champion', 'Heartspawn'] }, mod: 'enrage' },
   ];
   // Act One ends with the guardian on this floor. Act Two opens with Season 2 of the Grand War.
-  const ACT_ONE_END = 150, ACT_TWO_AT = Date.UTC(2027, 0, 25, 5);
-  const actTwoOpen = now => (now || Date.now()) >= ACT_TWO_AT;
+  // Acts Two to Four (John, 30 Nov 2026: "build in Acts 2 - 4 ... All of these need to open up Dec 4th"). The whole story,
+  // floors 151 to STORY_END, opens at ACT_TWO_AT (Fri 4 Dec 2026, midnight Eastern). Admins, and players an admin turns
+  // "Full story" on for (wallet item STORY_ITEM), get it early: the page calls setEarly(true). It is never saved, so a
+  // save edit cannot open it. Past STORY_END the Eternal Crystal (Eternal mode) goes on forever once a hero opens it.
+  const ACT_ONE_END = 150, ACT_TWO_AT = Date.UTC(2026, 11, 4, 5), STORY_END = 400, STORY_ITEM = 'x.story';
+  const ACTS = [
+    { n: 1, name: 'The First Incursion', a: 1, z: 150 },
+    { n: 2, name: 'The Keeperless Lantern', a: 151, z: 230 },
+    { n: 3, name: 'The War Comes Down', a: 231, z: 310 },
+    { n: 4, name: 'The Last Surge', a: 311, z: 400 },
+  ];
+  const actOf = f => f > STORY_END ? 5 : (ACTS.find(a => f >= a.a && f <= a.z) || ACTS[0]).n;
+  let EARLY = false;
+  function setEarly(v) { EARLY = !!v; }
+  const isEarly = () => EARLY;
+  const actTwoOpen = now => EARLY || (now || Date.now()) >= ACT_TWO_AT;
+  // ---------- Eternal mode: the Crystal (John, 30 Nov 2026) ----------
+  // After the finale a hero can open the Eternal Crystal instead of starting NP+ or rekindling: floors past STORY_END go on
+  // forever, each one harder than the last (crystalHp / crystalAtk on top of the normal curve, and an extra monster trick
+  // every CRYSTAL_MOD_EVERY crystal floors). John picked "leaderboard and looks only": the Crystal adds no power. Crystal
+  // depth = deepest floor - STORY_END; it ranks on its own leaderboard (the floor the server already keeps).
+  const CRYSTAL_HP = 1.02, CRYSTAL_ATK = 1.012, CRYSTAL_MOD_EVERY = 25, CRYSTAL_MARKS = [10, 25, 50, 100, 150, 200, 300, 500];
+  const crystalOpen = s => !!(s && s.crystal && s.crystal.at);
+  const storyDone = s => !!(s && s.story && STORY.some(b => b.fin && s.story.seen[b.id]));
+  const canOpenCrystal = s => !!(s && s.hero) && storyDone(s) && !crystalOpen(s) && actTwoOpen();
+  function openCrystal(s, now) { if (!canOpenCrystal(s)) return false; s.crystal = { at: now || Date.now(), best: 0 }; s.lore.crystal = s.lore.crystal || Date.now(); return true; }
+  const crystalDepth = f => Math.max(0, (f || 0) - STORY_END);
+  function crystalBest(s, events) {
+    if (!crystalOpen(s)) return; const d = crystalDepth(s.maxFloorEver - 1), was = s.crystal.best || 0; if (d <= was) return;
+    s.crystal.best = d; const m = CRYSTAL_MARKS.filter(x => x > was && x <= d).pop(); if (m) events && events.push({ type: 'crystalmark', depth: m });
+  }
+  // How deep a hero may go: Act One's seal before the story opens, the Nyx Heart until the Crystal is opened.
+  const floorCap = s => !actTwoOpen() ? ACT_ONE_END : crystalOpen(s) ? Infinity : STORY_END;
   // Monster tricks. Deeper foes carry more of them, and guardians always do past floor 20.
   const MODS = {
     enrage: { name: 'Enrages', desc: 'Hits much harder below 30% health' },
@@ -204,7 +288,9 @@
     lash:    { name: 'Disarming Lash',  kind: 'pos',    mult: 0.66,  cc: 'disarm', desc: 'Whips one spot in your line and tears the weapon away' },
   };
   // guardian signature moves by region, and the move each guardian body uses on the in-between boss floors
-  const BOSS_SPECIAL = ['gorge', 'rotcloud', 'spores', 'bonespear', 'magma', 'tidal', 'roots', 'void', 'shards', 'charge', 'tidal', 'rotcloud', 'beam', 'volley', 'eclipse'];
+  const BOSS_SPECIAL = ['gorge', 'rotcloud', 'spores', 'bonespear', 'magma', 'tidal', 'roots', 'void', 'shards', 'charge', 'tidal', 'rotcloud', 'beam', 'volley', 'eclipse',
+    'magma', 'charge', 'tidal', 'spores', 'eclipse', 'shards', 'rotcloud', 'roots', 'charge', 'volley', 'beam', 'tidal', 'void', 'bonespear', 'gorge', 'magma',
+    'void', 'eclipse', 'charge', 'beam', 'rotcloud', 'spores', 'gorge', 'shards', 'eclipse'];
   const BODY_SPECIAL = { golem: 'slam', wyrm: 'breath', lich: 'mark' };
   const FOE_SPECIAL = { slime: 'acid', bat: 'dive', ghost: 'wail', eye: 'mark', shroom: 'spores', rat: 'venombite', thorn: 'lash', eel: 'tidal', sentinel: 'slam', prism: 'beam', hound: 'dive', riftling: 'void', shard: 'shards', beetle: 'charge', crab: 'gorge', moth: 'beam' };
   const SPECIAL_FLOOR = 8, SPECIAL_CHANCE = 0.3, SPECIAL_WARN = 1.5, DOT_FIGHTS = 3;
@@ -401,6 +487,259 @@
       ['thresholdeye', 'Threshold Eye', 'eye', 'r', 'l', 'crystal', null, 'A Watcher that looks through the Rift instead of at you. That is somehow worse.'],
       ['firstspark', 'Firstspark', 'riftling', 'v', 'l', 'crown', 40, 'A Riftling that has almost become a star. It hums a tune every delver seems to know.'],
     ],
+    // ---------- Act Two ----------
+    [ // 15 The Lampless Stair
+      ['wickgnawer', 'Wick Gnawer', 'rat', 'c', 'm', 'ember', null, 'Gnawers that chew lantern wicks for the last of the warmth in them. Their whiskers are always singed.'],
+      ['soothbat', 'Soot Flitter', 'bat', 'c', 'm', '', null, 'Bats grown black on lamp smoke. They follow any light down the stair, hoping it is the old one.'],
+      ['gutterwisp', 'Gutter Wisp', 'ghost', 'c', 'm', 'ember', null, 'The warmth a guttering lamp leaves behind. It flickers when you look at it and steadies when you do not.'],
+      ['stairbeetle', 'Stair Beetle', 'beetle', 'u', 'm', 'plate', null, 'Beetles that roll lamp stubs up and down the steps all day. Nobody knows where they are taking them.'],
+      ['oilgloop', 'Lamp-oil Gloop', 'slime', 'u', 'm', 'spots', 30, 'A Gloop that slid down from the Hold’s oil stores. It burns if you are careless, and it is always careless.'],
+      ['emberwatcher', 'Ember Watcher', 'eye', 'u', 'm', 'ember', null, 'A Watcher that guards the last lit step. It closes its eye when the stair goes dark, and waits.'],
+      ['wicklord', 'Wick Lord', 'rat', 'r', 'l', 'crown', 10, 'The biggest of the wick-chewers, crowned with a melted candle. It has eaten more light than any lantern-bearer has carried.'],
+      ['lastflame', 'The Last Flame', 'ghost', 'v', 'l', 'spots', 40, 'A wisp that burns exactly like the old lantern. Delvers who see it stop, just for a moment, to warm their hands.'],
+    ],
+    [ // 16 The Gutterlight Halls
+      ['amberbones', 'Amber Bones', 'skeleton', 'c', 'm', 'plate', null, 'Covenant guards set in amber where the lantern-light ran down the walls. They crack loose one joint at a time.'],
+      ['drippeye', 'Drip Watcher', 'eye', 'c', 'm', '', null, 'A Watcher that hangs from the ceiling like a drop of lamp-light about to fall. It never quite does.'],
+      ['hallcrab', 'Hall Crab', 'crab', 'c', 'm', 'plate', null, 'Crabs that wear dropped Covenant helmets for shells. They salute, in their way, by clacking.'],
+      ['lightmoth', 'Gutter Moth', 'moth', 'u', 'm', 'spots', 40, 'Moths that drink the light running in the gutters. They glow amber for a day afterwards.'],
+      ['lampguard', 'Lamp-guard Husk', 'sentinel', 'u', 'l', 'chain', null, 'Empty armour that still walks the halls, lighting lamps that went out a hundred years ago.'],
+      ['ambergloop', 'Amber Gloop', 'slime', 'u', 'm', 'crystal', 40, 'A Gloop that set like amber and kept moving anyway. Things are stuck inside it. Some of them are coins.'],
+      ['hallmarshal', 'Hall Marshal', 'sentinel', 'r', 'l', 'plate', 30, 'A Covenant officer’s armour, still giving orders in a voice like a closing door.'],
+      ['gildedwarden', 'Gilded Warden', 'skeleton', 'v', 'l', 'crown', 45, 'The oldest guard in the halls, gilded head to toe by a century of dripping light. It has not moved from its post since the lantern was lit.'],
+    ],
+    [ // 17 The Murmuring Locks
+      ['lockeel', 'Lock Eel', 'eel', 'c', 'm', '', null, 'Eels that ride the water through the locks, up and down, all day. They murmur when the gates close.'],
+      ['sluicecrab', 'Sluice Crab', 'crab', 'c', 'm', 'barnacle', null, 'Crabs that cling to the lock gates and nip at anything that tries to open them.'],
+      ['murmurgloop', 'Murmur Gloop', 'slime', 'c', 'm', 'barnacle', null, 'A Gloop made of canal water that learned to hold itself together. It whispers what the water hears.'],
+      ['brassbeetle', 'Brass Beetle', 'beetle', 'u', 'm', 'plate', 45, 'Beetles with shells like old brass fittings. Lockkeepers used them to find leaks.'],
+      ['undertow', 'Undertow Wisp', 'ghost', 'u', 'm', 'barnacle', null, 'A wisp that drifts just under the water. It pulls at ankles, gently, like a child wanting to show you something.'],
+      ['locksentry', 'Lock Sentry', 'sentinel', 'u', 'l', 'barnacle', null, 'Armour bolted to the lock wall to guard it, now covered in barnacles and still guarding.'],
+      ['gatekeeper', 'The Gatekeeper Eel', 'eel', 'r', 'l', 'chain', 190, 'An eel so long it wraps the whole lock twice. It decides when the gates open, and it is in no hurry.'],
+      ['murmurqueen', 'Murmur Queen', 'eel', 'v', 'l', 'crown', 200, 'The voice under every murmur in the locks. When she sings, the water rises to listen.'],
+    ],
+    [ // 18 The Cantor Vaults
+      ['cantorcap', 'Cantor Cap', 'shroom', 'c', 'm', 'spots', null, 'Caplings taught by the Ascendancy to hold a single note for a week. They are very proud and very tired.'],
+      ['choirwisp', 'Choir Wisp', 'ghost', 'c', 'm', '', null, 'A wisp that hums under its breath. Get enough of them together and the walls start to hum back.'],
+      ['vaultlens', 'Vault Lens', 'prism', 'c', 'm', '', null, 'A Storm Lens that tunes the cantors’ voices into light. It bends every song into a beam.'],
+      ['gildmoth', 'Gilded Moth', 'moth', 'u', 'm', 'crystal', 50, 'Moths with gold-leaf wings, bred to carry hymns between the vaults. They hum in harmony.'],
+      ['hymnwatcher', 'Hymn Watcher', 'eye', 'u', 'm', 'crystal', null, 'A Watcher that keeps time for the cantors. It blinks on the beat, the only Watcher that blinks at all.'],
+      ['echoshard', 'Echo Crawler', 'shard', 'u', 'm', 'spots', null, 'A Glass Crawler that rings like a bell when struck. Strike it twice and it rings in harmony.'],
+      ['precentor', 'The Precentor', 'shroom', 'r', 'l', 'crown', 290, 'The Capling that leads the morning hymn. It has led it every morning for three hundred years.'],
+      ['unendingnote', 'The Unending Note', 'prism', 'v', 'l', 'crown', 280, 'A single note given shape. Delvers who hear it find themselves humming it for days.'],
+    ],
+    [ // 19 The Hollow Court
+      ['courtbones', 'Courtier Bones', 'skeleton', 'c', 'm', 'chain', null, 'Skeletons in court finery, still bowing to a throne nobody sits on.'],
+      ['ashwisp', 'Ash Wisp', 'ghost', 'c', 'm', 'ember', null, 'A wisp of a court that burned. It still dances a slow, polite step.'],
+      ['courtgnawer', 'Court Gnawer', 'rat', 'c', 'm', '', null, 'Gnawers fat on a banquet that was never cleared. They have very good manners for rats.'],
+      ['heraldeye', 'Herald Eye', 'eye', 'u', 'm', 'chain', null, 'A Watcher that announces every visitor by a name it remembers wrong.'],
+      ['velvetmoth', 'Velvet Moth', 'moth', 'u', 'm', '', 300, 'Moths that ate the court’s tapestries and took on their colours.'],
+      ['thronecrab', 'Throne Crab', 'crab', 'u', 'm', 'crown', 300, 'A crab that found a tiny crown and has never once taken it off. The others let it.'],
+      ['ashknight', 'Ash Knight', 'sentinel', 'r', 'l', 'ember', 300, 'The Hollow King’s champion, still guarding his chair. It remembers his old name, but it will not say it.'],
+      ['emptycrown', 'The Empty Crown', 'ghost', 'v', 'l', 'crown', 310, 'A crown that floats where a king should be. It tilts, now and then, as if listening.'],
+    ],
+    [ // 20 The Wardwright's Gallery
+      ['runecrawler', 'Rune Crawler', 'shard', 'c', 'm', 'spots', null, 'Glass Crawlers with runes half-carved into their backs. They itch where the carving stopped.'],
+      ['chiselrat', 'Chisel Gnawer', 'rat', 'c', 'm', '', null, 'Gnawers that sharpen their teeth on carving stones. Their bite leaves neat little runes.'],
+      ['galleryeye', 'Gallery Watcher', 'eye', 'c', 'm', 'crystal', null, 'A Watcher set into the gallery wall to check every ward for mistakes. It has found a great many.'],
+      ['wardhusk', 'Ward Husk', 'sentinel', 'u', 'l', 'chain', null, 'Armour carved all over with seal-wards, sent to test them by walking into them.'],
+      ['runeinkgloop', 'Ink Gloop', 'slime', 'u', 'm', 'spots', 220, 'A Gloop of carving ink that crawled out of its pot. It leaves half-finished runes wherever it goes.'],
+      ['dustmoth', 'Stone-dust Moth', 'moth', 'u', 's', '', 200, 'Grey moths that live in the dust of a thousand carved stones. They sneeze runes.'],
+      ['mastercarver', 'The Master Carver', 'sentinel', 'r', 'l', 'crown', 210, 'The armour of the wardwright who taught Brann. It is still carving, though its hands are empty.'],
+      ['livingward', 'The Living Ward', 'shard', 'v', 'l', 'crown', 220, 'A seal-ward that finished carving itself. It is the only one in the gallery that is not hungry.'],
+    ],
+    [ // 21 The Nightbloom Fen
+      ['bloomcap', 'Nightbloom Cap', 'shroom', 'c', 'm', 'leaf', null, 'Caplings that open only in the dark. They smell lovely, which is exactly the problem.'],
+      ['fenthorn', 'Fen Thornling', 'thorn', 'c', 'm', 'leaf', null, 'Thornlings that wandered into the fen and put down shallow roots. Their barbs smell of flowers.'],
+      ['mirebeetle', 'Mire Beetle', 'beetle', 'c', 'm', 'moss', null, 'Beetles that carry little gardens of fen moss on their backs.'],
+      ['bloommoth', 'Bloom Moth', 'moth', 'u', 'm', 'spots', 330, 'Moths that pollinate the nightblooms by moonlight. Their dust makes delvers sleepy.'],
+      ['fenflitter', 'Fen Flitter', 'bat', 'u', 'm', 'leaf', null, 'Bats that hang among the blooms and look like petals until they move.'],
+      ['petalgloop', 'Petal Gloop', 'slime', 'u', 'm', 'leaf', 330, 'A Gloop full of fallen petals. It is pretty and sticky and does not want to be either.'],
+      ['thornmatron', 'Thorn Matron', 'thorn', 'r', 'l', 'crown', 320, 'A Thornling as tall as a tree, with blooms for eyes. Every barb in the fen grew from her.'],
+      ['moonbloom', 'The Moonbloom', 'shroom', 'v', 'l', 'spots', 280, 'A single flower the size of a tent. It opens once a year. Delvers who see it open never forget the colour.'],
+    ],
+    [ // 22 The Rootgate
+      ['gateroot', 'Gate Thornling', 'thorn', 'c', 'm', 'moss', null, 'Thornlings grown from the great root itself. They are warm, like something alive is underneath.'],
+      ['rootwisp', 'Root Wisp', 'ghost', 'c', 'm', 'leaf', null, 'Wisps that travel up and down the root like sap. They glow brighter closer to the Nexus.'],
+      ['nexusmote', 'Nexus Mote', 'riftling', 'c', 's', 'spots', 60, 'A Riftling lit gold instead of violet. The Nexus’s light runs in it.'],
+      ['rootcrab', 'Root Crab', 'crab', 'u', 'm', 'moss', null, 'Crabs that live between the root’s folds. They are very good at not being found.'],
+      ['gatehound', 'Gate Hound', 'hound', 'u', 'm', '', 60, 'A Rift Hound that sleeps across the gate. It does not bark. It does not need to.'],
+      ['rootwatcher', 'Root Watcher', 'eye', 'u', 'm', 'moss', null, 'A Watcher grown into the root like a knot in wood. It has seen every bearer pass, and every alliance follow.'],
+      ['firstroot', 'The First Root', 'thorn', 'r', 'l', 'crown', 60, 'The oldest shoot of the great root. It was here before the Hold, before the lantern, before the war.'],
+      ['nexusseed', 'Nexus Seed', 'riftling', 'v', 'l', 'crown', 50, 'A seed of pure Nexus light. Nobody knows what it would grow into, and nobody is brave enough to plant it.'],
+    ],
+    // ---------- Act Three ----------
+    [ // 23 The Marching Stair
+      ['drumbones', 'Drum Bones', 'skeleton', 'c', 'm', 'plate', null, 'Skeletons that keep the marching beat. They have not missed a step in years.'],
+      ['camphound', 'Camp Hound', 'hound', 'c', 'm', '', null, 'Hounds that follow the armies down the stair for the scraps. Every warband claims them.'],
+      ['ration', 'Ration Gnawer', 'rat', 'c', 'm', '', null, 'Gnawers that raid the supply lines. Quartermasters of all three alliances have put a price on them.'],
+      ['bannermoth', 'Banner Moth', 'moth', 'u', 'm', 'spots', -10, 'Moths that eat the dye out of war banners, so every flag on the stair is fading.'],
+      ['siegebeetle', 'Siege Beetle', 'beetle', 'u', 'l', 'plate', null, 'Beetles big enough to carry supplies, and stubborn enough to carry them the wrong way.'],
+      ['vanguardhusk', 'Vanguard Husk', 'sentinel', 'u', 'l', 'plate', null, 'Covenant armour sent down first to clear the way. It is still clearing it.'],
+      ['warbeast', 'The Warbeast', 'hound', 'r', 'l', 'chain', -20, 'A war-hound bred by all three alliances, in turn. It is loyal to whoever fed it last.'],
+      ['ironcolumn', 'The Iron Column', 'sentinel', 'v', 'l', 'crown', -10, 'An entire file of armour welded into one marching soldier. It sings marching songs from all three alliances at once.'],
+    ],
+    [ // 24 The Warrens of the Three Banners
+      ['warrenrat', 'Warren Gnawer', 'rat', 'c', 'm', '', null, 'Gnawers that dug the warrens long before the armies came. Now three flags fly over their tunnels.'],
+      ['tribones', 'Tri-banner Bones', 'skeleton', 'c', 'm', 'chain', null, 'Soldiers from three alliances who fell in the same tunnel and got their bones mixed up.'],
+      ['barricap', 'Barricade Cap', 'shroom', 'c', 'm', 'moss', null, 'Caplings that grow over the barricades. Both sides think the other planted them.'],
+      ['skirmeye', 'Skirmish Eye', 'eye', 'u', 'm', '', -30, 'A Watcher that spies for whichever alliance is winning this hour.'],
+      ['warrencrab', 'Warren Crab', 'crab', 'u', 'm', 'plate', null, 'Crabs that wear dented helmets from three different armies, one on top of the other.'],
+      ['flagflitter', 'Flag Flitter', 'bat', 'u', 'm', '', -40, 'Bats that roost in captured banners. They switch sides whenever the banners do.'],
+      ['bannerhound', 'Banner Hound', 'hound', 'r', 'l', 'crown', -35, 'A hound that tears down every flag it finds. The only soldier in the warrens with no side at all.'],
+      ['threecrown', 'Three-Crowned Gnawer', 'rat', 'v', 'l', 'crown', -40, 'A Gnawer wearing three tiny crowns, one for each alliance. It rules the warrens, as far as it is concerned.'],
+    ],
+    [ // 25 The Lens Foundry
+      ['lensshard', 'Lens Crawler', 'shard', 'c', 'm', 'crystal', null, 'Glass Crawlers ground smooth by Ascendancy wheels. Light bends wrong around them.'],
+      ['grindbeetle', 'Grinder Beetle', 'beetle', 'c', 'm', 'crystal', null, 'Beetles that polish Rift-glass with their shells. The Foundry pays them in sugar.'],
+      ['focusmoth', 'Focus Moth', 'moth', 'c', 'm', 'spots', 190, 'Moths that gather the Foundry’s stray light into one burning point.'],
+      ['annealprism', 'Annealed Lens', 'prism', 'u', 'm', 'crystal', null, 'A Storm Lens cooled slowly in the Foundry kilns. It hits slower and much, much harder.'],
+      ['glasswatch', 'Glass Watcher', 'eye', 'u', 'm', 'crystal', 190, 'A Watcher with a lens for an eye. It can see through walls, and it tells the Ascendancy.'],
+      ['slaggloopf', 'Glass-slag Gloop', 'slime', 'u', 'm', 'crystal', 180, 'A Gloop of molten glass that never quite cooled. It is beautiful, and it is very hot.'],
+      ['riftglass', 'Rift-glass Golem', 'shard', 'r', 'l', 'crown', 180, 'A walking heap of raw Rift-glass. The Foundry’s best lenses were cut from its cousins.'],
+      ['perfectlens', 'The Perfect Lens', 'prism', 'v', 'l', 'crown', 170, 'The lens the Ascendancy spent a century grinding. Look through it and you see every sector of the Reach at once.'],
+    ],
+    [ // 26 The Tidewrack Docks
+      ['dockeel', 'Dock Eel', 'eel', 'c', 'm', 'barnacle', null, 'Eels that live under the Tide’s pontoons and eat whatever falls off the barges.'],
+      ['wrackcrab', 'Wrack Crab', 'crab', 'c', 'm', 'barnacle', null, 'Crabs that pick through shipwrecks for buttons. They are building something with them.'],
+      ['tarloop', 'Tar Gloop', 'slime', 'c', 'm', '', 20, 'A Gloop of ship’s tar. Step in one and you will be there a while.'],
+      ['ropebat', 'Rigging Flitter', 'bat', 'u', 'm', '', null, 'Bats that hang in the rigging of underground ships that will never sail anywhere.'],
+      ['bargebones', 'Barge Bones', 'skeleton', 'u', 'm', 'barnacle', null, 'Tide oarsmen still rowing barges that sank long ago.'],
+      ['lanterneel', 'Lantern Eel', 'eel', 'u', 'm', 'spots', 50, 'An eel with a light on its nose. The Tide uses them to guide barges, and to lure delvers.'],
+      ['harbourmaster', 'The Harbourmaster', 'crab', 'r', 'l', 'crown', 160, 'A crab the size of a rowing boat, wearing a Tide officer’s hat. It collects a toll from everything.'],
+      ['wreckwyrm', 'The Wreck Eel', 'eel', 'v', 'l', 'chain', 150, 'An eel that swallowed a ship whole and wears its chains. It still has the cargo.'],
+    ],
+    [ // 27 The Forking Dark
+      ['twinwisp', 'Twin Wisp', 'ghost', 'c', 'm', 'spots', null, 'Wisps that split in two at every fork in the tunnel, then argue about which one is real.'],
+      ['forkhound', 'Fork Hound', 'hound', 'c', 'm', '', null, 'Hounds that always know which way you will go. They are waiting there already.'],
+      ['pathmote', 'Path Mote', 'riftling', 'c', 's', '', null, 'Riftlings that glow brighter down the right road. Nobody has worked out which road that is.'],
+      ['seereye', 'Seer’s Eye', 'eye', 'u', 'm', 'crystal', 230, 'A Watcher that sees two futures and cannot decide which to look at.'],
+      ['doubtmoth', 'Doubt Moth', 'moth', 'u', 'm', 'spots', 250, 'Moths that flutter between two lights and never land on either.'],
+      ['signpost', 'Signpost Husk', 'sentinel', 'u', 'l', 'chain', null, 'Armour nailed to a crossroads, pointing both ways at once.'],
+      ['tworoad', 'The Two-Headed Hound', 'hound', 'r', 'l', 'crown', 240, 'A hound with one head on each road. It always wins, because it always went both ways.'],
+      ['futurespark', 'The Future Spark', 'riftling', 'v', 'l', 'crown', 230, 'A Riftling from a tomorrow that has not happened yet. It looks at your party like it already knows how this ends.'],
+    ],
+    [ // 28 The Sealed Library
+      ['pagewisp', 'Page Wisp', 'ghost', 'c', 'm', '', null, 'Wisps made of words nobody was ever allowed to read. They rustle when they move.'],
+      ['inkbeetle', 'Ink Beetle', 'beetle', 'c', 'm', 'spots', 270, 'Beetles that crawl through books and leave little ink trails behind them, like footnotes.'],
+      ['bookgnawer', 'Book Gnawer', 'rat', 'c', 'm', '', null, 'Gnawers that ate their way through the forbidden shelves. They know things now, and they hate it.'],
+      ['censoreye', 'Censor Eye', 'eye', 'u', 'm', 'chain', 260, 'A Watcher that guards the sealed shelves. It blacks out anything you try to read.'],
+      ['vellummoth', 'Vellum Moth', 'moth', 'u', 'm', '', 40, 'Pale moths with words printed on their wings, a sentence each. Catch enough and you can read a page.'],
+      ['librarybones', 'Librarian Bones', 'skeleton', 'u', 'm', 'chain', null, 'The library’s last keepers, still shushing anyone who comes in.'],
+      ['indexer', 'The Indexer', 'skeleton', 'r', 'l', 'crown', 265, 'A skeleton that knows where every book is shelved. It will tell you, for a price you will not like.'],
+      ['lastpage', 'The Last Page', 'ghost', 'v', 'l', 'crown', 260, 'The final page of Vael’s research, alive and very anxious to be read.'],
+    ],
+    [ // 29 The Coinvaults
+      ['coingloop', 'Coin Gloop', 'slime', 'c', 'm', 'spots', 45, 'A Gloop that sat on a coin pile so long it turned to gold. It jingles.'],
+      ['vaultrat', 'Vault Gnawer', 'rat', 'c', 'm', '', 40, 'Gnawers that guard the Tide’s gold. They are paid in it, and they never spend it.'],
+      ['ledgerbat', 'Ledger Flitter', 'bat', 'c', 'm', '', 40, 'Bats that carry receipts between the vaults. They lose about half of them.'],
+      ['tallycrab', 'Tally Crab', 'crab', 'u', 'm', 'crown', 45, 'Crabs that count coins with their claws, clack by clack, all day long.'],
+      ['giltbeetle', 'Gilt Beetle', 'beetle', 'u', 'm', 'spots', 50, 'Beetles with gold shells. Thieves have tried to steal them. The beetles stole back.'],
+      ['debtwisp', 'Debt Wisp', 'ghost', 'u', 'm', 'chain', 45, 'A wisp chained to a debt it can never pay. It follows anyone who owes the Tide money.'],
+      ['paymaster', 'The Paymaster', 'sentinel', 'r', 'l', 'crown', 45, 'Tide armour stuffed with coin. It pays every warband in the Deep, and docks their wages.'],
+      ['goldengnawer', 'The Golden Gnawer', 'rat', 'v', 'l', 'crown', 50, 'A Gnawer made of solid gold. Kestrel has tried to pocket it four times.'],
+    ],
+    [ // 30 The Undercellars
+      ['floodgloop', 'Flood Gloop', 'slime', 'c', 'm', 'barnacle', null, 'Tide water and lamp oil in one Gloop. It is not supposed to be possible. It does not care.'],
+      ['breachrat', 'Breach Gnawer', 'rat', 'c', 'm', '', null, 'Gnawers that came up with the Tide flood. They are frightened, and frightened Gnawers bite.'],
+      ['crackbeetle', 'Crack Beetle', 'beetle', 'c', 'm', 'ember', null, 'Beetles that live in the cracks of the lantern’s base. They have never been so busy.'],
+      ['blackeel', 'Oil-black Eel', 'eel', 'u', 'm', '', 10, 'Eels that swim through spilled lamp oil. They leave rainbow trails behind them.'],
+      ['cellarwisp', 'Cellar Wisp', 'ghost', 'u', 'm', 'ember', null, 'The warmth of the Lamplit Cellars, fleeing downward from the flood.'],
+      ['maweye', 'Maw Watcher', 'eye', 'u', 'm', '', 0, 'A Watcher that looks out of the Tide’s mouth. It is looking for the lantern.'],
+      ['floodking', 'The Flood King', 'rat', 'r', 'l', 'crown', 10, 'The Cellar King’s grandson, come home on a wave of Tide water to reclaim his throne.'],
+      ['cracklight', 'The Crack of Light', 'riftling', 'v', 'l', 'crown', 20, 'Light leaking from the cracked lantern, given a body. It is trying to get back inside.'],
+    ],
+    // ---------- Act Four ----------
+    [ // 31 The Waking Rift
+      ['surgemote', 'Surge Mote', 'riftling', 'c', 's', 'spots', null, 'Riftlings shaken loose by the surge. There are more of them every hour.'],
+      ['wakingwisp', 'Waking Wisp', 'ghost', 'c', 'm', 'spots', null, 'Wisps that slept in the Rift for a thousand years and have just opened their eyes.'],
+      ['starhound', 'Star Hound', 'hound', 'c', 'm', 'spots', null, 'Rift Hounds made of the dark between stars. They run without touching the ground.'],
+      ['surgemoth', 'Surge Moth', 'moth', 'u', 'm', 'crystal', null, 'Moths blown in on the surge. Their wings crackle with Rift-light.'],
+      ['wakingeye', 'Waking Eye', 'eye', 'u', 'm', 'crystal', null, 'A Watcher that has only just learned to see. It stares at everything, delighted.'],
+      ['riftshard', 'Rift Crawler', 'shard', 'u', 'm', 'spots', null, 'Glass Crawlers made of fresh Rift-glass, still warm from the surge.'],
+      ['surgeborn', 'Surge Colossus', 'riftling', 'r', 'l', 'chain', 250, 'A Riftling grown huge on the surge, still wearing the chains of the old seal.'],
+      ['dawnmote', 'The Rift’s First Dawn', 'riftling', 'v', 'l', 'crown', 40, 'The first light that ever came out of the Rift. It is still looking for somewhere to land.'],
+    ],
+    [ // 32 The Unlit's Throat
+      ['hushwisp', 'Hush Wisp', 'ghost', 'c', 'm', '', 230, 'Wisps that swallow sound. In the Throat, your party cannot hear its own footsteps.'],
+      ['breathmote', 'Breath Mote', 'riftling', 'c', 's', '', 230, 'A piece of the Unlit’s breath, small and cold and curious.'],
+      ['darkflitter', 'Dark Flitter', 'bat', 'c', 'm', '', 230, 'Bats that fly by the Unlit’s whisper instead of by sound.'],
+      ['hushcap', 'Hush Cap', 'shroom', 'u', 'm', 'spots', 230, 'Caplings that grow in perfect darkness and sing in perfect silence.'],
+      ['voiceeye', 'Voice Watcher', 'eye', 'u', 'm', 'crystal', 220, 'A Watcher that listens instead of looking. It hears what your party is thinking.'],
+      ['throathound', 'Throat Hound', 'hound', 'u', 'm', '', 225, 'Hounds that guard the Unlit’s words. They growl in a language nobody has spoken in an age.'],
+      ['echoofwords', 'The Echo of Words', 'ghost', 'r', 'l', 'chain', 235, 'Every word the Unlit ever wanted to say, chained into one wisp.'],
+      ['firstword', 'The First Word', 'riftling', 'v', 'l', 'crown', 240, 'The first word the Unlit ever spoke. Nobody can repeat it, but everybody understands it.'],
+    ],
+    [ // 33 The Covenant Deepworks
+      ['bulwarkbones', 'Bulwark Bones', 'skeleton', 'c', 'm', 'plate', null, 'Covenant engineers who built the Deepworks and refused to leave it.'],
+      ['rivethusk', 'Rivet Husk', 'sentinel', 'c', 'l', 'plate', null, 'Armour riveted into the walls as a last line. It steps out when the line is crossed.'],
+      ['shodbeetle', 'Iron-shod Beetle', 'beetle', 'c', 'm', 'plate', 20, 'Beetles that the Covenant shod in iron. They clank in formation.'],
+      ['oatheye', 'Oath Watcher', 'eye', 'u', 'm', 'plate', null, 'A Watcher that remembers every oath sworn in the Deepworks, and every one broken.'],
+      ['forgecrab', 'Forge Crab', 'crab', 'u', 'm', 'ember', null, 'Crabs that live in the Deepworks forges and come out glowing.'],
+      ['sealwisp', 'Seal Wisp', 'ghost', 'u', 'm', 'chain', 20, 'The warmth of Covenant soldiers who held the seal with their own hands.'],
+      ['oathkeeper', 'The Oathkeeper', 'sentinel', 'r', 'l', 'crown', 25, 'The armour of the first Covenant soldier to swear "hold the line". It is still holding.'],
+      ['ironheart', 'The Iron Heart', 'sentinel', 'v', 'l', 'ember', 15, 'Armour with a forge burning where its heart should be. Every Covenant smith in the Reach dreams of it.'],
+    ],
+    [ // 34 The Ascendant Ladder
+      ['rungwisp', 'Rung Wisp', 'ghost', 'c', 'm', 'spots', 50, 'Wisps of climbers who reached the next rung and kept going. They glow brighter as they rise.'],
+      ['haloprism', 'Halo Lens', 'prism', 'c', 'm', 'crystal', 50, 'Storm Lenses that ring the Ladder like halos. Each one hums a little higher than the last.'],
+      ['lightmote', 'Light Mote', 'riftling', 'c', 's', 'spots', 55, 'Riftlings bleached gold by the Ladder’s glare.'],
+      ['ascentmoth', 'Ascent Moth', 'moth', 'u', 'm', 'crystal', 55, 'Moths that fly straight up forever. Some of them have been climbing for years.'],
+      ['blindeye', 'Blinding Eye', 'eye', 'u', 'm', 'crystal', 50, 'A Watcher so bright you cannot look at it. That is the point.'],
+      ['rungshard', 'Rung Crawler', 'shard', 'u', 'm', 'crystal', 50, 'Glass Crawlers that make up the rungs themselves. Step on one and it steps back.'],
+      ['luminary', 'The Lesser Luminary', 'prism', 'r', 'l', 'crown', 45, 'An Ascendancy scholar who climbed so high he became light. He is not sure it was worth it.'],
+      ['topmostrung', 'The Topmost Rung', 'shard', 'v', 'l', 'crown', 55, 'The last step of the Ladder. Nobody who has stood on it has come back down to tell what is above.'],
+    ],
+    [ // 35 The Tide's Gullet
+      ['gulleteel', 'Gullet Eel', 'eel', 'c', 'm', '', null, 'Eels that swim down the Gullet forever and never reach the bottom.'],
+      ['brinegloop', 'Deep Brine Gloop', 'slime', 'c', 'm', 'barnacle', null, 'A Gloop of the darkest Tide water. It drinks the light around it.'],
+      ['devourcrab', 'Devourer Crab', 'crab', 'c', 'm', 'barnacle', null, 'Crabs that eat anything, including other crabs, including themselves on bad days.'],
+      ['hungermoth', 'Hunger Moth', 'moth', 'u', 'm', '', 160, 'Moths that eat light instead of flying to it. Lanterns dim when they pass.'],
+      ['tidebones', 'Tide-drowned Bones', 'skeleton', 'u', 'm', 'barnacle', null, 'Bones of every army the Tide has swallowed, still marching downward.'],
+      ['gulletwatcher', 'Gullet Watcher', 'eye', 'u', 'm', 'barnacle', 170, 'A Watcher at the bottom of the Gullet, looking up at everything that falls.'],
+      ['gorger', 'The Gorger', 'eel', 'r', 'l', 'crown', 165, 'An eel that has eaten a Tide warband, a Covenant fort and an Ascendancy lens. It is still hungry.'],
+      ['emptiness', 'The Hunger Itself', 'slime', 'v', 'l', 'crown', 160, 'What is left when the Tide has eaten everything. It is very quiet, and very patient.'],
+    ],
+    [ // 36 The Field of Lanterns
+      ['lanternmoth', 'Field Lampmoth', 'moth', 'c', 'm', 'spots', 30, 'Lampmoths that circle the field’s lanterns, one moth for each bearer.'],
+      ['memorywisp', 'Memory Wisp', 'ghost', 'c', 'm', 'spots', 30, 'The warmth of a bearer who never came home. They are gentle, and a little lost.'],
+      ['fieldbeetle', 'Field Beetle', 'beetle', 'c', 'm', 'leaf', 30, 'Beetles that tend the grass around the lanterns, so every one can be seen.'],
+      ['mourncap', 'Mourning Cap', 'shroom', 'u', 'm', 'leaf', 25, 'Caplings that grow where bearers fell. They sing the name of whoever is buried beneath them.'],
+      ['medicwisp', 'Medic’s Wisp', 'ghost', 'u', 'm', 'leaf', 120, 'Wisps in Mercy Corps green, still checking every lantern for anyone who can be saved.'],
+      ['wardbeetle', 'Lantern Ward', 'beetle', 'u', 'm', 'plate', 30, 'Beetles that carry tiny lanterns on their backs, keeping the field lit.'],
+      ['bearersghost', 'The Bearer’s Ghost', 'ghost', 'r', 'l', 'crown', 35, 'The first bearer of all, standing watch over the others. It nods to every delver who passes.'],
+      ['everlantern', 'The Everlantern', 'riftling', 'v', 'l', 'crown', 35, 'A lantern that lit itself from all the others. It burns on nothing at all.'],
+    ],
+    [ // 37 The Unsworn Roads
+      ['tollrat', 'Toll Gnawer', 'rat', 'c', 'm', '', 85, 'Gnawers that charge a crumb to pass. Pay them, it is easier.'],
+      ['roadhound', 'Road Hound', 'hound', 'c', 'm', '', 90, 'Hounds that walk the roads between alliances, belonging to none of them.'],
+      ['wanderwisp', 'Wanderer Wisp', 'ghost', 'c', 'm', 'leaf', 90, 'The warmth of every traveller who swore no oath. They drift wherever they like.'],
+      ['peddlercrab', 'Peddler Crab', 'crab', 'u', 'm', 'spots', 85, 'Crabs that carry little packs of goods to trade. Their prices are terrible.'],
+      ['milestone', 'Milestone Husk', 'sentinel', 'u', 'l', 'moss', 90, 'Armour that stands at every mile of the Roads, counting how far you have come.'],
+      ['roadmoth', 'Road Moth', 'moth', 'u', 'm', 'leaf', 95, 'Moths that follow travellers from one road to the next, hoping for a lantern.'],
+      ['ferryhound', 'The Ferry Hound', 'hound', 'r', 'l', 'chain', 80, 'The Ferryman’s hound. It knows every debt on the Roads, and who owes it.'],
+      ['freecoin', 'The Free Coin', 'slime', 'v', 'l', 'crown', 60, 'A Gloop that swallowed a coin nobody owned. It answers to no one, which is the whole idea.'],
+    ],
+    [ // 38 The Nexus Root
+      ['rootmote', 'Root Mote', 'riftling', 'c', 's', 'spots', 290, 'Riftlings lit by the Nexus from below. They hum the same note as the Nexus up top.'],
+      ['nexusthorn', 'Nexus Thornling', 'thorn', 'c', 'm', 'crystal', 290, 'Thornlings that grew from the Nexus root itself. Their barbs glow.'],
+      ['heartwisp', 'Heartroot Wisp', 'ghost', 'c', 'm', 'crystal', 290, 'Wisps that pulse in time with the Nexus. You can feel the beat in your teeth.'],
+      ['nexuseye', 'Nexus Eye', 'eye', 'u', 'm', 'crystal', 300, 'A Watcher that looks up through the root and sees every alliance fighting over it.'],
+      ['rootshard', 'Root Crawler', 'shard', 'u', 'm', 'crystal', 290, 'Glass Crawlers grown on the Nexus root like frost.'],
+      ['claimhound', 'Claim Hound', 'hound', 'u', 'm', 'chain', 285, 'Hounds the alliances sent to stake their claim. Now they guard it from everyone.'],
+      ['rootheart', 'The Root Sentry', 'sentinel', 'r', 'l', 'crystal', 290, 'Armour grown over with Nexus crystal. Nobody remembers which alliance it served.'],
+      ['nexusbloom', 'The Nexus Bloom', 'shroom', 'v', 'l', 'crown', 300, 'A Capling that flowered on the root. It sings the song every alliance has been fighting over.'],
+    ],
+    [ // 39 The Nyx Heart
+      ['heartmote', 'Heart Mote', 'riftling', 'c', 's', 'spots', 270, 'Riftlings born with every beat of the Nyx Heart.'],
+      ['nyxhound', 'Nyx Hound', 'hound', 'c', 'm', 'spots', 270, 'Hounds of the Heart. They are made of the same dark as the Rift itself.'],
+      ['nyxwisp', 'Nyx Wisp', 'ghost', 'c', 'm', 'spots', 275, 'Wisps that remember being stars.'],
+      ['heartshard', 'Heart Crawler', 'shard', 'u', 'm', 'crystal', 270, 'Glass Crawlers that crack off the Heart with every beat.'],
+      ['nyxeye', 'Nyx Eye', 'eye', 'u', 'm', 'crystal', 265, 'A Watcher that has watched the whole war from the inside of the Rift.'],
+      ['nyxmoth', 'Nyx Moth', 'moth', 'u', 'm', 'crystal', 280, 'Moths that fly toward the Heart instead of the lantern. Nobody blames them.'],
+      ['heartguard', 'Heartguard', 'sentinel', 'r', 'l', 'crown', 270, 'The last armour standing between the Reach and the Heart. It is not sure which side it is guarding.'],
+      ['lastspark', 'The Last Spark', 'riftling', 'v', 'l', 'crown', 40, 'The Firstspark, grown up. It hums the same tune, only now you know the words.'],
+    ],
   ];
   // Field notes: a second page of lore that opens after enough of a kind are defeated (John, 27 Nov 2026).
   const LORE_AT = { c: 25, u: 10, r: 3, v: 1 };
@@ -582,6 +921,17 @@
     { id: 'act1',  name: 'Lampbreaker', desc: 'Finish Act One', test: s => !!s.story.seen.act1 },
     { id: 'f100',  name: 'Iron and Oath', desc: 'Reach floor 100', test: s => s.maxFloorEver >= 100 },
     { id: 'f120',  name: 'Deeper Than Maps',  desc: 'Reach floor 120',            test: s => s.maxFloorEver >= 120 },
+    // Acts Two to Four (30 Nov 2026)
+    { id: 'f200',  name: 'The Court Remembers', desc: 'Reach floor 200',          test: s => s.maxFloorEver >= 200 },
+    { id: 'act2',  name: 'Keeper of the Root', desc: 'Finish Act Two',            test: s => !!s.story.seen.act2 },
+    { id: 'f275',  name: 'Between the Banners', desc: 'Reach floor 275',          test: s => s.maxFloorEver >= 275 },
+    { id: 'act3',  name: 'The Crack in the Lantern', desc: 'Finish Act Three',    test: s => !!s.story.seen.act3 },
+    { id: 'f350',  name: 'Up the Ladder, Down the Gullet', desc: 'Reach floor 350', test: s => s.maxFloorEver >= 350 },
+    { id: 'end',   name: 'The Breaking',      desc: 'Finish the story at the Nyx Heart', test: s => storyDone(s) },
+    // The Crystal: looks only (John picked it 30 Nov 2026), so these never add the +1% feat damage.
+    { id: 'cr10',  name: 'Into the Crystal',  desc: 'Reach crystal depth 10',     look: true, test: s => !!s.crystal && (s.crystal.best || 0) >= 10 },
+    { id: 'cr50',  name: 'Facets Without End', desc: 'Reach crystal depth 50',    look: true, test: s => !!s.crystal && (s.crystal.best || 0) >= 50 },
+    { id: 'cr100', name: 'Eternal',           desc: 'Reach crystal depth 100',    look: true, test: s => !!s.crystal && (s.crystal.best || 0) >= 100 },
     { id: 'k100',  name: 'Pest Control',      desc: 'Defeat 100 foes',            test: s => s.stats.kills >= 100 },
     { id: 'k5k',   name: 'Monster Ledger',    desc: 'Defeat 5,000 foes',          test: s => s.stats.kills >= 5000 },
     { id: 'b10',   name: 'Giant Slayer',      desc: 'Defeat 10 guardians',        test: s => s.stats.bossKills >= 10 },
@@ -609,6 +959,7 @@
     // and adds the title 't.dawn' to their wallet; loadProfile in ui.js grants the feat from that. Never listed until earned.
     { id: 'dawn',  name: 'The First Dawn',    desc: 'The first delver ever to begin New Playthrough 1', hidden: true, test: () => false },
   ];
+  const LOOK_FEATS = {}; for (const f of FEATS) if (f.look) LOOK_FEATS[f.id] = 1;
   // every open gear spot on a hero holds an item upgraded to +10
   function maxedKit(s, id) {
     const g = s.gear && s.gear[id]; if (!g) return false;
@@ -755,8 +1106,276 @@
       lines: [
         ['The Lampmother', 'lamp', 'Without me the seal breaks at the next surge. The Rift will open into every sector of the Reach. Is that what you wanted?'],
         ['The Unlit', 'boss', 'It wanted to breathe. Now it will.'],
-        ['Narrator', 'lamp', 'End of Act One. When the Rift surges at the end of the season, the alliance holding the Nexus decides what comes through. Act Two opens with Season 2 of the Grand War.'],
-      ], goal: 'Act Two opens with Season 2 of the Grand War' },
+        ['Narrator', 'lamp', 'End of Act One. The seal still holds, for now. Below the Threshold a stair goes down that no map has ever shown.'],
+      ], goal: 'Descend the Lampless Stair' },
+    // ---------- Act Two: The Keeperless Lantern (John, 30 Nov 2026) ----------
+    { id: 'warden', ch: 16, act: 2, when: s => s.maxFloorEver >= 152, title: 'The Keeperless Lantern',
+      lines: [
+        ['Narrator', 'lamp', 'Act Two. Without its Lampmother the lantern gutters, and the whole Hold can see it from the square.'],
+        ['Oduya', 'tank', 'The town held a vote while we were down here. They want you to keep the lantern. They are calling you Warden.'],
+        ['Kestrel', 'rogue', 'Congratulations. The job pays nothing and the last one tried to feed us to a lamp.'],
+        ['Moss', 'healer', 'Then we do it differently. Nobody gets fed to anything. We find another way to keep it lit.'],
+        ['The Hollow King', 'necro', 'There is a stair below the Threshold that she never let anyone walk. Whatever she was hiding, it is down there.'],
+      ], goal: 'Descend the Lampless Stair to floor 160' },
+    { id: 'wickeater', ch: 16, act: 2, when: s => s.maxFloorEver >= 161, title: 'The Last Wick',
+      lines: [
+        ['Varga', 'rogue', 'It ate the wick. The actual wick. That thing has been chewing on the lantern from underneath for years.'],
+        ['Brann', 'mage', 'And the flame is still burning without it. That should not be possible. Unless the light never came from the wick at all.'],
+        ['Oduya', 'tank', 'Then where does it come from?'],
+        ['Brann', 'mage', 'Below. Keep going.'],
+      ], goal: 'Walk the Gutterlight Halls' },
+    { id: 'hesk', ch: 17, act: 2, when: s => s.maxFloorEver >= 163, title: 'Captain of the Halls',
+      lines: [
+        ['Warden-Captain Hesk', 'tank', 'Halt. These halls are the Lampmother’s. Nobody walks them without her word.'],
+        ['Oduya', 'tank', 'She is gone, Captain. We were there.'],
+        ['Warden-Captain Hesk', 'tank', 'Then you will forgive me if I need to see it for myself. Draw.'],
+      ], goal: 'Get past Warden-Captain Hesk on floor 170' },
+    { id: 'locks', ch: 18, act: 2, when: s => s.maxFloorEver >= 172, title: 'Carving Without Feeding',
+      lines: [
+        ['Brann', 'mage', 'I carved these wards to eat bearers. I want to carve new ones that eat nothing at all.'],
+        ['Wren', 'mage', 'A seal that feeds on nothing would be the greatest working in the Reach. The Ascendancy says it is impossible.'],
+        ['Brann', 'mage', 'The Ascendancy also said there was nothing below the Vault. Hold the lock gates. I need a quiet hour and a very sharp chisel.'],
+      ], goal: 'Open the Murmuring Locks to floor 180' },
+    { id: 'cantor', ch: 19, act: 2, when: s => s.maxFloorEver >= 182, title: 'The Singing Vaults',
+      lines: [
+        ['Wren', 'mage', 'My teachers sang here. They thought if the Rift heard the right song it would open like a door.'],
+        ['Vael', 'necro', 'It heard. It sang back. That is how I ended up with the dead for company.'],
+        ['The Pale Oracle', 'healer', 'One of the songs is about you, Warden. It does not end yet. That is a good sign.'],
+      ], goal: 'Silence the Cantor Unending on floor 190' },
+    { id: 'court', ch: 20, act: 2, when: s => s.maxFloorEver >= 192, title: 'The Court Without a King',
+      lines: [
+        ['The Hollow King', 'necro', 'I know this hall. The banquet was for me. I left in the middle of it to carry a lantern down a stair.'],
+        ['The Hollow King', 'necro', 'Corvane, they called me. King of nothing but a tear in the ground. I was going to be gone an hour.'],
+        ['Moss', 'healer', 'You are home now. Late, but home.'],
+      ], goal: 'Lay the Steward of Ash to rest on floor 200' },
+    { id: 'gallery', ch: 21, act: 2, when: s => s.maxFloorEver >= 202, title: 'The Wardwright’s Notes',
+      lines: [
+        ['Brann', 'mage', 'My teacher’s gallery. Every ward I ever carved, she drew here first. And look. A note in the margin, in her hand.'],
+        ['Brann', 'mage', '"A seal can be fed by light freely given. It does not need a life. It needs a promise." She knew. She knew all along.'],
+        ['Kestrel', 'rogue', 'Freely given light. So, what, we ask nicely?'],
+        ['Brann', 'mage', 'We ask everyone. Every alliance. That is the hard part.'],
+      ], goal: 'Break the Unfinished Ward on floor 210' },
+    { id: 'fen', ch: 22, act: 2, when: s => s.maxFloorEver >= 212, title: 'Flowers in the Dark',
+      lines: [
+        ['Varga', 'rogue', 'Tide scouts everywhere in this fen. They are not fighting. They are mapping.'],
+        ['Kestrel', 'rogue', 'Mapping what?'],
+        ['Varga', 'rogue', 'The way up. Not to the Hold. Past it. To the Nexus.'],
+      ], goal: 'Uproot Mother Nightbloom on floor 220' },
+    { id: 'rootgate', ch: 23, act: 2, when: s => s.maxFloorEver >= 222, title: 'Where the First Lantern Was Lit',
+      lines: [
+        ['The Hollow King', 'necro', 'Here. I remember now. This is where I lit the first lantern. Not up in the Hold. Here, at the root.'],
+        ['The Hollow King', 'necro', 'Thessaly carried the flame up the stair and built the Hold around it, so nobody would ever come looking down here.'],
+        ['Wren', 'mage', 'Looking for what?'],
+        ['The Hollow King', 'necro', 'For the tree. Put your hand on the root, Warden. Feel which way it runs.'],
+      ], goal: 'Face the Rootwarden on floor 230' },
+    { id: 'act2', ch: 23, act: 2, when: s => s.maxFloorEver >= 231, title: 'The Nexus’s Root',
+      lines: [
+        ['Narrator', 'lamp', 'The root runs up. Not to the Hold, but past it, through every sector of the Reach, to the Nexus at its heart.'],
+        ['The Pale Oracle', 'healer', 'The Deep is not a back door to the Nexus. It is the Nexus’s root. Whoever holds the root holds the war.'],
+        ['Oduya', 'tank', 'And every alliance just found out.'],
+        ['Narrator', 'lamp', 'End of Act Two. Above, the drums have started. The war is coming down.'],
+      ], goal: 'Hold the Marching Stair' },
+    // ---------- Act Three: The War Comes Down ----------
+    { id: 'march', ch: 24, act: 3, when: s => s.maxFloorEver >= 232, title: 'The War Comes Down',
+      lines: [
+        ['Narrator', 'lamp', 'Act Three. The alliances believe in the Deep now. Their armies march down the stair past the Hold, and the Hold is caught between them.'],
+        ['Sir Ashe', 'tank', 'Covenant drums. I know that beat. They are marching to take the root and seal it, with or without the Hold.'],
+        ['Kestrel', 'rogue', 'And right behind them, Ascendancy lanterns and Tide war-horns. Lovely. A parade.'],
+        ['Oduya', 'tank', 'Then we hold the line. Not for any banner. For the Hold.'],
+      ], goal: 'Break Field-Marshal Corrow’s march on floor 240' },
+    { id: 'banners', ch: 25, act: 3, when: s => s.maxFloorEver >= 242, title: 'Three Banners',
+      lines: [
+        ['Varga', 'rogue', 'Every tunnel here has changed hands three times since breakfast.'],
+        ['Moss', 'healer', 'And every side has wounded. The Mercy Corps tents are full. Nobody here asks which banner you fought for.'],
+        ['Moss', 'healer', 'Warden, whatever happens at the root, promise me we bring them all home.'],
+      ], goal: 'Starve the Banner-Eater on floor 250' },
+    { id: 'foundry', ch: 26, act: 3, when: s => s.maxFloorEver >= 252, title: 'Rift-glass',
+      lines: [
+        ['Wren', 'mage', 'They are grinding the Rift into lenses. Every lens sees a different sector. The Ascendancy wants to watch the whole war at once.'],
+        ['Brann', 'mage', 'Rift-glass takes a ward better than anything I have ever carved. With enough of it, we could carve a seal that never needs feeding.'],
+        ['Kestrel', 'rogue', 'So we steal it. Finally, a plan I like.'],
+      ], goal: 'Shatter Grand Lensmaster Ilvar on floor 260' },
+    { id: 'docks', ch: 27, act: 3, when: s => s.maxFloorEver >= 262, title: 'Follow the Coin',
+      lines: [
+        ['Varga', 'rogue', 'These barges are full of Hold silver. The Tide has been buying the Deep a floor at a time.'],
+        ['Kestrel', 'rogue', 'Buying it from who?'],
+        ['Varga', 'rogue', 'Whoever needed coin more than they needed the Hold. Follow the money far enough and you find the plan.'],
+      ], goal: 'Sink Admiral Gullet on floor 270' },
+    { id: 'call_covenant', side: 'covenant', ch: 28, act: 3, when: s => s.maxFloorEver >= 272, title: 'The Covenant Calls',
+      lines: [
+        ['Covenant Envoy', 'tank', 'Warden. The Iron Covenant asks you to stand with us at the root. Help us seal the Nexus forever.'],
+        ['Oduya', 'tank', 'Forever is what Thessaly promised too. And she fed it bearers.'],
+        ['Covenant Envoy', 'tank', 'Then show us another way to hold the line. We will listen. We have been holding it alone for a long time.'],
+      ], goal: 'Walk the Forking Dark to floor 280' },
+    { id: 'call_radiant', side: 'radiant', ch: 28, act: 3, when: s => s.maxFloorEver >= 272, title: 'The Ascendancy Calls',
+      lines: [
+        ['Ascendant Envoy', 'mage', 'Warden. The Radiant Ascendancy asks you to climb with us. The Nexus is a ladder, and you are already halfway up.'],
+        ['Wren', 'mage', 'I wanted this my whole life. Now I want to know what is at the top before I climb.'],
+        ['Ascendant Envoy', 'mage', 'Then come and look. Rise beyond, Warden. We will save you a rung.'],
+      ], goal: 'Walk the Forking Dark to floor 280' },
+    { id: 'call_tide', side: 'tide', ch: 28, act: 3, when: s => s.maxFloorEver >= 272, title: 'The Tide Calls',
+      lines: [
+        ['Tide Envoy', 'boss', 'Warden. Everything feeds the Tide, and the Tide feeds everything. Open the root with us and the Reach is remade.'],
+        ['Varga', 'rogue', 'I took their coin for years. They always mean what they say. That is the frightening part.'],
+        ['Tide Envoy', 'boss', 'The old seal ate people. We only want to let the dark breathe. Think about who the real monster was.'],
+      ], goal: 'Walk the Forking Dark to floor 280' },
+    { id: 'call_mercy', side: 'mercy', ch: 28, act: 3, when: s => s.maxFloorEver >= 272, title: 'The Mercy Corps Calls',
+      lines: [
+        ['Mercy Corps Field Lead', 'healer', 'Warden. We fly no banner, but we have a request. Whatever happens at the root, nobody gets left in the dark.'],
+        ['Moss', 'healer', 'That is all we have ever asked. Every alliance. Every wounded soldier. Every lost companion.'],
+        ['Mercy Corps Field Lead', 'healer', 'Then we will be with you, all the way down, carrying stretchers.'],
+      ], goal: 'Walk the Forking Dark to floor 280' },
+    { id: 'call_unsworn', side: 'unsworn', ch: 28, act: 3, when: s => s.maxFloorEver >= 272, title: 'Nobody Calls',
+      lines: [
+        ['Kestrel', 'rogue', 'Three envoys came looking for us today. I told them all you were out.'],
+        ['Kestrel', 'rogue', 'You swore no oath, Warden. Neither did I. Whatever we decide at the root, we decide for ourselves.'],
+        ['The Hollow King', 'necro', 'I swore an oath once. Look where it got me. Keep your hands free a while longer.'],
+      ], goal: 'Walk the Forking Dark to floor 280' },
+    { id: 'library', ch: 29, act: 3, when: s => s.maxFloorEver >= 282, title: 'Vael’s Research',
+      lines: [
+        ['Wren', 'mage', 'Master. These are your notes. You worked out how the seal could be fed without a life. Why did you never tell anyone?'],
+        ['Vael', 'necro', 'Because the Ascendancy would have used it to open the Rift, not close it. I hid the truth to keep it safe.'],
+        ['Wren', 'mage', 'Then I am done choosing between the Ascendancy and the truth. I choose the truth. Teach me.'],
+      ], goal: 'Close the Archivist Below’s book on floor 290' },
+    { id: 'coin', ch: 30, act: 3, when: s => s.maxFloorEver >= 292, title: 'The Tide’s Plan',
+      lines: [
+        ['Varga', 'rogue', 'Found it. The Tide is not trying to break the seal from below. It is going up, through the Lamplit Cellars, to crack the lantern itself.'],
+        ['Kestrel', 'rogue', 'The cellars. Where we started. With the Gloops and the barrels.'],
+        ['Oduya', 'tank', 'Then we go back the fast way. Down. Hold the line.'],
+      ], goal: 'Settle the Tallyman’s accounts on floor 300' },
+    { id: 'undercellar', ch: 31, act: 3, when: s => s.maxFloorEver >= 302, title: 'Under the Cellars',
+      lines: [
+        ['Moss', 'healer', 'I can hear the Hold above us. The market bell. Children. They have no idea the Tide is right under their feet.'],
+        ['Sir Ashe', 'tank', 'Forty years I held the Forges for that bell. I will hold it a little longer.'],
+      ], goal: 'Stop the Maw of the Tide on floor 310' },
+    { id: 'act3', ch: 31, act: 3, when: s => s.maxFloorEver >= 311, title: 'The Lantern Cracks',
+      lines: [
+        ['Narrator', 'lamp', 'The Maw falls, but its flood has already reached the Lamplit Cellars. Above, the whole Hold hears it: a sound like ice on a winter pond.'],
+        ['Brann', 'mage', 'The lantern. It cracked. The seal is still holding, but it will not hold through the next surge.'],
+        ['The Unlit', 'boss', 'Then come down to me, Warden, before the surge does. It is time we talked.'],
+        ['Narrator', 'lamp', 'End of Act Three. The Rift is waking.'],
+      ], goal: 'Ride the Waking Rift down' },
+    // ---------- Act Four: The Last Surge ----------
+    { id: 'surge', ch: 32, act: 4, when: s => s.maxFloorEver >= 312, title: 'The Last Surge',
+      lines: [
+        ['Narrator', 'lamp', 'Act Four. The lantern is cracked and the Rift is waking. Every alliance races for the Nexus root beneath the Hold.'],
+        ['The Pale Oracle', 'healer', 'This is the road I saw. I never saw the end of it. For the first time in a hundred years, I do not know what happens next.'],
+        ['Kestrel', 'rogue', 'Honestly? That is the most cheerful thing you have ever said.'],
+      ], goal: 'Calm the Surgeborn on floor 320' },
+    { id: 'unlit', ch: 33, act: 4, when: s => s.maxFloorEver >= 322, title: 'The Unlit Speaks',
+      lines: [
+        ['The Unlit', 'boss', 'Every alliance has asked what I am worth. Nobody has asked what I want.'],
+        ['Moss', 'healer', 'Then I am asking. What do you want?'],
+        ['The Unlit', 'boss', 'To stop being a wound. To be a place again. The lantern held me shut like a cork in a bottle. I would rather be a window.'],
+        ['Wren', 'mage', 'A seal that is a window, not a cork. Brann, that is your ward.'],
+      ], goal: 'Quiet the Voice of the Unlit on floor 330' },
+    { id: 'deepworks', ch: 34, act: 4, when: s => s.maxFloorEver >= 332, title: 'The Covenant’s Last Fortress',
+      lines: [
+        ['Oduya', 'tank', 'The Covenant built all of this around the root to keep it shut. Every rivet is somebody’s oath.'],
+        ['Sir Ashe', 'tank', 'The Covenant’s chapter ends here, one way or another. Hold the line, Oduya. But choose which line.'],
+      ], goal: 'Relieve the Last Marshal on floor 340' },
+    { id: 'ladder', ch: 35, act: 4, when: s => s.maxFloorEver >= 342, title: 'The Ascendancy’s Ladder',
+      lines: [
+        ['Wren', 'mage', 'The Ladder. The Ascendancy built a stair of light up the root. Every rung is someone who climbed and never came down.'],
+        ['Vael', 'necro', 'I nearly became a rung. Climb if you must, Wren, but keep one hand on the rail.'],
+      ], goal: 'Bring down the Luminary Ascendant on floor 350' },
+    { id: 'gullet', ch: 36, act: 4, when: s => s.maxFloorEver >= 352, title: 'The Tide’s Gullet',
+      lines: [
+        ['Varga', 'rogue', 'This is where the Tide eats. It has been swallowing the Deep a floor at a time.'],
+        ['Kestrel', 'rogue', 'Remind me why we are walking into its mouth?'],
+        ['Varga', 'rogue', 'Because family does not leave the Hold to be eaten. Come on, little sister.'],
+      ], goal: 'Starve the Devourer Prime on floor 360' },
+    { id: 'field', ch: 37, act: 4, when: s => s.maxFloorEver >= 362, title: 'The Field of Lanterns',
+      lines: [
+        ['Moss', 'healer', 'Every lantern in this field is a bearer who never came home. The Mercy Corps has been keeping them lit for a hundred years.'],
+        ['Moss', 'healer', 'Grandmother Rot’s is here. I am lighting it again.'],
+        ['The Hollow King', 'necro', 'And mine. Leave it dark, Moss. I am still using it.'],
+      ], goal: 'Ease the Lantern Shepherd on floor 370' },
+    { id: 'roads', ch: 38, act: 4, when: s => s.maxFloorEver >= 372, title: 'The Unsworn Roads',
+      lines: [
+        ['Kestrel', 'rogue', 'Roads for people with no banner. My kind of country. Every toll is a favour, every favour is a story.'],
+        ['The Ferryman of Debts', 'boss', 'Every crossing costs something, Warden. The Nexus will cost someone. Who pays?'],
+      ], goal: 'Pay the Ferryman of Debts on floor 380' },
+    { id: 'root', ch: 39, act: 4, when: s => s.maxFloorEver >= 382, title: 'The King’s Offer',
+      lines: [
+        ['The Hollow King', 'necro', 'I know who pays. I was the first seal. Let me be the last one. Not fed to it this time. By choice.'],
+        ['Oduya', 'tank', 'No. Nobody else goes into the lantern. That was the whole point.'],
+        ['The Hollow King', 'necro', 'That was your point. Mine was getting my name back, and I have it. Let a king choose his own ending.'],
+        ['The Pale Oracle', 'healer', 'Every road from here ends at the Heart. Which banner you carry decides what you do when you reach it.'],
+      ], goal: 'Break the Rootheart Sentinel on floor 390' },
+    { id: 'oath_covenant', side: 'covenant', ch: 40, act: 4, when: s => s.maxFloorEver >= 392, title: 'Hold the Line',
+      lines: [
+        ['Oduya', 'tank', 'The Covenant wants it sealed. So do I. But not with a life. With iron, and Rift-glass, and everyone’s oath at once.'],
+        ['Brann', 'mage', 'A lantern forged from the Nexus itself. It could hold forever, and feed on nothing.'],
+      ], goal: 'Reach the Nyx Heart on floor 400' },
+    { id: 'oath_radiant', side: 'radiant', ch: 40, act: 4, when: s => s.maxFloorEver >= 392, title: 'Rise Beyond',
+      lines: [
+        ['Wren', 'mage', 'The Ascendancy wants to climb. So do I. But not over anyone. I want a ladder everyone can use.'],
+        ['Vael', 'necro', 'Then make it wide, Wren. Wide enough for the whole Reach.'],
+      ], goal: 'Reach the Nyx Heart on floor 400' },
+    { id: 'oath_tide', side: 'tide', ch: 40, act: 4, when: s => s.maxFloorEver >= 392, title: 'Let It Breathe',
+      lines: [
+        ['Varga', 'rogue', 'The Tide wants the Rift open. You fly their banner, Warden. Are you going to let it breathe?'],
+        ['Moss', 'healer', 'If the dark comes through, the Hold has to be ready to be the light. Every lamp. Every stretcher.'],
+      ], goal: 'Reach the Nyx Heart on floor 400' },
+    { id: 'oath_mercy', side: 'mercy', ch: 40, act: 4, when: s => s.maxFloorEver >= 392, title: 'No One Left Behind',
+      lines: [
+        ['Moss', 'healer', 'The Mercy Corps never wanted the Nexus. We wanted everyone home. Every bearer, every soldier, every companion.'],
+        ['Kestrel', 'rogue', 'Even me?'],
+        ['Moss', 'healer', 'Especially you. You still owe me a cheese.'],
+      ], goal: 'Reach the Nyx Heart on floor 400' },
+    { id: 'oath_unsworn', side: 'unsworn', ch: 40, act: 4, when: s => s.maxFloorEver >= 392, title: 'No Oath, No Master',
+      lines: [
+        ['Kestrel', 'rogue', 'No alliance gets the Nexus. Not because we beat them. Because it was never theirs.'],
+        ['The Hollow King', 'necro', 'Then let it be nobody’s. I know how. I have been practising for a very long time.'],
+      ], goal: 'Reach the Nyx Heart on floor 400' },
+    // ---------- Finale: The Breaking. The ending follows the hero's own alliance. ----------
+    { id: 'finale_covenant', side: 'covenant', ch: 41, act: 4, fin: 'The Long Watch', when: s => s.maxFloorEver >= 401, title: 'The Nexus Is Sealed',
+      lines: [
+        ['Narrator', 'lamp', 'At the Last Surge, you stand at the Nyx Heart with the Iron Covenant at your back.'],
+        ['Brann', 'mage', 'Now. Every oath, every rivet, every shard of Rift-glass. Into the ward.'],
+        ['Narrator', 'lamp', 'The Covenant forges a new lantern from the Nexus itself. It burns on promises, and it will never be fed a bearer again.'],
+        ['Oduya', 'tank', 'The line holds. And this time nobody had to stand in front of it alone.'],
+        ['Narrator', 'lamp', 'The Deep becomes a fortress, and the Hold its gate. Ending: The Long Watch.'],
+        ['The Unlit', 'boss', 'Where my heart beat, a crystal grows. Inside it, the Deep goes on forever. Come and see how far you can climb, Warden.'],
+      ], goal: 'Open the Eternal Crystal' },
+    { id: 'finale_radiant', side: 'radiant', ch: 41, act: 4, fin: 'The Climb', when: s => s.maxFloorEver >= 401, title: 'The Nexus Is Ruled',
+      lines: [
+        ['Narrator', 'lamp', 'At the Last Surge, you stand at the Nyx Heart with the Radiant Ascendancy at your back.'],
+        ['Wren', 'mage', 'Not a crown. A ladder. Wide enough for everyone.'],
+        ['Narrator', 'lamp', 'The Nexus’s light pours up the root and becomes a stair. The Deep fills with light from the Heart to the Hold.'],
+        ['Vael', 'necro', 'You did it, Wren. You rose beyond, and you brought the rest of us with you.'],
+        ['Narrator', 'lamp', 'The Ascendancy rules the Nexus, and its light belongs to everyone who climbs. Ending: The Climb.'],
+        ['The Unlit', 'boss', 'Where my heart beat, a crystal grows. Inside it, the Deep goes on forever. Come and see how far you can climb, Warden.'],
+      ], goal: 'Open the Eternal Crystal' },
+    { id: 'finale_tide', side: 'tide', ch: 41, act: 4, fin: 'The Dark Year', when: s => s.maxFloorEver >= 401, title: 'The Nexus Breaks',
+      lines: [
+        ['Narrator', 'lamp', 'At the Last Surge, you stand at the Nyx Heart with the Devouring Tide at your back.'],
+        ['The Unlit', 'boss', 'Thank you, Warden. I can breathe.'],
+        ['Narrator', 'lamp', 'The Nexus breaks open and the dark rolls out across the Reach. Every sector goes quiet. Every sector but one.'],
+        ['Moss', 'healer', 'The Hold is still lit. Every lamp, every window. Open the gates. Anyone who walks toward the light gets a bed and a bowl of soup.'],
+        ['Narrator', 'lamp', 'The Tide remakes the Reach, and the Hold becomes the last light left burning. Ending: The Dark Year.'],
+        ['The Unlit', 'boss', 'Where my heart beat, a crystal grows. Inside it, the Deep goes on forever. Come and see how far you can climb, Warden.'],
+      ], goal: 'Open the Eternal Crystal' },
+    { id: 'finale_mercy', side: 'mercy', ch: 41, act: 4, fin: 'The Long Mending', when: s => s.maxFloorEver >= 401, title: 'No One Left in the Dark',
+      lines: [
+        ['Narrator', 'lamp', 'At the Last Surge, you stand at the Nyx Heart with the Mercy Corps at your back, carrying stretchers.'],
+        ['Moss', 'healer', 'We are not here to win it. We are here to mend it.'],
+        ['Narrator', 'lamp', 'Medics from every front pour into the Deep. The wound in the world is stitched shut, one careful stitch at a time, and the Rift heals into a scar.'],
+        ['Narrator', 'lamp', 'Every lost companion is carried home. Every lantern in the field is brought up the stair and hung in the Hold.'],
+        ['The Hollow King', 'necro', 'Even mine. Fine. Light it. I suppose I am home.'],
+        ['Narrator', 'lamp', 'No alliance holds the Nexus, and nobody is left in the dark. Ending: The Long Mending.'],
+        ['The Unlit', 'boss', 'Where my heart beat, a crystal grows. Inside it, the Deep goes on forever. Come and see how far you can climb, Warden.'],
+      ], goal: 'Open the Eternal Crystal' },
+    { id: 'finale_unsworn', side: 'unsworn', ch: 41, act: 4, fin: 'The King’s Bargain', when: s => s.maxFloorEver >= 401, title: 'No One Holds It',
+      lines: [
+        ['Narrator', 'lamp', 'At the Last Surge, you stand at the Nyx Heart with no banner at all.'],
+        ['The Hollow King', 'necro', 'My turn, Warden. Not fed. Chosen. Tell the Hold my name was Corvane, and that I kept my promise.'],
+        ['Narrator', 'lamp', 'The Hollow King steps into the Heart and becomes the seal. The Nexus holds, and nobody rules it.'],
+        ['Kestrel', 'rogue', 'No alliance won. Which means, for once, everybody did.'],
+        ['Narrator', 'lamp', 'The Deep belongs to no one, and its roads are open to all. Ending: The King’s Bargain.'],
+        ['The Unlit', 'boss', 'Where my heart beat, a crystal grows. Inside it, the Deep goes on forever. Come and see how far you can climb, Warden.'],
+      ], goal: 'Open the Eternal Crystal' },
   ];
 
   function newState() {
@@ -799,14 +1418,27 @@
   // Difficulty curve: the first floors are gentle, then monsters toughen faster than the gold they drop.
   const rawTough = f => (f <= 10 ? 0.8 + 0.02 * f : 1) * (f > 15 ? Math.pow(1.012, f - 15) : 1) * (f > 40 ? Math.pow(1.012, f - 40) : 1);
   const tough = f => Math.pow(rawTough(f), TOUGH_POW);
-  const foeHp = (f, boss) => baseHp(f) * tough(f) * (boss ? 9 : 1);
+  // Acts Two to Four and the Crystal (John, 30 Nov 2026: "this needs to be a year long game... so the floors need to be
+  // hard", and picked about a year for top players to finish Act Four). Past Act One every floor adds DEEP_HP[act] more
+  // health and DEEP_ATK[act] more damage on top of the old curve, compounding; gold keeps the old curve (the server's save
+  // checks know it). Act One is untouched. Tuned with the pacing sim: see docs/HANDOFF.md "Acts Two to Four".
+  const DEEP_HP = { 2: 1.04, 3: 1.045, 4: 1.05, 5: CRYSTAL_HP }, DEEP_ATK = { 2: 1.03, 3: 1.033, 4: 1.036, 5: CRYSTAL_ATK };
+  const deepLog = {};
+  function deepMult(f, tab) {
+    if (f <= ACT_ONE_END) return 1;
+    const key = (tab === DEEP_HP ? 'h' : 'a') + f; if (deepLog[key] != null) return deepLog[key];
+    let lg = 0; for (const a of ACTS.slice(1).concat([{ n: 5, a: STORY_END + 1, z: Infinity }])) { if (f < a.a) break; lg += Math.log(tab[a.n]) * (Math.min(f, a.z) - a.a + 1); }
+    return (deepLog[key] = Math.exp(lg));
+  }
+  const deepHp = f => deepMult(f, DEEP_HP), deepAtk = f => deepMult(f, DEEP_ATK);
+  const foeHp = (f, boss) => baseHp(f) * tough(f) * deepHp(f) * (boss ? 9 : 1);
   // Gold dials (John, 26 Nov 2026: deep-floor gold ran away, ~8-11% more a floor compounding). Past GOLD_SOFT_FLOOR
   // gold per kill grows a flat GOLD_SOFT_RATE a floor; GOLD_RATE scales all foe gold. Upgrade/salvage prices follow.
   const GOLD_SOFT_FLOOR = 100, GOLD_SOFT_RATE = 1.06, GOLD_RATE = 1;
   const rawGold = f => 1 + baseHp(f) / 40;
   const foeGold = (f, boss) => GOLD_RATE * (f > GOLD_SOFT_FLOOR ? rawGold(GOLD_SOFT_FLOOR) * Math.pow(GOLD_SOFT_RATE, f - GOLD_SOFT_FLOOR) : rawGold(f)) * (boss ? 5 : 1);
   // Foe damage per second. Grows a little slower than foe health, so a well-kept party can hold.
-  const foeDps = (f, boss) => 1.1 * Math.pow(Math.pow(1.205, f - 1) * (f > 60 ? Math.pow(1.025, f - 60) : 1) * Math.sqrt(rawTough(f)), POW) * (boss ? 2.2 : 1);
+  const foeDps = (f, boss) => deepAtk(f) * 1.1 * Math.pow(Math.pow(1.205, f - 1) * (f > 60 ? Math.pow(1.025, f - 60) : 1) * Math.sqrt(rawTough(f)), POW) * (boss ? 2.2 : 1);
   const FOE_SWING = 1.6;
 
   function relicVal(s, id) { const r = RELICS.find(x => x.id === id); return (s.relics[id] || 0) * r.per; }
@@ -861,7 +1493,7 @@
     return n;
   }
 
-  function featCount(s) { return Object.keys(s.feats).length; }
+  function featCount(s) { let n = 0; for (const k in s.feats) if (!LOOK_FEATS[k]) n++; return n; }
   function emberMult(s) { return 1 + EMBER_PER * s.embers; }
   // ---------- New Playthrough (NP+, John 25 Nov 2026, docs/NP-PLUS.md) ----------
   // After the floor 150 guardian a hero can start over at the next tier, NP+1 to NP+10. Each tier makes foes
@@ -1168,7 +1800,7 @@
   const JOB_SLOT_LV = [6, 10, 15, 20, 25, 30];
   // Region trials (John, 2026-11-24, replacing hero-level region gates): to go past a region's guardian into the
   // next region, beat that guardian and defeat TRIAL_ELITES alliance elites in the region. Act One has 15 regions.
-  const REGIONS = 15, TRIAL_ELITES = 10;
+  const REGIONS = 40, TRIAL_ELITES = 10; // 15 in Act One, 40 to the end of Act Four
   const ROSTER_BASE = 4, ROSTER_LV = [10, 20, 30], ROSTER_BUY_MAX = 3, ROSTER_COST = 300;
   const ROSTER_ITEMS = ['r.a', 'r.b', 'r.c'];  // one-time Sigil purchases on the wardrobe route
   const heroLv = s => s.hero ? heroLevel(s).lv : 1;
@@ -1969,6 +2601,31 @@
     { word: 'Stormglass',   name: 'Stormglass Array',          k: 'dps',  lore: 'Charged crystal set in brass. Hair stands on end near it.' },
     { word: 'Warhost',      name: 'Warhost Trappings',         k: 'dps',  lore: 'Three banners stitched into one coat. Every alliance claims it was theirs first.' },
     { word: 'Lampmother',   name: 'The Lampmother’s Embrace',  k: 'hp',   lore: 'What she wore at the Threshold, before the lantern was lit.' },
+    { word: 'Wickless',     name: 'The Wickless Vigil',        k: 'hp',   lore: 'Soot-black plate worn by the stair-keepers after the lantern guttered. It holds heat like a banked fire.' },
+    { word: 'Gutterlight',  name: 'Gutterlight Livery',        k: 'gold', lore: 'The amber livery of the Hall Wardens. Light still pools in its folds.' },
+    { word: 'Lockwarden',   name: 'Lockwarden’s Oilskins',     k: 'heal', lore: 'Waxed and brass-buckled. The water slides off it, and so do most blows.' },
+    { word: 'Cantor',       name: 'Cantor’s Vestments',        k: 'heal', lore: 'Gold-threaded robes that hum one note when the wearer is hurt.' },
+    { word: 'Ashcourt',     name: 'Ashcourt Regalia',          k: 'dps',  lore: 'Court finery from a court that burned. It still looks splendid, which annoys everyone.' },
+    { word: 'Wardwright',   name: 'The Wardwright’s Apron',    k: 'hp',   lore: 'Carved all over with half-finished wards. Each one finishes itself, slowly, as you wear it.' },
+    { word: 'Nightbloom',   name: 'Nightbloom Garland',        k: 'gold', lore: 'Woven from flowers that only open in the dark. It smells wonderful and makes treasure easy to find.' },
+    { word: 'Rootgate',     name: 'Rootgate Bark',             k: 'hp',   lore: 'Cut from the great root where it meets the Nexus. It is warm, and very faintly, it beats.' },
+    { word: 'Vanguard',     name: 'Vanguard Harness',          k: 'dps',  lore: 'The first armour down the Marching Stair. Every dent is a story somebody else tells.' },
+    { word: 'Tribanner',    name: 'Tri-banner Coat',           k: 'dps',  lore: 'Three alliances’ colours sewn into one coat. Wear it and nobody is sure whether to shoot.' },
+    { word: 'Lenswright',   name: 'Lenswright’s Array',        k: 'dps',  lore: 'Polished Rift-glass set in silver. It bends light into every strike.' },
+    { word: 'Tidewrack',    name: 'Tidewrack Slickers',        k: 'heal', lore: 'Tarred coats from the Tide’s docks. They keep the cold out and the healing in.' },
+    { word: 'Twofold',      name: 'The Twofold Road',          k: 'hp',   lore: 'Half of it looks like it is going one way. The other half disagrees.' },
+    { word: 'Archivist',    name: 'Archivist’s Mantle',        k: 'heal', lore: 'Ink-stained robes from the Sealed Library. The footnotes are the best part.' },
+    { word: 'Tallyman',     name: 'The Tallyman’s Ledger',     k: 'gold', lore: 'Every coin it touches gets counted twice, and the second count is always in your favour.' },
+    { word: 'Undercellar',  name: 'Undercellar Barricade',     k: 'hp',   lore: 'Patched together from barrels and lantern iron the night the Tide broke through.' },
+    { word: 'Surgeborn',    name: 'Surgeborn Raiment',         k: 'dps',  lore: 'Spun from the first light of the surge. It crackles when you move.' },
+    { word: 'Hushed',       name: 'The Hushed Shroud',         k: 'heal', lore: 'Woven in the Unlit’s Throat. Nothing you do in it makes a sound.' },
+    { word: 'Oathbound',    name: 'Oathbound Plate',           k: 'hp',   lore: 'Every Covenant oath ever sworn, hammered into one suit. It does not bend.' },
+    { word: 'Haloed',       name: 'Haloed Vestments',          k: 'dps',  lore: 'Climbing robes from the Ascendant Ladder. A little halo follows the wearer about.' },
+    { word: 'Gullet',       name: 'Gullet-Hide Hoard',         k: 'gold', lore: 'Leather from something the Tide swallowed. The pockets are much deeper than they look.' },
+    { word: 'Lanternkeep',  name: 'The Lanternkeeper’s Watch', k: 'heal', lore: 'Mercy Corps green, stitched with a lantern for every bearer brought home.' },
+    { word: 'Wayfarer',     name: 'Wayfarer’s Freedom',        k: 'gold', lore: 'Travelling clothes that belong to no alliance. They have never once paid a toll.' },
+    { word: 'Nexusroot',    name: 'Nexusroot Panoply',         k: 'dps',  lore: 'Armour grown, not forged, from the Nexus root. It hums with the song every alliance wants.' },
+    { word: 'Nyxheart',     name: 'The Nyx Heart’s Mantle',    k: 'hp',   lore: 'What remains of the Heart after the Breaking. It is warm, and it is yours.' },
   ];
   const RSET_SLOTS = ['head', 'chest', 'legs', 'feet'];
   // World boss Legendaries (John, 2026-11-24): each world boss has its own four-piece Legendary set. After an event the
@@ -2677,6 +3334,57 @@
     { id: 'g12', title: 'The Ascendant Prism', group: 'Guardians', text: 'What the Spire’s choir sings to. A living lens that splits a single strike into a dozen. It is very fast, and it is very proud of it.' },
     { id: 'g13', title: 'The Threefold Warhost', group: 'Guardians', text: 'A Covenant shield, a Radiant lance and a Tide maw, fused at the Scar into one soldier. It fights harder the closer it comes to losing, because it has lost before.' },
     { id: 'g14', title: 'The Lampmother', group: 'Guardians', text: 'Old Thessaly, at the root of her own seal, younger than she has looked in a hundred years. There has only ever been one Lampmother. She fed every bearer before you to keep it that way.' },
+    { id: 'biome15', title: 'The Lampless Stair', group: 'Places', text: 'The stair below the Threshold that Thessaly never let anyone walk. Every step has a lamp-hook, and every hook is empty.' },
+    { id: 'biome16', title: 'The Gutterlight Halls', group: 'Places', text: 'Covenant halls where the lantern’s light runs down the walls like rain and gathers in the gutters. The wardens drank it to stay awake.' },
+    { id: 'biome17', title: 'The Murmuring Locks', group: 'Places', text: 'A ladder of canal locks that once carried lamp oil down to the seal. The water murmurs because it remembers being somewhere else.' },
+    { id: 'biome18', title: 'The Cantor Vaults', group: 'Places', text: 'Where the Ascendancy taught its choirs to sing at the Rift. The vaults still sing back, a little out of tune.' },
+    { id: 'biome19', title: 'The Hollow Court', group: 'Places', text: 'The court of the first lantern-bearer, before he was a bearer. The banquet is still laid. Nobody has had the heart to clear it.' },
+    { id: 'biome20', title: 'The Wardwright’s Gallery', group: 'Places', text: 'Every seal-ward ever carved began here, as a sketch on these walls. Some of the sketches are still hungry.' },
+    { id: 'biome21', title: 'The Nightbloom Fen', group: 'Places', text: 'A drowned garden under the Deep, where flowers open only in perfect dark. The Tide likes it here. So do the bees, somehow.' },
+    { id: 'biome22', title: 'The Rootgate', group: 'Places', text: 'The great root that runs from the Deep up to the Nexus itself. Put your hand on it and you can feel the war.' },
+    { id: 'biome23', title: 'The Marching Stair', group: 'Places', text: 'The alliances believe in the Deep now. This is the road their armies took to reach it, and they never stopped marching.' },
+    { id: 'biome24', title: 'The Warrens of the Three Banners', group: 'Places', text: 'Tunnels taken and retaken so often that three flags fly over every corner. Nobody knows who holds them this week.' },
+    { id: 'biome25', title: 'The Lens Foundry', group: 'Places', text: 'The Ascendancy grinds Rift-glass into lenses here. Every lens shows a different sector of the Reach, and some show places that are not there.' },
+    { id: 'biome26', title: 'The Tidewrack Docks', group: 'Places', text: 'An underground harbour where the Tide moors barges that cannot sail. They are full of what the Tide has taken.' },
+    { id: 'biome27', title: 'The Forking Dark', group: 'Places', text: 'Every tunnel here splits in two, and both halves are right. The Pale Oracle walked them all, once.' },
+    { id: 'biome28', title: 'The Sealed Library', group: 'Places', text: 'The Ascendancy keeps the books it does not want read down here. Vael kept his last notes here too.' },
+    { id: 'biome29', title: 'The Coinvaults', group: 'Places', text: 'Where the Tide keeps its gold. Every warband in the Deep is paid from these vaults, one way or another.' },
+    { id: 'biome30', title: 'The Undercellars', group: 'Places', text: 'The floors right under the Lamplit Cellars, where the Tide finally broke through. The lantern is very close now.' },
+    { id: 'biome31', title: 'The Waking Rift', group: 'Places', text: 'The Rift is awake. Light pours out of it in surges, and every surge comes a little sooner than the last.' },
+    { id: 'biome32', title: 'The Unlit’s Throat', group: 'Places', text: 'The narrow dark where the Unlit draws breath. Every word spoken here travels a very long way down.' },
+    { id: 'biome33', title: 'The Covenant Deepworks', group: 'Places', text: 'The Iron Covenant’s last fortress, built around the Nexus root to hold it shut. Every rivet was hammered by someone who swore an oath.' },
+    { id: 'biome34', title: 'The Ascendant Ladder', group: 'Places', text: 'The Radiant Ascendancy’s great work: a stair of light climbing up the Nexus root. Every rung is someone who climbed.' },
+    { id: 'biome35', title: 'The Tide’s Gullet', group: 'Places', text: 'The Devouring Tide’s throat, where it swallows the Deep a floor at a time. Everything feeds the Tide, and this is where it eats.' },
+    { id: 'biome36', title: 'The Field of Lanterns', group: 'Places', text: 'A field under the Deep where every lost bearer’s lantern still burns. The Mercy Corps keeps them lit. Nobody asked them to.' },
+    { id: 'biome37', title: 'The Unsworn Roads', group: 'Places', text: 'The roads between the alliances, walked by everyone who swore no oath. Every toll on them is paid in favours.' },
+    { id: 'biome38', title: 'The Nexus Root', group: 'Places', text: 'The bottom of the Nexus. The war above has always been fought over the top of a tree whose roots are here.' },
+    { id: 'biome39', title: 'The Nyx Heart', group: 'Places', text: 'The heart of the Rift, beating. It is where every light in the Deep came from, and where it all goes back.' },
+    { id: 'g15', title: 'The Wick-Eater', group: 'Guardians', text: 'A Tide beast that crawled up the stair to eat the lantern’s last wick. It got the wick. It did not get the flame.' },
+    { id: 'g16', title: 'Warden-Captain Hesk', group: 'Guardians', text: 'The captain of the Gutterlight Halls, sworn to the Lampmother. She has heard the Lampmother is gone. She does not believe it.' },
+    { id: 'g17', title: 'The Lockmaster', group: 'Guardians', text: 'Keeper of every lock on the canal, made of the gates themselves. It opens for nobody without the old key.' },
+    { id: 'g18', title: 'The Cantor Unending', group: 'Guardians', text: 'The Ascendancy’s greatest singer, who sang at the Rift until the Rift sang through her. She has not taken a breath in two hundred years.' },
+    { id: 'g19', title: 'The Steward of Ash', group: 'Guardians', text: 'The Hollow King’s steward, still keeping his court ready for a king who never came home. He is very good at his job.' },
+    { id: 'g20', title: 'The Unfinished Ward', group: 'Guardians', text: 'The first seal-ward ever carved, abandoned halfway. It has been trying to finish itself with whatever wanders in.' },
+    { id: 'g21', title: 'Mother Nightbloom', group: 'Guardians', text: 'The fen’s oldest flower, grown huge on Tide water. Her perfume puts whole warbands to sleep.' },
+    { id: 'g22', title: 'The Rootwarden', group: 'Guardians', text: 'The guardian planted at the root of the Nexus before the Hold was built. It answers a question nobody has asked it.' },
+    { id: 'g23', title: 'Field-Marshal Corrow', group: 'Guardians', text: 'A Covenant marshal who marched the first army down the stair. He means to hold the Deep for the Covenant, and the Hold with it.' },
+    { id: 'g24', title: 'The Banner-Eater', group: 'Guardians', text: 'Something in the warrens that eats flags. All three alliances blame each other for it.' },
+    { id: 'g25', title: 'Grand Lensmaster Ilvar', group: 'Guardians', text: 'Master of the Lens Foundry. He sees every sector of the Reach at once, and it has not made him kinder.' },
+    { id: 'g26', title: 'Admiral Gullet', group: 'Guardians', text: 'The Tide’s admiral of the underground fleet. His flagship never sails, and he has never needed it to.' },
+    { id: 'g27', title: 'The Two-Road Seer', group: 'Guardians', text: 'A seer who walked both roads at once and never came back from either. She speaks in two voices.' },
+    { id: 'g28', title: 'The Archivist Below', group: 'Guardians', text: 'Keeper of the Sealed Library, who has read every forbidden book and remembers all of them, all the time.' },
+    { id: 'g29', title: 'The Tallyman', group: 'Guardians', text: 'The Tide’s accountant. Every debt in the Deep is written in his book, and he collects.' },
+    { id: 'g30', title: 'The Maw of the Tide', group: 'Guardians', text: 'The front of the Tide’s flood, given teeth. It came for the lantern, and it got close enough to crack it.' },
+    { id: 'g31', title: 'The Surgeborn', group: 'Guardians', text: 'The first thing to walk out of the Rift when it woke. It is new to the world, and it is very strong.' },
+    { id: 'g32', title: 'The Voice of the Unlit', group: 'Guardians', text: 'The Unlit has a great deal to say, and this is the shape its words take when they are angry.' },
+    { id: 'g33', title: 'The Last Marshal', group: 'Guardians', text: 'The last Covenant marshal of the Deepworks. Hold the line, he says. He means it more than anyone ever has.' },
+    { id: 'g34', title: 'The Luminary Ascendant', group: 'Guardians', text: 'The Ascendancy scholar who reached the top of the Ladder. Rise beyond, she says, and she has.' },
+    { id: 'g35', title: 'The Devourer Prime', group: 'Guardians', text: 'The Tide’s first hunger, the one all the others came from. Everything feeds the Tide, and it is still hungry.' },
+    { id: 'g36', title: 'The Lantern Shepherd', group: 'Guardians', text: 'It keeps the field of lost lanterns, and it will not let any more be added. It does not believe you will make it home.' },
+    { id: 'g37', title: 'The Ferryman of Debts', group: 'Guardians', text: 'Every crossing on the Unsworn Roads costs something. The Ferryman decides what, and he is always fair, which is worse.' },
+    { id: 'g38', title: 'The Rootheart Sentinel', group: 'Guardians', text: 'The last guard on the Nexus root. Every alliance built a piece of it, so it fights like all of them.' },
+    { id: 'g39', title: 'The Nyx Heart', group: 'Guardians', text: 'The beating heart of the Rift. It is not cruel. It is only very old, and it has never been asked what it wants.' },
+    { id: 'crystal', title: 'The Eternal Crystal', group: 'Places', text: 'After the Breaking, a crystal grew where the Nyx Heart beat. Inside it the Deep goes on forever, and every floor remembers the one before it, and is a little harder.' },
     { id: 'foe_slime', title: 'Gloops', group: 'Bestiary', text: 'Lamp oil left too long near the Rift grows hungry. Gloops are what it becomes. Harmless alone, ruinous in barrels.' },
     { id: 'foe_rat', title: 'Gnawers', group: 'Bestiary', text: 'The Hold’s rats went down for the oil and came back up bigger. The Tide uses them as scouts now.' },
     { id: 'foe_bat', title: 'Flitterwings', group: 'Bestiary', text: 'Drawn to any light. A lantern-bearer learns to love them, because they always fly toward the way out.' },
@@ -3049,7 +3757,7 @@
   // Loot Goblin: a rare thief that fights back. Kill it before it flees, or it runs off with one unworn item from the pack
   // and hides a few floors deeper. Find it there and kill it to win the item back. Worn gear is never taken.
   const GOBLIN_FLOOR = 8, GOBLIN_CHANCE = 0.003, GOBLIN_TIME = 20, GOBLIN_GOLD = 6;
-  const goblinHide = (s, r) => { const f = s.floor + 2 + Math.floor(r() * 4); return actTwoOpen() ? f : Math.min(ACT_ONE_END, f); };
+  const goblinHide = (s, r) => { const f = s.floor + 2 + Math.floor(r() * 4); return Math.min(floorCap(s), f); };
   function goblinFoe(s, carrying) {
     // Tough enough that idle damage alone barely gets there in time: strikes and abilities make the difference.
     const f = s.floor, hp = Math.max(foeHp(f, false) * 3, totalDps(s, s.clock || Date.now()) * GOBLIN_TIME * 1.9);
@@ -3174,6 +3882,14 @@
   }
   function rollMods(f, boss, elite, b, r) {
     let n = boss ? (f >= 20 ? 1 : 0) + (f >= 60 ? 1 : 0) + (f >= 110 ? 1 : 0) : elite ? (f >= 30 ? 1 : 0) + (f >= 100 ? 1 : 0) : (f >= 40 && r() < Math.min(0.4, 0.08 + (f - 40) / 300) ? 1 : 0);
+    // Acts Two to Four: one more trick from Act Three for guardians and elites, two from Act Four, and in the Crystal
+    // one more every CRYSTAL_MOD_EVERY crystal floors. Normal foes from Act Two on often carry a second.
+    if (f > ACT_ONE_END) {
+      const act = actOf(f); if (boss || elite) n += (act >= 3 ? 1 : 0) + (act >= 4 ? 1 : 0);
+      else if (n && r() < (act - 1) * 0.15) n++;
+      if (f > STORY_END) n += Math.floor(crystalDepth(f) / CRYSTAL_MOD_EVERY);
+      n = Math.min(n, MOD_KEYS.length);
+    }
     const out = [];
     if (n && b.mod && r() < 0.6) { out.push(b.mod); n--; }
     while (n-- > 0) { const k = MOD_KEYS[Math.floor(r() * MOD_KEYS.length)]; if (!out.includes(k)) out.push(k); }
@@ -3274,7 +3990,7 @@
     unlockLore(s, foe.boss ? 'boss' : 'foe_' + foe.sprite, events);
     if (foe.cid && !foe.world) { s.bx = s.bx || {}; if (!s.bx[foe.cid]) events && events.push({ type: 'newbeast', cid: foe.cid }); s.bx[foe.cid] = (s.bx[foe.cid] || 0) + (foe.pack || 1); }
     { const bk = beastKey(foe); if (bk) { s.bk = s.bk || {}; const t0 = beastTier(s, bk); s.bk[bk] = (s.bk[bk] || 0) + (foe.pack || 1); const t1 = beastTier(s, bk); if (t1 > t0) { qEv(s, 'beast'); events && events.push({ type: 'beast', key: bk, tier: t1 }); } } }
-    if (foe.boss && f % 10 === 0) unlockLore(s, 'g' + (Math.floor((f - 1) / 10) % BIOMES.length), events);
+    if (foe.boss && f % 10 === 0 && f <= STORY_END) unlockLore(s, 'g' + (Math.floor((f - 1) / 10) % BIOMES.length), events);
     dropGear(s, foe, rng, events);
     dropSigils(s, foe, rng, events);
     s.foe = null; s.foeSwing = 0; if (!foe.goblin) s.foeGap = (now || Date.now()) + FOE_GAP * 1000;
@@ -3310,6 +4026,12 @@
       s.lantern = 0; s.foeIdx = 0; healParty(s, 0.3, true); events && events.push({ type: 'sealed' });
       return;
     }
+    // The story ends with the Nyx Heart on STORY_END. Past it is the Eternal Crystal, open once the hero opens it.
+    if (s.floor >= STORY_END && !crystalOpen(s)) {
+      if (s.floor >= s.maxFloor) { s.maxFloor = Math.max(s.maxFloor, STORY_END + 1); if (s.maxFloor > s.maxFloorEver) { s.maxFloorEver = s.maxFloor; qEv(s, 'newfloor'); events && events.push({ type: 'newfloor', floor: s.maxFloor }); } }
+      s.lantern = 0; s.foeIdx = 0; healParty(s, 0.3, true); events && events.push({ type: 'storyend' });
+      return;
+    }
     // The next region opens at a hero level (pacing v2). Until then the party keeps working this one.
     const need = regionNeed(s, s.floor + 1);
     // With Descend automatically off the party stays put to farm this floor, guardians included (John, 2026-11-24).
@@ -3322,7 +4044,8 @@
     if (!need && s.floor >= s.maxFloor) {
       s.maxFloor = s.floor + 1;
       if (s.maxFloor > s.maxFloorEver) { s.maxFloorEver = s.maxFloor; qEv(s, 'newfloor'); events && events.push({ type: 'newfloor', floor: s.maxFloor }); }
-      unlockLore(s, 'biome' + (Math.floor((s.maxFloor - 1) / 10) % BIOMES.length), events);
+      if (s.maxFloor <= STORY_END) unlockLore(s, 'biome' + (Math.floor((s.maxFloor - 1) / 10) % BIOMES.length), events);
+      if (s.maxFloor > STORY_END + 1) crystalBest(s, events);
     }
     s.lantern = 0; s.foeIdx = 0;
     healParty(s, 0.3, true); // a breather between floors
@@ -3330,7 +4053,7 @@
   }
 
   function gotoFloor(s, f) {
-    f = Math.max(1, Math.min(s.maxFloor, f, actTwoOpen() ? Infinity : ACT_ONE_END));
+    f = Math.max(1, Math.min(s.maxFloor, f, floorCap(s)));
     if (s.foe && s.foe.cage) cageFled(s); // the caged foe gets away when the party leaves or falls
     s.floor = f; s.foeIdx = 0; s.foe = null; s.lantern = 0; s.foeSwing = 0; s.qdown = 0;
     s.enchAt = 0; s.shopK = null; // travelling anywhere ends a shop visit (v104)
@@ -4050,10 +4773,15 @@
   }
 
   // Story: returns the next beat to show (and applies it), or null.
+  // The alliance whose chapters and ending a hero sees (John, 30 Nov 2026: the ending follows the faction you play).
+  const storySide = s => (s && s.hero && SIDES[s.hero.side] ? s.hero.side : 'unsworn');
+  // The ending this hero reached ({ side, name } or null).
+  function endingOf(s) { const b = STORY.find(x => x.fin && s.story && s.story.seen[x.id]); return b ? { side: b.side, name: b.fin, title: b.title } : null; }
   function nextStory(s) {
     if (s.pendingJoin) return null; // the story waits while a recruit stands at a full campfire
     for (const b of STORY) {
       if (s.story.seen[b.id]) continue;
+      if (b.side && b.side !== storySide(s)) continue; // another alliance's chapter
       if (!b.when(s)) return null; // beats play in order
       s.story.seen[b.id] = Date.now();
       if (b.join && LEGENDS.includes(b.join)) npcLegendArrives(s, b.join);
@@ -4454,7 +5182,7 @@
   Q({ id: 'kill150', c: 'deep', ev: 'kill', n: 150, w: 5, g: qAt(2), add: packN, m: qKill(f => !f.chest), t: q => 'Defeat ' + q.n + ' monsters within ' + QDEEP + ' floors of your deepest' });
   Q({ id: 'kill400', c: 'deep', ev: 'kill', n: 400, w: 6, g: qAt(10), add: packN, m: qKill(f => !f.chest), t: q => 'Defeat ' + q.n + ' monsters within ' + QDEEP + ' floors of your deepest' });
   Q({ id: 'floors', c: 'deep', ev: 'floor', n: 10, w: 5, g: qAt(6), m: (d, s) => qDeep(s, d.f), t: q => 'Clear ' + q.n + ' floors near your deepest' });
-  Q({ id: 'newfloor', c: 'deep', ev: 'newfloor', n: 3, w: 6, g: s => qTop(s) >= 6 && qTop(s) <= ACT_ONE_END && !regionNeed(s, qTop(s) + 1), t: q => 'Push ' + q.n + ' floors deeper than you have ever been' });
+  Q({ id: 'newfloor', c: 'deep', ev: 'newfloor', n: 3, w: 6, g: s => qTop(s) >= 6 && qTop(s) <= floorCap(s) && !regionNeed(s, qTop(s) + 1), t: q => 'Push ' + q.n + ' floors deeper than you have ever been' });
   Q({ id: 'gold', c: 'deep', ev: 'gold', n: 0, gm: 40, w: 5, g: qAt(3), m: (d, s) => qDeep(s, d.f), t: q => 'Earn ' + fmtQ(q.n) + ' gold from monsters near your deepest floor' });
   Q({ id: 'packs', c: 'deep', ev: 'kill', n: 4, w: 5, g: qAt(PACK_FLOOR + 2), m: qKill(f => f.pack > 0), t: q => 'Fight off ' + q.n + ' ambushes' });
   Q({ id: 'bigpack', c: 'deep', ev: 'kill', n: 2, w: 6, g: qAt(12), m: qKill(f => f.pack >= 4), t: q => 'Beat ' + q.n + ' ambushes of four monsters' });
@@ -4756,7 +5484,7 @@
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
     questCtx, qEv, QDEFS, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
-    WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
+    WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   // v144: frozen in the browser, so the game's rules can't be swapped out from the console (e.g. a gold formula).

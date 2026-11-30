@@ -1393,7 +1393,11 @@
       } else if (e.type === 'mastery') {
         sfx.relic(); toast('star', 'Region mastery: ' + e.goal.name, (L.BIOMES[e.region] || { name: 'Region' }).name + ': +' + Math.round(L.MASTERY_PER * 100) + '% ' + e.goal.fx + ' and +' + Math.round(L.MASTERY_XP * 100) + '% hero XP for good.' + (L.masteryStars(S, e.region) === 3 ? ' Region fully mastered: +' + Math.round(L.MASTERY_FULL_XP * 100) + '% more hero XP.' : ''), 'feat');
       } else if (e.type === 'sealed') {
-        if (!sealedToast) { sealedToast = true; toast('lock', 'The way is sealed', 'Act One ends here. The Rift Threshold opens again with Season 2 of the Grand War. Your party holds the landing and keeps earning.', 'feat'); }
+        if (!sealedToast) { sealedToast = true; toast('lock', 'The way is sealed', 'Act One ends here. Act Two opens ' + actTwoWhen() + '. Your party holds the landing and keeps earning.', 'feat'); }
+      } else if (e.type === 'storyend') {
+        if (!sealedToast) { sealedToast = true; toast('crown', 'The story is complete', 'Open the Eternal Crystal in Skills > Rekindle to keep climbing, or start a New Playthrough. Your party holds the Heart and keeps earning.', 'feat'); }
+      } else if (e.type === 'crystalmark') {
+        sfx.relic(); toast('star', 'Crystal depth ' + e.depth, 'A new best in the Eternal Crystal. It shows on the Eternal leaderboard.', 'feat');
       } else if (e.type === 'revive') {
         const a = mAnim(e.id); floatText('Back up', 'heal', a.x / W, (a.y - 10) / H);
       } else if (e.type === 'ability') {
@@ -3560,7 +3564,26 @@
       : next ? 'The next tier opens ' + new Date(next).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' (at most one tier a week).'
       : 'Ready. This resets your whole adventure, so read the list first.');
     $('btn-np').disabled = t >= L.NP_MAX || !ready || !!next || !!(HCS && (!npSrv || npSrv.old));
+    paintCrystal();
   }
+  // Eternal mode (John, 30 Nov 2026): after the finale, open the Crystal instead of NP+ or a Rekindle. Looks only.
+  function paintCrystal() {
+    const box = $('crystalbox'); if (!box) return;
+    const done = L.storyDone(S), open = L.crystalOpen(S);
+    box.hidden = !L.actTwoOpen() && !done;
+    const dp = $('crystaldepth'); dp.hidden = !open; dp.textContent = 'Depth ' + ((S.crystal && S.crystal.best) || 0);
+    const end = L.endingOf(S);
+    $('crystalnote').textContent = open ? 'The Crystal is open. Your best crystal depth is ' + ((S.crystal && S.crystal.best) || 0) + '. Keep descending past floor ' + L.STORY_END + '.'
+      : done ? 'Your ending: ' + (end ? end.name : 'the Breaking') + '. The Crystal is ready.' : 'Finish the story at the Nyx Heart, floor ' + L.STORY_END + ', to open it.';
+    const b = $('btn-crystal'); b.disabled = !L.canOpenCrystal(S); b.textContent = open ? 'The Crystal is open' : 'Open the Crystal';
+  }
+  $('btn-crystal').addEventListener('click', () => {
+    if (!L.canOpenCrystal(S)) return;
+    modal('<h2>Open the Eternal Crystal?</h2><p>Floors past the Nyx Heart go on forever, and every one is harder than the last. Nothing resets: you keep climbing from where you are.</p><p class="note">The Crystal is for glory. It adds no power, and your best depth goes on the Eternal leaderboard. You can still start a New Playthrough later.</p><div class="row"><button class="btn" id="cr-ok">Open it</button><button class="btn ghost" id="cr-no">Not yet</button></div>', md => {
+      md.querySelector('#cr-no').onclick = closeModal;
+      md.querySelector('#cr-ok').onclick = () => { if (L.openCrystal(S)) { S.autoAdvance = true; save(); sfx.relic(); toast('star', 'The Crystal is open', 'Descend past floor ' + L.STORY_END + '. How deep can you go?', 'feat'); } closeModal(); paintCrystal(); updateStage(); };
+    });
+  });
   // Server tier wins: a save behind the server's tier (another device, an old backup) starts over at that tier.
   async function syncNp() {
     // v142 hotfix (John, 27 Nov 2026): an account-wide NP+ tier applied to a Hardcore hero reset the game, the reset was
@@ -3834,10 +3857,12 @@
     $('goal').dataset.tip = 'Region trial: to go past floor ' + top + ', defeat ' + L.TRIAL_ELITES + ' alliance elites (the bannered warband foes) on floors ' + (r * 10 + 1) + ' to ' + (top - 1) + (t.guardian ? '' : ' and beat the guardian on floor ' + top) + '. Until then, beating the guardian sends your party back to farm floor ' + (top - 1) + '.';
     return t.elites + '/' + L.TRIAL_ELITES + ' elites' + (t.guardian ? '' : ' + guardian') + ' to pass floor ' + top;
   }
+  // When Acts Two to Four open, in the player's own time zone (Fri 4 Dec 2026, midnight Eastern).
+  function actTwoWhen() { const d = new Date(L.ACT_TWO_AT); return d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
   function updateStage() {
     const b = L.biomeOf(S.floor), cyc = L.depthCycle(S.floor);
     $('floor').textContent = S.floor;
-    $('biome').textContent = b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
+    $('biome').textContent = S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
     document.documentElement.style.setProperty('--accent', b.accent);
     $('prev').disabled = S.floor <= 1;
     $('next').disabled = S.floor >= S.maxFloor;
@@ -3848,7 +3873,7 @@
       $('pips').innerHTML = boss ? '<i class="boss now"></i>' : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
     }
     $('goalch').textContent = 'Chapter ' + L.chapterOf(S);
-    { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens with Season 2, in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
+    { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } else if (S.maxFloorEver > L.STORY_END && !L.crystalOpen(S)) g = 'Open the Eternal Crystal in Skills > Rekindle'; else if (L.crystalOpen(S) && S.maxFloorEver > L.STORY_END) g = 'Climb the Eternal Crystal: best depth ' + ((S.crystal && S.crystal.best) || 0); if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
     paintGoblinHunt();
     const f = S.foe;
     if (f) {
@@ -5178,6 +5203,7 @@
     if (!CL || !signedIn()) return null;
     try { prof = await papi('GET', '/profile'); } catch (e) { return prof; }
     try { localStorage.setItem('lh_bal', String(prof.bal)); } catch (e) {}
+    syncEarly();
     if (!npSrv) syncNp();
     refreshGuests();
     if ((prof.pass || 0) !== (S.pass || 0) || (prof.sub || 0) !== (S.sub || 0)) { S.pass = prof.pass || 0; S.sub = prof.sub || 0; save(); updatePanel(true); updateSeats(true); }
@@ -6007,7 +6033,16 @@
     return j;
   }
   let adminList = null, adminQ = '', adminBusy = false, adminLinks = [], adminLog = [], adminHeld = [], adminFlags = [];
-  function paintAdminTab() { const t = $('tabadmin'); if (t) t.hidden = !isAdmin(); }
+  function paintAdminTab() { const t = $('tabadmin'); if (t) t.hidden = !isAdmin(); syncEarly(); }
+  // Acts Two to Four early (John, 30 Nov 2026): admins, and players an admin gives "Full story" (wallet item
+  // L.STORY_ITEM), play past floor 150 before Fri 4 Dec. Held in memory only, worked out again on every sign-in.
+  function syncEarly() {
+    const on = isAdmin() || !!(signedIn() && prof && prof.own && prof.own.includes(L.STORY_ITEM));
+    if (on === L.isEarly()) return;
+    L.setEarly(on);
+    if (S && S.hero) { try { updateStage(); } catch (e) {} }
+    if (on && S && S.hero && S.maxFloorEver > L.ACT_ONE_END && Date.now() < L.ACT_TWO_AT) toast('crown', 'Full story unlocked', 'Your account can play Acts Two to Four before they open for everyone.', 'feat');
+  }
   async function loadAdmin() {
     $('adminbox').innerHTML = '<p class="note">Loading players…</p>';
     try { adminList = await adminApi('GET', '/admin/players'); } catch (e) { $('adminbox').innerHTML = '<p class="note">' + esc(e.message) + '</p>'; return; }
@@ -6079,7 +6114,7 @@
       '<div class="adm-bar"><input id="adm-q" type="search" placeholder="Find a player by name" value="' + esc(adminQ) + '"><button class="btn small ghost" id="adm-re">Refresh</button></div>' +
       '<div class="adm-list">' + (list.length ? list.map(p => '<div class="adm-row' + (p.banned ? ' banned' : '') + '"><span class="adm-n"><b>' + esc(p.name || 'Unnamed') + '</b>' + (p.cls ? ' ' + classTag(p.cls) : '') + '<small>' + (p.banned ? 'Banned' : (p.on ? '<span class="online">Online now</span> &middot; ' : 'Seen ' + ago(p.seen) + ' &middot; ') + 'power level ' + p.level + ', floor ' + p.floor) + '</small></span>' +
         '<button class="btn small ghost" data-log="' + p.id + '">View Log</button><button class="btn small ghost" data-saves="' + p.id + '">Saves</button>' +
-        (p.canBan ? '<button class="btn small ghost" data-grant="' + p.id + '">Sigils</button><button class="btn small ghost" data-reset="' + p.id + '">Reset</button>' : '') + (p.banned ? '<button class="btn small ghost" data-unban="' + p.id + '">Unban</button>' : '<button class="btn small danger" data-ban="' + p.id + '"' + (p.canBan ? '' : ' disabled title="They need to play once more before they can be banned"') + '>Ban</button>') + '</div>').join('') : '<p class="note">No players match.</p>') + '</div>' +
+        (p.canBan ? '<button class="btn small ghost" data-grant="' + p.id + '">Sigils</button><button class="btn small ghost" data-story="' + p.id + '">Full story</button><button class="btn small ghost" data-reset="' + p.id + '">Reset</button>' : '') + (p.banned ? '<button class="btn small ghost" data-unban="' + p.id + '">Unban</button>' : '<button class="btn small danger" data-ban="' + p.id + '"' + (p.canBan ? '' : ' disabled title="They need to play once more before they can be banned"') + '>Ban</button>') + '</div>').join('') : '<p class="note">No players match.</p>') + '</div>' +
       '<h3 class="sub">Grand War links</h3>' + (adminLinks.length ? '<p class="note">Players asking to show their Grand War commander badges. Approve only when you know the player is that commander, for example from Discord.</p><div class="adm-list">' + adminLinks.sort((a, c) => a.wv - c.wv).map(l => '<div class="adm-row"><span class="adm-n"><b>' + esc(l.name || 'Unnamed') + '</b> wants to be <b>' + esc(l.wl) + '</b><small>' + (commander(l.wl) ? warBadge(l.wl) : 'Not on the war ladder right now') + (l.wv ? ' &middot; <span class="online">Verified</span>' : ' &middot; Waiting') + '</small></span>' + (l.wv ? '' : '<button class="btn small" data-lok="' + l.id + '">Approve</button>') + '<button class="btn small ghost" data-lno="' + l.id + '">' + (l.wv ? 'Remove' : 'Reject') + '</button></div>').join('') + '</div>' : '<p class="note">No players have asked to link a Grand War commander yet.</p>') +
       '<h3 class="sub">Admin log</h3>' + (adminLog.length ? '<div class="adm-list">' + adminLog.map(l => '<div class="adm-row"><span class="adm-n"><b>' + (l.act === 'wipe' ? 'Server wiped' : /^restore/.test(l.act) ? 'Restored a save for ' + esc(l.name || 'a player') : l.act === 'held-drop' ? 'Dropped a held save of ' + esc(l.name || 'a player') : 'Reset ' + esc(l.name || 'a player') + (l.self ? ' (their own account)' : '')) + '</b><small>' + esc(l.by) + ' &middot; ' + new Date(l.at).toLocaleString() + (l.act === 'reset' ? ' &middot; ' + (l.sigils ? 'Sigils and purchases wiped too' : 'Sigils and purchases kept') : '') + '</small></span></div>').join('') + '</div>' : '<p class="note">No player resets or server wipes yet.</p>') +
       '<div class="adm-danger"><h3 class="sub">Wipe the server</h3><p class="note">Deletes every cloud save, every hero on the guild board and every market listing and letter. Everyone, signed in or not, starts over from a new game the next time they open Lanternhold. Bans, Sigils, bought looks, Sigil market listings, store links and Grand War links stay in place. This cannot be undone.</p><button class="btn danger" id="adm-wipe">Wipe the server…</button></div>';
@@ -6105,6 +6140,22 @@
       try { await adminApi('POST', '/admin/flags/clear', { id: fo.dataset.flagok }); toast('star', 'Marked reviewed', 'They leave the Watch list, and come back only if the pattern shows up again.', 'feat'); }
       catch (x) { toast('lock', 'That did not work', x.message, 'warn'); }
       adminBusy = false; loadAdmin(); return;
+    }
+    // Full story (John, 30 Nov 2026): let a player into Acts Two to Four before Fri 4 Dec (POST /admin/story, warden.js).
+    const sto = e.target.closest('[data-story]');
+    if (sto) {
+      const p = adminList.players.find(x => x.id === sto.dataset.story); if (!p) return;
+      const go = async on => {
+        adminBusy = true;
+        try { const r = await adminApi('POST', '/admin/story', { id: p.id, on }); closeModal(); toast('crown', r.on ? 'Full story on' : 'Full story off', r.on ? p.name + ' can play Acts Two to Four now (after their next sign-in or page load).' : p.name + ' waits for Acts Two to Four like everyone else.', 'feat'); }
+        catch (x) { closeModal(); toast('lock', 'That did not work', /404|not found/.test(x.message) ? 'The Full story switch needs the v146 server update (infra/deploy/v146/story.sh).' : x.message, 'warn'); }
+        adminBusy = false;
+      };
+      modal('<div class="center"><h2>Full story for ' + esc(p.name) + '</h2><p>Acts Two to Four open for everyone ' + esc(actTwoWhen()) + '. Turn this on to let ' + esc(p.name) + ' in now. Admins always have it.</p><div class="row"><button class="btn ghost" id="a-off">Turn off</button><button class="btn" id="a-on">Turn on</button></div></div>', md => {
+        md.querySelector('#a-off').onclick = () => go(false);
+        md.querySelector('#a-on').onclick = () => go(true);
+      });
+      return;
     }
     const gr = e.target.closest('[data-grant]');
     if (gr) {
@@ -6274,9 +6325,17 @@
     if (!force && Date.now() - lbAt < 60000) return; lbAt = Date.now();
     if (!box.innerHTML) box.innerHTML = '<p class="note">Loading the deepest delvers…</p>';
     try {
-      const hcv = lbView === 'hc';
+      const etv = lbView === 'eternal', hcv = lbView === 'hc' || (etv && HCS);
       const r = await fetch(CL.api.replace(/\/$/, '') + '/leaderboard' + (hcv ? '?hc=1' : '')); if (!r.ok) throw 0;
       const top = (await r.json()).top || [], me = S.hero && S.hero.name;
+      // Eternal mode (John, 30 Nov 2026): the Crystal ranks by crystal depth, from the deepest floor the server keeps.
+      if (etv) {
+        const et = top.filter(p => p.floor > L.STORY_END + 1).map(p => Object.assign({}, p, { cd: L.crystalDepth(p.floor - 1) }));
+        box.innerHTML = '<p class="note">The Eternal Crystal: heroes who finished the story and kept climbing, by crystal depth' + (hcv ? ' (Hardcore heroes)' : '') + '. Updates every minute.</p>' +
+          (et.length ? '<ol class="lboard">' + et.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + esc(p.name) + '</b> ' + classTag(p.cls) + (L.SIDES[p.side] ? '<small>' + esc(L.SIDES[p.side].name) + '</small>' : '') + '</span><span class="lbf"><b>Depth ' + fmt(p.cd) + '</b><small>power level ' + p.level + '</small></span></li>').join('') + '</ol>'
+            : '<p class="note">Nobody has opened the Eternal Crystal yet. Finish the story at the Nyx Heart to be the first.</p>');
+        return;
+      }
       box.innerHTML = (hcv ? '<p class="note hcnote">' + icon('flame') + 'Hardcore heroes only, by deepest floor. Updates every minute.</p>' : '<p class="note">The deepest delvers across the Reach. Sign in to put your hero on the board. Updates every minute.</p>') +
         (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + esc(p.name) + '</b> ' + classTag(p.cls) + (hcv ? hcTag() : '') + (hcv && p.hx ? '<small>' + fmt(p.hx.n || 0) + ' lost &middot; ' + fmt(p.hx.w || 0) + ' wipes &middot; this run: floor ' + fmt(p.hx.run || 0) + '</small>' : L.SIDES[p.side] ? '<small>' + esc(L.SIDES[p.side].name) + '</small>' : '') + '</span><span class="lbf"><b>Floor ' + p.floor + '</b><small>power level ' + p.level + '</small></span></li>').join('') + '</ol>' : '<p class="note">' + (hcv ? 'No Hardcore heroes yet. Brave enough to be first?' : 'Nobody is on the board yet. Be the first.') + '</p>');
     } catch (e) { box.innerHTML = '<p class="note">The leaderboard could not load right now. Try again in a minute.</p>'; lbAt = 0; }
@@ -6373,7 +6432,8 @@
       '<p><b>The Mercy Corps.</b> In the middle of it all, medics who answer to no banner carry the wounded out of every battle. In the real world the Corps raises food, toys and funds for local charities, and every supply run reinforces an alliance.</p></div>' +
       '<h3 class="sub">Seasons and acts</h3><ol class="wtime">' +
       '<li class="now"><b>Season 1 · The First Incursion</b><small>Nov 1, 2026 to Jan 24, 2027. Lanternhold Act One: fifteen regions down to the Lampmother.</small></li>' +
-      '<li><b>Season 2 · The Expansion</b><small>2027. Act Two opens below the Rift Threshold.</small></li>' +
+      '<li><b>Acts Two to Four</b><small>Open Dec 4, 2026. The rest of the Deep, down to floor 400, and an ending for each alliance.</small></li>' +
+      '<li><b>Season 2 · The Expansion</b><small>2027. The war up top moves into its next season.</small></li>' +
       '<li><b>The Long War</b><small>Every season after. Each new season of the war opens a new act of the Deep.</small></li></ol>';
   }
   $('codexseg').addEventListener('click', e => { if (e.target.closest('[data-cx="war"]')) paintWarRoom(); });
@@ -6899,10 +6959,12 @@
   function storyFloor(b) { const m = String(b.when).match(/maxFloorEver >= (\d+)/); return m ? +m[1] : 1; }
   const mrand = seed => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   // Background art for each region, drawn behind the trail. Everything is original line art.
+  // Acts Two to Four reuse the Act One scenery that fits them (the region's own seed and colours keep each one different).
+  const SCENE_ALIAS = Object.assign(Array.from({ length: 15 }, (_, i) => i), { 15: 0, 16: 9, 17: 10, 18: 12, 19: 9, 20: 8, 21: 2, 22: 6, 23: 13, 24: 13, 25: 8, 26: 5, 27: 7, 28: 1, 29: 0, 30: 0, 31: 14, 32: 7, 33: 9, 34: 12, 35: 10, 36: 0, 37: 6, 38: 6, 39: 14 });
   function scenery(r, y0, c) {
     const R = mrand(r * 977 + 13), Y = y0 + BAND, g = [];
     const spread = (n, fn) => { for (let k = 0; k < n; k++) g.push(fn(18 + (k + R() * 0.6) * (MAP_W - 30) / n, R())); };
-    switch (r) {
+    switch (SCENE_ALIAS[r] != null ? SCENE_ALIAS[r] : r % 15) {
       case 0: // barrels and hanging lamps
         spread(5, (x, q) => '<g transform="translate(' + x + ' ' + (Y - 30 - q * 8) + ')"><rect x="-11" y="0" width="22" height="26" rx="6" fill="#3a2716"/><path d="M-11 7h22M-11 19h22" stroke="#6b4a2a" stroke-width="2"/></g>');
         spread(4, (x, q) => '<path d="M' + x + ' ' + y0 + 'v' + (40 + q * 14) + '" stroke="#5b4630" stroke-width="1"/><circle cx="' + x + '" cy="' + (y0 + 44 + q * 14) + '" r="4" fill="' + c + '"/><circle cx="' + x + '" cy="' + (y0 + 44 + q * 14) + '" r="13" fill="' + c + '" opacity=".18" class="flick"/>');
@@ -7028,29 +7090,39 @@
         '<div class="lt-s">' + r.src.map(x => '<span><small>' + esc(x[0]) + '</small> ' + lootPct(x[1]) + '</span>').join('') + '</div></div>').join('') +
       '<p class="lt-f">Per kill, for your party right now. Bosses guard floors ' + (first + 4) + ' and ' + (first + 9) + '. ' + tipI(why) + '</p></details>';
   }
-  function overview(base, reached) {
-    const regs = L.BIOMES.map((_, r) => regionInfo(r, base, reached));
+  function overview(base, reached, act) {
+    act = act || 1;
+    const A = L.ACTS[act - 1], regs = actRegions(act).map(r => regionInfo(r, base, reached));
     const known = regs.filter(x => x.known).length, done = regs.filter(x => x.cleared).length;
-    const ch = L.STORY.filter(s => S.story.seen[s.id] && s.id !== 'intro').length, chT = L.STORY.filter(s => s.id !== 'intro').length;
-    const sealed = !L.actTwoOpen(), days = Math.max(0, Math.ceil((L.ACT_TWO_AT - Date.now()) / 864e5));
-    return '<div class="dos"><span class="dos-k">Act One · The Lantern Deep</span><h3>Expedition record</h3>' +
+    const mine = q => q.id !== 'intro' && (q.act || 1) === act && (!q.side || q.side === L.storySide(S));
+    const ch = L.STORY.filter(q => S.story.seen[q.id] && mine(q)).length, chT = L.STORY.filter(mine).length;
+    const sealed = !L.actTwoOpen(), days = Math.max(0, Math.ceil((L.ACT_TWO_AT - Date.now()) / 864e5)), end = L.endingOf(S);
+    const blurb = act === 1 ? 'The Hold sits on a tear in the Shattered Reach. Below it the stair runs through fifteen regions, each held by a warband of the Grand War, down to the Nyx Rift.'
+      : act === 2 ? 'Below the Threshold, a stair no map has ever shown runs down toward something older than the Hold.'
+      : act === 3 ? 'The alliances believe in the Deep now, and their armies are on the stair.'
+      : 'The last regions of the Deep, down to the Nyx Heart.';
+    return '<div class="dos"><span class="dos-k">Act ' + ROMAN9[act] + ' · ' + esc(A.name) + '</span><h3>Expedition record</h3>' +
       '<div class="dos-grid"><div><small>Regions charted</small><b>' + known + '/' + regs.length + '</b></div><div><small>Guardians felled</small><b>' + done + '</b></div><div><small>Chapters</small><b>' + ch + '/' + chT + '</b></div><div><small>Deepest</small><b>' + reached + '</b></div></div>' +
-      '<p class="dos-lore">The Hold sits on a tear in the Shattered Reach. Below it the stair runs through fifteen regions, each held by a warband of the Grand War, down to the Nyx Rift. Tap a region on the map to look closer and read its dossier.</p>' +
-      (sealed ? '<p class="note">The way past floor ' + L.ACT_ONE_END + ' is sealed until Season 2 of the Grand War, ' + days + ' day' + (days === 1 ? '' : 's') + ' from now.</p>' : '') + '</div>';
+      '<p class="dos-lore">' + blurb + ' Tap a region on the map to look closer and read its dossier.</p>' +
+      (act === 4 && end ? '<p class="note">Your ending: <b>' + esc(end.name) + '</b>. ' + (L.crystalOpen(S) ? 'The Eternal Crystal is open, best depth ' + ((S.crystal && S.crystal.best) || 0) + '.' : 'Open the Eternal Crystal in Skills > Rekindle.') + '</p>' : '') +
+      (sealed && act === 1 ? '<p class="note">The way past floor ' + L.ACT_ONE_END + ' opens ' + esc(actTwoWhen()) + ', ' + days + ' day' + (days === 1 ? '' : 's') + ' from now.</p>' : '') + '</div>';
   }
   // ---- world view: the whole Deep on one screen, one painted medallion per region ----
   const MED_W = 170, MED_H = Math.round(BAND * MED_W / MAP_W);
-  function worldLayout(portrait) {
+  // Acts Two to Four (30 Nov 2026): the world view shows one act's regions at a time (actRegions).
+  const actRegions = n => { const a = L.ACTS[Math.max(0, Math.min(L.ACTS.length, n) - 1)], out = []; for (let r = Math.floor((a.a - 1) / 10); r < a.z / 10; r++) out.push(r); return out; };
+  const actOfRegion = r => L.actOf(r * 10 + 1);
+  function worldLayout(portrait, n) {
     const cols = portrait ? 3 : 5, cw = 200, rh = portrait ? 196 : 186, top = portrait ? 150 : 150;
-    const W = cols * cw, n = L.BIOMES.length, rows = Math.ceil(n / cols), H = top + rows * rh + 70;
-    const pos = L.BIOMES.map((_, r) => { const row = Math.floor(r / cols), i = r % cols, col = row % 2 ? cols - 1 - i : i; return { x: 100 + col * cw, y: top + row * rh + ((r * 37) % 3 - 1) * 10, row, col }; });
+    const W = cols * cw, rows = Math.ceil(n / cols), H = top + rows * rh + 70;
+    const pos = Array.from({ length: n }, (_, r) => { const row = Math.floor(r / cols), i = r % cols, col = row % 2 ? cols - 1 - i : i; return { x: 100 + col * cw, y: top + row * rh + ((r * 37) % 3 - 1) * 10, row, col }; });
     return { W, H, pos, cols };
   }
-  function worldSvg(lay, base, reached, cur) {
+  function worldSvg(lay, base, reached, cur, list) {
     const { W, H, pos } = lay, me = S.hero && S.hero.name, curR = Math.floor((cur - base - 1) / 10);
-    const reachedR = Math.min(L.BIOMES.length - 1, Math.floor((reached - base - 1) / 10));
+    const reachedR = Math.max(-1, Math.min(list.length - 1, Math.floor((reached - base - 1) / 10) - list[0]));
     let s = '<svg class="worldmap" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map of the Lantern Deep"><defs>' +
-      L.BIOMES.map((b, r) => '<linearGradient id="mg' + r + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + b.bg[0] + '"/><stop offset="1" stop-color="' + b.bg[1] + '"/></linearGradient><clipPath id="mc' + r + '"><rect x="0" y="0" width="' + MAP_W + '" height="' + BAND + '" rx="46"/></clipPath>').join('') +
+      list.map(r => [L.BIOMES[r], r]).map(([b, r]) => '<linearGradient id="mg' + r + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + b.bg[0] + '"/><stop offset="1" stop-color="' + b.bg[1] + '"/></linearGradient><clipPath id="mc' + r + '"><rect x="0" y="0" width="' + MAP_W + '" height="' + BAND + '" rx="46"/></clipPath>').join('') +
       '<radialGradient id="mglow"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="mrift"><stop offset="0" stop-color="#c9a6ff" stop-opacity=".8"/><stop offset="1" stop-color="#c9a6ff" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="mcave" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#1a1520"/><stop offset="1" stop-color="#050408"/></radialGradient>' +
@@ -7071,14 +7143,15 @@
     s += '<path d="' + roadD(road.length) + '" stroke="#000" stroke-opacity=".6" stroke-width="12" fill="none" stroke-linecap="round"/><path d="' + roadD(road.length) + '" stroke="#2e2620" stroke-width="5" fill="none" stroke-linecap="round"/>';
     s += '<path d="' + roadD(reachedR + 2) + '" stroke="#f5c242" stroke-width="2.6" stroke-dasharray="2 7" stroke-linecap="round" fill="none" class="march"/>';
     // the Rift at the end of the road
-    const last = pos[pos.length - 1], sealed = !L.actTwoOpen(), rx = last.x, ry = H - 34;
+    const last = pos[pos.length - 1], an = actOfRegion(list[0]), sealed = an === 1 ? !L.actTwoOpen() : an === 4 && !L.crystalOpen(S), rx = last.x, ry = H - 34;
+    const endName = an === 1 ? 'The Nyx Rift' : an === 2 ? 'The Marching Stair' : an === 3 ? 'The Waking Rift' : 'The Eternal Crystal';
     s += '<path d="M' + last.x + ' ' + (last.y + 40) + 'L' + rx + ' ' + (ry - 10) + '" stroke="#2e2620" stroke-width="5"/><ellipse cx="' + rx + '" cy="' + ry + '" rx="90" ry="26" fill="url(#mrift)" class="flick"/>' +
-      (sealed ? '<g transform="translate(' + rx + ' ' + (ry - 4) + ')"><title>Sealed until Season 2</title><circle r="13" fill="#120d1e" stroke="#f5c242"/><rect x="-5" y="-2" width="10" height="8" rx="1.5" fill="#f5c242"/><path d="M-3.4 -2v-3a3.4 3.4 0 0 1 6.8 0v3" stroke="#f5c242" stroke-width="1.8" fill="none"/></g>' : '') +
-      '<text x="' + (rx - 104) + '" y="' + (ry + 5) + '" class="ws" text-anchor="end">' + (sealed ? 'The Nyx Rift · sealed until Act Two' : 'The Nyx Rift') + '</text>';
+      (sealed ? '<g transform="translate(' + rx + ' ' + (ry - 4) + ')"><title>' + (an === 1 ? 'Sealed until Act Two opens' : 'Opens after the finale') + '</title><circle r="13" fill="#120d1e" stroke="#f5c242"/><rect x="-5" y="-2" width="10" height="8" rx="1.5" fill="#f5c242"/><path d="M-3.4 -2v-3a3.4 3.4 0 0 1 6.8 0v3" stroke="#f5c242" stroke-width="1.8" fill="none"/></g>' : '') +
+      '<text x="' + (rx < W / 2 ? rx + 104 : rx - 104) + '" y="' + (ry + 5) + '" class="ws" text-anchor="' + (rx < W / 2 ? 'start' : 'end') + '">' + endName + (sealed ? (an === 1 ? ' · sealed until Act Two' : L.storyDone(S) ? ' · ready in Skills > Rekindle' : ' · opens after the finale') : '') + '</text>';
     // medallions
     const riv = {}; for (const p of rivals || []) { if (p.name === me || p.floor <= base) continue; const r = Math.floor((p.floor - base - 1) / 10); if (r < L.BIOMES.length) (riv[r] = riv[r] || []).push(p); }
-    L.BIOMES.forEach((b, r) => {
-      const x = regionInfo(r, base, reached), p = pos[r], mx = p.x - MED_W / 2, my = p.y - MED_H / 2 - 8, k = MED_W / MAP_W;
+    list.forEach((r, li) => {
+      const b = L.BIOMES[r], x = regionInfo(r, base, reached), p = pos[li], mx = p.x - MED_W / 2, my = p.y - MED_H / 2 - 8, k = MED_W / MAP_W;
       s += '<g class="wmed' + (x.known ? ' known' : ' fog') + (r === curR ? ' cur' : '') + '" data-region="' + r + '" tabindex="0" role="button" aria-label="' + esc((x.known ? b.name : 'Unexplored region') + ', floors ' + x.first + ' to ' + x.last) + '">';
       if (r === curR) s += '<ellipse cx="' + p.x + '" cy="' + (p.y - 8) + '" rx="' + (MED_W * 0.66) + '" ry="' + (MED_H * 0.95) + '" fill="url(#mglow)" opacity=".5" class="pulse"/>';
       s += '<g transform="translate(' + mx + ' ' + my + ') scale(' + k + ')"><g clip-path="url(#mc' + r + ')"><rect width="' + MAP_W + '" height="' + BAND + '" fill="url(#mg' + r + ')"/>' + (x.known ? scenery(r, 0, b.accent) : '<rect width="' + MAP_W + '" height="' + BAND + '" fill="url(#mfog)"/><text x="180" y="104" class="wq">?</text>') + '</g>' +
@@ -7205,27 +7278,32 @@
       });
   }
   function openMap() {
-    const cyc = L.depthCycle(S.floor), base = cyc * 10 * L.BIOMES.length;
+    const cyc = L.depthCycle(S.floor), base = 0; // the Crystal (floors past the story) has no map of its own
     const reached = S.maxFloor, cur = S.floor, n = L.BIOMES.length;
-    const depthName = cyc ? ' · Depth ' + ROMAN[Math.min(cyc, 7)] : '';
-    let view = -1;
+    const depthName = cyc ? ' · Eternal Crystal' : '';
+    let view = -1, mapAct = cyc ? 4 : L.actOf(Math.max(1, Math.min(L.STORY_END, S.floor)));
+    // Only acts that are open (or already reached) get a tab; the rest stay hidden so the map spoils nothing.
+    const actsOpen = () => L.ACTS.filter(a => a.n === 1 || (L.actTwoOpen() && S.maxFloorEver >= a.a));
     modal('<div class="maphead"><div><h2 id="map-title">The Lantern Deep' + depthName + '</h2><small id="map-sub"></small></div><button class="iconbtn" id="map-x" aria-label="Close map">&times;</button></div>' +
       '<div class="mapstrip" id="mapstrip"></div><div class="mapbody" id="mapbody"><div class="mapstage" id="mapstage"></div><aside class="mapdos" id="mapdos"></aside></div>', md => {
         md.classList.add('mapsheet');
         const stage = $('mapstage'), dos = $('mapdos');
         const portrait = () => stage.clientWidth / Math.max(1, stage.clientHeight) < 1.05;
         const strip = () => {
-          const regs = L.BIOMES.map((_, r) => regionInfo(r, base, reached)), sealed = !L.actTwoOpen(), days = Math.max(0, Math.ceil((L.ACT_TWO_AT - Date.now()) / 864e5));
-          const ch = L.STORY.filter(q => S.story.seen[q.id] && q.id !== 'intro').length, chT = L.STORY.filter(q => q.id !== 'intro').length;
+          const regs = actRegions(mapAct).map(r => regionInfo(r, base, reached)), sealed = !L.actTwoOpen(), days = Math.max(0, Math.ceil((L.ACT_TWO_AT - Date.now()) / 864e5));
+          const mine = q => q.id !== 'intro' && (!q.side || q.side === L.storySide(S)) && (q.act || 1) <= (L.actTwoOpen() ? 4 : 1);
+          const ch = L.STORY.filter(q => S.story.seen[q.id] && mine(q)).length, chT = L.STORY.filter(mine).length, n = regs.length;
           return '<div><small>Regions charted</small><b>' + regs.filter(q => q.known).length + '/' + n + '</b></div><div><small>Guardians felled</small><b>' + regs.filter(q => q.cleared).length + '</b></div><div><small>Chapters</small><b>' + ch + '/' + chT + '</b></div><div><small>Deepest floor</small><b>' + reached + '</b></div>' +
             (sealed ? '<div class="seal"><small>Act Two opens</small><b>' + days + ' day' + (days === 1 ? '' : 's') + '</b></div>' : '');
         };
         const showWorld = () => {
           view = -1; $('mapbody').classList.add('wide'); $('mapstrip').hidden = false; $('mapstrip').innerHTML = strip();
-          $('map-title').textContent = 'The Lantern Deep' + depthName;
-          $('map-sub').innerHTML = 'Fifteen regions between the Hold and the Nyx Rift. Tap a region to look closer.';
-          stage.innerHTML = '<div class="mapview world">' + worldSvg(worldLayout(portrait()), base, reached, cur) + '</div>';
-          dos.innerHTML = overview(base, reached);
+          const A = L.ACTS[mapAct - 1], list = actRegions(mapAct), tabs = actsOpen();
+          $('map-title').textContent = (mapAct > 1 ? 'Act ' + ROMAN9[mapAct] + ' · ' + A.name : 'The Lantern Deep') + depthName;
+          $('map-sub').innerHTML = (tabs.length > 1 ? '<span class="actabs">' + tabs.map(a => '<button class="btn small' + (a.n === mapAct ? '' : ' ghost') + '" data-act="' + a.n + '">Act ' + ROMAN9[a.n] + '</button>').join('') + '</span> ' : '') +
+            (mapAct === 1 ? 'Fifteen regions between the Hold and the Nyx Rift.' : list.length + ' regions, floors ' + A.a + '–' + A.z + '.') + ' Tap a region to look closer.';
+          stage.innerHTML = '<div class="mapview world">' + worldSvg(worldLayout(portrait(), list.length), base, reached, cur, list) + '</div>';
+          dos.innerHTML = overview(base, reached, mapAct);
         };
         const showRegion = r => {
           view = r; mapRegion = r; $('mapbody').classList.remove('wide'); $('mapstrip').hidden = true;
@@ -7239,6 +7317,7 @@
         const travel = f => { if (f !== S.floor && !gateUse('map')) return; closeMap(); if (f !== S.floor) { L.gotoFloor(S, f); S.autoAdvance = f >= S.maxFloor; updateStage(); toast('map', 'Travelled to floor ' + f, L.biomeOf(f).name + (f < S.maxFloor ? '. Descend automatically is off so you stay here. Turn it back on to push deeper.' : '.'), ''); } };
         const scene = id => { const b = L.STORY.find(q => q.id === id); closeMap(); if (b) playScene(b, true); };
         md.querySelector('#map-x').onclick = closeMap;
+        $('map-sub').onclick = e => { const a = e.target.closest('[data-act]'); if (a) { mapAct = +a.dataset.act; showWorld(); } };
         stage.onclick = e => {
           if (e.target.closest('[data-world]')) { showWorld(); return; }
           const st = e.target.closest('[data-step]'); if (st) { showRegion(Math.max(0, Math.min(n - 1, view + +st.dataset.step))); return; }
@@ -7441,37 +7520,38 @@
           '<b>Success</b>: gold, hero XP, Dust and loot, sometimes region set pieces. <b>Failure</b>: home hurt, nothing found, rests a few hours. <b>Fallen</b>: on Deadly and Legendary jobs an NPC can fall and leave your company. Their gear always comes home.',
           'For a day after a fall, the <b>Mercy Corps</b> can carry them home for gold and Dust. Legendary lore companions never fall.',
           'Jobs run while you are away. NPCs earn ranks (Recruit, Veteran, Elite, Champion), each with a perk.'], 'odds'],
-        ['lock', 'Waiting for Act II', 'Something to do at the end of the act', ['Reach the end of Act One and your hires can keep adventuring until Season 2 opens.', 'Already here: <b>New Playthrough</b> (NP+) starts Act One again at a harder tier once you beat floor 150.'], 'part'],
+        ['lock', 'Beyond the seal', 'Act Two opens Fri Dec 4', ['Act One ends at floor 150. From Dec 4 the way down opens into Act Two, and Acts Three and Four follow right behind it.', 'Already here: <b>New Playthrough</b> (NP+) starts Act One again at a harder tier once you beat floor 150.'], 'done'],
         ['star', 'The Longest Night', 'Winter festival, week of Dec 21', ['Lanterns hang over the Hold.', 'A short festival quest line.', 'A looks-only lantern style.']],
         ['crown', 'The first crowning', 'Jan 24', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Act II.']],
       ] },
-    { id: 'act2', tag: 'Act II · Season 2', name: 'The Underreach', when: 'Jan to Apr 2027', st: 'next', pic: 'i:map',
+    { id: 'act2', tag: 'Act II', name: 'The Keeperless Lantern', when: 'Opens Dec 4, 2026', st: 'next', pic: 'i:map',
       story: 'Below the Rift Threshold lies a part of the Deep nobody has mapped. The Hold will have to grow to meet it.',
       items: [
-        ['book', 'New story chapters', 'The story continues in the Journal', ['New chapters for the Hold and your companions.']],
-        ['map', 'The Underreach', '8 new regions, floors 151 to 230', ['New foes, guardians and region sets.', 'The alliance that wins Season 1 leaves its mark on the first new region.']],
+        ['book', 'New story chapters', 'Opens Dec 4', ['New chapters for the Hold and your companions, in the Journal.'], 'done'],
+        ['map', 'Eight new regions', 'Floors 151 to 230, opens Dec 4', ['New foes, guardians and region sets.', 'Much tougher than Act One: the deeper acts are built to last the whole year.'], 'done'],
         ['hammer', 'Rebuild the Hold', 'The tents become buildings', ['The Campfire grows into a Barracks with more bench room.', 'The Armorer becomes a Forge and the Enchanter a Tower.', 'A new Expedition Gate and Map Room open.']],
         ['users', 'Expeditions, part two', 'Teams of up to three', ['Send up to three NPCs together.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
         ['duel', 'Ember Ring seasons', 'Live now, a ranked season every month', ['Ring seasons came early: one every calendar month instead of one per act. Season 1 ends Dec 31.', 'The top 3 win the Ember Champion title and frame, the top 25 the Season Laurel emblem. Looks only.', 'Ring Mastery came with them, and team battles (your hero plus two companions) are already here too.'], 'early'],
         ['star', 'The Thaw', 'Spring festival, March', ['For one week the Weeping Aqueduct runs clean, and its eels drop spring gifts.']],
       ] },
-    { id: 'act3', tag: 'Act III · Season 3', name: 'The War Comes Down', when: 'Apr to Jul 2027', st: 'next', pic: 's:sentinel,hound',
+    { id: 'act3', tag: 'Act III', name: 'The War Comes Down', when: 'Opens Dec 4, 2026', st: 'next', pic: 's:sentinel,hound',
       story: 'The alliances up top start to take the Deep seriously, and the Hold is right in their way.',
       items: [
-        ['book', 'New story chapters', 'The story continues in the Journal', ['New chapters for your companions and the alliances.']],
+        ['book', 'New story chapters', 'Opens Dec 4', ['New chapters for your companions and the alliances, in the Journal.'], 'done'],
         ['shield', 'Faction contracts', 'Expeditions for your alliance', ['Each success adds to your alliance’s push for the Nexus and earns banner rewards.']],
         ['lantern', 'Siege of the Hold', 'A weekend event for everyone', ['Warbands storm the Hold and every player defends a gate.', 'If the Hold stands, everyone shares the rewards.']],
         ['crown', 'Warlords', 'Named alliance champions', ['Alliance elites rise into Warlords who move between regions each week.', 'Beat them to push your alliance’s front.']],
         ['users', 'Company expeditions', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.']],
-        ['map', 'Eight more regions', 'Floors 231 to 310', ['New regions, foes, guardians and sets.']],
+        ['map', 'Eight more regions', 'Floors 231 to 310, opens Dec 4', ['New regions, foes, guardians and sets.'], 'done'],
         ['dust', 'Rift-glass', 'A new crafting material', ['Found on expeditions and in the new regions.', 'Opens a tenth enchant tier.', 'Already here: the Armorer’s <b>Reforge</b> (from NP+1) rerolls an item’s enchants and weapon type.'], 'part'],
         ['star', 'Midsummer Ember Games', 'Summer festival, June', ['A festival tournament in the Ember Ring.']],
       ] },
-    { id: 'act4', tag: 'Act IV · Season 4', name: 'The Last Surge', when: 'Jul to Oct 2027', st: 'next', pic: 's:wyrm,lich',
+    { id: 'act4', tag: 'Act IV', name: 'The Last Surge', when: 'Opens Dec 4, 2026', st: 'next', pic: 's:wyrm,lich',
       story: 'The last season of the year. Every alliance makes its final push for the Nexus.',
       items: [
-        ['book', 'New story chapters', 'The year’s story comes together', ['The last chapters of the year, in the Journal.']],
-        ['map', 'The final regions', 'Floors 311 to 400', ['The deepest regions of the year.']],
+        ['book', 'New story chapters', 'Opens Dec 4', ['The last chapters of the story, in the Journal.', 'Your own alliance decides how your story ends.'], 'done'],
+        ['map', 'The final regions', 'Floors 311 to 400, opens Dec 4', ['The deepest regions of the story.'], 'done'],
+        ['star', 'The Eternal Crystal', 'After the last chapter', ['Finish the story and open a crystal that never ends: every floor tougher than the last, with its own leaderboard.', 'An extra way to keep playing instead of NP+ or a Rekindle. Rewards are looks only.'], 'done'],
         ['relic', 'Nexus expeditions', 'Legendary jobs', ['The hardest jobs of the year. Hired NPCs can fall here.', 'Each success counts for your alliance in the race for the Nexus.']],
         ['flame', 'A world boss for the final week', 'Everyone fights together', ['It lasts the whole final week.', 'Every point of damage counts for the striker’s alliance.']],
         ['shield', 'Alliance chapters', 'Five last chapters', ['The Covenant, the Ascendancy, the Tide, the Mercy Corps and the Unsworn each get a final chapter and a Legendary set.']],
@@ -7641,7 +7721,7 @@
       ['Guardians', 's:golem,wyrm,lich', 'Every 5th floor has a guardian. Beat it before the lantern oil runs out.', [
         'Guardians drop better gear and, from floor 10, sometimes a relic.',
         '<b>Lantern Oil</b> from the Store buys 15 more seconds.',
-        'Act One ends with the Lampmother on floor <b>150</b>. Act Two opens with Grand War Season 2.']],
+        'Act One ends with the Lampmother on floor <b>150</b>. Act Two opens Fri Dec 4, and the story runs to floor <b>400</b>.', 'Finish the story and the <b>Eternal Crystal</b> opens in Skills > Rekindle: endless floors, each tougher than the last, with its own leaderboard.']],
       ['Monster tricks', 's:eye,thorn', 'Deeper foes have tricks, shown as tags under their name.', [
         '<b>Enraged</b>: hits harder when hurt. <b>Warded</b>: a shield soaks damage first.',
         '<b>Regenerating</b>: heals over time. <b>Venomous</b>: poisons its target.',
@@ -7880,7 +7960,7 @@
   const guidePic = p => p.startsWith('s:') ? '<div class="gpic sprites">' + p.slice(2).split(',').map(n => '<img src="' + SP.spriteURL(n, 2, 0) + '" alt="">').join('') + '</div>' : '<div class="gpic">' + icon(p.slice(2)) + '</div>';
   let rmAt = Math.max(0, ROADMAP.findIndex(x => x.st === 'now'));
   const RM_ST = { done: 'Done', now: 'Now', next: 'Planned' };
-  const RM_EARLY = { early: 'Built early', part: 'Part built early' }; // a roadmap item's 5th field: shipped ahead of its act
+  const RM_EARLY = { early: 'Built early', part: 'Part built early', done: 'Built' }; // a roadmap item's 5th field: shipped ahead of its act
   const rmShort = x => x.id === 'start' ? 'Start' : x.tag.split(' · ')[0];
   function roadmapHtml() {
     const r = ROADMAP[rmAt];
@@ -7965,6 +8045,13 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 146, date: 'December 2026', title: 'Acts Two to Four', items: [
+      'Acts Two, Three and Four open Fri Dec 4: 25 new regions down to floor 400, with new foes, guardians, region sets and story chapters.',
+      'The deeper acts are much tougher than Act One. They are built to last the whole year.',
+      'The story ends differently for each alliance. Yours decides how your story ends.',
+      'Finish the story to open the Eternal Crystal in Skills > Rekindle: endless floors, each tougher than the last, with its own Eternal leaderboard. Rewards are looks only.',
+      'The world map shows one act at a time, with a tab for each act.',
+    ] },
     { v: 145, date: 'November 2026', title: 'Small fixes', items: [
       'Ember Ring: Normal and Hardcore heroes now have separate Rings, with their own foes, ranks, team battles and season standings.',
       'Ember Strain: very long nonstop tapping slowly tires your strikes. A small ember by the tap button shows it; rest and it glows back. Normal play never reaches it.',

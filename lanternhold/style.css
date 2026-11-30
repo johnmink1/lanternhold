@@ -3029,3 +3029,7 @@ body:not(.incamp) .seat.bench [data-train],body:not(.incamp) .seat.bench [data-s
   .tabs.fit1 [data-tab="dash"] svg,.tabs.fit3 .townitem svg,.tabs.fit4 button svg{display:block!important;width:17px;height:17px}
   .tabs.fit5{flex-wrap:wrap;justify-content:flex-start;row-gap:0}
 }
+
+/* v146 world map act tabs */
+.actabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+.actabs .btn{min-width:0}
