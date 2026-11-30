@@ -4560,7 +4560,7 @@
   Q({ id: 'ringdef', c: 'ring', ev: 'ringdef', n: 2, w: 5, g: qOn('ring'), t: q => 'Have your hero beat ' + q.n + ' challengers while it guards the Ring', go: 'ring' });
 
   // -- The Trading Post --
-  Q({ id: 'mbuy', c: 'market', ev: 'mbuy', n: 1, w: 5, g: qOn('buy'), m: (d, s) => d.g >= pipRate(s) * 60, t: () => 'Buy a piece of gear on the Market', go: 'market' });
+  Q({ id: 'mbuy', c: 'market', ev: 'mbuy', n: 1, w: 5, g: qOn('buy'), mk: s => ({ mn: Math.max(1, Math.round(pipRate(s) * 60)) }), m: (d, s, q) => d.g >= (q && q.mn || pipRate(s) * 60), t: q => q.mn ? 'Buy a piece of gear worth ' + fmtQ(q.mn) + '+ gold on the Market' : 'Buy a piece of gear on the Market (worth about an hour of your gold)', go: 'market' });
   Q({ id: 'msold', c: 'market', ev: 'msold', n: 1, w: 6, g: qOn('sell'), t: () => 'Make a sale on the Market (gear, boss shards or Sigils)', go: 'market' });
 
   // -- World boss weekends and the Rift Gate --
