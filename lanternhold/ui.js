@@ -2340,7 +2340,7 @@
       h += (open ? '<p class="note">' + open + (open === 1 ? ' seat is' : ' seats are') + ' open.</p>' : '<p class="note">Your party is full. When a player accepts your invite, you choose who steps out.</p>') +
         '<button class="btn small" id="b-find">' + (boardList ? 'Show other heroes' : 'Browse the guild') + '</button>';
       if (boardMsg) h += '<p class="note">' + esc(boardMsg) + '</p>';
-      if (boardList) h += '<div class="board">' + boardList.map(g => { const pf = g.pf || {}; return '<div class="seat bench gboard' + (g.wd && g.wd.b && BANNERS[g.wd.b] ? ' hasgb">' + bannerSVG(g.wd.b, 'gban') : '">') + '<div class="pfava sm fr-' + cosOf('f', pf.f)[0] + npRing(g.np) + '>' + (g.wd && g.wd.k && g.wd.k.you ? '<div class="ic c-' + g.cls + ' player dressed"><img src="' + SP.spriteURL(g.cls, 2, outfitHue(g.wd.k.you)) + '" alt=""></div>' : '<div class="ic c-' + g.cls + ' player">' + icon(CLASS_ICON[g.cls]) + '</div>') + '</div><div class="info"><div class="nm"><button class="linkname nc-' + cosOf('c', pf.c)[0] + '" data-gprof="' + g.id + '">' + esc(g.name) + '</button> ' + npBadge(g.np) + classTag(g.cls) + (g.hc ? hcTag() : '') + (pf.t ? ' <small class="pftitle' + ttCls(pf.t) + '">' + esc(cosOf('t', pf.t)[1]) + '</small>' : '') + (g.w ? ' ' + warBadge(g.w) : '') + '</div><div class="lv">' + (g.on ? '<span class="online">Online now</span> &middot; ' : '') + 'Power level ' + g.level + (g.floor ? ' &middot; reached floor ' + g.floor : '') + '</div></div>' +
+      if (boardList) h += '<div class="board">' + boardList.map(g => { const pf = g.pf || {}; return '<div class="seat bench gboard' + (g.wd && g.wd.b && BANNERS[g.wd.b] ? ' hasgb">' + bannerSVG(g.wd.b, 'gban') : '">') + '<div class="pfava sm fr-' + cosOf('f', pf.f)[0] + npRing(g.np) + '>' + (g.wd && g.wd.k && g.wd.k.you ? '<div class="ic c-' + g.cls + ' player dressed"><img src="' + SP.spriteURL(g.cls, 2, outfitHue(g.wd.k.you)) + '" alt=""></div>' : '<div class="ic c-' + g.cls + ' player">' + icon(CLASS_ICON[g.cls]) + '</div>') + '</div><div class="info"><div class="nm"><button class="linkname nc-' + cosOf('c', pf.c)[0] + '" data-gprof="' + g.id + '">' + esc(g.name) + '</button> ' + (g.hc ? '' : npBadge(g.np)) + classTag(g.cls) + (g.hc ? hcTag(g.np) : '') + (pf.t ? ' <small class="pftitle' + ttCls(pf.t) + '">' + esc(cosOf('t', pf.t)[1]) + '</small>' : '') + (g.w ? ' ' + warBadge(g.w) : '') + '</div><div class="lv">' + (g.on ? '<span class="online">Online now</span> &middot; ' : '') + 'Power level ' + g.level + (g.floor ? ' &middot; reached floor ' + g.floor : '') + '</div></div>' +
         ((S.guests || []).some(x => x.id === 'p_' + g.id) ? '<span class="muted">In party</span>' : inv.sent[g.id] ? '<span class="invact"><span class="invwait">Invited</span><button class="btn ghost small" data-uninv="' + g.id + '">Cancel</button></span>' : g.ni ? '<span class="muted" data-tip="This player has party invites turned off and plays solo.">Solo</span>' : '<button class="btn small" data-recruit="' + g.id + '">Invite</button>') + '</div>'; }).join('') + '</div>';
       if ((S.guests || []).length) h += '<p class="note">To let a player’s hero go, press Dismiss on their seat.</p>';
     }
@@ -3340,7 +3340,7 @@
     profTab = tabs ? (tab || profTab) : 'me';
     const c = L.CLASSES[m.cls], now = Date.now(), side = SIDE_OF_MEMBER(id), sd = side && L.SIDES[side];
     const guest = L.isGuest(S, id), lv = L.lvl(S, id) || 1, inParty = S.party.includes(id), g0 = guest && (S.guests || []).find(x => x.id === id);
-    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small>' + esc(guest ? 'Another player’s hero' : m.title) + '</small><div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? npBadge(L.npTier(S)) + (HCS ? hcTag() : '') : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
+    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small>' + esc(guest ? 'Another player’s hero' : m.title) + '</small><div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
     const seg = tabs ? '<div class="seg ptabs" role="tablist"><button data-ptab="me" class="' + (profTab === 'me' ? 'on' : '') + '" role="tab">My hero</button><button data-ptab="pub" class="' + (profTab === 'pub' ? 'on' : '') + '" role="tab">Public profile</button></div>' : '';
     const sheet = () => {
       const dmg = (L.steadyDps(S, id) || L.memberDps(S, id, now) || 0), hp = L.maxHpOf(S, id), heal = m.cls === 'healer' ? L.healPerSec(S, id) : 0;
@@ -4889,6 +4889,9 @@
     if (!ownsTab()) { goDormant(); return; }
     if (HCS && !S.hc) return; // v142 hotfix: never send a non-Hardcore save from the Hardcore slot
     if (!claim && !cloudReady) return; // not before this device has checked the account save and claimed it
+    // v148 (Kyvia, 30 Nov): queue the time away BEFORE the opening claim. Its reply moves the server-clock mark
+    // (awaySettle), so time away queued after it was capped at about a minute.
+    if (claim && bootAway && !heldShown && clockSafe()) { const f = bootAway; bootAway = null; f(); }
     try {
       const o = saveObj(), sent = acts.slice(), bh = RH.take(), t0 = realNow();
       let r; try { r = await api('PUT', { data: await packSave(JSON.stringify(o)), floor: o.maxFloorEver, created: o.created || 0, acts: sent, dv: devId(), claim: claim ? 1 : 0, bh }); } catch (e) { RH.back(bh); throw e; }
@@ -4972,7 +4975,7 @@
   }
   function cloudWaitOff(play) {
     if (cloudWait) { cloudWait = false; lastLogic = Date.now(); const d = $('cloudwait'); if (d) d.remove(); }
-    if (play && bootAway && !dormant && !heldShown) { const f = bootAway; bootAway = null; f(); }
+    if (play && bootAway && !dormant && !heldShown) { const f = bootAway; bootAway = null; f(); if (S.awayQ > 0) pushCloud(true); } // v148: settle time away now, not on the next minute's save
   }
   async function reconcile() {
     let how = '';
@@ -5042,19 +5045,23 @@
     if (dormant) return;
     dormant = true;
     const d = document.createElement('div'); d.id = 'tablock';
-    d.innerHTML = '<div><h2>Playing on another device</h2><p>This hero is open somewhere else, so this ' + (DC ? 'window' : 'device') + ' paused to keep your progress from getting mixed up.</p><button class="btn" id="tablock-go">Play here</button></div>';
+    d.innerHTML = '<div><h2>Playing somewhere else</h2><p>Your account is open on another device, or in your other save (Normal or Hardcore). Only one plays at a time, so this ' + (DC ? 'window' : 'device') + ' paused to keep your progress from getting mixed up.</p><button class="btn" id="tablock-go">Play here</button></div>';
     document.body.appendChild(d);
     d.querySelector('#tablock-go').onclick = () => { try { sessionStorage.setItem('lh_take', '1'); } catch (e) {} location.reload(); };
   }
   // Coming back to a device that sat in the background: check first that no other device took over meanwhile.
   async function peekCloud() {
     if (!CL || !signedIn() || dormant || !cloudReady) return;
-    try { const r = await api('GET', null, '/save?peek=1'); if (r && r.dv && r.dv !== devId()) elsewhere(); } catch (e) {}
+    try { const r = await api('GET', null, '/save?peek=1'); if (r && (r.dv && r.dv !== devId() || r.ls && r.ls !== (HCS ? 'h' : 'n'))) elsewhere(); } catch (e) {}
   }
   function useSave(o) {
-    S = L.migrate(o); S.lastSeen = Date.now();
+    // v148 (Kyvia, 30 Nov): keep the account copy's own last-seen time, so its time away still pays after it loads
+    // (it used to restart at now, so a save last played on another device or in the other slot got nothing).
+    // The server clock check in awaySettle still caps what is paid.
+    S = L.migrate(o); S.lastSeen = Math.min(Date.now(), Number(o.lastSeen) || Date.now());
     if (HCS && S.hero && !S.hc) return;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveObj())); } catch (e) {}
+    try { const seen = S.lastSeen, so = saveObj(); so.lastSeen = S.lastSeen = seen; localStorage.setItem(SAVE_KEY, JSON.stringify(so)); } catch (e) {}
+    dormant = true; // nothing saves over it before the reload (pagehide would move lastSeen to now)
     // v145: activity-log entries queued on the copy being replaced (its time away, its messages) belong to that copy
     acts = []; try { localStorage.removeItem(ACT_KEY); sessionStorage.setItem('lh_fresh', '1'); } catch (e) {}
     reloadPage();
@@ -6729,7 +6736,9 @@
   }
   // NP+ tier badge (v122): shown on the profile card, the Players Guild board and in chat.
   // v142 hotfix (John, 27 Nov 2026): a player's Normal and Hardcore heroes can share a name, so Hardcore heroes carry an HC tag.
-  function hcTag() { return '<span class="hcb" title="Hardcore hero">HC</span>'; }
+  function hcTag(np) { np = np | 0; return '<span class="hcb" title="Hardcore hero' + (np > 0 ? ', New Playthrough tier ' + np : '') + '">HC</span>'; }
+  // v148 (John, 30 Nov): a Hardcore hero shows one badge, HC (its NP+ tier is in the tooltip), never NP+ and HC side by side.
+  function tierTags(np, hc) { return hc ? hcTag(np) : npBadge(np); }
   function npBadge(n) { n = n | 0; return n > 0 ? '<span class="npb" title="New Playthrough tier ' + n + '">NP+' + Math.min(10, n) + '</span>' : ''; }
   // NP+ portrait ring (Chipplin's idea, 25 Nov 2026): a gold ring around the profile picture that grows brighter each tier.
   // Returns the end of a class attribute plus a data-np attribute, e.g. ' npring np3" data-np="3"'.
@@ -6738,7 +6747,7 @@
   function chatName(m) {
     const lk = looksCache[m.from], c = lk && lk.c && lk.c !== 'none' ? lk.c : '', t = lk && lk.t ? (COSMETICS.t.items.find(x => x[0] === lk.t) || [])[1] : '';
     const bn = lk && lk.b && BANNERS[lk.b] ? lk.b : '';
-    return (bn ? bannerSVG(bn, 'chatban') : '') + (c ? '<span class="nc-' + esc(c) + '">' + esc(m.name) + '</span>' : esc(m.name)) + (t ? '<small class="ctitle' + ttCls(lk.t) + '">' + esc(t) + '</small>' : '') + npBadge(m.np) + (m.hc ? hcTag() : '');
+    return (bn ? bannerSVG(bn, 'chatban') : '') + (c ? '<span class="nc-' + esc(c) + '">' + esc(m.name) + '</span>' : esc(m.name)) + (t ? '<small class="ctitle' + ttCls(lk.t) + '">' + esc(t) + '</small>' : '') + tierTags(m.np, m.hc);
   }
   const msgLine = m => m.from === 'sys' ? '<div class="msg sys ' + esc(m.cls) + '">' + icon('flame') + '<span>' + esc(m.text) + '</span></div>' : '<div class="msg' + (m.from === chat.me ? ' mine' : '') + (mentionsMe(m) ? ' ment' + (chat.flash && chat.flash.has(m.id) ? ' flash' : '') : '') + '"><button class="who c-' + esc(m.cls) + '" data-from="' + esc(m.from) + '" data-id="' + esc(m.id) + '" data-name="' + esc(m.name) + '">' + chatName(m) + '</button><span>' + renderText(m.text) + '</span></div>';
   function paintChat() {
@@ -8217,6 +8226,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 148, date: 'December 2026', title: 'Small fixes', items: [
+      'Normal and Hardcore play one at a time: opening one pauses the other until you press Play here.',
+      'Time away now pays right when you return, also after switching saves or devices.',
+      'Hardcore heroes show one HC badge in chat and on profiles instead of NP+ and HC side by side.',
+    ] },
     { v: 147, date: 'December 2026', title: 'New Playthrough and the new acts', items: [
       'From Dec 4, New Playthrough (NP+) opens after the story ends at floor 400, next to the Eternal Crystal.',
       'NP+ runs started before Dec 4 meet the same foes as everyone past floor 150, and can rejoin the story at floor 151 once (Skills > Rekindle).',
