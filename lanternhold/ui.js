@@ -4888,6 +4888,9 @@
     if (!ownsTab()) { goDormant(); return; }
     if (HCS && !S.hc) return; // v142 hotfix: never send a non-Hardcore save from the Hardcore slot
     if (!claim && !cloudReady) return; // not before this device has checked the account save and claimed it
+    // v148 (Kyvia, 30 Nov): queue the time away BEFORE the opening claim. Its reply moves the server-clock mark
+    // (awaySettle), so time away queued after it was capped at about a minute.
+    if (claim && bootAway && !heldShown && clockSafe()) { const f = bootAway; bootAway = null; f(); }
     try {
       const o = saveObj(), sent = acts.slice(), bh = RH.take(), t0 = realNow();
       let r; try { r = await api('PUT', { data: await packSave(JSON.stringify(o)), floor: o.maxFloorEver, created: o.created || 0, acts: sent, dv: devId(), claim: claim ? 1 : 0, bh }); } catch (e) { RH.back(bh); throw e; }
@@ -4971,7 +4974,7 @@
   }
   function cloudWaitOff(play) {
     if (cloudWait) { cloudWait = false; lastLogic = Date.now(); const d = $('cloudwait'); if (d) d.remove(); }
-    if (play && bootAway && !dormant && !heldShown) { const f = bootAway; bootAway = null; f(); }
+    if (play && bootAway && !dormant && !heldShown) { const f = bootAway; bootAway = null; f(); if (S.awayQ > 0) pushCloud(true); } // v148: settle time away now, not on the next minute's save
   }
   async function reconcile() {
     let how = '';
@@ -5041,19 +5044,22 @@
     if (dormant) return;
     dormant = true;
     const d = document.createElement('div'); d.id = 'tablock';
-    d.innerHTML = '<div><h2>Playing on another device</h2><p>This hero is open somewhere else, so this ' + (DC ? 'window' : 'device') + ' paused to keep your progress from getting mixed up.</p><button class="btn" id="tablock-go">Play here</button></div>';
+    d.innerHTML = '<div><h2>Playing somewhere else</h2><p>Your account is open on another device, or in your other save (Normal or Hardcore). Only one plays at a time, so this ' + (DC ? 'window' : 'device') + ' paused to keep your progress from getting mixed up.</p><button class="btn" id="tablock-go">Play here</button></div>';
     document.body.appendChild(d);
     d.querySelector('#tablock-go').onclick = () => { try { sessionStorage.setItem('lh_take', '1'); } catch (e) {} location.reload(); };
   }
   // Coming back to a device that sat in the background: check first that no other device took over meanwhile.
   async function peekCloud() {
     if (!CL || !signedIn() || dormant || !cloudReady) return;
-    try { const r = await api('GET', null, '/save?peek=1'); if (r && r.dv && r.dv !== devId()) elsewhere(); } catch (e) {}
+    try { const r = await api('GET', null, '/save?peek=1'); if (r && (r.dv && r.dv !== devId() || r.ls && r.ls !== (HCS ? 'h' : 'n'))) elsewhere(); } catch (e) {}
   }
   function useSave(o) {
-    S = L.migrate(o); S.lastSeen = Date.now();
+    // v148 (Kyvia, 30 Nov): keep the account copy's own last-seen time, so its time away still pays after it loads
+    // (it used to restart at now, so a save last played on another device or in the other slot got nothing).
+    // The server clock check in awaySettle still caps what is paid.
+    S = L.migrate(o); S.lastSeen = Math.min(Date.now(), Number(o.lastSeen) || Date.now());
     if (HCS && S.hero && !S.hc) return;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveObj())); } catch (e) {}
+    try { const seen = S.lastSeen, so = saveObj(); so.lastSeen = S.lastSeen = seen; localStorage.setItem(SAVE_KEY, JSON.stringify(so)); } catch (e) {}
     // v145: activity-log entries queued on the copy being replaced (its time away, its messages) belong to that copy
     acts = []; try { localStorage.removeItem(ACT_KEY); sessionStorage.setItem('lh_fresh', '1'); } catch (e) {}
     reloadPage();
@@ -8216,6 +8222,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 148, date: 'December 2026', title: 'Small fixes', items: [
+      'Normal and Hardcore play one at a time: opening one pauses the other until you press Play here.',
+      'Time away now pays right when you return, also after switching saves or devices.',
+    ] },
     { v: 147, date: 'December 2026', title: 'New Playthrough and the new acts', items: [
       'From Dec 4, New Playthrough (NP+) opens after the story ends at floor 400, next to the Eternal Crystal.',
       'NP+ runs started before Dec 4 meet the same foes as everyone past floor 150, and can rejoin the story at floor 151 once (Skills > Rekindle).',
