@@ -1,4 +1,4 @@
-/* lh-build 202611280240 */
+/* lh-build 202611301259 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1622,7 +1622,7 @@
       }
     }
     // take() hands the summary to a sync; back() puts it back if the sync failed.
-    function take() { const o = Object.assign({}, c, { cn: Date.now() }); c = fresh(); dirty = true; return o; }
+    function take() { const o = Object.assign({}, c, { cn: Date.now() }); c = fresh(); dirty = true; keep(); return o; } // stored at once, so a reload right after can't send the same summary twice
     function back(o) {
       if (!o) return;
       ['tp', 'ss', 'tw', 'ew', 'kr', 'ut'].forEach(k => { c[k] += o[k] || 0; });
@@ -3010,7 +3010,7 @@
       order.slice(k).forEach(f => { clr[f] = null; if (f === 'src') clr.idx = null; });
       return ewSet(clr);
     }
-    if (d.ewrar) { scrapOpts[d.ewrar] = !scrapOpts[d.ewrar]; return paintEnchPanel(true); }
+    if (d.ewrar) { scrapOpts[d.ewrar] = !scrapOpts[d.ewrar]; keepScrap(); return paintEnchPanel(true); }
     if (d.ewgo === 'scrap') {
       const l = shopScrap(); if (!l.length) return; let g = 0, dd = 0; const was = l.map(craftItem); for (const it of l) { dd += L.dustValue(it); g += L.salvage(S, it.uid); }
       logScrap('Scrapped for Dust at the Enchanter', was, g, dd);
@@ -3030,7 +3030,7 @@
       ewReset(EW.mode); EW.done = msg; paintEnchPanel(true); paintEnchOv();
     }
   }
-  $('enchpanel') && $('enchpanel').addEventListener('change', e => { const c = e.target.closest('[data-ewopt]'); if (c) { scrapOpts[c.dataset.ewopt] = c.checked; paintEnchPanel(true); } });
+  $('enchpanel') && $('enchpanel').addEventListener('change', e => { const c = e.target.closest('[data-ewopt]'); if (c) { scrapOpts[c.dataset.ewopt] = c.checked; keepScrap(); paintEnchPanel(true); } });
   // v125 compact counter (Kyvia, Discord: the shop scene takes a third of the screen when you only want the gear list):
   // the header's Compact button hides the scene in every shop; the choice is saved per browser (lh_shopmin).
   function shopMin() { try { return localStorage.getItem('lh_shopmin') === '1'; } catch (e) { return false; } }
@@ -3386,6 +3386,9 @@
 
   // ---------- mass scrap ----------
   const scrapOpts = { common: true, fine: true, rare: false, epic: false, set: false, keepBest: true, keepUp: true };
+  // scrap ticks are a per-device choice, kept across reloads and the Normal/Hardcore swap
+  try { const o = JSON.parse(localStorage.getItem('lh_scrap') || 'null'); if (o) for (const k in o) if (typeof o[k] === 'boolean' && /^[a-zA-Z]{1,12}$/.test(k)) scrapOpts[k] = o[k]; } catch (e) {}
+  const keepScrap = () => { try { localStorage.setItem('lh_scrap', JSON.stringify(scrapOpts)); } catch (e) {} };
   // Items a bulk action may take, by rarity ticks and keep rules. Worn and locked items are always left alone.
   function bulkList(o) {
     const best = new Set();
@@ -3409,7 +3412,7 @@
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
         '<p class="scrapsum">' + (list.length ? 'Scraps <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> and <b>' + fmt(list.reduce((a, it) => a + L.dustValue(it), 0)) + ' Dust</b>.' : 'Nothing matches. Tick more rarities above.') + '</p>' +
         '<div class="row"><button class="btn danger" id="s-go"' + (list.length ? '' : ' disabled') + '>Scrap ' + list.length + '</button><button class="btn ghost" id="s-x">Cancel</button></div>', md => {
-          md.querySelectorAll('[data-opt]').forEach(c => c.onchange = () => { scrapOpts[c.dataset.opt] = c.checked; draw(); });
+          md.querySelectorAll('[data-opt]').forEach(c => c.onchange = () => { scrapOpts[c.dataset.opt] = c.checked; keepScrap(); draw(); });
           md.querySelector('#s-x').onclick = closeModal;
           md.querySelector('#s-go').onclick = () => {
             const l = scrapList(), was = l.map(craftItem); let g = 0, d = 0; for (const it of l) { d += L.dustValue(it); g += L.salvage(S, it.uid); }
@@ -3784,7 +3787,7 @@
     else h = '<table class="ttab mtab"><tbody>' + rows.map(x => {
       const m = METER_NAME[x.key] ? null : L.memberById(x.key), nm = m ? esc(m.name) + ' ' + classTag(m.cls) : METER_NAME[x.key][0] + (METER_NAME[x.key][1] ? ' ' + classTag(METER_NAME[x.key][1]) : ''), pct = Math.round(x.dps / tot * 100);
       return '<tr><td>' + nm + '</td><td>' + fmt(x.dps) + '/s</td><td><span class="tbar"><i style="width:' + pct + '%"></i></span> ' + pct + '%</td></tr>'; }).join('') +
-      '</tbody></table><p class="tsum">Total <b>' + fmt(tot) + '</b> damage/s over the last 30 s <button class="btn ghost small" id="meter-reset">Reset</button></p>';
+      '</tbody></table><p class="tsum">Total <b>' + fmt(tot) + '</b> damage landed/s over the last 30 s <button class="btn ghost small" id="meter-reset">Reset</button></p>';
     if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; const r = el.querySelector('#meter-reset'); if (r) r.onclick = () => { L.meterReset(S); el.dataset.h = ''; paintMeter(Date.now()); }; }
   }
   function updatePanel(force) {
@@ -3939,6 +3942,7 @@
     RH.tap(ev);
     L.strike(S, Date.now(), null, events);
     strikesThisSession++;
+    if (strikesThisSession % 10 === 0) paintStrain();
     if (strikesThisSession === 8) $('hint').style.opacity = 0;
     if (ev && ev.clientX != null && !(S.foe && S.foe.wounded)) {
       const r = arena.getBoundingClientRect();
@@ -4250,10 +4254,25 @@
     el.hidden = !on; if (on) { el.innerHTML = icon('lantern'); el.dataset.tip = 'The Lantern Keeper is here. ' + S.keeper.name + ' is online: +' + Math.round(L.KEEPER * 100) + '% damage, healing, gold, hero XP and gear finds for every hero.'; }
   }
   setInterval(paintKeeper, 15000);
+  // Ember Strain (John, 30 Nov 2026): a small ember by the tap button that dims during long nonstop tapping and glows
+  // back as you rest. Hidden until strain is well past normal play. Taps lose strength only in the lower half.
+  let esWarned = false;
+  function paintStrain() {
+    const el = $('esmeter'); if (!el || !S.hero) return;
+    const now = Date.now(), v = L.esStrain(S, now), g = L.esGlow(S, now), m = L.esMul(v);
+    el.hidden = g > 0.8;
+    if (el.hidden) { if (m >= 1) esWarned = false; return; }
+    el.style.setProperty('--es', g.toFixed(3)); el.classList.toggle('weak', m < 1);
+    const p = Math.round(m * 100), secs = Math.ceil(Math.max(0, v - L.ES_FREE) / L.ES_RATE);
+    el.dataset.tip = 'Ember Strain: ' + (m < 1 ? 'your taps hit at ' + p + '% strength. Rest from tapping and the ember glows back' + (secs > 60 ? ' (full strength in about ' + Math.ceil(secs / 60) + ' min).' : ' in ' + secs + ' s.') : 'long nonstop tapping dims this ember. Taps lose strength only once it is half dark.') + ' Your party, abilities and auto strikes are never affected.';
+    el.setAttribute('aria-label', 'Ember Strain, taps at ' + p + '% strength');
+    if (m < 1 && !esWarned) { esWarned = true; toast('flame', 'Ember Strain', 'Long nonstop tapping has tired your strikes. Rest your hand a while and the ember glows back.', 'warn'); }
+  }
+  setInterval(paintStrain, 1000);
   // v140 (John 27 Nov): the Lantern Keeper buff starts as soon as the Keeper signs in. Fresh reads (no 60 s cache),
   // every 30 s, and the Keeper's own game checks right after it publishes its hero.
   setTimeout(loadOnline, 2000); setInterval(loadOnline, 30000);
-  { const tt = $('taptip'); if (tt) ['click', 'pointerdown', 'mousedown', 'touchstart'].forEach(ev => tt.addEventListener(ev, e => e.stopPropagation())); }
+  ['taptip', 'esmeter'].forEach(id => { const tt = $(id); if (tt) ['click', 'pointerdown', 'mousedown', 'touchstart'].forEach(ev => tt.addEventListener(ev, e => e.stopPropagation())); });
   // ---------- v141 screen layout (John 27 Nov: "make each section a module that can be re-arranged and added/removed") ----------
   // Saved in S.settings.lay so it follows the hero (NP+ keeps settings). Battle, foe and abilities can move but never hide;
   // the floor bar stays on top of the battle. New heroes get the default layout until the tutorial is done,
@@ -4604,6 +4623,7 @@
   function logic() {
     const now = Date.now();
     if (HCS && !(CL && signedIn())) { lastLogic = now; return; } // a Hardcore hero only plays signed in
+    if (cloudWait) { lastLogic = now; return; } // v145: the account save may replace this copy, so nothing runs on it yet
     let dt = (now - lastLogic) / 1000; lastLogic = now;
     if (S.hero) {
       if (dt > 5) { if (clockSafe()) { S.awayQ = (S.awayQ || 0) + dt; if (dt > 60) pushCloud(true); } else grantOffline(dt, false); }
@@ -4771,7 +4791,30 @@
       md.querySelector('#hnr-n').onclick = () => { delete $('modal').dataset.lock; try { localStorage.setItem('lh_slot', ''); } catch (e) {} location.reload(); };
     });
   }
+  // v145 (John, 30 Nov 2026: "my save from cloud didn't load" on his home PC): a signed-in device that still held an old
+  // copy (25 Nov) showed that copy first, with a 107 h "Welcome back" and new-feature messages, and only then swapped in
+  // the account save and reloaded. Now a signed-in device with a hero waits behind "Loading your account save" until
+  // the account check is done; the game, the time-away grant and the messages start only on the copy that is kept.
+  let cloudWait = false, bootAway = null;
+  function cloudWaitOn() {
+    cloudWait = true;
+    const d = document.createElement('div'); d.id = 'cloudwait';
+    d.innerHTML = '<div><h2>Loading your account save</h2><p>Checking your account for your newest progress.</p></div>';
+    document.body.appendChild(d);
+    // never hold the game for long: with no answer the device copy plays, as before (the check keeps retrying)
+    setTimeout(() => { if (cloudWait) cloudWaitOff(true); }, 12000);
+  }
+  function cloudWaitOff(play) {
+    if (cloudWait) { cloudWait = false; lastLogic = Date.now(); const d = $('cloudwait'); if (d) d.remove(); }
+    if (play && bootAway && !dormant && !heldShown) { const f = bootAway; bootAway = null; f(); }
+  }
   async function reconcile() {
+    let how = '';
+    try { how = await reconcile0(); } catch (e) {}
+    // 'cloud': the account save loads and the page reloads, so the cover stays. 'ask': the player picks a copy first.
+    if (how !== 'cloud') cloudWaitOff(how !== 'ask');
+  }
+  async function reconcile0() {
     if (HCS) { const ok = await hcServerOk(); if (ok === false) { hcNotReady(); return; } if (ok === null) return; }
     if (HCS && S.hero && !S.hc) { heldSave('hcslot'); return; } // v142 hotfix: never push a non-Hardcore save from the Hardcore slot
     let rec; try { rec = await api('GET'); } catch (e) { if (!S.hero && $('modal').hidden) setup(); return; }
@@ -4780,27 +4823,28 @@
     let take = false; try { take = sessionStorage.getItem('lh_take') === '1'; sessionStorage.removeItem('lh_take'); } catch (e) {}
     if (!rec && !S.hero) { setup('You are signed in, but this account has no hero yet. Create one below and it will be saved to your account.'); return; }
     if (!rec) { await pushCloud(false, true); return; }
-    if (rec.rst && (S.created || 0) < rec.rst) { playerReset(); return; }
+    if (rec.rst && (S.created || 0) < rec.rst) { playerReset(); return 'cloud'; }
     let cloud; try { cloud = JSON.parse(await unpackSave(rec.data)); } catch (e) { if (S.hero) await pushCloud(true, true); else setup(); return; }
-    if (!S.hero) { useSave(cloud); return; }
+    if (!S.hero) { useSave(cloud); return 'cloud'; }
     const ct = (cloud.stats && cloud.stats.playTime) || 0, lt = local.stats.playTime || 0;
     if (Math.abs(ct - lt) < 5) { await pushCloud(true, true); return; }
     // "Play here" on a paused device: the account save is the newest by definition.
-    if (take) { useSave(cloud); return; }
+    if (take) { useSave(cloud); return 'cloud'; }
     const sy = syncRead(), localMoved = !sy || Math.abs(lt - sy.pt) >= 5, cloudMoved = !sy || rec.updated !== sy.up;
     // An account save with far less play time than this device (an old copy saved from a forgotten tab) is never
     // loaded quietly: the player chooses (27 Nov 2026, Chipplin lost a 35 h save this way).
     const cloudBehind = ct < lt - 1800;
-    if (sy && !localMoved && !cloudBehind) { useSave(cloud); return; } // only the account moved on: load it
+    if (sy && !localMoved && !cloudBehind) { useSave(cloud); return 'cloud'; } // only the account moved on: load it
     if (sy && !cloudMoved) { await pushCloud(true, true); return; }  // only this device moved on: send it
-    if (!local.stats.kills && !local.embers) { useSave(cloud); return; }
+    if (!local.stats.kills && !local.embers) { useSave(cloud); return 'cloud'; }
     $('modal').dataset.lock = '1';
     modal('<h2>Choose a save</h2><p>This hero was played on another device and on this one since they last synced. Which one do you want to keep? The other is replaced.</p>' +
       '<div class="choice"><button class="pick" id="c-cloud"><b>Account save</b><small>' + summary(cloud) + '</small></button>' +
       '<button class="pick" id="c-local"><b>This device</b><small>' + summary(local) + '</small></button></div>', m => {
         m.querySelector('#c-cloud').onclick = () => { delete $('modal').dataset.lock; closeModal(); useSave(cloud); };
-        m.querySelector('#c-local').onclick = () => { delete $('modal').dataset.lock; closeModal(); pushCloud(false, true); };
+        m.querySelector('#c-local').onclick = () => { delete $('modal').dataset.lock; closeModal(); cloudWaitOff(true); pushCloud(false, true); };
       });
+    return 'ask';
   }
   // v140 save check (John, 27 Nov 2026): the server compares each save with the last one it trusted and holds a save
   // that gained more than real time allows (an edited save or backup, or a cheat tool). The account keeps the last
@@ -4845,6 +4889,8 @@
     S = L.migrate(o); S.lastSeen = Date.now();
     if (HCS && S.hero && !S.hc) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveObj())); } catch (e) {}
+    // v145: activity-log entries queued on the copy being replaced (its time away, its messages) belong to that copy
+    acts = []; try { localStorage.removeItem(ACT_KEY); sessionStorage.setItem('lh_fresh', '1'); } catch (e) {}
     reloadPage();
   }
   function paintAccount() {
@@ -7358,7 +7404,7 @@
     const on = S.hero && S.tut && S.tut.done && !S.nextOff && L.heroLv(S) < 12, n = on ? nextStep() : null, k = n ? n.t : '';
     if (k === nextKey) return; nextKey = k; el.hidden = !n; if (!n) return;
     el.innerHTML = '<span class="ns-l">Next</span><b>' + n.t + '</b><i class="ns-x" title="Hide these hints" aria-label="Hide these hints">&times;</i>';
-    el.onclick = e => { if (e.target.closest('.ns-x')) { S.nextOff = 1; save(); nextKey = ''; paintNextStep(); return; } const m = nextStep(); if (m) m.go(); };
+    el.onclick = e => { if (e.target.closest('.ns-x')) { S.nextOff = 1; save(); nextKey = null; paintNextStep(); return; } const m = nextStep(); if (m) m.go(); };
   }
   setInterval(paintNextStep, 2500);
   function coachAdvance() { const st = tutState(); st.i++; coachCtx = null; coachHide(); if (st.i >= TUT.length) { st.done = true; save(); } setTimeout(coachTick, 400); }
@@ -7624,6 +7670,10 @@
         'Strikes that come too fast for too long, or with machine-even spacing, crack the back wall. Fast human tapping does not.',
         'If the wall breaks, the Guardian takes the stage. <b>Nothing lands on it</b>, and the foe behind it waits.',
         'Slow down for about three seconds and it withdraws. You lose nothing but the time.']],
+      ['Ember Strain', 's:sentinel', 'Long nonstop tapping tires your strikes. Rest and they come back.', [
+        'A small ember by the tap button shows it. It appears only after many minutes of nonstop tapping and dims as you keep going.',
+        'Once it is half dark, each tap hits a little softer, down to a tenth of its strength. Your party, abilities and auto strikes are never affected.',
+        'Rest from tapping and the ember glows back, a little every second (full strength in a few minutes, even while you are away).']],
       ['World boss weekends', 's:colossus', 'One giant Rift boss every weekend that all signed-in players fight together.', [
         'Opens at hero level ' + L.unlockOf('boss').lv + ' for signed-in players. Runs Friday to Sunday (UTC). A purple bar on the stage shows it; tap it to join a <b>two-minute assault</b>, once every 15 minutes.',
         'Every assault chips the shared health bar, but only your <b>best ' + L.WB_BEST + ' assaults</b> count toward your rank, Sigils and Mythic roll.',
@@ -7915,6 +7965,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 145, date: 'November 2026', title: 'Small fixes', items: [
+      'Ember Ring: Normal and Hardcore heroes now have separate Rings, with their own foes, ranks, team battles and season standings.',
+      'Ember Strain: very long nonstop tapping slowly tires your strikes. A small ember by the tap button shows it; rest and it glows back. Normal play never reaches it.',
+      'Signed in, the game now loads your account save before showing anything, so an old copy on a device never flashes up first.',
+      'Fixes: the Market quest shows its minimum price, the hint chip\'s x works, scrap ticks are remembered, and the Damage meter notes it counts landed damage.',
+    ] },
     { v: 144, date: 'November 2026', title: 'Small fixes', items: [
       'Party panel: borrowed heroes show their real power level instead of 0.',
       'Camp companion cards are tidier: one row of buttons, short gold costs like 685.8K, and Let go tucked behind the ··· button.',
@@ -9596,7 +9652,12 @@
   syncBuySeg();
   if (!S.hero && HCS && CL && signedIn()) hcLoading();
   else if (!S.hero) setup(S.migratedFromV1 ? 'Lanternhold has grown. You now lead a party of five, the story has begun, and monsters fight back. Your Embers and relics carried over.' : '');
-  else { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); }
+  else {
+    bootAway = () => { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); };
+    // v145: signed in, the account save is checked before this copy plays (not right after a load from the account)
+    let fresh = false; try { fresh = sessionStorage.getItem('lh_fresh') === '1'; sessionStorage.removeItem('lh_fresh'); } catch (e) {}
+    if (CL && !DC && signedIn() && !fresh) cloudWaitOn(); else cloudWaitOff(true);
+  }
   updateStage(); updatePanel(true); updateAbilities(true);
   setInterval(logic, 100);
   requestAnimationFrame(render);

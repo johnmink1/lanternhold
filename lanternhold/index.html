@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- lh-build 202611280240 -->
+<!-- lh-build 202611301259 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -60,11 +60,11 @@ for(var i=0;i<M.length&&!r;i++)if(M[i][0].test(h))r=M[i][1];
 if(!r)r=("web-"+h.replace(/[^a-z0-9]+/g,"-")).slice(0,24).replace(/-+$/,"")}
 ls.setItem("lh_ref",r.toLowerCase())})()}catch(e){}</script>
 <script>/* Inside Discord (Activity frame), or localhost with ?discord=mock: load the Discord SDK and the Activity glue (discord/boot.js). */
-if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202611280240"><\/script><script src="discord/boot.js?v=202611280240"><\/script>');</script>
+if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202611301259"><\/script><script src="discord/boot.js?v=202611301259"><\/script>');</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202611280240">
+<link rel="stylesheet" href="style.css?v=202611301259">
 </head>
 <body>
 <div id="app">
@@ -127,6 +127,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         <i class="klant" id="keeperbar" hidden role="img" aria-label="The Lantern Keeper is here"></i>
         <i class="klant blant" id="bannerlamp" hidden role="img" aria-label="Banner lantern"></i>
         <i class="tipi taptip" id="taptip" data-tip="Each tap hits for 1 + 5% of your party damage per second.">i</i>
+        <i class="esmeter" id="esmeter" hidden role="img" aria-label="Ember Strain"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 0 2 1 3 2 3 0-3 0-5 1-8z"/></svg><b><u></u></b></i>
       </div>
 
       <div class="foe">
@@ -168,7 +169,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         <div id="seats"></div>
         <details class="ftips"><summary id="fsum">Formation tips</summary><ul class="fnotes" id="fnotes"></ul></details>
         <details class="flogbox" id="flogbox"><summary>Fight log <i class="tipi" data-tip="What happened in recent fights: kills, critical strikes, abilities, falls, ambushes and loot. Hits are summed up on each kill to keep it short.">i</i></summary><div id="flog"><div class="fseg"><button data-ff="all" class="on">All</button><button data-ff="fight">Fights</button><button data-ff="party">Party</button><button data-ff="loot">Loot</button></div><ul class="flist"></ul></div></details>
-        <details class="flogbox" id="meterbox"><summary>Damage meter <i class="tipi" data-tip="Who is really dealing your damage, averaged over the last 30 seconds. It counts abilities like Backstab and Ember Storm, skeletons and your taps, so it can differ from the steady numbers on each hero.">i</i></summary><div id="meter"></div></details>
+        <details class="flogbox" id="meterbox"><summary>Damage meter <i class="tipi" data-tip="Who is really dealing your damage, averaged over the last 30 seconds. It counts abilities like Backstab and Ember Storm, skeletons and your taps, so it can differ from the steady numbers on each hero. Only damage that lands counts: on easy floors one hit kills each foe, so it reads low there.">i</i></summary><div id="meter"></div></details>
       </div>
       <div class="tabbody" id="tab-dash" hidden><div id="dashbox"></div></div>
       <div class="tabbody" id="tab-camp" hidden>
@@ -315,13 +316,13 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
   window.LH_CLOUD = { region: "us-east-1", clientId: "191dppk0cud8d3bdgh3lbmgjr2", api: "https://nyu3u8gc73.execute-api.us-east-1.amazonaws.com" };
 </script>
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<script>window.LH_BUILD = "202611280240";</script>
+<script>window.LH_BUILD = "202611301259";</script>
 <script>window.LH_SUPPORT_URL = "https://buymeacoffee.com/born2gamellc"; /* Buy Me a Coffee page; the button stays hidden while this is empty */</script>
-<script src="music.js?v=202611280240"></script>
-<script src="core.js?v=202611280240"></script>
-<script src="sprites.js?v=202611280240"></script>
-<script src="vector.js?v=202611280240"></script>
-<script src="ui.js?v=202611280240"></script>
-<script src="intro.js?v=202611280240"></script>
+<script src="music.js?v=202611301259"></script>
+<script src="core.js?v=202611301259"></script>
+<script src="sprites.js?v=202611301259"></script>
+<script src="vector.js?v=202611301259"></script>
+<script src="ui.js?v=202611301259"></script>
+<script src="intro.js?v=202611301259"></script>
 </body>
 </html>
