@@ -1427,13 +1427,17 @@
   // hard", and picked about a year for top players to finish Act Four). Past Act One every floor adds DEEP_HP[act] more
   // health and DEEP_ATK[act] more damage on top of the old curve, compounding; gold keeps the old curve (the server's save
   // checks know it). Act One is untouched. Tuned with the pacing sim: see docs/HANDOFF.md "Acts Two to Four".
-  const DEEP_HP = { 2: 1.04, 3: 1.045, 4: 1.05, 5: CRYSTAL_HP }, DEEP_ATK = { 2: 1.03, 3: 1.033, 4: 1.036, 5: CRYSTAL_ATK };
+  // Tuned with the sim (v146): the old curve alone grows foe health 3.6x every ten floors, which past floor 150 would
+  // take a top player far longer than a year, so each act eases it per floor, after a one-time step at the seal.
+  // Target (John picked "about a year"): Act Two done ~7 weeks after it opens, Act Three ~5 months, Act Four ~11 months.
+  const DEEP_STEP_HP = 3.6, DEEP_STEP_ATK = 2;
+  const DEEP_HP = { 2: 0.936, 3: 0.936, 4: 0.936, 5: CRYSTAL_HP }, DEEP_ATK = { 2: 0.955, 3: 0.955, 4: 0.955, 5: CRYSTAL_ATK };
   const deepLog = {};
   function deepMult(f, tab) {
     if (f <= ACT_ONE_END) return 1;
     const key = (tab === DEEP_HP ? 'h' : 'a') + f; if (deepLog[key] != null) return deepLog[key];
     let lg = 0; for (const a of ACTS.slice(1).concat([{ n: 5, a: STORY_END + 1, z: Infinity }])) { if (f < a.a) break; lg += Math.log(tab[a.n]) * (Math.min(f, a.z) - a.a + 1); }
-    return (deepLog[key] = Math.exp(lg));
+    return (deepLog[key] = Math.exp(lg) * (tab === DEEP_HP ? DEEP_STEP_HP : DEEP_STEP_ATK));
   }
   const deepHp = f => deepMult(f, DEEP_HP), deepAtk = f => deepMult(f, DEEP_ATK);
   const foeHp = (f, boss) => baseHp(f) * tough(f) * deepHp(f) * (boss ? 9 : 1);
@@ -3184,10 +3188,10 @@
   // the Unsworn). 4 pieces: +60% damage and health. Bound to the Hold, like region sets.
   const ASET_FROM = 311, ASET_BOSS = 0.03, ASET_TWO = 0.25, ASET_FOUR = 0.6;
   const ALLY_SETS = {
-    covenant: { name: 'The Last Watch', word: 'Last Watch', k: 'hp' },
+    covenant: { name: 'The Unbroken Line', word: 'Unbroken', k: 'hp' },
     radiant: { name: 'The Risen Light', word: 'Risen', k: 'dps' },
     tide: { name: 'The Endless Maw', word: 'Maw', k: 'gold' },
-    mercy: { name: 'The Long Mending', word: 'Mending', k: 'heal' },
+    mercy: { name: 'The Kindly Hand', word: 'Kindly', k: 'heal' },
     unsworn: { name: 'The Open Road', word: 'Roadworn', k: 'all' },
   };
   function rollAllySet(s, f, r) {

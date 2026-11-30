@@ -8170,13 +8170,13 @@
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
     { v: 146, date: 'December 2026', title: 'Acts Two to Four', items: [
-      'Acts Two, Three and Four open Fri Dec 4: 25 new regions down to floor 400, with new foes, guardians, region sets and story chapters.',
-      'The deeper acts are much tougher than Act One. They are built to last the whole year.',
-      'The story ends differently for each alliance. Yours decides how your story ends.',
-      'Finish the story to open the Eternal Crystal in Skills > Rekindle: endless floors, each tougher than the last, with its own Eternal leaderboard. Rewards are looks only.',
-      'The world map shows one act at a time, with a tab for each act.',
-      'Rebuild the Hold: once you reach Act Two, the Hold view turns the tents into five buildings, each with a lasting perk.',
-      'Expeditions: from hero level 10, send companions resting at the Campfire out on jobs from the Guild tab for gold, Dust, hero XP and gear.',
+      'Acts Two, Three and Four open Fri Dec 4: 25 new regions down to floor 400, with new foes, guardians, region sets and story chapters. They are much tougher than Act One and built to last the year.',
+      'The story ends differently for each alliance.',
+      'Finish it to open the Eternal Crystal (Skills > Rekindle): endless floors, each tougher than the last, with its own leaderboard. Looks-only rewards.',
+      'Expeditions (Guild tab, hero level 10): send resting companions out on jobs for gold, Dust, hero XP and gear.',
+      'From Act Two: rebuild the Hold into five buildings. From Act Three: Rift-glass for tier X enchants, weekly Warlords and alliance contracts. From Act Four: Nexus expeditions and alliance Legendary sets.',
+      'Festivals through the year, starting with the Longest Night on Dec 19.',
+      'The world map shows one act at a time.',
     ] },
     { v: 145, date: 'November 2026', title: 'Small fixes', items: [
       'Ember Ring: Normal and Hardcore heroes now have separate Rings, with their own foes, ranks, team battles and season standings.',
