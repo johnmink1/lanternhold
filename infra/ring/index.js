@@ -392,18 +392,19 @@ exports.handler = async (e) => {
       tl: x.tl || null, ck: x.ck, tr: x.tr, tp: x.tp, tw: x.tw, tx: x.tx, tdw: x.tdw, tdl: x.tdl, team: hasTeam(x) ? tpub(x).t : [], trc }); };
   try {
     if (rk === 'GET /arena') {
+      // v144 (John, 29 Nov 2026): Normal and Hardcore have separate Rings: lists, ranks, fights and season standings.
       const all = [];
-      let k; do { const r = await db.send(new D.ScanCommand({ TableName: T, ExclusiveStartKey: k })); all.push(...(r.Items || []).filter(i => i.n).map(row)); k = r.LastEvaluatedKey; } while (k);
+      let k; do { const r = await db.send(new D.ScanCommand({ TableName: T, ExclusiveStartKey: k })); all.push(...(r.Items || []).filter(i => i.n).map(row).filter(x => !!x.hc === hc)); k = r.LastEvaluatedKey; } while (k);
       const m = all.find(x => x.id === me), r0 = m ? m.r : START;
-      const cur = seasonOf(now), prev = prevSeason(cur);
+      const cur = seasonOf(now), prev = prevSeason(cur), SK = hc ? 'season#hc#' : 'season#';
       let last = null;
       if (prev >= SEASON0) {
-        const rec = await get(T, 'season#' + prev);
+        const rec = await get(T, SK + prev);
         if (rec) last = js(rec, 'top') || [];
         else {
           const fin = all.filter(x => x.psn === prev && x.w + x.l > 0).sort((x, y) => y.ps - x.ps || y.w - x.w).slice(0, 25).map((x, i) => ({ id: x.id, n: x.n, c: x.c, r: x.ps, p: i + 1 }));
           try {
-            await db.send(new D.UpdateItemCommand({ TableName: T, Key: K('season#' + prev), UpdateExpression: 'SET #t = :t, at = :a', ConditionExpression: 'attribute_not_exists(pid)', ExpressionAttributeNames: { '#t': 'top' }, ExpressionAttributeValues: { ':t': S(JSON.stringify(fin)), ':a': N(now) } }));
+            await db.send(new D.UpdateItemCommand({ TableName: T, Key: K(SK + prev), UpdateExpression: 'SET #t = :t, at = :a', ConditionExpression: 'attribute_not_exists(pid)', ExpressionAttributeNames: { '#t': 'top' }, ExpressionAttributeValues: { ':t': S(JSON.stringify(fin)), ':a': N(now) } }));
             for (const f of fin) await award(f.id, prev, f.p);
           } catch (x) { if (x.name !== 'ConditionalCheckFailedException') throw x; }
           last = fin;
@@ -492,6 +493,7 @@ exports.handler = async (e) => {
     }
     if (rk === 'POST /arena/fight' && b.team) {
       const id = String(b.id || ''), y = /^[0-9a-f]{16}$/.test(id) && id !== me && await get(T, id), fo = y && row(y);
+      if (fo && !!fo.hc !== hc) return res(403, { error: 'mode' });
       if (!fo || !hasTeam(fo)) return res(404, { error: 'foe' });
       if (!hasTeam(my)) return res(409, { error: 'team' });
       if (my.et > now + (EMAX - 1) * EINT) return res(429, { error: 'tired' });
@@ -512,6 +514,7 @@ exports.handler = async (e) => {
     }
     if (rk === 'POST /arena/fight') {
       const id = String(b.id || ''), y = /^[0-9a-f]{16}$/.test(id) && id !== me && await get(T, id), fo = y && row(y);
+      if (fo && !!fo.hc !== hc) return res(403, { error: 'mode' });
       if (!fo) return res(404, { error: 'foe' });
       if (my.et > now + (EMAX - 1) * EINT) return res(429, { error: 'tired' });
       let s = crypto.randomBytes(4).readUInt32LE(0);
