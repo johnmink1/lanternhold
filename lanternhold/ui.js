@@ -4607,6 +4607,7 @@
   function logic() {
     const now = Date.now();
     if (HCS && !(CL && signedIn())) { lastLogic = now; return; } // a Hardcore hero only plays signed in
+    if (cloudWait) { lastLogic = now; return; } // v145: the account save may replace this copy, so nothing runs on it yet
     let dt = (now - lastLogic) / 1000; lastLogic = now;
     if (S.hero) {
       if (dt > 5) { if (clockSafe()) { S.awayQ = (S.awayQ || 0) + dt; if (dt > 60) pushCloud(true); } else grantOffline(dt, false); }
@@ -4774,7 +4775,30 @@
       md.querySelector('#hnr-n').onclick = () => { delete $('modal').dataset.lock; try { localStorage.setItem('lh_slot', ''); } catch (e) {} location.reload(); };
     });
   }
+  // v145 (John, 30 Nov 2026: "my save from cloud didn't load" on his home PC): a signed-in device that still held an old
+  // copy (25 Nov) showed that copy first, with a 107 h "Welcome back" and new-feature messages, and only then swapped in
+  // the account save and reloaded. Now a signed-in device with a hero waits behind "Loading your account save" until
+  // the account check is done; the game, the time-away grant and the messages start only on the copy that is kept.
+  let cloudWait = false, bootAway = null;
+  function cloudWaitOn() {
+    cloudWait = true;
+    const d = document.createElement('div'); d.id = 'cloudwait';
+    d.innerHTML = '<div><h2>Loading your account save</h2><p>Checking your account for your newest progress.</p></div>';
+    document.body.appendChild(d);
+    // never hold the game for long: with no answer the device copy plays, as before (the check keeps retrying)
+    setTimeout(() => { if (cloudWait) cloudWaitOff(true); }, 12000);
+  }
+  function cloudWaitOff(play) {
+    if (cloudWait) { cloudWait = false; lastLogic = Date.now(); const d = $('cloudwait'); if (d) d.remove(); }
+    if (play && bootAway && !dormant && !heldShown) { const f = bootAway; bootAway = null; f(); }
+  }
   async function reconcile() {
+    let how = '';
+    try { how = await reconcile0(); } catch (e) {}
+    // 'cloud': the account save loads and the page reloads, so the cover stays. 'ask': the player picks a copy first.
+    if (how !== 'cloud') cloudWaitOff(how !== 'ask');
+  }
+  async function reconcile0() {
     if (HCS) { const ok = await hcServerOk(); if (ok === false) { hcNotReady(); return; } if (ok === null) return; }
     if (HCS && S.hero && !S.hc) { heldSave('hcslot'); return; } // v142 hotfix: never push a non-Hardcore save from the Hardcore slot
     let rec; try { rec = await api('GET'); } catch (e) { if (!S.hero && $('modal').hidden) setup(); return; }
@@ -4783,27 +4807,28 @@
     let take = false; try { take = sessionStorage.getItem('lh_take') === '1'; sessionStorage.removeItem('lh_take'); } catch (e) {}
     if (!rec && !S.hero) { setup('You are signed in, but this account has no hero yet. Create one below and it will be saved to your account.'); return; }
     if (!rec) { await pushCloud(false, true); return; }
-    if (rec.rst && (S.created || 0) < rec.rst) { playerReset(); return; }
+    if (rec.rst && (S.created || 0) < rec.rst) { playerReset(); return 'cloud'; }
     let cloud; try { cloud = JSON.parse(await unpackSave(rec.data)); } catch (e) { if (S.hero) await pushCloud(true, true); else setup(); return; }
-    if (!S.hero) { useSave(cloud); return; }
+    if (!S.hero) { useSave(cloud); return 'cloud'; }
     const ct = (cloud.stats && cloud.stats.playTime) || 0, lt = local.stats.playTime || 0;
     if (Math.abs(ct - lt) < 5) { await pushCloud(true, true); return; }
     // "Play here" on a paused device: the account save is the newest by definition.
-    if (take) { useSave(cloud); return; }
+    if (take) { useSave(cloud); return 'cloud'; }
     const sy = syncRead(), localMoved = !sy || Math.abs(lt - sy.pt) >= 5, cloudMoved = !sy || rec.updated !== sy.up;
     // An account save with far less play time than this device (an old copy saved from a forgotten tab) is never
     // loaded quietly: the player chooses (27 Nov 2026, Chipplin lost a 35 h save this way).
     const cloudBehind = ct < lt - 1800;
-    if (sy && !localMoved && !cloudBehind) { useSave(cloud); return; } // only the account moved on: load it
+    if (sy && !localMoved && !cloudBehind) { useSave(cloud); return 'cloud'; } // only the account moved on: load it
     if (sy && !cloudMoved) { await pushCloud(true, true); return; }  // only this device moved on: send it
-    if (!local.stats.kills && !local.embers) { useSave(cloud); return; }
+    if (!local.stats.kills && !local.embers) { useSave(cloud); return 'cloud'; }
     $('modal').dataset.lock = '1';
     modal('<h2>Choose a save</h2><p>This hero was played on another device and on this one since they last synced. Which one do you want to keep? The other is replaced.</p>' +
       '<div class="choice"><button class="pick" id="c-cloud"><b>Account save</b><small>' + summary(cloud) + '</small></button>' +
       '<button class="pick" id="c-local"><b>This device</b><small>' + summary(local) + '</small></button></div>', m => {
         m.querySelector('#c-cloud').onclick = () => { delete $('modal').dataset.lock; closeModal(); useSave(cloud); };
-        m.querySelector('#c-local').onclick = () => { delete $('modal').dataset.lock; closeModal(); pushCloud(false, true); };
+        m.querySelector('#c-local').onclick = () => { delete $('modal').dataset.lock; closeModal(); cloudWaitOff(true); pushCloud(false, true); };
       });
+    return 'ask';
   }
   // v140 save check (John, 27 Nov 2026): the server compares each save with the last one it trusted and holds a save
   // that gained more than real time allows (an edited save or backup, or a cheat tool). The account keeps the last
@@ -4848,6 +4873,8 @@
     S = L.migrate(o); S.lastSeen = Date.now();
     if (HCS && S.hero && !S.hc) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveObj())); } catch (e) {}
+    // v145: activity-log entries queued on the copy being replaced (its time away, its messages) belong to that copy
+    acts = []; try { localStorage.removeItem(ACT_KEY); sessionStorage.setItem('lh_fresh', '1'); } catch (e) {}
     reloadPage();
   }
   function paintAccount() {
@@ -9602,7 +9629,12 @@
   syncBuySeg();
   if (!S.hero && HCS && CL && signedIn()) hcLoading();
   else if (!S.hero) setup(S.migratedFromV1 ? 'Lanternhold has grown. You now lead a party of five, the story has begun, and monsters fight back. Your Embers and relics carried over.' : '');
-  else { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); }
+  else {
+    bootAway = () => { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); };
+    // v145: signed in, the account save is checked before this copy plays (not right after a load from the account)
+    let fresh = false; try { fresh = sessionStorage.getItem('lh_fresh') === '1'; sessionStorage.removeItem('lh_fresh'); } catch (e) {}
+    if (CL && !DC && signedIn() && !fresh) cloudWaitOn(); else cloudWaitOff(true);
+  }
   updateStage(); updatePanel(true); updateAbilities(true);
   setInterval(logic, 100);
   requestAnimationFrame(render);
