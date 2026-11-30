@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v145 is live (30 Nov 2026, build 202611301259, PR #122 bundling #117-#121; Ring split server script infra/deploy/v145/ring-modes.sh is run separately); the next release is v146: Acts Two to Four, faction endings and the Eternal Crystal (see below; John lifted the feature freeze for it on 30 Nov). Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v148 is live (30 Nov 2026, build 202611302143, PR #136 bundling #132, #134 and #135; server live-slot.sh ran 21:59 UTC). The next release is v149. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -67,6 +67,9 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v149 (open bundle)
+- Life drain heals only the Necromancer (John, 30 Nov 2026: "the life drain should only heal the necro"). `drain()` in core.js: each standing Necromancer heals itself by the same amount the whole party used to get (party damage x `CLASSES.necro.drain` x 0.05). Two Necromancers each heal themselves (John left the call to Claude; Necromancers are already strong). Baseline (4 seeds x 30 min, floor 60, power level 70, no Healer): falls 529 -> 540 (necro hero + tank + rogue), 697 -> 727 (rogue + tank + necro + mage), 439 -> 471 (two necros + mage); wipes 107/95/102 -> 106/98/108. Test in `tests/party.test.js`.
 
 ## v148 bundle (30 Nov 2026, John: "push v148 after updating. Everything")
 - PR #132 one save slot live per account + away gold pays on return (server: `infra/deploy/v148/live-slot.sh`, run by John in CloudShell before the merge; it fetches save.js at commit 70c9efa, so keep branch claude/project-thread-282xu8), PR #134 each Necromancer keeps their own skeletons, PR #135 edge-case sweep + full-pack fixes (`packFind`) + Next hint over the arena.

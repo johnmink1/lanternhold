@@ -3355,7 +3355,7 @@
       if (heal && me) stats.push(['Healing', fmt(heal) + '/s']);
       if (c.armor) stats.push(['Blocks', Math.round(c.armor * 100) + '% of hits']);
       if (c.dodge) stats.push(['Dodges', Math.round(c.dodge * 100) + '% of hits']);
-      if (c.drain) stats.push(['Life drain', 'Heals party as it hits']);
+      if (c.drain) stats.push(['Life drain', 'Heals itself as the party hits']);
       const rk = L.resKind(id);
       if (rk) stats.push([rk === 'mana' ? 'Mana' : 'Stamina', Math.round(L.resOf(S, id)) + ' / ' + L.RES_MAX + ' (+' + L.resRegen(S, id).toFixed(1) + '/s)']);
       const wv = k => L.wearVal(S, id, k);
