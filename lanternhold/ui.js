@@ -3656,7 +3656,11 @@
     const tb = $('nptier'); tb.hidden = !t; tb.textContent = 'NP+' + t;
     $('npgain').innerHTML = t >= L.NP_MAX ? 'You have reached the last tier, <b>NP+' + L.NP_MAX + '</b>' : 'Next: <b>NP+' + (t + 1) + '</b> and <b>+' + L.NP_SIGILS + '</b> Sigils';
     const now = t ? 'Now on NP+' + t + ': monsters ' + npFoeText(t) + ', gear +' + Math.round(L.NP_ILVL * t * 100) + '% item level, you +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) : '';
-    $('npnote').textContent = now + (t >= L.NP_MAX ? '' : !ready ? 'Beat the Lampmother, the floor ' + L.ACT_ONE_END + ' guardian, to open the next tier.'
+    const late = L.actTwoOpen(), lead = $('nplead');
+    if (lead) lead.textContent = late ? 'After the Nyx Heart falls on floor ' + L.STORY_END + ', start the whole story again' : 'After the Lampmother falls on floor ' + L.ACT_ONE_END + ', start the whole story again';
+    const rj = $('btn-rejoin'); if (rj) rj.hidden = !L.canRejoin(S);
+    const early = L.npEarly(S) && late ? (S.npSkip || (S.maxFloor || 1) > L.ACT_ONE_END ? 'Your NP+' + t + ' run began before Act Two opened, so past floor ' + L.ACT_ONE_END + ' you meet the same foes as everyone. ' : 'Your NP+' + t + ' run began before Act Two opened: rejoin the story at floor ' + (L.ACT_ONE_END + 1) + ' once, whenever your party is ready, and meet the same foes as everyone from there. ') : '';
+    $('npnote').textContent = early + now + (t >= L.NP_MAX ? '' : !ready ? (late ? 'Finish the story at the Nyx Heart, floor ' + L.STORY_END + ', to open the next tier.' : 'Beat the Lampmother, the floor ' + L.ACT_ONE_END + ' guardian, to open the next tier.')
       : !CL || !signedIn() ? 'Sign in to start a New Playthrough. The server keeps your tier and pays the Sigils.'
       : HCS && npSrv && npSrv.old ? 'New Playthrough for Hardcore heroes opens with the next server update.'
       : next ? 'The next tier opens ' + new Date(next).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' (at most one tier a week).'
@@ -3680,6 +3684,14 @@
     modal('<h2>Open the Eternal Crystal?</h2><p>Floors past the Nyx Heart go on forever, and every one is harder than the last. Nothing resets: you keep climbing from where you are.</p><p class="note">The Crystal is for glory. It adds no power, and your best depth goes on the Eternal leaderboard. You can still start a New Playthrough later.</p><div class="row"><button class="btn" id="cr-ok">Open it</button><button class="btn ghost" id="cr-no">Not yet</button></div>', md => {
       md.querySelector('#cr-no').onclick = closeModal;
       md.querySelector('#cr-ok').onclick = () => { if (L.openCrystal(S)) { S.autoAdvance = true; save(); sfx.relic(); toast('star', 'The Crystal is open', 'Descend past floor ' + L.STORY_END + '. How deep can you go?', 'feat'); } closeModal(); paintCrystal(); updateStage(); };
+    });
+  });
+  // Rejoin the story (John, 30 Nov 2026): an NP+ run started before Act Two opened jumps to floor 151 once.
+  $('btn-rejoin').addEventListener('click', () => {
+    if (!L.canRejoin(S)) return;
+    modal('<h2>Rejoin the story at floor ' + (L.ACT_ONE_END + 1) + '?</h2><p>Your NP+' + L.npTier(S) + ' run began before Act Two opened. You already beat the Lampmother once, so you can step straight to floor ' + (L.ACT_ONE_END + 1) + ' with your party, gear and levels as they are now. From there the foes are the same for everyone.</p><p class="note">One time only for this run. Act One\'s story counts as read. Foes past floor ' + L.ACT_ONE_END + ' are much tougher, so make sure your party is ready.</p><div class="row"><button class="btn" id="rj-ok">Go to floor ' + (L.ACT_ONE_END + 1) + '</button><button class="btn ghost" id="rj-no">Not yet</button></div>', md => {
+      md.querySelector('#rj-no').onclick = closeModal;
+      md.querySelector('#rj-ok').onclick = () => { closeModal(); if (L.rejoinStory(S, Date.now())) { save(); paintNp(); try { updateStage(); } catch (e) {} toast('star', 'Back in the story', 'Floor ' + (L.ACT_ONE_END + 1) + ': the Lampless Stair. Good luck down there.', 'feat'); } };
     });
   });
   // Server tier wins: a save behind the server's tier (another device, an old backup) starts over at that tier.
@@ -8172,6 +8184,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 147, date: 'December 2026', title: 'Next update', items: [
+      'From Dec 4, New Playthrough (NP+) opens after the story ends at floor 400, next to the Eternal Crystal.',
+      'NP+ runs started before Dec 4 meet the same foes as everyone past floor 150, and can rejoin the story at floor 151 once (Skills > Rekindle).',
+    ] },
     { v: 146, date: 'December 2026', title: 'Acts Two to Four', items: [
       'Acts Two, Three and Four open Fri Dec 4: 25 new regions down to floor 400, with 11 new kinds of creatures, new guardians, region sets and story chapters. They are much tougher than Act One and built to last the year.',
       'The story ends differently for each alliance.',
