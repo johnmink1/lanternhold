@@ -1237,6 +1237,7 @@
       case 'uqjoin': flog('party', '<b class="good">' + esc(e.name) + '</b> ' + (e.camp ? 'joins you' : 'waits at the Guild Hall')); break;
       case 'rescued': flog('fight', '<b class="good">Rescued ' + esc(e.who) + '</b>: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' min'); break;
       case 'aided': flog('fight', '<b class="good">Healed ' + esc(e.who) + '</b>: +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' min'); break;
+      case 'warlord': flog('fight', '<b>' + esc(e.name) + '</b> falls! The Warlord leaves this region for the week.'); toast('crown', 'Warlord beaten', e.name + ' falls. That counts for your alliance’s front.', 'feat'); break;
       case 'rglass': flog('loot', 'Found <b>Rift-glass</b> (you have ' + (S.rglass || 0) + ')'); break;
       case 'craftxp': flog('party', '+' + fmt(e.xp) + ' hero XP for ' + (e.why === 'merge' ? 'merging' : e.why === 'exp' ? 'an expedition' : 'enchanting'), 'cx', 1500); break;
       case 'mercyleft': flog('fight', esc(e.who) + ' was carried to safety'); break;
@@ -2198,8 +2199,8 @@
     if (!L.canUse(S, 'exp')) return x + '<p>At hero level ' + L.UNLOCKS.find(u => u.id === 'exp').lv + ' the Guild Hall starts posting expeditions: jobs for the companions resting at your Campfire.</p></div>';
     const e = L.expState(S), next = Math.max(0, (e.at + L.EXP_ROTATE - Date.now()) / 1000);
     x += '<p>Send companions who rest at the Campfire out on jobs. They earn gold, hero XP, Dust and gear while your party fights. New jobs every 4 hours.</p>' +
-      '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers and paladins), Stealth (rogues), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
-      '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.expRuns(S) + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span></div>';
+      '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers and paladins), Stealth (rogues), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>From Act Three the board also posts an <b>alliance contract</b> (pays half again), and from Act Four a <b>Nexus</b> run, the hardest job there is. Both count for your alliance.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
+      '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.expRuns(S) + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span>' + (e.ally && e.ally.w === Math.floor(Date.now() / 6048e5) ? '<span>For your alliance this week <b>' + e.ally.n + '</b></span>' : '') + '</div>';
     if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>';
     if (e.fallen.length) x += '<h4 class="npcbh">Fallen</h4><div class="explist">' + e.fallen.map(f => { const m = f.hire && f.hire.m; return '<div class="expc"><div class="exph"><b>' + esc(m ? m.name : f.id) + '</b><span class="muted">' + fmtTime((f.until - Date.now()) / 1000) + ' left</span></div><p>The Mercy Corps can still carry them home, at power level ' + fmt(f.lv) + '.</p><button class="btn small" data-exprescue="' + f.id + '">Send the Mercy Corps · ' + fmt(f.cost.gold) + ' gold, ' + fmt(f.cost.dust) + ' Dust</button></div>'; }).join('') + '</div>';
     x += '<h4 class="npcbh">Jobs posted</h4>' + (e.offers.length ? '<div class="explist">' + e.offers.map(expOfferCard).join('') + '</div>' : '<p class="note">Every job on the board is taken. New ones go up in ' + fmtTime(next) + '.</p>');
@@ -7191,6 +7192,7 @@
       '<div class="dos-grid"><div><small>Regions charted</small><b>' + known + '/' + regs.length + '</b></div><div><small>Guardians felled</small><b>' + done + '</b></div><div><small>Chapters</small><b>' + ch + '/' + chT + '</b></div><div><small>Deepest</small><b>' + reached + '</b></div></div>' +
       '<p class="dos-lore">' + blurb + ' Tap a region on the map to look closer and read its dossier.</p>' +
       (act === 4 && end ? '<p class="note">Your ending: <b>' + esc(end.name) + '</b>. ' + (L.crystalOpen(S) ? 'The Eternal Crystal is open, best depth ' + ((S.crystal && S.crystal.best) || 0) + '.' : 'Open the Eternal Crystal in Skills > Rekindle.') + '</p>' : '') +
+      (act >= 3 && !sealed ? (() => { const wl = L.warlords().filter(w => L.actOf(w.floor) === act); return wl.length ? '<p class="note"><b>Warlords this week</b>: ' + wl.map(w => esc(w.name) + ' (' + esc(L.SIDES[w.side].name) + ') on floor ' + w.floor + (L.wlBeaten(S, w.side) ? ', beaten' : '')).join('; ') + '. Each waits as the first foe on its floor, once a week.</p>' : ''; })() : '') +
       (sealed && act === 1 ? '<p class="note">The way past floor ' + L.ACT_ONE_END + ' opens ' + esc(actTwoWhen()) + ', ' + days + ' day' + (days === 1 ? '' : 's') + ' from now.</p>' : '') + '</div>';
   }
   // ---- world view: the whole Deep on one screen, one painted medallion per region ----
@@ -7624,9 +7626,9 @@
       story: 'The alliances up top start to take the Deep seriously, and the Hold is right in their way.',
       items: [
         ['book', 'New story chapters', 'Opens Dec 4', ['New chapters for your companions and the alliances, in the Journal.'], 'done'],
-        ['shield', 'Faction contracts', 'Expeditions for your alliance', ['Each success adds to your alliance’s push for the Nexus and earns banner rewards.']],
+        ['shield', 'Faction contracts', 'Expeditions for your alliance, opens Dec 4', ['One contract for your own alliance on the Expedition Board from Act Three. It pays half again and counts for your alliance.'], 'done'],
         ['lantern', 'Siege of the Hold', 'A weekend event for everyone', ['Warbands storm the Hold and every player defends a gate.', 'If the Hold stands, everyone shares the rewards.']],
-        ['crown', 'Warlords', 'Named alliance champions', ['Alliance elites rise into Warlords who move between regions each week.', 'Beat them to push your alliance’s front.']],
+        ['crown', 'Warlords', 'Named alliance champions, opens Dec 4', ['Alliance elites rise into Warlords who move between regions each week.', 'Beat them to push your alliance’s front.'], 'done'],
         ['users', 'Company expeditions', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.']],
         ['map', 'Eight more regions', 'Floors 231 to 310, opens Dec 4', ['New regions, foes, guardians and sets.'], 'done'],
         ['dust', 'Rift-glass', 'A new crafting material, opens Dec 4', ['Found on expeditions and in the new regions.', 'Opens a tenth enchant tier.', 'Also here: the Armorer’s <b>Reforge</b> (from NP+1) rerolls an item’s enchants and weapon type.'], 'done'],
@@ -7638,7 +7640,7 @@
         ['book', 'New story chapters', 'Opens Dec 4', ['The last chapters of the story, in the Journal.', 'Your own alliance decides how your story ends.'], 'done'],
         ['map', 'The final regions', 'Floors 311 to 400, opens Dec 4', ['The deepest regions of the story.'], 'done'],
         ['star', 'The Eternal Crystal', 'After the last chapter', ['Finish the story and open a crystal that never ends: every floor tougher than the last, with its own leaderboard.', 'An extra way to keep playing instead of NP+ or a Rekindle. Rewards are looks only.'], 'done'],
-        ['relic', 'Nexus expeditions', 'Legendary jobs', ['The hardest jobs of the year. Hired NPCs can fall here.', 'Each success counts for your alliance in the race for the Nexus.']],
+        ['relic', 'Nexus expeditions', 'Legendary jobs, opens Dec 4', ['The hardest jobs of the year. Hired NPCs can fall here.', 'Each success counts for your alliance in the race for the Nexus.'], 'done'],
         ['flame', 'A world boss for the final week', 'Everyone fights together', ['It lasts the whole final week.', 'Every point of damage counts for the striker’s alliance.']],
         ['shield', 'Alliance chapters', 'Five last chapters', ['The Covenant, the Ascendancy, the Tide, the Mercy Corps and the Unsworn each get a final chapter and a Legendary set.']],
         ['star', 'Harvest of the Bone Orchard', 'Autumn festival, October', ['A last festival before the surge.']],
@@ -7763,6 +7765,9 @@
         'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
         'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. Open the item and press <b>Rift-glass to X</b> on the enchant.',
         'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
+      ['Warlords', 'i:crown', 'From Act Three, three alliance Warlords hold a region each, and move every week.', [
+        'The Map of the Deep (Act III and IV tabs) shows where they stand this week. Each waits as the first foe on the 7th floor of its region.',
+        'A Warlord is a much tougher elite with extra tricks. Beat it for a big purse of gold and a strong gear drop, once per Warlord per week.']],
       ['Players Guild', 'i:users', 'Fill seats with other players’ heroes. They are stronger than companions.', [
         'Sign in, open the <b>Guild</b> tab, press <b>Invite</b>.',
         'They <b>accept or decline</b>. Accepted heroes join at camp.',

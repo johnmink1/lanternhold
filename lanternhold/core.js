@@ -3553,6 +3553,8 @@
     { id: 'hard', name: 'Hard', p: 0.42, gr: 0.45, rw: 2.5, fall: 0, len: [2, 4, 8] },
     { id: 'deadly', name: 'Deadly', p: 0.32, gr: 0.7, rw: 4, fall: 0.35, len: [4, 8, 12] },
     { id: 'legendary', name: 'Legendary', p: 0.22, gr: 1, rw: 7, fall: 0.5, len: [8, 12, 24] },
+    // Nexus expeditions (roadmap Act IV): only once a hero has reached Act Four. The hardest jobs; hires can fall.
+    { id: 'nexus', name: 'Nexus', p: 0.15, gr: 1.25, rw: 10, fall: 0.6, len: [12, 24], nexus: 1 },
   ];
   const EXP_KINDS = [
     { id: 'scout', name: 'Scout {r}', skill: 'stealth', text: 'Map the side passages of {r} and come back alive.' },
@@ -3560,6 +3562,8 @@
     { id: 'glass', name: 'Recover lantern-glass', skill: 'arcana', text: 'Old lantern-glass lies in the rubble of {r}. Bring back what you can.' },
     { id: 'warband', name: 'Break a warband camp', skill: 'might', text: 'A warband has dug in at {r}. Drive them out.' },
     { id: 'echo', name: 'Hunt a guardian’s echo', skill: 'spirit', text: 'Something that sounds like {g} still walks {r}. Lay it to rest.' },
+    { id: 'nexus', name: 'Nexus run: {r}', skill: 'might', text: 'A Nexus expedition into {r}. The hardest job there is. Each success counts for your alliance.', side: 1 },
+    { id: 'contract', name: 'Alliance contract: {r}', skill: 'stealth', text: 'Your alliance wants {r} held. Pays half again, and counts for your alliance.', side: 1 },
   ];
   const EXP_RANKS = [{ n: 0, name: 'Recruit', p: 0, rw: 0 }, { n: 3, name: 'Veteran', p: 0.05, rw: 0 }, { n: 10, name: 'Elite', p: 0.1, rw: 0.1 }, { n: 25, name: 'Champion', p: 0.15, rw: 0.25 }];
   const EXP_RAR_P = { common: 0, uncommon: 0.02, rare: 0.04, epic: 0.06, legendary: 0.08 };
@@ -3581,10 +3585,13 @@
   function rollExpOffers(s, r) {
     const out = [], top = expTopGear(s), deep = Math.max(1, Math.min(s.maxFloorEver || 1, floorCap(s))), regs = Math.max(1, Math.min(REGIONS, Math.ceil(deep / 10)));
     for (let i = 0; i < EXP_OFFERS; i++) {
-      const di = Math.min(EXP_DIFF.length - 1, Math.floor(Math.pow(r(), 1.6) * EXP_DIFF.length)), d = EXP_DIFF[di], k = EXP_KINDS[Math.floor(r() * EXP_KINDS.length)];
+      const di = Math.min(4, Math.floor(Math.pow(r(), 1.6) * 5)), d = EXP_DIFF[di], k = EXP_KINDS.filter(q => !q.side)[Math.floor(r() * 5)];
       const reg = Math.floor(r() * regs), hrs = d.len[Math.floor(r() * d.len.length)];
       out.push({ id: 'e' + Date.now().toString(36) + i + Math.floor(r() * 1e4), k: k.id, d: d.id, reg, f: Math.min(deep, reg * 10 + 10), h: hrs, min: Math.max(10, Math.round(top * d.gr)) });
     }
+    // one Nexus job per board in Act Four, and one contract for your own alliance from Act Three
+    if (deep > 310) { const d = EXP_DIFF.find(q => q.nexus), reg = 31 + Math.floor(r() * Math.max(1, regs - 31)); out[0] = { id: 'n' + Date.now().toString(36) + Math.floor(r() * 1e4), k: 'nexus', d: d.id, reg: Math.min(reg, regs - 1), f: deep, h: d.len[Math.floor(r() * d.len.length)], min: Math.max(10, Math.round(top * d.gr)) }; }
+    if (deep > 230 && sideOf(s)) { const d = EXP_DIFF[2 + Math.floor(r() * 2)], reg = Math.floor(r() * regs); out[out.length - 1] = { id: 'c' + Date.now().toString(36) + Math.floor(r() * 1e4), k: 'contract', side: sideOf(s), d: d.id, reg, f: Math.min(deep, reg * 10 + 10), h: d.len[Math.floor(r() * d.len.length)], min: Math.max(10, Math.round(top * d.gr)) }; }
     return out;
   }
   const expDiff = o => EXP_DIFF.find(d => d.id === o.d) || EXP_DIFF[0];
@@ -3613,7 +3620,7 @@
   function expReward(s, o, ids) {
     const d = expDiff(o), f = Math.max(1, o.f), sq = Math.sqrt(o.h), rk = 1 + Math.max(0, ...ids.map(id => expRank(s, id).rw));
     return {
-      gold: foeGold(f, false) * goldMult(s) * npGold(s) * 8 * d.rw * sq * rk,
+      gold: foeGold(f, false) * goldMult(s) * npGold(s) * 8 * d.rw * sq * rk * (o.k === 'contract' ? 1.5 : 1),
       dust: Math.round((10 + f * 1.2) * 0.6 * d.rw * sq * rk * npBonus(s)),
       xp: 2 * d.rw * sq * rk,
       gear: Math.min(1, 0.25 + 0.1 * d.rw), rset: d.rw >= 4 ? 0.02 * d.rw : 0,
@@ -3659,6 +3666,7 @@
       if (expDiff(run.o).rw >= 2.5 && (s.maxFloorEver || 0) > RIFT_FROM) { out.glass = 1 + (expDiff(run.o).rw >= 4 ? 1 : 0) + (expDiff(run.o).rw >= 7 ? 1 : 0); s.rglass = (s.rglass || 0) + out.glass; }
       for (const id of team) x.wins[id] = (x.wins[id] || 0) + 1;
       s.stats.expWon = (s.stats.expWon || 0) + 1; qEv(s, 'expwin');
+      if (run.o.k === 'contract' || run.o.k === 'nexus') { const wk = Math.floor(now / 6048e5); x.ally = x.ally && x.ally.w === wk ? x.ally : { w: wk, n: 0 }; x.ally.n++; s.stats.allyJobs = (s.stats.allyJobs || 0) + 1; }
     } else {
       for (const id of team) if (!run.fell.includes(id)) x.rest[id] = now + Math.min(6, 1 + run.o.h / 4) * 3600e3;
       for (const id of run.fell.filter(id => s.unlocked.includes(id) && s.hires && s.hires[id])) {
@@ -3846,7 +3854,7 @@
   }
   // NP+: every foe outside the shared world boss fight is tougher and hits harder (npFoeHp / npFoeAtk).
   function makeFoe(s, rng) {
-    const foe = makeFoe0(s, rng), mh = npFoeHp(s, s.floor), ma = npFoeAtk(s, s.floor);
+    const foe0 = makeFoe0(s, rng), foe = foe0 ? wlFoe(s, foe0, s.floor, s.clock || Date.now()) : foe0, mh = npFoeHp(s, s.floor), ma = npFoeAtk(s, s.floor);
     if (mh > 1 && foe && !foe.world && !foe.wounded && !foe.lock) { foe.hp *= mh; foe.max *= mh; foe.atk *= ma; if (!foe.chest && !foe.goblin) npMark(s, foe, rng); }
     return foe;
   }
@@ -3860,6 +3868,35 @@
       const m = pool[Math.floor(r() * pool.length)]; foe.mods.push(m);
       pool = pool.filter(x => x !== m && !(m === 'stone' && x === 'runed') && !(m === 'runed' && x === 'stone'));
     }
+  }
+
+  // ---------- Warlords (roadmap Act III, built v146) ----------
+  // Each week (UTC, from Thursday 00:00 like Date epoch weeks) three alliance champions hold one Act Three or Four
+  // region each. On that region's 7th floor the first foe after you arrive is the Warlord: a much tougher elite with
+  // extra tricks. Beat each once a week for rich gold and a boosted gear drop; it counts for your alliance's front.
+  const WARLORDS = {
+    covenant: ['Marshal Ironvow', 'Castellan Grey', 'Shieldmother Hale'],
+    radiant: ['Lightbinder Aurel', 'Prism-Knight Seraphe', 'High Lumen Cass'],
+    tide: ['Maw-Captain Brack', 'The Drowned Duke', 'Hungerlord Vesk'],
+  };
+  const WL_FLOOR = 7, WL_FROM = 231, WL_HP = 6, WL_GOLD = 4;
+  const wlWeek = now => Math.floor((now || Date.now()) / 6048e5);
+  // Where each Warlord stands this week: a region index in Act Three or Four, the same for every player.
+  function warlords(now) {
+    const w = wlWeek(now), first = Math.floor((WL_FROM - 1) / 10), n = REGIONS - first, out = [];
+    ['covenant', 'radiant', 'tide'].forEach((side, i) => {
+      let reg = first + ((w * 7 + i * 5) % n); while (out.some(o => o.reg === reg)) reg = first + ((reg - first + 1) % n);
+      out.push({ side, name: WARLORDS[side][w % 3], reg, floor: reg * 10 + WL_FLOOR });
+    });
+    return out;
+  }
+  const wlBeaten = (s, side, now) => !!(s.wl && s.wl.w === wlWeek(now) && s.wl.beat && s.wl.beat.includes(side));
+  function wlFoe(s, foe, f, now) {
+    if (f < WL_FROM || f > STORY_END || foe.boss || foe.chest || foe.pack || foe.lock || foe.goblin || s.foeIdx !== 0) return foe;
+    const wl = warlords(now).find(x => x.floor === f); if (!wl || wlBeaten(s, wl.side, now)) return foe;
+    const b = biomeOf(f), hp = foeHp(f, false) * 2.5 * WL_HP;
+    return Object.assign(foe, { name: wl.name, elite: true, warlord: wl.side, side: wl.side, sprite: 'skeleton', hp, max: hp, atk: foeDps(f, false) * FOE_SWING * 2, ambush: 0, hue: b.hue + 40, cid: null, rk: null,
+      mods: (foe.mods || []).concat(MOD_KEYS.filter(k => !(foe.mods || []).includes(k)).slice(0, 2)) });
   }
   function makeFoe0(s, rng) {
     const f = s.floor, boss = isBossFloor(f), r = rng || Math.random;
@@ -4145,6 +4182,7 @@
     let g = foeGold(f, foe.boss) * goldMult(s) * npGold(s);
     if (foe.boss && !foe.world && f > RIFT_FROM && (rng || Math.random)() < (f > STORY_END ? 0.25 : 0.15)) { s.rglass = (s.rglass || 0) + 1; events && events.push({ type: 'rglass', n: 1 }); }
     if (foe.chest) { g *= 10 * (1 + relicVal(s, 'tooth')); s.stats.chests++; }
+    if (foe.warlord) { g *= WL_GOLD; const w = wlWeek(now); s.wl = s.wl && s.wl.w === w ? s.wl : { w, beat: [] }; if (!s.wl.beat.includes(foe.warlord)) s.wl.beat.push(foe.warlord); s.stats.warlords = (s.stats.warlords || 0) + 1; events && events.push({ type: 'warlord', name: foe.name, side: foe.warlord }); if (!foe.drop) { foe.drop = 1; const it = rollGear(s, f, { boost: 2 }, rng); if (packCount(s) < bagCap(s)) { s.bag.push(it); events && events.push({ type: 'loot', item: it }); } } }
     if (foe.elite) { g *= 3; unlockLore(s, 'war_' + foe.side, events); const rn = regionNo(f); s.mastE = s.mastE || {}; s.mastE[rn] = (s.mastE[rn] || 0) + 1; if (s.mastE[rn] >= MASTERY_ELITES) masteryMark(s, rn, 2, events); if (rn < REGIONS - 1 && (rn + 1) * 10 + 1 > s.maxFloorEver && s.mastE[rn] <= TRIAL_ELITES) events && events.push({ type: 'trial', region: rn, elites: s.mastE[rn], guardian: trialOf(s, rn).guardian }); }
     if (foe.pack) { g *= foe.pack * PACK_GOLD * (1 + sk(s, 'spoils')); s.stats.packs = (s.stats.packs || 0) + 1; s.stats.kills += foe.pack - 1; }
     if (foe.goblin) {
@@ -5669,7 +5707,7 @@
   const bountyCat = b => (QBY[b.id] || {}).c || '';
 
   const api = {
-    RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
+    WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP,
     NPC_RAR, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
