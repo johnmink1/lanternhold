@@ -228,6 +228,8 @@
   const canOpenCrystal = s => !!(s && s.hero) && storyDone(s) && !crystalOpen(s) && actTwoOpen();
   function openCrystal(s, now) { if (!canOpenCrystal(s)) return false; s.crystal = { at: now || Date.now(), best: 0 }; s.lore.crystal = s.lore.crystal || Date.now(); return true; }
   const crystalDepth = f => Math.max(0, (f || 0) - STORY_END);
+  // Leaderboard and looks only (John, 30 Nov 2026): Crystal floors pay gold and drop gear as floor STORY_END does.
+  const lootF = f => Math.min(f, STORY_END);
   function crystalBest(s, events) {
     if (!crystalOpen(s)) return; const d = crystalDepth(s.maxFloorEver - 1), was = s.crystal.best || 0; if (d <= was) return;
     s.crystal.best = d; const m = CRYSTAL_MARKS.filter(x => x > was && x <= d).pop(); if (m) events && events.push({ type: 'crystalmark', depth: m });
@@ -1525,7 +1527,7 @@
   function npBonus(s) { return 1 + NP_PER * npTier(s); }
   // NP+ foes drop gold x(1 + NP_HP x tier), matching their floor-1 health bump, so training keeps pace with the tougher fights.
   function npGold(s) { return 1 + NP_HP * npTier(s); }
-  function npIlvl(s, f) { return npTier(s) ? Math.round(f * (1 + NP_ILVL * npTier(s))) : f; }
+  function npIlvl(s, f) { f = lootF(f); return npTier(s) ? Math.round(f * (1 + NP_ILVL * npTier(s))) : f; }
   // Gear from an earlier tier can't be worn (no stashing gear on an alt before starting over).
   function npOld(s, it) { return !!it && ((it.t | 0) < npTier(s)); }
   function abilityActive(s, id, now) { const a = s.abil[id]; return !!(a && a.until > now); }
@@ -2031,7 +2033,7 @@
     if (d <= 0) return 0;
     let f = Math.max(1, s.maxFloor - 1);
     if (isBossFloor(f)) f = Math.max(1, f - 1);
-    return Math.min(4, d / (foeHp(f, false) * npFoeHp(s, f))) * foeGold(f, false) * goldMult(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell'));
+    return Math.min(4, d / (foeHp(f, false) * npFoeHp(s, f))) * foeGold(lootF(f), false) * goldMult(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell'));
   }
   const incCache = new WeakMap();
   function npcIncomeMin(s, now) {
@@ -2509,7 +2511,7 @@
   function skillPointsFor(s) { return s.maxFloor < REKINDLE_FLOOR ? 0 : 2 + Math.floor((s.maxFloor - REKINDLE_FLOOR) / 10); }
 
   function embersFor(s) {
-    const f = s.maxFloor;
+    const f = lootF(s.maxFloor);
     if (f < REKINDLE_FLOOR) return 0;
     return Math.floor(Math.pow(f - 60, 1.25) / 10 * (1 + relicVal(s, 'heart')));
   }
@@ -3957,7 +3959,7 @@
   function festClaim(s, now) {
     const x = festState(s, now); if (!x || !x.all || x.st.done) return null;
     x.st.done = now || Date.now();
-    const gold = foeGold(Math.max(1, s.maxFloorEver || 1), true) * goldMult(s) * npGold(s) * 20, dust = Math.round(50 + (s.maxFloorEver || 1) * 2);
+    const gold = foeGold(lootF(Math.max(1, s.maxFloorEver || 1)), true) * goldMult(s) * npGold(s) * 20, dust = Math.round(50 + (s.maxFloorEver || 1) * 2);
     s.gold += gold; s.stats.goldEarned += gold; s.dust = (s.dust || 0) + dust;
     s.feats[x.f.feat] = Date.now();
     return { gold, dust, feat: x.f.feat };
@@ -4032,7 +4034,7 @@
   const lockFoe = r => { const door = r() < 0.5; return { lock: door ? 'door' : 'chest', name: door ? 'Locked Door' : 'Locked Chest', sprite: door ? 'door' : 'lockbox', hp: 100, max: 100, atk: 0, mods: [], sp: null, pick: 0, wait: 0, hue: 0, ambush: 0, pack: 0, ward: 0, wardAt: 0 }; };
   const lockRogue = s => s.party.find(id => id && memberById(id).cls === 'rogue') || null;
   const lockDust = (s, f) => Math.round((10 + f * 1.2) * npBonus(s) * (postOn(s, 'pell') ? 1 + UNIQ_PELL : 1));
-  const lockGold = (s, f) => foeGold(f, false) * goldMult(s) * npGold(s) * LOCK_GOLD * (postOn(s, 'bramble') ? 1 + UNIQ_BRAMBLE : 1);
+  const lockGold = (s, f) => foeGold(lootF(f), false) * goldMult(s) * npGold(s) * LOCK_GOLD * (postOn(s, 'bramble') ? 1 + UNIQ_BRAMBLE : 1);
   function lockDone(s, now) { s.foe = null; s.foeSwing = 0; s.foeGap = now + FOE_GAP * 1000; s.foeIdx++; }
   function lockTick(s, dt, now, rng, events) {
     const f = s.foe, rog = lockRogue(s);
@@ -4271,8 +4273,8 @@
   }
   function killFoe(s, now, rng, events) {
     const foe = s.foe, f = s.floor;
-    let g = foeGold(f, foe.boss) * goldMult(s) * npGold(s);
-    if (foe.boss && !foe.world && f > RIFT_FROM && (rng || Math.random)() < (f > STORY_END ? 0.25 : 0.15)) { s.rglass = (s.rglass || 0) + 1; events && events.push({ type: 'rglass', n: 1 }); }
+    let g = foeGold(lootF(f), foe.boss) * goldMult(s) * npGold(s);
+    if (foe.boss && !foe.world && f > RIFT_FROM && (rng || Math.random)() < 0.15) { s.rglass = (s.rglass || 0) + 1; events && events.push({ type: 'rglass', n: 1 }); }
     if (foe.chest) { g *= 10 * (1 + relicVal(s, 'tooth')); s.stats.chests++; }
     if (foe.elite) s.stats.elites = (s.stats.elites || 0) + 1;
     if (foe.sprite === 'eel') { s.stats.eels = (s.stats.eels || 0) + 1; const fz = festNow(now); if (fz && fz.thaw && (rng || Math.random)() < 0.2) { const d = Math.round(5 + f * 0.5); s.dust = (s.dust || 0) + d; events && events.push({ type: 'thawgift', dust: d }); } }
@@ -5166,7 +5168,7 @@
     // Real fights run about 0.5-0.7 kills a second at the deepest floors (walking, bosses, chests), so away and steady
     // income assume at most 1 a second: away can never pay more than playing (27 Nov 2026: 4 a second paid ~2x play).
     const killsPerSec = Math.min(AWAY_KPS, d / (foeHp(f, false) * npFoeHp(s, f)));
-    return killsPerSec * foeGold(f, false) * goldMult(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell'));
+    return killsPerSec * foeGold(lootF(f), false) * goldMult(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell'));
   }
 
   function migrate(o) {
@@ -5228,7 +5230,7 @@
   const PIP_TAU = 3 * 3600e3, PIP_STEP = 10e3, PIP_GAP = 60e3, PIP_READY = 1800e3;
   function acctGoldPerSec(s) {
     const f0 = Math.max(1, (s.maxFloor || 1) - 1), f = isBossFloor(f0) ? Math.max(1, f0 - 1) : f0;
-    return AWAY_KPS * foeGold(f, false) * goldMult(s) * npGold(s) / ((1 + gearGold(s)) * (1 + campBonus(s, 'gold'))) * 0.5 * (1 + relicVal(s, 'bell'));
+    return AWAY_KPS * foeGold(lootF(f), false) * goldMult(s) * npGold(s) / ((1 + gearGold(s)) * (1 + campBonus(s, 'gold'))) * 0.5 * (1 + relicVal(s, 'bell'));
   }
   function pipOf(s) { const p = s.pip || (s.pip = { n: 0, spent: 0, opened: 0 }); if (p.pk || p.lk) { delete p.pk; delete p.lk; delete p.pkAt; } return p; }
   function samplePipIncome(s, now) {
