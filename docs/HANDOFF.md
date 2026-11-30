@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v144 is live (28 Nov 2026, build 202611280240); the next release is v145, and it can only hold QoL and bug fixes (see Feature freeze). Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v145 is live (30 Nov 2026, build 202611301259, PR #122 bundling #117-#121; Ring split server script infra/deploy/v145/ring-modes.sh is run separately); the next release is v146, and it can only hold QoL and bug fixes (see Feature freeze). Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
