@@ -2621,6 +2621,21 @@
     if (sv) { const i = +sv.dataset.losave; if (L.saveLoadout(S, i, (S.loadouts && S.loadouts[i] && S.loadouts[i].n) || 'Set ' + (i + 1))) { save(); sfx.buy(); toast('bag', 'Loadout saved', 'Set ' + (i + 1) + ' remembers what everyone wears right now.', ''); updateGear(true); } return; }
     if (w) { if (!campGate()) return; const n = L.wearLoadout(S, +w.dataset.lowear); if (n < 0) return; save(); sfx.buy(); toast('bag', n ? 'Loadout on' : 'Already wearing it', n ? n + ' item' + (n === 1 ? '' : 's') + ' changed. Gear that was sold or scrapped is skipped.' : 'Everyone already wears this set.', ''); updateGear(true); updateSeats(true); updatePanel(true); }
   });
+  // Why an empty slot stays empty (John, 30 Nov 2026: "i cant seem to equip npc's in camp"). Gear needs the wearer's
+  // power level and drops only for classes in the party, so a camp companion freed at power level 1 (Grimsby) often has
+  // nothing they may wear, and the old "Best gear on" read as if they were fully geared.
+  function gearWhy(id, openP, g, robe) {
+    const m = L.memberById(id), empty = openP.filter(p => !g[p] && !(p === 'legs' && robe));
+    if (!empty.length) return '';
+    const fits = S.bag.filter(it => !L.wearer(S, it.uid) && L.usable(m.cls, it) && empty.some(p => L.fitsPos(it.slot, p)));
+    const cname = L.CLASSES[m.cls].name, nm = esc(m.name);
+    if (!fits.length) return 'No spare ' + cname + ' gear for the empty slots. Gear drops for the classes in your party, so bring ' + nm + ' along or buy pieces on the Market.';
+    if (fits.some(it => L.canWear(S, id, it))) return '';
+    const low = fits.filter(it => !L.npOld(S, it));
+    if (!low.length) return 'The ' + cname + ' pieces in your pack are from an earlier playthrough tier, so ' + nm + ' can\'t wear them.';
+    const need = Math.min(...low.map(it => L.reqLevel(it)));
+    return nm + ' is power level ' + L.lvl(S, id) + '. The ' + cname + ' pieces in your pack need power level ' + need + ' or more. Train them on the Camp tab to wear these.';
+  }
   function updateGear(force) {
     const who = gearOwners();
     if (!who.includes(gearWho)) gearWho = who[0];
@@ -2646,6 +2661,7 @@
     const set = L.SETS.find(x => x.cls === m.cls), sc = L.setCount(S, gearWho, set.id);
     const better = L.betterFor(S, gearWho), nb = Object.keys(better).length;
     const openP = L.openPos(S, gearWho), robe = L.robeOn(S, gearWho);
+    const whyNone = nb ? '' : gearWhy(gearWho, openP, g, robe);
     const slotTile = sl => {
       const type = L.posType(sl), name = L.SLOT_NAME[sl];
       if (!openP.includes(sl)) {
@@ -2669,9 +2685,10 @@
       '<div class="dstats">' + totals + '</div></div>' +
       '<div class="dcol">' + ['main', 'off', 'neck2', 'feet'].map(slotTile).join('') + '</div>' +
       '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div></div>' +
+      (whyNone ? '<p class="note gearwhy">' + icon('lock') + '<span>' + whyNone + '</span></p>' : '') +
       '<div class="setinfo' + (sc ? ' on' : '') + '"><b>' + set.name + '</b> <span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < sc ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + set.two + '. 3 pieces: ' + set.three + '.</small>' + setWhere('class') + '</div>' +
       Object.entries(L.rsetCounts(S, gearWho)).map(([i, n]) => '<div class="setinfo rset' + (n >= 2 ? ' on' : '') + '"><b>' + L.REGION_SETS[i].name + '</b> <span class="pips">' + [0, 1, 2, 3].map(k => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + rsetTwoText(+i) + '. 4 pieces: ' + rsetFourText(+i) + '.</small>' + setWhere('rset', +i) + '</div>').join('') +
-      '<div class="dollbar"><small>Tap a slot to change it. Each item says which classes can use it. Worn gear stays on the character, not in the pack.' + (L.lockedSlots(S, gearWho) ? ' Locked slots keep their piece when you use Equip best.' : '') + '</small><button class="btn small" id="g-best"' + (nb ? '' : ' disabled') + '>' + (nb ? 'Equip best (' + nb + ')' : 'Best gear on') + '</button></div>';
+      '<div class="dollbar"><small>Tap a slot to change it. Each item says which classes can use it. Worn gear stays on the character, not in the pack.' + (L.lockedSlots(S, gearWho) ? ' Locked slots keep their piece when you use Equip best.' : '') + '</small><button class="btn small" id="g-best"' + (nb ? '' : ' disabled') + '>' + (nb ? 'Equip best (' + nb + ')' : whyNone ? 'Nothing to wear' : 'Best gear on') + '</button></div>';
     $('gearslots').innerHTML = h;
     { const pn = $('packn'); if (pn) pn.textContent = L.packCount(S); }
     paintPackCap();
@@ -3235,7 +3252,7 @@
     const row = x => {
       const it = x.it, wn = x.w ? L.memberById(x.w).name : '';
       if (x.ok && (held || (it.lk && x.w && x.w !== id) || (it.slot === 'robe' && L.slotLocked(S, id, 'legs')))) x.ok = false, x.lockd = true;
-      const tag = x.lockd ? '<span class="cmp down">' + icon('lock') + 'Locked</span>' : !x.ok ? '<span class="cmp down">Needs power level ' + L.reqLevel(it) + '</span>' : x.d > 0 ? '<span class="cmp up">&#9650; ' + x.d + '%</span>' : x.d < 0 ? '<span class="cmp down">&#9660; ' + (-x.d) + '%</span>' : '<span class="cmp eq">Same</span>';
+      const tag = x.lockd ? '<span class="cmp down">' + icon('lock') + 'Locked</span>' : !x.ok ? '<span class="cmp down">' + (L.npOld(S, it) ? 'Earlier tier' : 'Needs power level ' + L.reqLevel(it)) + '</span>' : x.d > 0 ? '<span class="cmp up">&#9650; ' + x.d + '%</span>' : x.d < 0 ? '<span class="cmp down">&#9660; ' + (-x.d) + '%</span>' : '<span class="cmp eq">Same</span>';
       return '<div class="pkrow r-' + it.rar + (x.ok ? '' : ' no') + '"><div class="tile r-' + it.rar + '" data-info="' + it.uid + '" role="button" tabindex="0" title="Details"><img class="iimg" src="' + itemIco(it) + '" alt="">' + (it.up ? '<i class="upn">+' + it.up + '</i>' : '') + '</div>' +
         '<span class="pkt"><b>' + esc(L.gearName(it)) + (it.up ? ' +' + it.up : '') + '</b><small>' + L.RARITY.find(r => r.id === it.rar).name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' &middot; ' + itemEffect(it) + (wn ? ' &middot; <i class="worn">worn by ' + esc(wn) + '</i>' : '') + '</small></span>' + tag +
         '<button class="btn small" data-pick="' + it.uid + '"' + (x.ok ? '' : ' disabled') + '>Equip</button></div>';

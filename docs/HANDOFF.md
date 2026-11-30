@@ -68,7 +68,10 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
-## v149 (open bundle)
+## v150 (open bundle)
+- Gear tab says why a companion can't wear anything (John, 30 Nov 2026: "i cant seem to equip npc's in camp"). Not a bug: camp companions can wear gear, but freed uniques join at power level 1 and gear needs power level ilvl x 1.5 (floor 101 gear needs 151), and gear drops only for classes in the party. `gearWhy()` in ui.js shows a note under the doll (power level needed, no class gear, or earlier playthrough tier) and the button reads "Nothing to wear" instead of "Best gear on". Slot picker rows for old-tier pieces say "Earlier tier". Test: `tests/ui/campgear.ui.js`.
+
+## v149 (shipped 30 Nov 2026)
 - Life drain heals only the Necromancer (John, 30 Nov 2026: "the life drain should only heal the necro"). `drain()` in core.js: each standing Necromancer heals itself by the same amount the whole party used to get (party damage x `CLASSES.necro.drain` x 0.05). Two Necromancers each heal themselves (John left the call to Claude; Necromancers are already strong). Baseline (4 seeds x 30 min, floor 60, power level 70, no Healer): falls 529 -> 540 (necro hero + tank + rogue), 697 -> 727 (rogue + tank + necro + mage), 439 -> 471 (two necros + mage); wipes 107/95/102 -> 106/98/108. Test in `tests/party.test.js`.
 
 ## v148 bundle (30 Nov 2026, John: "push v148 after updating. Everything")

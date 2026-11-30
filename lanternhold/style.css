@@ -676,6 +676,8 @@ button.scene:hover{border-color:var(--accent)}
 .dstats b{color:var(--good);font-size:14px}
 .dollbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px}
 .dollbar small{color:var(--muted);font-size:13px}
+.gearwhy{display:flex;gap:6px;align-items:flex-start;margin:8px 0 2px;color:var(--gold)}
+.gearwhy svg{width:14px;height:14px;flex:none;margin-top:2px}
 .pips{float:right;display:flex;gap:4px;margin-top:4px}
 .pips i{width:10px;height:10px;border-radius:3px;border:1px solid var(--line2);background:#0b0d12}
 .pips i.on{background:var(--gold);border-color:var(--gold)}
