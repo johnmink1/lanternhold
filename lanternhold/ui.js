@@ -1237,7 +1237,7 @@
       case 'uqjoin': flog('party', '<b class="good">' + esc(e.name) + '</b> ' + (e.camp ? 'joins you' : 'waits at the Guild Hall')); break;
       case 'rescued': flog('fight', '<b class="good">Rescued ' + esc(e.who) + '</b>: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' min'); break;
       case 'aided': flog('fight', '<b class="good">Healed ' + esc(e.who) + '</b>: +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' min'); break;
-      case 'craftxp': flog('party', '+' + fmt(e.xp) + ' hero XP for ' + (e.why === 'merge' ? 'merging' : 'enchanting'), 'cx', 1500); break;
+      case 'craftxp': flog('party', '+' + fmt(e.xp) + ' hero XP for ' + (e.why === 'merge' ? 'merging' : e.why === 'exp' ? 'an expedition' : 'enchanting'), 'cx', 1500); break;
       case 'mercyleft': flog('fight', esc(e.who) + ' was carried to safety'); break;
       case 'pack': flog('fight', '<b class="bad">Ambush pack:</b> ' + e.n + ' monsters attack together'); break;
       case 'ward': flog('fight', 'The foe raises a ward', 'ward', 4000); break;
@@ -2176,7 +2176,82 @@
     if (h.bench.length) x += '<h4 class="npcbh">On the bench</h4><p class="note">Hires who left in the last 3 days. They come back at the level they left, for half the price.</p><div class="board">' + h.bench.map(o => npcCard(o, true)).join('') + '</div>';
     return x + '</div>';
   }
+  // ---------- Expedition Board (v146) ----------
+  // Jobs for resting companions (L.expState). The team is picked in a window that shows the odds as you choose.
+  const hrsTxt = h => h < 1 ? Math.round(h * 60) + ' min' : h + (h === 1 ? ' hour' : ' hours');
+  function expOfferCard(o) {
+    const d = L.expDiff(o), sk = L.EXP_SKILLS[L.expKind(o).skill];
+    return '<div class="expc"><div class="exph"><b>' + esc(L.expTitle(o)) + '</b><span class="expd d-' + d.id + '">' + d.name + '</span></div>' +
+      '<p>' + esc(L.expText(o)) + '</p><div class="expf"><span>' + hrsTxt(o.h) + '</span><span>Skill: <b>' + sk.name + '</b></span><span>Gear rating ' + fmt(o.min) + '+</span>' + (d.fall ? '<span class="warn">Hires can fall</span>' : '') + '</div>' +
+      '<button class="btn small" data-expgo="' + o.id + '">Choose a team</button></div>';
+  }
+  function expRunCard(r, i) {
+    const left = (r.end - Date.now()) / 1000, names = r.team.map(id => { const m = L.memberById(id); return m ? esc(m.name) : '?'; }).join(', ');
+    return '<div class="expc run"><div class="exph"><b>' + esc(L.expTitle(r.o)) + '</b><span class="expd d-' + r.o.d + '">' + L.expDiff(r.o).name + '</span></div>' +
+      '<p>' + names + (left > 0 ? ' · back in ' + fmtTime(left) : ' are back.') + '</p>' +
+      (left > 0 ? '<div class="expbar"><i style="width:' + Math.round(100 * (1 - left * 1000 / Math.max(1, r.end - r.at))) + '%"></i></div>' : '<button class="btn small" data-expclaim="' + i + '">See how it went</button>') + '</div>';
+  }
+  function expHtml() {
+    if (S.mode !== 'multi') return '';
+    let x = '<h3 class="sub" id="expb">Expedition Board</h3><div class="growcard expb">';
+    if (!L.canUse(S, 'exp')) return x + '<p>At hero level ' + L.UNLOCKS.find(u => u.id === 'exp').lv + ' the Guild Hall starts posting expeditions: jobs for the companions resting at your Campfire.</p></div>';
+    const e = L.expState(S), next = Math.max(0, (e.at + L.EXP_ROTATE - Date.now()) / 1000);
+    x += '<p>Send companions who rest at the Campfire out on jobs. They earn gold, hero XP, Dust and gear while your party fights. New jobs every 4 hours.</p>' +
+      '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers and paladins), Stealth (rogues), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
+      '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.EXP_RUNS + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span></div>';
+    if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>';
+    if (e.fallen.length) x += '<h4 class="npcbh">Fallen</h4><div class="explist">' + e.fallen.map(f => { const m = f.hire && f.hire.m; return '<div class="expc"><div class="exph"><b>' + esc(m ? m.name : f.id) + '</b><span class="muted">' + fmtTime((f.until - Date.now()) / 1000) + ' left</span></div><p>The Mercy Corps can still carry them home, at power level ' + fmt(f.lv) + '.</p><button class="btn small" data-exprescue="' + f.id + '">Send the Mercy Corps · ' + fmt(f.cost.gold) + ' gold, ' + fmt(f.cost.dust) + ' Dust</button></div>'; }).join('') + '</div>';
+    x += '<h4 class="npcbh">Jobs posted</h4>' + (e.offers.length ? '<div class="explist">' + e.offers.map(expOfferCard).join('') + '</div>' : '<p class="note">Every job on the board is taken. New ones go up in ' + fmtTime(next) + '.</p>');
+    return x + '</div>';
+  }
+  function expPick(oid) {
+    const e = L.expState(S), o = e.offers.find(y => y.id === oid); if (!o) return;
+    const pick = [];
+    const draw = md => {
+      const free = S.unlocked.filter(id => id !== 'you' && !S.party.includes(id) && !L.isGuest(S, id));
+      const sk = L.EXP_SKILLS[L.expKind(o).skill], p = L.expOdds(S, o, pick);
+      md.querySelector('#expteam').innerHTML = free.length ? free.map(id => {
+        const m = L.memberById(id), gr = L.gearRating(S, id), ok = L.expFree(S, id), on = pick.includes(id), rk = L.expRank(S, id);
+        const why = L.onExp(S, id) ? 'On an expedition' : L.expResting(S, id) ? 'Resting' : '';
+        return '<button class="exppick' + (on ? ' on' : '') + '" data-pk="' + id + '"' + (ok ? '' : ' disabled') + '><b>' + esc(m.name) + '</b> ' + classTag(m.cls) + (sk.cls.includes(m.cls) ? ' <span class="expfit">' + sk.name + '</span>' : '') +
+          '<small>Gear rating ' + fmt(gr) + (gr < o.min ? ' (needs ' + fmt(o.min) + ' to lead)' : '') + ' · ' + rk.name + (why ? ' · ' + why : '') + '</small></button>';
+      }).join('') : '<p class="note">Nobody is resting at the Campfire. Companions in your party can’t go: move someone to the fire first.</p>';
+      md.querySelector('#expodds').innerHTML = pick.length ? (p ? 'Odds of success: <b>' + Math.round(p * 100) + '%</b>' : 'Nobody in this team has the gear rating of ' + fmt(o.min) + '.') : 'Pick up to ' + L.EXP_TEAM + ' companions.';
+      md.querySelector('#expsend').disabled = !p;
+    };
+    modal('<h2>' + esc(L.expTitle(o)) + '</h2><p>' + L.expDiff(o).name + ' · ' + hrsTxt(o.h) + ' · gear rating ' + fmt(o.min) + '+. Resting companions only; anyone on a camp job leaves it.</p><div class="expteam" id="expteam"></div><p class="expodds" id="expodds"></p><div class="row"><button class="btn ghost" id="expno">Cancel</button><button class="btn" id="expsend">Send them</button></div>', md => {
+      draw(md);
+      md.querySelector('#expteam').onclick = ev => { const b = ev.target.closest('[data-pk]'); if (!b || b.disabled) return; const id = b.dataset.pk, i = pick.indexOf(id); if (i >= 0) pick.splice(i, 1); else if (pick.length < L.EXP_TEAM) pick.push(id); draw(md); };
+      md.querySelector('#expno').onclick = closeModal;
+      md.querySelector('#expsend').onclick = () => {
+        // the leader is whoever has the best gear
+        const team = pick.slice().sort((a, b) => L.gearRating(S, b) - L.gearRating(S, a)), r = L.expSend(S, o.id, team);
+        if (!r.ok) { toast('lock', 'Could not send them', r.why + '.', 'warn'); return; }
+        closeModal(); sfx.buy(); save(); toast('map', 'Expedition sent', team.map(id => L.memberById(id).name).join(', ') + ' set out. Back in ' + hrsTxt(o.h) + '.', ''); updateSeats(true); paintBoard();
+      };
+    });
+  }
+  function expClaimUi(i) {
+    const ev = [], out = L.expClaim(S, i, Date.now(), null, ev); if (!out) return;
+    for (const e of ev) if (e.type === 'herolevel') events.push(e);
+    save(); updateSeats(true); paintBoard();
+    const names = out.team.map(id => esc(L.memberById(id).name)).join(', ') || 'Your team';
+    const fell = out.fell.map(id => { const f = (S.exp.fallen || []).find(y => y.id === id); return f && f.hire && f.hire.m ? esc(f.hire.m.name) : id; });
+    modal('<div class="center"><h2>' + (out.ok ? 'Success' : 'The job failed') + '</h2><p><b>' + esc(L.expTitle(out.o)) + '</b></p>' +
+      (out.ok ? '<p>' + names + ' came back with <b>' + fmt(out.gold) + ' gold</b>, <b>' + fmt(out.dust) + ' Dust</b> and <b>' + fmt(out.xp) + ' hero XP</b>.</p>' + (out.items.length ? '<p>Found: ' + out.items.map(it => esc(L.gearName ? L.gearName(it) : it.rar) + (it.sold ? ' (bag full, sold)' : '')).join(', ') + '.</p>' : '')
+        : '<p>' + names + ' came home hurt and rest for a few hours.</p>' + (fell.length ? '<p class="warn">' + fell.join(', ') + ' fell on the road. The Mercy Corps can carry them home within a day, from the Expedition Board.</p>' : '')) +
+      '<button class="btn" id="expok">Back to the board</button></div>', md => { md.querySelector('#expok').onclick = closeModal; });
+  }
+  // A toast when an expedition gets back (checked every 15 s, while the page is open).
+  const expTold = new Set();
+  setInterval(() => {
+    if (!S.exp || !S.exp.runs) return;
+    for (const r of S.exp.runs) if (r.end <= Date.now() && !expTold.has(r.at)) { expTold.add(r.at); toast('map', 'An expedition is back', esc(L.expTitle(r.o)) + ': see how it went at the Guild Hall.', 'feat'); if (!$('tab-guild').hidden) paintBoard(); }
+  }, 15000);
   function npcClick(t) {
+    if (t.dataset.expgo) { expPick(t.dataset.expgo); return true; }
+    if (t.dataset.expclaim != null) { expClaimUi(+t.dataset.expclaim); return true; }
+    if (t.dataset.exprescue) { const r = L.expRescue(S, t.dataset.exprescue); if (!r.ok) toast('lock', 'Could not bring them home', r.why + '.', 'warn'); else { sfx.relic(); save(); toast('cross', 'Home again', 'The Mercy Corps carried them back to the Campfire.', 'feat'); updateSeats(true); paintBoard(); } return true; }
     if (t.dataset.npcreroll != null) { if (L.npcReroll(S)) { sfx.buy(); save(); paintBoard(); } return true; }
     if (t.dataset.hire) {
       if (!campGate(true)) return true;
@@ -2217,7 +2292,7 @@
     const open = S.party.filter(x => !x).length;
     const nc = nextCompanion();
     $('campnext').innerHTML = nc ? '<p class="next">Next to join the fire: <b>' + esc(nc.name) + '</b> ' + classTag(nc.cls) + '<br><small>They will find you as the story goes on. Your goal: ' + esc(L.currentGoal(S)) + '.</small></p>' : '<p class="next">Every story companion has found the fire. More can be hired at the Guild Hall.</p>';
-    let h = npcGuildHtml() + '<h3 class="sub" id="grow">Players Guild</h3><div class="growcard">' +
+    let h = expHtml() + npcGuildHtml() + '<h3 class="sub" id="grow">Players Guild</h3><div class="growcard">' +
       '<p>Heroes made by other players. They are stronger than story companions and fight at the level their owner trained them to. Your own hero is listed here too, and you earn gold whenever someone recruits it.</p>';
     if (!CL) {
       h += '<p>The Players Guild is not available right now. Try again later.</p>';
@@ -7513,7 +7588,7 @@
     { id: 'act1', tag: 'Act I · Season 1', name: 'The First Incursion', when: 'Now to Jan 24, 2027', st: 'now', pic: 'i:lantern',
       story: 'Fifteen regions, from the Lamplit Cellars down to the Rift Threshold. Play it to find out what waits at the bottom.',
       items: [
-        ['map', 'Expeditions', 'December. Send hired NPCs out on their own jobs.', ['The <b>Expedition Board</b> at the Guild Hall posts jobs every 4 hours: scout a region, escort a Mercy Corps caravan, recover lantern-glass, break a warband camp, hunt a guardian’s echo.',
+        ['map', 'Expeditions', 'Built: the Guild tab, from hero level 10.', ['The <b>Expedition Board</b> at the Guild Hall posts jobs every 4 hours: scout a region, escort a Mercy Corps caravan, recover lantern-glass, break a warband camp, hunt a guardian’s echo.',
           'Each job has a <b>difficulty</b> (Easy, Fair, Hard, Deadly, Legendary), a <b>length</b> (30 minutes to a day) and a <b>skill</b>: Might (tanks), Mending (healers), Stealth (rogues), Arcana (mages) or Spirit (necromancers).',
           'Each NPC has a <b>gear rating</b> from the item levels, rarity and enchants they wear. Under the job’s minimum, they won’t go.',
           'The board shows the odds before you send anyone. Gear above the minimum, a matching skill, rarity, rank and a second NPC all raise them.',
@@ -7530,7 +7605,7 @@
         ['book', 'New story chapters', 'Opens Dec 4', ['New chapters for the Hold and your companions, in the Journal.'], 'done'],
         ['map', 'Eight new regions', 'Floors 151 to 230, opens Dec 4', ['New foes, guardians and region sets.', 'Much tougher than Act One: the deeper acts are built to last the whole year.'], 'done'],
         ['hammer', 'Rebuild the Hold', 'The tents become buildings', ['The Campfire grows into a Barracks with more bench room.', 'The Armorer becomes a Forge and the Enchanter a Tower.', 'A new Expedition Gate and Map Room open.']],
-        ['users', 'Expeditions, part two', 'Teams of up to three', ['Send up to three NPCs together.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
+        ['users', 'Expeditions, part two', 'Teams of up to three', ['Send up to three NPCs together.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.', 'Already here: teams of up to three.'], 'part'],
         ['duel', 'Ember Ring seasons', 'Live now, a ranked season every month', ['Ring seasons came early: one every calendar month instead of one per act. Season 1 ends Dec 31.', 'The top 3 win the Ember Champion title and frame, the top 25 the Season Laurel emblem. Looks only.', 'Ring Mastery came with them, and team battles (your hero plus two companions) are already here too.'], 'early'],
         ['star', 'The Thaw', 'Spring festival, March', ['For one week the Weeping Aqueduct runs clean, and its eels drop spring gifts.']],
       ] },
@@ -7662,6 +7737,13 @@
         'If your gold runs dry for an hour of wages, the priciest hire walks off to the bench. <b>Let go</b> at the Campfire sends one back. Either way their gear returns to your bag, and they wait on the bench 3 days to be hired back for half price.',
         'Hires from <b>your own faction</b> (same banner side as your hero) cost 20% less to sign on and 10% less in wages. Their card says <b>Your faction</b>.',
         'A story companion you never hired can also be <b>let go</b> from the Campfire to free their spot. They wait at the Guild Hall as a Rare offer until the next new faces.']],
+      ['Expeditions', 'i:map', 'Send companions resting at the Campfire out on jobs from the Expedition Board (Guild tab, hero level 10).', [
+        'New jobs go up every <b>4 hours</b>. Each has a difficulty (Easy to Legendary), a length (30 minutes to a day) and a skill: <b>Might</b> (tanks, paladins), <b>Mending</b> (healers, paladins), <b>Stealth</b> (rogues), <b>Arcana</b> (mages) or <b>Spirit</b> (necromancers).',
+        'Send up to <b>3</b> companions per job and up to <b>3</b> jobs at once. Only companions resting at the fire can go; anyone on a camp job leaves it.',
+        'The team leader needs the job’s <b>gear rating</b>. Better gear, the right class, rarer companions, ranks and more team members raise the odds, shown before you send them.',
+        '<b>Success</b>: gold, hero XP, Dust and sometimes gear (Deadly and Legendary jobs can bring a region set piece). <b>Failure</b>: they come home and rest a few hours.',
+        'On <b>Deadly</b> and <b>Legendary</b> jobs a hired companion can fall and leave. Their gear stays in your bag, and for a day the <b>Mercy Corps</b> can carry them home. Story and Legendary companions never fall.',
+        'Ranks: <b>Veteran</b> after 3 wins (+5% odds), <b>Elite</b> after 10 (+10%, 10% faster), <b>Champion</b> after 25 (+15%, 25% more loot).']],
       ['Players Guild', 'i:users', 'Fill seats with other players’ heroes. They are stronger than companions.', [
         'Sign in, open the <b>Guild</b> tab, press <b>Invite</b>.',
         'They <b>accept or decline</b>. Accepted heroes join at camp.',
@@ -8051,6 +8133,7 @@
       'The story ends differently for each alliance. Yours decides how your story ends.',
       'Finish the story to open the Eternal Crystal in Skills > Rekindle: endless floors, each tougher than the last, with its own Eternal leaderboard. Rewards are looks only.',
       'The world map shows one act at a time, with a tab for each act.',
+      'Expeditions: from hero level 10, send companions resting at the Campfire out on jobs from the Guild tab for gold, Dust, hero XP and gear.',
     ] },
     { v: 145, date: 'November 2026', title: 'Small fixes', items: [
       'Ember Ring: Normal and Hardcore heroes now have separate Rings, with their own foes, ranks, team battles and season standings.',

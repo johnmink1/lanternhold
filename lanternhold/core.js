@@ -1795,6 +1795,7 @@
     { id: 'sell',     lv: 12, name: 'Market: selling',   icon: 'coin',   desc: 'Sell and send gear, and trade on the Sigil exchange.' },
     { id: 'rekindle', lv: 15, name: 'Rekindling',        icon: 'star',   desc: 'Start a new descent from floor ' + REKINDLE_FLOOR + ' or deeper for Embers and Kindling.' },
     { id: 'boss',     lv: 12, name: 'World boss',        icon: 'skull',  desc: 'Join the weekend assaults on the shared world boss.' },
+    { id: 'exp',      lv: 10, name: 'Expeditions',       icon: 'map',    desc: 'Send resting companions out on jobs from the Expedition Board at the Guild Hall.' },
     { id: 'jset',     lv: 18, name: 'Job sets',          icon: 'hammer', desc: 'Guardians and chests start dropping job set pieces.' },
   ];
   const JOB_SLOT_LV = [6, 10, 15, 20, 25, 30];
@@ -3431,6 +3432,7 @@
   }
   function seat(s, id, slot) {
     if (!s.unlocked.includes(id) && !isGuest(s, id)) return false;
+    if (onExp(s, id)) return false; // away on an expedition
     if (s.jobs) for (const k in s.jobs) if (s.jobs[k] === id) delete s.jobs[k]; // leaves their camp job
     if (s.party[slot] === 'you' && id !== 'you') return false; // your hero is never benched
     const cur = s.party.indexOf(id);
@@ -3496,7 +3498,7 @@
     const tr = s.traits && s.traits[id] && s.traits[id].camp.k === 'job' ? s.traits[id].camp.v : 0;
     return job.base * Math.sqrt(Math.max(1, lvl(s, id))) * (m.cls === job.aff ? 1.5 : 1) * (1 + (m.tier || 0)) * (1 + (m.job || 0)) * (1 + jobGear(s, id, job.id)) * (1 + tr);
   }
-  const jobFree = (s, id) => id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id);
+  const jobFree = (s, id) => id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id);
   function campBonus(s, stat) {
     if (!s.jobs) return 0;
     let v = 0;
@@ -3513,6 +3515,157 @@
     s.jobs[jobId] = id; return true;
   }
   const jobText = (job, v) => job.stat === 'lamp' ? '+' + v.toFixed(1) + 's ' + job.fmt : '+' + Math.round(v * 100) + '% ' + job.fmt;
+
+  // ---------- Expeditions (roadmap Act I, built v146; John, 30 Nov 2026: "all features we want built in") ----------
+  // The Expedition Board at the Guild Hall posts EXP_OFFERS jobs every 4 hours. Send resting companions (not in the
+  // party) out on one: up to three per job. The outcome is rolled when they leave and shown when they come back.
+  // Success pays gold, hero XP, Dust and sometimes gear (rarely a region set piece); failure sends them home to rest;
+  // on Deadly and Legendary jobs a hired NPC can fall and leave the company (gear stays in the bag). The Mercy Corps can
+  // carry a fallen hire home for a day. Story and Legendary companions never fall. Successes earn ranks with perks.
+  // Gold is kept to at most a few minutes of normal income (the server's save check allows 50x a player's own rate).
+  const EXP_ROTATE = 4 * 3600e3, EXP_OFFERS = 4, EXP_RUNS = 3, EXP_TEAM = 3, EXP_FALL_MS = 24 * 3600e3;
+  const EXP_SKILLS = {
+    might: { name: 'Might', cls: ['tank', 'paladin'] }, mending: { name: 'Mending', cls: ['healer', 'paladin'] },
+    stealth: { name: 'Stealth', cls: ['rogue'] }, arcana: { name: 'Arcana', cls: ['mage'] }, spirit: { name: 'Spirit', cls: ['necro'] },
+  };
+  const EXP_DIFF = [
+    { id: 'easy', name: 'Easy', p: 0.7, gr: 0.1, rw: 1, fall: 0, len: [0.5, 1, 2] },
+    { id: 'fair', name: 'Fair', p: 0.55, gr: 0.25, rw: 1.6, fall: 0, len: [1, 2, 4] },
+    { id: 'hard', name: 'Hard', p: 0.42, gr: 0.45, rw: 2.5, fall: 0, len: [2, 4, 8] },
+    { id: 'deadly', name: 'Deadly', p: 0.32, gr: 0.7, rw: 4, fall: 0.35, len: [4, 8, 12] },
+    { id: 'legendary', name: 'Legendary', p: 0.22, gr: 1, rw: 7, fall: 0.5, len: [8, 12, 24] },
+  ];
+  const EXP_KINDS = [
+    { id: 'scout', name: 'Scout {r}', skill: 'stealth', text: 'Map the side passages of {r} and come back alive.' },
+    { id: 'escort', name: 'Escort a Mercy Corps caravan', skill: 'mending', text: 'Walk medics and supplies through {r} to a camp of wounded.' },
+    { id: 'glass', name: 'Recover lantern-glass', skill: 'arcana', text: 'Old lantern-glass lies in the rubble of {r}. Bring back what you can.' },
+    { id: 'warband', name: 'Break a warband camp', skill: 'might', text: 'A warband has dug in at {r}. Drive them out.' },
+    { id: 'echo', name: 'Hunt a guardian’s echo', skill: 'spirit', text: 'Something that sounds like {g} still walks {r}. Lay it to rest.' },
+  ];
+  const EXP_RANKS = [{ n: 0, name: 'Recruit', p: 0, rw: 0 }, { n: 3, name: 'Veteran', p: 0.05, rw: 0 }, { n: 10, name: 'Elite', p: 0.1, rw: 0.1 }, { n: 25, name: 'Champion', p: 0.15, rw: 0.25 }];
+  const EXP_RAR_P = { common: 0, uncommon: 0.02, rare: 0.04, epic: 0.06, legendary: 0.08 };
+  function expState(s, now) {
+    now = now || Date.now();
+    s.exp = s.exp || { at: 0, offers: [], runs: [], wins: {}, rest: {}, fallen: [] };
+    const x = s.exp; x.wins = x.wins || {}; x.rest = x.rest || {}; x.fallen = (x.fallen || []).filter(f => f.until > now); x.runs = x.runs || [];
+    for (const k in x.rest) if (x.rest[k] <= now) delete x.rest[k];
+    const win = Math.floor(now / EXP_ROTATE) * EXP_ROTATE;
+    if (x.at !== win) { x.at = win; x.offers = rollExpOffers(s, Math.random); }
+    return x;
+  }
+  const expRank = (s, id) => { const w = (s.exp && s.exp.wins && s.exp.wins[id]) || 0; let r = EXP_RANKS[0]; for (const k of EXP_RANKS) if (w >= k.n) r = k; return r; };
+  const onExp = (s, id) => !!(s.exp && s.exp.runs && s.exp.runs.some(r => r.team.includes(id)));
+  const expResting = (s, id, now) => !!(s.exp && s.exp.rest && s.exp.rest[id] > (now || Date.now()));
+  // The best gear rating among your companions: job minimums are set from it, so the board fits your company.
+  const expTopGear = s => Math.max(40, ...s.unlocked.filter(id => id !== 'you' && !isGuest(s, id)).map(id => gearRating(s, id)));
+  function rollExpOffers(s, r) {
+    const out = [], top = expTopGear(s), deep = Math.max(1, Math.min(s.maxFloorEver || 1, floorCap(s))), regs = Math.max(1, Math.min(REGIONS, Math.ceil(deep / 10)));
+    for (let i = 0; i < EXP_OFFERS; i++) {
+      const di = Math.min(EXP_DIFF.length - 1, Math.floor(Math.pow(r(), 1.6) * EXP_DIFF.length)), d = EXP_DIFF[di], k = EXP_KINDS[Math.floor(r() * EXP_KINDS.length)];
+      const reg = Math.floor(r() * regs), hrs = d.len[Math.floor(r() * d.len.length)];
+      out.push({ id: 'e' + Date.now().toString(36) + i + Math.floor(r() * 1e4), k: k.id, d: d.id, reg, f: Math.min(deep, reg * 10 + 10), h: hrs, min: Math.max(10, Math.round(top * d.gr)) });
+    }
+    return out;
+  }
+  const expDiff = o => EXP_DIFF.find(d => d.id === o.d) || EXP_DIFF[0];
+  const expKind = o => EXP_KINDS.find(k => k.id === o.k) || EXP_KINDS[0];
+  const expTitle = o => expKind(o).name.replace('{r}', BIOMES[o.reg] ? BIOMES[o.reg].name : 'the Deep');
+  const expText = o => expKind(o).text.replace('{r}', BIOMES[o.reg] ? BIOMES[o.reg].name : 'the Deep').replace('{g}', BIOMES[o.reg] ? BIOMES[o.reg].boss : 'a guardian');
+  // Who can go: companions resting at the fire (not in the party), not borrowed, not out already and not resting.
+  const expFree = (s, id, now) => !!id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id) && !expResting(s, id, now);
+  // Odds of success for a team (ids) on an offer. The leader's gear against the minimum counts most.
+  function expOdds(s, o, ids) {
+    const d = expDiff(o), sk = EXP_SKILLS[expKind(o).skill];
+    ids = (ids || []).filter(Boolean); if (!ids.length) return 0;
+    const gr = ids.map(id => gearRating(s, id)), lead = Math.max(...gr);
+    if (lead < o.min) return 0;
+    let p = d.p + 0.2 * Math.min(1, (lead - o.min) / Math.max(10, 2 * o.min));
+    ids.forEach((id, i) => {
+      const m = memberById(id); if (!m) return;
+      const fit = sk.cls.includes(m.cls), w = i === 0 ? 1 : i === 1 ? 0.6 : 0.4;
+      p += w * ((fit ? 0.08 : 0) + (EXP_RAR_P[npcRarOf(s, id) || 'common'] || 0) + expRank(s, id).p);
+    });
+    if (ids.length > 1) p += 0.05 * (ids.length - 1);
+    return Math.max(0.05, Math.min(0.95, p));
+  }
+  // What a success brings back (gear is rolled on return).
+  function expReward(s, o, ids) {
+    const d = expDiff(o), f = Math.max(1, o.f), sq = Math.sqrt(o.h), rk = 1 + Math.max(0, ...ids.map(id => expRank(s, id).rw));
+    return {
+      gold: foeGold(f, false) * goldMult(s) * npGold(s) * 8 * d.rw * sq * rk,
+      dust: Math.round((10 + f * 1.2) * 0.6 * d.rw * sq * rk * npBonus(s)),
+      xp: 2 * d.rw * sq * rk,
+      gear: Math.min(1, 0.25 + 0.1 * d.rw), rset: d.rw >= 4 ? 0.02 * d.rw : 0,
+    };
+  }
+  function expSend(s, oid, ids, now, rng) {
+    now = now || Date.now(); const x = expState(s, now), r = rng || Math.random, o = x.offers.find(y => y.id === oid);
+    if (!canUse(s, 'exp')) return { ok: false, why: 'Expeditions open at hero level ' + unlockOf('exp').lv };
+    if (!o) return { ok: false, why: 'That job is gone' };
+    ids = Array.from(new Set((ids || []).filter(Boolean))).slice(0, EXP_TEAM);
+    if (!ids.length) return { ok: false, why: 'Choose who goes' };
+    if (x.runs.length >= EXP_RUNS) return { ok: false, why: 'Only ' + EXP_RUNS + ' expeditions can be out at once' };
+    if (!ids.every(id => expFree(s, id, now))) return { ok: false, why: 'Someone in that team can’t go right now' };
+    const p = expOdds(s, o, ids); if (!p) return { ok: false, why: 'Nobody in the team meets the gear rating of ' + o.min };
+    const d = expDiff(o), ok = r() < p;
+    // a fall can only happen on a failed Deadly or Legendary job, and only to a hired NPC (never story or Legendary companions)
+    const fell = !ok && d.fall ? ids.filter(id => s.hires && s.hires[id] && !LEGENDS.includes(id) && r() < d.fall / ids.length) : [];
+    if (s.jobs) for (const k in s.jobs) if (ids.includes(s.jobs[k])) delete s.jobs[k];
+    const fast = ids.some(id => expRank(s, id).n >= 10) ? 0.9 : 1;
+    x.runs.push({ o, team: ids, at: now, end: now + o.h * 3600e3 * fast, ok, fell, p });
+    x.offers = x.offers.filter(y => y !== o);
+    s.stats.expSent = (s.stats.expSent || 0) + 1; qEv(s, 'expsend');
+    return { ok: true, p };
+  }
+  // Bring a finished expedition home. Returns what happened.
+  function expClaim(s, i, now, rng, events) {
+    now = now || Date.now(); const x = expState(s, now), run = x.runs[i], r = rng || Math.random;
+    if (!run || run.end > now) return null;
+    x.runs.splice(i, 1);
+    const team = run.team.filter(id => s.unlocked.includes(id)), out = { o: run.o, team, ok: run.ok, fell: [], gold: 0, dust: 0, xp: 0, items: [] };
+    if (run.ok) {
+      const w = expReward(s, run.o, team);
+      out.gold = w.gold; s.gold += w.gold; s.stats.goldEarned += w.gold;
+      out.dust = w.dust; s.dust = (s.dust || 0) + w.dust;
+      out.xp = craftXp(s, w.xp, events, 'exp');
+      const f = Math.max(1, Math.min(run.o.f, floorCap(s)));
+      if (r() < w.rset) { const it = rollRegionSet(s, f, r); if (it) out.items.push(it); }
+      if (r() < w.gear) out.items.push(rollGear(s, f, { boost: expDiff(run.o).rw / 4 }, r));
+      for (const it of out.items) {
+        if (packCount(s) >= bagCap(s)) { const g = salvageValue(it); s.gold += g; out.gold += g; it.sold = 1; continue; }
+        s.bag.push(it); if (it.rset != null) s.lore['rset_' + it.rset] = now; if (it.set) s.lore['set_' + it.set] = now;
+      }
+      for (const id of team) x.wins[id] = (x.wins[id] || 0) + 1;
+      s.stats.expWon = (s.stats.expWon || 0) + 1; qEv(s, 'expwin');
+    } else {
+      for (const id of team) if (!run.fell.includes(id)) x.rest[id] = now + Math.min(6, 1 + run.o.h / 4) * 3600e3;
+      for (const id of run.fell.filter(id => s.unlocked.includes(id) && s.hires && s.hires[id])) {
+        const hr = s.hires[id];
+        x.fallen.push({ id, until: now + EXP_FALL_MS, lv: lvl(s, id), hire: JSON.parse(JSON.stringify(hr)), traits: s.traits && s.traits[id], wins: x.wins[id] || 0, cost: expRescueCost(s, hr.rar) });
+        s.unlocked = s.unlocked.filter(y => y !== id); s.party = s.party.map(y => y === id ? null : y);
+        if (s.autoTrain) delete s.autoTrain[id];
+        delete s.gear[id]; delete s.hp[id]; delete s.down[id]; if (s.traits) delete s.traits[id]; delete s.levels[id]; delete s.hires[id];
+        out.fell.push(id);
+      }
+      s.stats.expLost = (s.stats.expLost || 0) + 1;
+    }
+    events && events.push(Object.assign({ type: 'expback' }, out));
+    return out;
+  }
+  const expRescueCost = (s, rar) => ({ gold: npcCost(s, rar || 'common', 'bench').gold || 0, dust: 25 + 15 * Math.max(0, NPC_RAR.findIndex(x => x.id === rar)) });
+  // The Mercy Corps carries a fallen hire home (within a day): they come back at the same power level.
+  function expRescue(s, id, now) {
+    now = now || Date.now(); const x = expState(s, now), f = x.fallen.find(y => y.id === id);
+    if (!f) return { ok: false, why: 'Too late' };
+    if (companions(s).length >= rosterCap(s)) return { ok: false, why: 'No free spot at the Campfire' };
+    const c = f.cost; if (s.gold < c.gold || (s.dust || 0) < c.dust) return { ok: false, why: s.gold < c.gold ? 'Not enough gold' : 'Not enough Dust' };
+    s.gold -= c.gold; s.dust -= c.dust;
+    s.hires = s.hires || {}; s.hires[id] = f.hire; if (f.hire.m) dyn[id] = npcMember(f.hire.m);
+    s.levels[id] = f.lv; if (f.traits) { s.traits = s.traits || {}; s.traits[id] = f.traits; }
+    if (s.gone) delete s.gone[id];
+    recruit(s, id); x.fallen = x.fallen.filter(y => y !== f);
+    return { ok: true };
+  }
 
   // ---------- camp, store and consumables ----------
   // Two kinds of camp (John, 2026-11-23):
@@ -5473,6 +5626,7 @@
   const bountyCat = b => (QBY[b.id] || {}).c || '';
 
   const api = {
+    EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP,
     NPC_RAR, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
