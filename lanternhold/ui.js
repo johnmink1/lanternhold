@@ -1,4 +1,4 @@
-/* lh-build 202611301407 */
+/* lh-build 202611301421 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6135,7 +6135,10 @@
   // Acts Two to Four early (John, 30 Nov 2026): admins, and players an admin gives "Full story" (wallet item
   // L.STORY_ITEM), play past floor 150 before Fri 4 Dec. Held in memory only, worked out again on every sign-in.
   function syncEarly() {
-    const on = isAdmin() || !!(signedIn() && prof && prof.own && prof.own.includes(L.STORY_ITEM));
+    // paintAccount runs this at boot, before `let prof` further down is reached (v146 hotfix: reading it there threw and
+    // stopped the game for every signed-in player), so read prof only once it exists.
+    let own = null; try { own = prof && prof.own; } catch (e) { return; }
+    const on = isAdmin() || !!(signedIn() && Array.isArray(own) && own.includes(L.STORY_ITEM));
     if (on === L.isEarly()) return;
     L.setEarly(on);
     if (S && S.hero) { try { updateStage(); } catch (e) {} }
