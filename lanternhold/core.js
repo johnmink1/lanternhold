@@ -2797,6 +2797,8 @@
   // Bag of Holding: a one-time 6,500 Sigil buy that removes the pack limit. Convenience only, never power.
   const BOH_COST = 6500;
   const bagCap = s => s.boh ? Infinity : GEAR_CAP + BAG_STEP * (s.bagUps || 0) + (passOn(s) ? PASS_BAG : 0);
+  const SET_RANK = RARITY.findIndex(r => r.id === 'set');
+  const setLike = it => it.rset != null || !!it.aset || !!it.jset || !!it.set || RARITY.findIndex(r => r.id === it.rar) >= SET_RANK;
   function dropGear(s, foe, rng, events) {
     const r = rng || Math.random, f = s.floor, loot = 1 + campBonus(s, 'loot') + sk(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0);
     let it = null;
@@ -2820,9 +2822,12 @@
     }
     if (packCount(s) >= bagCap(s)) {
       // full bag: the lowest value common item gets sold automatically
-      const worst = s.bag.filter(x => x.rar === 'common' && !x.lk && !wearer(s, x.uid)).sort((a, b) => gearPct(a) - gearPct(b))[0];
-      if (worst && gearPct(worst) < gearPct(it)) { s.bag = s.bag.filter(x => x !== worst); s.gold += salvageValue(worst); }
-      else { s.gold += salvageValue(it); events && events.push({ type: 'autosell', item: it }); return; }
+      // Set pieces and rarer (Kyvia, Discord 30 Nov 2026) are never auto-sold: the weakest spare ordinary piece makes room,
+      // and if every slot holds something kept, the find squeezes in over the cap instead of being lost.
+      const keep = setLike(it), spare = x => !x.lk && !wearer(s, x.uid) && !setLike(x), weakest = l => l.sort((a, b) => gearPct(a) - gearPct(b))[0];
+      const worst = weakest(s.bag.filter(x => x.rar === 'common' && spare(x))) || (keep ? weakest(s.bag.filter(spare)) : null);
+      if (worst && (keep || gearPct(worst) < gearPct(it))) { const g = salvageValue(worst); s.bag = s.bag.filter(x => x !== worst); s.gold += g; if (keep) events && events.push({ type: 'autosell', item: worst, gold: g, kept: it }); }
+      else if (!keep) { const g = salvageValue(it); s.gold += g; events && events.push({ type: 'autosell', item: it, gold: g }); return; }
     }
     s.bag.push(it);
     if (it.set) { s.lore['set_' + it.set] = Date.now(); }
