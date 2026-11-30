@@ -1238,6 +1238,7 @@
       case 'rescued': flog('fight', '<b class="good">Rescued ' + esc(e.who) + '</b>: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' min'); break;
       case 'aided': flog('fight', '<b class="good">Healed ' + esc(e.who) + '</b>: +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' min'); break;
       case 'warlord': flog('fight', '<b>' + esc(e.name) + '</b> falls! The Warlord leaves this region for the week.'); toast('crown', 'Warlord beaten', e.name + ' falls. That counts for your alliance’s front.', 'feat'); break;
+      case 'thawgift': flog('loot', 'A spring gift from the eel: +' + e.dust + ' Dust', 'thaw', 3000); break;
       case 'rglass': flog('loot', 'Found <b>Rift-glass</b> (you have ' + (S.rglass || 0) + ')'); break;
       case 'craftxp': flog('party', '+' + fmt(e.xp) + ' hero XP for ' + (e.why === 'merge' ? 'merging' : e.why === 'exp' ? 'an expedition' : 'enchanting'), 'cx', 1500); break;
       case 'mercyleft': flog('fight', esc(e.who) + ' was carried to safety'); break;
@@ -2193,6 +2194,13 @@
       '<p>' + names + (left > 0 ? ' · back in ' + fmtTime(left) : ' are back.') + '</p>' +
       (left > 0 ? '<div class="expbar"><i style="width:' + Math.round(100 * (1 - left * 1000 / Math.max(1, r.end - r.at))) + '%"></i></div>' : '<button class="btn small" data-expclaim="' + i + '">See how it went</button>') + '</div>';
   }
+  // Festivals (v146): the running festival's quest line, at the top of the Guild tab.
+  function festHtml() {
+    const x = L.festState(S); if (!x) return '';
+    return '<h3 class="sub" id="festb">' + esc(x.f.name) + '</h3><div class="growcard fest"><p>' + esc(x.f.line) + ' Until ' + new Date(x.f.to - 1).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '.</p><ol class="steps">' +
+      x.steps.map(t => '<li' + (t.done ? ' class="done"' : '') + '>' + esc(t.text) + ' <b>' + fmt(t.n) + ' / ' + fmt(t.need) + '</b></li>').join('') + '</ol>' +
+      (x.st.done ? '<p class="note">Festival finished. Thank you for keeping the lanterns lit.</p>' : '<button class="btn small" data-festclaim' + (x.all ? '' : ' disabled') + '>Claim the festival reward</button>') + '</div>';
+  }
   function expHtml() {
     if (S.mode !== 'multi') return '';
     let x = '<h3 class="sub" id="expb">Expedition Board</h3><div class="growcard expb">';
@@ -2244,6 +2252,7 @@
         : '<p>' + names + ' came home hurt and rest for a few hours.</p>' + (fell.length ? '<p class="warn">' + fell.join(', ') + ' fell on the road. The Mercy Corps can carry them home within a day, from the Expedition Board.</p>' : '')) +
       '<button class="btn" id="expok">Back to the board</button></div>', md => { md.querySelector('#expok').onclick = closeModal; });
   }
+  setTimeout(() => { const f = L.festNow(); if (!f || !S.hero) return; let seen = ''; try { seen = localStorage.getItem('lh_fest') || ''; } catch (e) {} if (seen === f.id) return; try { localStorage.setItem('lh_fest', f.id); } catch (e) {} toast('star', f.name + ' has begun', f.line + ' Its quest line is at the top of the Guild tab.', 'feat'); }, 8000);
   // A toast when an expedition gets back (checked every 15 s, while the page is open).
   const expTold = new Set();
   setInterval(() => {
@@ -2251,6 +2260,7 @@
     for (const r of S.exp.runs) if (r.end <= Date.now() && !expTold.has(r.at)) { expTold.add(r.at); toast('map', 'An expedition is back', esc(L.expTitle(r.o)) + ': see how it went at the Guild Hall.', 'feat'); if (!$('tab-guild').hidden) paintBoard(); }
   }, 15000);
   function npcClick(t) {
+    if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (looks only).', 'feat'); paintBoard(); updatePanel(true); } return true; }
     if (t.dataset.expgo) { expPick(t.dataset.expgo); return true; }
     if (t.dataset.expclaim != null) { expClaimUi(+t.dataset.expclaim); return true; }
     if (t.dataset.exprescue) { const r = L.expRescue(S, t.dataset.exprescue); if (!r.ok) toast('lock', 'Could not bring them home', r.why + '.', 'warn'); else { sfx.relic(); save(); toast('cross', 'Home again', 'The Mercy Corps carried them back to the Campfire.', 'feat'); updateSeats(true); paintBoard(); } return true; }
@@ -2294,7 +2304,7 @@
     const open = S.party.filter(x => !x).length;
     const nc = nextCompanion();
     $('campnext').innerHTML = nc ? '<p class="next">Next to join the fire: <b>' + esc(nc.name) + '</b> ' + classTag(nc.cls) + '<br><small>They will find you as the story goes on. Your goal: ' + esc(L.currentGoal(S)) + '.</small></p>' : '<p class="next">Every story companion has found the fire. More can be hired at the Guild Hall.</p>';
-    let h = expHtml() + npcGuildHtml() + '<h3 class="sub" id="grow">Players Guild</h3><div class="growcard">' +
+    let h = festHtml() + expHtml() + npcGuildHtml() + '<h3 class="sub" id="grow">Players Guild</h3><div class="growcard">' +
       '<p>Heroes made by other players. They are stronger than story companions and fight at the level their owner trained them to. Your own hero is listed here too, and you earn gold whenever someone recruits it.</p>';
     if (!CL) {
       h += '<p>The Players Guild is not available right now. Try again later.</p>';
@@ -2553,7 +2563,7 @@
     return '<div class="iusers"><small>Used by</small>' + (uu ? uu.map(c => '<span class="uchip' + (m && c === m.cls ? ' me' : '') + '">' + L.CLASSES[c].name + '</span>').join('') : '<span class="uchip any">Any class</span>') + (!ok ? '<em>' + esc(m.name) + ' can’t use this</em>' : '') + '</div>';
   }
   function typeFx(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + (it.slot !== 'main' && it.slot !== 'off' ? ' per piece worn' : '') + '</span></p>' : ''; }
-  const bound = it => it.rset != null || it.rar === 'goblin' || it.wb != null || L.riftBound(it);
+  const bound = it => it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || L.riftBound(it);
   function itemEffect(it) {
     const st = L.itemStats(it);
     return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (it.aff ? ', ' + affText(it) : '');
@@ -2701,6 +2711,7 @@
       (it.aff ? '<div class="iaff">' + icon('flame') + '<span><b>' + affText(it) + '</b><small>Counts while the wearer works the ' + jobName(it.aff.j) + ' job at the campfire.</small></span></div>' : '') +
       (it.jset ? (() => { const js = L.JOB_SETS[it.jset], n = wearer ? L.jobSetCount(S, w, it.jset) : 0; return '<div class="iset"><b>' + js.name + (wearer ? ' <em>' + n + '/3 worn</em>' : '') + '</b><small>A job set for the ' + jobName(it.jset) + '. It helps whoever wears it while they work that job at camp.</small><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% ' + jobName(it.jset) + ' output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% ' + jobName(it.jset) + ' output</small></div>'; })() : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small><small class="lore">' + esc(set.lore) + '</small>' + setWhere('class') + '</div>' : '') +
+      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], K = { hp: 'party health', dps: 'damage', gold: 'gold', heal: 'healing', all: 'damage and health' }; return '<div class="iset rset"><b>' + esc(A.name) + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. 2 pieces: +' + Math.round((A.k === 'all' ? L.ASET_TWO / 2 : L.ASET_TWO) * 100) + '% ' + K[A.k] + '. 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health. Bound to your Hold.</small></div>'; })() : '') +
       (rs ? (() => { const n = wearer ? (L.rsetCounts(S, w)[it.rset] || 0) : 0; return '<div class="iset rset"><b>' + rs.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>A region set from ' + esc(regionName(it.rset)) + '. Head, chest, legs and feet, for any class. The bonuses multiply all of the wearer’s gear.</small><small><em>2 pieces</em> ' + rsetTwoText(it.rset) + '</small><small><em>4 pieces</em> ' + rsetFourText(it.rset) + '</small><small class="lore">' + esc(rs.lore) + '</small>' + setWhere('rset', it.rset) + '</div>'; })() : '') +
       (leg ? (() => { const n = wearer ? (L.wbCounts(S, w)[it.wb] || 0) : 0, k = { hp: 'health', dps: 'damage', heal: 'healing (health for non-healers)', gold: 'gold for the whole party' }[leg.k]; return '<div class="iset legset"><b>' + leg.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>World boss Mythic gear, above Legendary. Weapon, chest, ring and amulet. Bound to you. Upgrade it with ' + leg.word + ' shards, not gold.</small><small><em>2 pieces</em> +' + Math.round(L.WB_TWO[leg.k] * 100) + '% ' + k + '</small><small><em>4 pieces</em> +' + Math.round(L.WB_FOUR * 100) + '% damage and health (healing for healers)</small><small class="lore">' + esc(leg.lore) + '</small></div>'; })() : '') +
       (it.rar === 'goblin' ? '<div class="iset gobset"><b>The Loot Goblin’s Sack</b><small>+' + pct100(L.GOBLIN_SACK_GOLD) + ' gold for the whole party while worn. Roughly one Loot Goblin in ' + Math.round(1 / L.GOBLIN_SACK_CHANCE).toLocaleString('en-US') + ' drops it.</small><small class="lore">Still lumpy with whatever he stole last. Nobody has been brave enough to empty it.</small></div>' : '') +
@@ -7609,7 +7620,7 @@
           'For a day after a fall, the <b>Mercy Corps</b> can carry them home for gold and Dust. Legendary lore companions never fall.',
           'Jobs run while you are away. NPCs earn ranks (Recruit, Veteran, Elite, Champion), each with a perk.'], 'odds'],
         ['lock', 'Beyond the seal', 'Act Two opens Fri Dec 4', ['Act One ends at floor 150. From Dec 4 the way down opens into Act Two, and Acts Three and Four follow right behind it.', 'Already here: <b>New Playthrough</b> (NP+) starts Act One again at a harder tier once you beat floor 150.'], 'done'],
-        ['star', 'The Longest Night', 'Winter festival, week of Dec 21', ['Lanterns hang over the Hold.', 'A short festival quest line.', 'A looks-only lantern style.']],
+        ['star', 'The Longest Night', 'Winter festival, Dec 19 to 27', ['Lanterns hang over the Hold.', 'A short festival quest line.', 'A looks-only festival feat.'], 'done'],
         ['crown', 'The first crowning', 'Jan 24', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Act II.']],
       ] },
     { id: 'act2', tag: 'Act II', name: 'The Keeperless Lantern', when: 'Opens Dec 4, 2026', st: 'next', pic: 'i:map',
@@ -7620,7 +7631,7 @@
         ['hammer', 'Rebuild the Hold', 'The tents become buildings, opens Dec 4', ['The Campfire grows into a Barracks with more bench room.', 'The Armorer becomes a Forge and the Enchanter a Tower.', 'A new Expedition Gate and Map Room open.'], 'done'],
         ['users', 'Expeditions, part two', 'Teams of up to three', ['Send up to three NPCs together.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.', 'Already here: teams of up to three.'], 'part'],
         ['duel', 'Ember Ring seasons', 'Live now, a ranked season every month', ['Ring seasons came early: one every calendar month instead of one per act. Season 1 ends Dec 31.', 'The top 3 win the Ember Champion title and frame, the top 25 the Season Laurel emblem. Looks only.', 'Ring Mastery came with them, and team battles (your hero plus two companions) are already here too.'], 'early'],
-        ['star', 'The Thaw', 'Spring festival, March', ['For one week the Weeping Aqueduct runs clean, and its eels drop spring gifts.']],
+        ['star', 'The Thaw', 'Spring festival, March', ['For one week the Weeping Aqueduct runs clean, and its eels drop spring gifts.'], 'done'],
       ] },
     { id: 'act3', tag: 'Act III', name: 'The War Comes Down', when: 'Opens Dec 4, 2026', st: 'next', pic: 's:sentinel,hound',
       story: 'The alliances up top start to take the Deep seriously, and the Hold is right in their way.',
@@ -7632,7 +7643,7 @@
         ['users', 'Company expeditions', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.']],
         ['map', 'Eight more regions', 'Floors 231 to 310, opens Dec 4', ['New regions, foes, guardians and sets.'], 'done'],
         ['dust', 'Rift-glass', 'A new crafting material, opens Dec 4', ['Found on expeditions and in the new regions.', 'Opens a tenth enchant tier.', 'Also here: the Armorer’s <b>Reforge</b> (from NP+1) rerolls an item’s enchants and weapon type.'], 'done'],
-        ['star', 'Midsummer Ember Games', 'Summer festival, June', ['A festival tournament in the Ember Ring.']],
+        ['star', 'Midsummer Ember Games', 'Summer festival, June', ['A festival quest line around the Ember Ring.'], 'done'],
       ] },
     { id: 'act4', tag: 'Act IV', name: 'The Last Surge', when: 'Opens Dec 4, 2026', st: 'next', pic: 's:wyrm,lich',
       story: 'The last season of the year. Every alliance makes its final push for the Nexus.',
@@ -7642,8 +7653,8 @@
         ['star', 'The Eternal Crystal', 'After the last chapter', ['Finish the story and open a crystal that never ends: every floor tougher than the last, with its own leaderboard.', 'An extra way to keep playing instead of NP+ or a Rekindle. Rewards are looks only.'], 'done'],
         ['relic', 'Nexus expeditions', 'Legendary jobs, opens Dec 4', ['The hardest jobs of the year. Hired NPCs can fall here.', 'Each success counts for your alliance in the race for the Nexus.'], 'done'],
         ['flame', 'A world boss for the final week', 'Everyone fights together', ['It lasts the whole final week.', 'Every point of damage counts for the striker’s alliance.']],
-        ['shield', 'Alliance chapters', 'Five last chapters', ['The Covenant, the Ascendancy, the Tide, the Mercy Corps and the Unsworn each get a final chapter and a Legendary set.']],
-        ['star', 'Harvest of the Bone Orchard', 'Autumn festival, October', ['A last festival before the surge.']],
+        ['shield', 'Alliance chapters', 'Five last chapters, opens Dec 4', ['The Covenant, the Ascendancy, the Tide, the Mercy Corps and the Unsworn each get a final chapter and a Legendary set.'], 'done'],
+        ['star', 'Harvest of the Bone Orchard', 'Autumn festival, October', ['A last festival before the surge.'], 'done'],
       ] },
     { id: 'finale', tag: 'Finale', name: 'The Nexus Decides', when: 'Autumn 2027', st: 'next', pic: 'i:crown',
       story: 'At the end of Season 4, the alliance holding the Nexus decides what happens to the Deep. Every alliance has its own ending, and each one starts Year Two in a different place.',
@@ -7655,7 +7666,7 @@
       ],
       items: [
         ['cross', 'The Mercy Corps', 'A goal for everyone', ['Reach the Mercy goal in the final season and every company gets help, whatever the ending.']],
-        ['relic', 'For everyone who played', 'A one-year relic', ['Everyone who played the year gets a one-year relic.']],
+        ['relic', 'For everyone who played', 'A one-year relic', ['Everyone who played the year gets a looks-only one-year feat on Nov 22, 2027.'], 'done'],
       ] },
   ];
   const GUIDE = [
@@ -7765,6 +7776,13 @@
         'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
         'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. Open the item and press <b>Rift-glass to X</b> on the enchant.',
         'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
+      ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
+        '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
+        'Like region sets, they are bound to your Hold.']],
+      ['Festivals', 'i:star', 'Four week-long festivals through the year: the Longest Night (Dec 19 to 27), the Thaw (March), the Midsummer Ember Games (June) and the Harvest of the Bone Orchard (October).', [
+        'While one runs, its three-step quest line sits at the top of the Guild tab. It counts from the first time you play during the festival.',
+        'Finish it for a purse of gold and Dust and a looks-only festival feat. During the Thaw, eels also drop spring gifts of Dust.',
+        'On Nov 22, 2027, everyone who played in the first year gets the looks-only feat One Year in the Deep.']],
       ['Warlords', 'i:crown', 'From Act Three, three alliance Warlords hold a region each, and move every week.', [
         'The Map of the Deep (Act III and IV tabs) shows where they stand this week. Each waits as the first foe on the 7th floor of its region.',
         'A Warlord is a much tougher elite with extra tricks. Beat it for a big purse of gold and a strong gear drop, once per Warlord per week.']],

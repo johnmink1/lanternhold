@@ -929,6 +929,11 @@
     { id: 'f350',  name: 'Up the Ladder, Down the Gullet', desc: 'Reach floor 350', test: s => s.maxFloorEver >= 350 },
     { id: 'end',   name: 'The Breaking',      desc: 'Finish the story at the Nyx Heart', test: s => storyDone(s) },
     // The Crystal: looks only (John picked it 30 Nov 2026), so these never add the +1% feat damage.
+    { id: 'fest_night', name: 'Keeper of the Longest Night', desc: 'Finish the Longest Night festival', look: true, test: () => false },
+    { id: 'fest_thaw', name: 'First Thaw', desc: 'Finish the Thaw festival', look: true, test: () => false },
+    { id: 'fest_summer', name: 'Ember Games Champion', desc: 'Finish the Midsummer Ember Games', look: true, test: () => false },
+    { id: 'fest_harvest', name: 'Last Harvest', desc: 'Finish the Harvest of the Bone Orchard', look: true, test: () => false },
+    { id: 'year1', name: 'One Year in the Deep', desc: 'Played Lanternhold in its first year (from Nov 22, 2027)', look: true, test: s => Date.now() >= Date.UTC(2027, 10, 22) && (s.created || Date.now()) < Date.UTC(2027, 10, 22) },
     { id: 'cr10',  name: 'Into the Crystal',  desc: 'Reach crystal depth 10',     look: true, test: s => !!s.crystal && (s.crystal.best || 0) >= 10 },
     { id: 'cr50',  name: 'Facets Without End', desc: 'Reach crystal depth 50',    look: true, test: s => !!s.crystal && (s.crystal.best || 0) >= 50 },
     { id: 'cr100', name: 'Eternal',           desc: 'Reach crystal depth 100',    look: true, test: s => !!s.crystal && (s.crystal.best || 0) >= 100 },
@@ -2568,7 +2573,7 @@
     if (it.wb != null && it.rar === 'legend') it.rar = 'mythic'; // v125: world boss gear is Mythic, above Legendary
     if (!it.ty || !ITYPES[it.ty]) it.ty = tyOf(Object.assign({}, it, { ty: null }));
     if (typeof it.en !== 'string') { if (it.uid) rollEnch(it, seeded(it.uid)); else it.en = ''; }
-    else if (enchList(it).length > sockets(it) || !/^([a-m][1-9])*$/.test(it.en)) it.en = enchStr(enchList(it).slice(0, sockets(it)));
+    else if (enchList(it).length > sockets(it) || !/^([a-m][0-9])*$/.test(it.en)) it.en = enchStr(enchList(it).slice(0, sockets(it)));
     return it;
   }
   const RARITY = [
@@ -2713,6 +2718,7 @@
     if (it.cu && curioById(it.cu)) return curioById(it.cu).name;
     if (it.wb != null && WB_SETS[it.wb]) return WB_SETS[it.wb].word + ' ' + WB_SETS[it.wb].piece[it.slot === 'robe' ? 'chest' : it.slot];
     if (it.rset != null && REGION_SETS[it.rset]) return REGION_SETS[it.rset].word + ' ' + rsetPiece(it);
+    if (it.aset && ALLY_SETS[it.aset]) return ALLY_SETS[it.aset].word + ' ' + rsetPiece(it);
     if (it.jset) return JOB_SETS[it.jset].pieces[it.slot];
     if (it.set) return SETS.find(x => x.id === it.set).pieces[it.slot];
     return RARITY.find(r => r.id === it.rar).prefix + baseName(it);
@@ -2781,7 +2787,8 @@
     let it = null;
     const rk = foe.boss ? 'boss' : foe.chest ? 'chest' : foe.elite ? 'elite' : foe.pack ? 'pack' : 'foe';
     if (!foe.goblin && r() < RSET_DROP[rk] * loot) it = rollRegionSet(s, f, r);
-    if (it) { s.lore['rset_' + it.rset] = Date.now(); if (it.rset < REGIONS) masteryMark(s, it.rset, 4, events); }
+    if (!it && foe.boss && !foe.world && f >= ASET_FROM && r() < ASET_BOSS * loot) it = rollAllySet(s, f, r);
+    if (it && it.rset != null) { s.lore['rset_' + it.rset] = Date.now(); if (it.rset < REGIONS) masteryMark(s, it.rset, 4, events); }
     else if (f >= 20 && canUse(s, 'jset') && (foe.boss ? r() < JSET_BOSS * loot : foe.chest ? r() < JSET_CHEST * loot : false)) it = rollJobSet(s, f, r);
     else if (foe.boss) {
       if (f >= 15 && r() < CSET_BOSS * loot) it = rollGear(s, f, { set: true }, r);
@@ -3170,6 +3177,35 @@
     }
     return v;
   }
+
+  // ---------- Alliance Legendary sets (roadmap Act IV, built v146) ----------
+  // One four-piece set per alliance. From floor ASET_FROM, guardians (and Nexus expeditions) can drop a piece of your
+  // own alliance's set. 2 pieces: the alliance's own strength (health, damage, gold or healing; all three a little for
+  // the Unsworn). 4 pieces: +60% damage and health. Bound to the Hold, like region sets.
+  const ASET_FROM = 311, ASET_BOSS = 0.03, ASET_TWO = 0.25, ASET_FOUR = 0.6;
+  const ALLY_SETS = {
+    covenant: { name: 'The Last Watch', word: 'Last Watch', k: 'hp' },
+    radiant: { name: 'The Risen Light', word: 'Risen', k: 'dps' },
+    tide: { name: 'The Endless Maw', word: 'Maw', k: 'gold' },
+    mercy: { name: 'The Long Mending', word: 'Mending', k: 'heal' },
+    unsworn: { name: 'The Open Road', word: 'Roadworn', k: 'all' },
+  };
+  function rollAllySet(s, f, r) {
+    const side = sideOf(s); if (!ALLY_SETS[side]) return null;
+    const classes = Array.from(new Set(s.party.filter(Boolean).map(id => memberById(id).cls)));
+    const cls = classes.length ? classes[Math.floor(r() * classes.length)] : CLASS_ORDER[Math.floor(r() * 5)];
+    return rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls, slot: RSET_SLOTS[Math.floor(r() * 4)], rar: 'set', aset: side, ilvl: npIlvl(s, f), up: 0, t: npT(s) }, r);
+  }
+  function asetBonus(s, id, kind) {
+    const g = equipped(s, id), c = {}; let v = 0;
+    for (const p in g) { const it = itemOf(s, g[p]); if (it && it.aset && ALLY_SETS[it.aset]) c[it.aset] = (c[it.aset] || 0) + 1; }
+    for (const k in c) {
+      const n = c[k], a = ALLY_SETS[k]; if (n < 2) continue;
+      if (a.k === kind || (a.k === 'all' && (kind === 'dps' || kind === 'hp'))) v += a.k === 'all' ? ASET_TWO / 2 : ASET_TWO;
+      if (n >= 4 && (kind === 'dps' || kind === 'hp')) v += ASET_FOUR;
+    }
+    return v;
+  }
   // Legendary set pieces worn by one member: { bossIndex: count }, and the bonus they give one stat.
   function wbCounts(s, id) {
     const g = equipped(s, id), out = {};
@@ -3213,6 +3249,7 @@
       const g = equipped(s, id), c = {};
       for (const p in g) { const it = itemOf(s, g[p]); if (!it) continue; if (it.gob) v += GOBLIN_SACK_GOLD; if (it.rset != null) c[it.rset] = (c[it.rset] || 0) + 1; }
       for (const i in c) if (c[i] >= 2 && REGION_SETS[i] && REGION_SETS[i].k === 'gold') v += rsetTwo(+i);
+      if (asetBonus(s, id, 'gold')) v += asetBonus(s, id, 'gold');
       const w = wbCounts(s, id); for (const i in w) if (w[i] >= 2 && WB_SETS[i] && WB_SETS[i].k === 'gold') v += WB_TWO.gold;
     }
     return v;
@@ -3244,7 +3281,7 @@
       if (kind === 'heal' && cls === 'paladin') pct += 0.2;
     }
     // Region set bonuses multiply the whole gear bonus, so they keep their worth at any depth.
-    return (1 + pct) * (1 + rsetBonus(s, id, kind)) * (1 + wbBonus(s, id, kind));
+    return (1 + pct) * (1 + rsetBonus(s, id, kind)) * (1 + wbBonus(s, id, kind)) * (1 + asetBonus(s, id, kind));
   }
   // ---------- Kindling ----------
   // Earned only by rekindling. Spent on the skill tree, bag space and extra gear slots.
@@ -3659,6 +3696,7 @@
       const f = Math.max(1, Math.min(run.o.f, floorCap(s)));
       if (r() < w.rset) { const it = rollRegionSet(s, f, r); if (it) out.items.push(it); }
       if (r() < w.gear) out.items.push(rollGear(s, f, { boost: expDiff(run.o).rw / 4 }, r));
+      if (run.o.k === 'nexus' && r() < 0.1) { const it = rollAllySet(s, Math.max(f, ASET_FROM), r); if (it) out.items.push(it); }
       for (const it of out.items) {
         if (packCount(s) >= bagCap(s)) { const g = salvageValue(it); s.gold += g; out.gold += g; it.sold = 1; continue; }
         s.bag.push(it); if (it.rset != null) s.lore['rset_' + it.rset] = now; if (it.set) s.lore['set_' + it.set] = now;
@@ -3870,6 +3908,41 @@
     }
   }
 
+
+  // ---------- Festivals and the one-year relic (roadmap, built v146) ----------
+  // Four seasonal festivals, each a week long (UTC dates). While one runs, a three-step festival quest line counts what
+  // you do from the moment you first play during it; finishing it earns a looks-only festival feat (no damage) and a
+  // small purse. The Thaw also makes eels drop spring gifts (Dust). The one-year relic is a looks-only feat for everyone
+  // who played in the first year, from Nov 22, 2027.
+  const FESTIVALS = [
+    { id: 'night26', name: 'The Longest Night', from: Date.UTC(2026, 11, 19), to: Date.UTC(2026, 11, 28), feat: 'fest_night', line: 'Lanterns hang over the Hold for the longest night of the year.',
+      steps: [['bossKills', 25, 'Light the lanterns: beat 25 guardians'], ['chests', 10, 'Gather gifts: open 10 treasure chests'], ['kills', 3000, 'Keep the dark back: defeat 3,000 foes']] },
+    { id: 'thaw27', name: 'The Thaw', from: Date.UTC(2027, 2, 14), to: Date.UTC(2027, 2, 22), feat: 'fest_thaw', thaw: 1, line: 'For one week the Weeping Aqueduct runs clean, and its eels carry spring gifts.',
+      steps: [['eels', 40, 'Catch the run: defeat 40 eels'], ['bossKills', 25, 'Clear the channels: beat 25 guardians'], ['kills', 3000, 'Spring cleaning: defeat 3,000 foes']] },
+    { id: 'summer27', name: 'Midsummer Ember Games', from: Date.UTC(2027, 5, 19), to: Date.UTC(2027, 5, 28), feat: 'fest_summer', line: 'The Ember Ring hosts the summer games, and the Hold turns out to watch.',
+      steps: [['elites', 60, 'Warm up: beat 60 elite warband soldiers'], ['bossKills', 30, 'Champion’s round: beat 30 guardians'], ['kills', 4000, 'Endurance: defeat 4,000 foes']] },
+    { id: 'harvest27', name: 'Harvest of the Bone Orchard', from: Date.UTC(2027, 9, 24), to: Date.UTC(2027, 10, 1), feat: 'fest_harvest', line: 'The Bone Orchard bears fruit one last time before the surge.',
+      steps: [['chests', 15, 'Fill the baskets: open 15 treasure chests'], ['bossKills', 30, 'Bring in the sheaves: beat 30 guardians'], ['kills', 5000, 'The last harvest: defeat 5,000 foes']] },
+  ];
+  const YEAR_RELIC_AT = Date.UTC(2027, 10, 22), YEAR_START = Date.UTC(2026, 10, 22);
+  const festNow = now => { now = now || Date.now(); return FESTIVALS.find(f => now >= f.from && now < f.to) || null; };
+  const festStat = (s, k) => k === 'eels' ? (s.stats.eels || 0) : k === 'elites' ? (s.stats.elites || 0) : (s.stats[k] || 0);
+  // Progress on the running festival: [{ text, n, need, done }], started from the first time it is seen.
+  function festState(s, now) {
+    const f = festNow(now); if (!f || !s.hero) return null;
+    s.fest = s.fest || {}; const st = s.fest[f.id] = s.fest[f.id] || { base: {}, done: 0 };
+    for (const [k] of f.steps) if (st.base[k] == null) st.base[k] = festStat(s, k);
+    const steps = f.steps.map(([k, need, text]) => { const n = Math.max(0, festStat(s, k) - st.base[k]); return { k, text, n: Math.min(n, need), need, done: n >= need }; });
+    return { f, st, steps, all: steps.every(x => x.done) };
+  }
+  function festClaim(s, now) {
+    const x = festState(s, now); if (!x || !x.all || x.st.done) return null;
+    x.st.done = now || Date.now();
+    const gold = foeGold(Math.max(1, s.maxFloorEver || 1), true) * goldMult(s) * npGold(s) * 20, dust = Math.round(50 + (s.maxFloorEver || 1) * 2);
+    s.gold += gold; s.stats.goldEarned += gold; s.dust = (s.dust || 0) + dust;
+    s.feats[x.f.feat] = Date.now();
+    return { gold, dust, feat: x.f.feat };
+  }
   // ---------- Warlords (roadmap Act III, built v146) ----------
   // Each week (UTC, from Thursday 00:00 like Date epoch weeks) three alliance champions hold one Act Three or Four
   // region each. On that region's 7th floor the first foe after you arrive is the Warlord: a much tougher elite with
@@ -4182,6 +4255,8 @@
     let g = foeGold(f, foe.boss) * goldMult(s) * npGold(s);
     if (foe.boss && !foe.world && f > RIFT_FROM && (rng || Math.random)() < (f > STORY_END ? 0.25 : 0.15)) { s.rglass = (s.rglass || 0) + 1; events && events.push({ type: 'rglass', n: 1 }); }
     if (foe.chest) { g *= 10 * (1 + relicVal(s, 'tooth')); s.stats.chests++; }
+    if (foe.elite) s.stats.elites = (s.stats.elites || 0) + 1;
+    if (foe.sprite === 'eel') { s.stats.eels = (s.stats.eels || 0) + 1; const fz = festNow(now); if (fz && fz.thaw && (rng || Math.random)() < 0.2) { const d = Math.round(5 + f * 0.5); s.dust = (s.dust || 0) + d; events && events.push({ type: 'thawgift', dust: d }); } }
     if (foe.warlord) { g *= WL_GOLD; const w = wlWeek(now); s.wl = s.wl && s.wl.w === w ? s.wl : { w, beat: [] }; if (!s.wl.beat.includes(foe.warlord)) s.wl.beat.push(foe.warlord); s.stats.warlords = (s.stats.warlords || 0) + 1; events && events.push({ type: 'warlord', name: foe.name, side: foe.warlord }); if (!foe.drop) { foe.drop = 1; const it = rollGear(s, f, { boost: 2 }, rng); if (packCount(s) < bagCap(s)) { s.bag.push(it); events && events.push({ type: 'loot', item: it }); } } }
     if (foe.elite) { g *= 3; unlockLore(s, 'war_' + foe.side, events); const rn = regionNo(f); s.mastE = s.mastE || {}; s.mastE[rn] = (s.mastE[rn] || 0) + 1; if (s.mastE[rn] >= MASTERY_ELITES) masteryMark(s, rn, 2, events); if (rn < REGIONS - 1 && (rn + 1) * 10 + 1 > s.maxFloorEver && s.mastE[rn] <= TRIAL_ELITES) events && events.push({ type: 'trial', region: rn, elites: s.mastE[rn], guardian: trialOf(s, rn).guardian }); }
     if (foe.pack) { g *= foe.pack * PACK_GOLD * (1 + sk(s, 'spoils')); s.stats.packs = (s.stats.packs || 0) + 1; s.stats.kills += foe.pack - 1; }
@@ -5707,7 +5782,7 @@
   const bountyCat = b => (QBY[b.id] || {}).c || '';
 
   const api = {
-    WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
+    FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP,
     NPC_RAR, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
