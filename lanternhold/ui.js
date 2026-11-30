@@ -5060,6 +5060,7 @@
     S = L.migrate(o); S.lastSeen = Math.min(Date.now(), Number(o.lastSeen) || Date.now());
     if (HCS && S.hero && !S.hc) return;
     try { const seen = S.lastSeen, so = saveObj(); so.lastSeen = S.lastSeen = seen; localStorage.setItem(SAVE_KEY, JSON.stringify(so)); } catch (e) {}
+    dormant = true; // nothing saves over it before the reload (pagehide would move lastSeen to now)
     // v145: activity-log entries queued on the copy being replaced (its time away, its messages) belong to that copy
     acts = []; try { localStorage.removeItem(ACT_KEY); sessionStorage.setItem('lh_fresh', '1'); } catch (e) {}
     reloadPage();
