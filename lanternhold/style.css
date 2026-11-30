@@ -1621,6 +1621,14 @@ a.iconbtn{text-decoration:none}
 .mmcap{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .taptip{position:absolute;right:10px;bottom:10px;margin:0;width:20px;height:20px;font-size:12px;background:rgba(4,7,13,.6);z-index:2}
 body.resting .taptip{display:none}
+.esmeter{--es:1;position:absolute;right:36px;bottom:10px;z-index:2;display:flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:10px;border:1px solid var(--line2);background:rgba(4,7,13,.6);cursor:help}
+.esmeter[hidden]{display:none}
+.esmeter svg{width:11px;height:14px;fill:rgb(255,calc(90 + 110 * var(--es)),calc(40 + 50 * var(--es)));opacity:calc(.35 + .65 * var(--es));filter:drop-shadow(0 0 calc(5px * var(--es)) rgba(255,170,70,.9))}
+.esmeter b{display:block;width:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.esmeter u{display:block;height:100%;width:calc(100% * var(--es));background:linear-gradient(90deg,#b4441c,#ffb45a)}
+.esmeter.weak{border-color:#8a3a1a}
+body.resting .esmeter,body.atench .esmeter{display:none}
+@media (max-width:760px){.esmeter{right:auto;left:10px}}
 /* ---- Tidy tabs v2: sub-views and compact rows ---- */
 .subseg{display:flex;gap:4px;margin:2px 0 10px;padding:3px;border:1px solid var(--line);border-radius:10px;background:#0a0f19}
 .subseg button{flex:1;padding:7px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 13px/1 Inter,sans-serif;cursor:pointer}

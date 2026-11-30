@@ -3949,30 +3949,53 @@
     }
   }
 
+  // Ember Strain (John, 30 Nov 2026): tap fatigue against auto-clickers. Every tap adds 1 strain and strain burns off
+  // at ES_RATE a second, all the time (offline too). Under ES_FREE nothing changes. Past it, each tap's strength fades
+  // in a straight line to ES_FLOOR at ES_FREE + ES_SPAN, and resting lets the strain burn back down. Hand tapping never
+  // gets near it (the heaviest human tapped about 15.8K times over the weekend; at 6 taps a second it takes over 4
+  // minutes without a pause to reach ES_FREE). A clicker left running settles at about ES_RATE full-strength taps a
+  // second whatever speed it runs at. Only taps: party damage, abilities and auto strikes are untouched.
+  const ES_RATE = 2.5, ES_FREE = 1000, ES_SPAN = 1000, ES_FLOOR = 0.1;
+  // Strain now (burned down to `now`), without changing the save.
+  function esStrain(s, now) { const e = s.es; if (!e || !(e.v > 0)) return 0; return Math.max(0, e.v - ES_RATE * Math.max(0, (now || Date.now()) - (e.t || 0)) / 1000); }
+  // Tap strength 0.1..1 for a given strain.
+  function esMul(v) { return v <= ES_FREE ? 1 : Math.max(ES_FLOOR, 1 - (1 - ES_FLOOR) * (v - ES_FREE) / ES_SPAN); }
+  // What the ember meter shows: 1 = fully rested, 0 = strength at the floor. Fades over the whole range so it dims
+  // before strength drops; strength itself falls only in the lower half.
+  function esGlow(s, now) { return Math.max(0, 1 - esStrain(s, now) / (ES_FREE + ES_SPAN)); }
+  function esTap(s, now) {
+    now = now || Date.now();
+    const v = Math.min(ES_FREE + ES_SPAN + 200, esStrain(s, now) + 1);
+    s.es = { v, t: now };
+    const m = esMul(v); if (m < 1) s.stats.strained = (s.stats.strained || 0) + 1;
+    return m;
+  }
+
   function strike(s, now, rng, events, auto) {
     if (visiting(s)) return 0;
     if (!auto) nxClick(s, now || Date.now());
+    const em = auto ? 1 : esTap(s, now);
     if (resting(s, now)) return 0;
     if ((s.foeGap || 0) > (now || Date.now())) return 0;
     if (nexusOn(s)) { if (!auto) s.stats.clicks++; events && events.push({ type: 'hit', dmg: 0, crit: false, auto, nexus: true }); return { dmg: 0, crit: false }; }
     if (!s.foe) s.foe = makeFoe(s, rng);
     if (s.foe.lock) { // taps help the Rogue work the lock
       if (auto) return 0; s.stats.clicks++;
-      if (lockRogue(s) && !s.down[lockRogue(s)]) lockPick(s, LOCK_TAP, now || Date.now(), rng, events);
+      if (lockRogue(s) && !s.down[lockRogue(s)]) lockPick(s, LOCK_TAP * em, now || Date.now(), rng, events);
       events && events.push({ type: 'hit', dmg: 0, crit: false, auto, lock: true }); return { dmg: 0, crit: false };
     }
     if (s.foe.wounded) {
-      const crit = (rng || Math.random)() < critChance(s), h = s.foe.max * AID_TAP * (crit ? 2 : 1);
+      const crit = (rng || Math.random)() < critChance(s), h = s.foe.max * AID_TAP * (crit ? 2 : 1) * em;
       if (!auto) s.stats.clicks++; else return 0;
       s.foe.hp = Math.min(s.foe.max, s.foe.hp + h); events && events.push({ type: 'bandage', amt: h, crit });
       mercyAided(s, now || Date.now(), events); return { dmg: 0, crit };
     }
-    let dmg = clickDamage(s, now);
+    let dmg = clickDamage(s, now) * em;
     const crit = (rng || Math.random)() < critChance(s);
     if (crit) { dmg *= 5; s.stats.crits++; qEv(s, 'crit'); }
     if (!auto) { s.stats.clicks++; qEv(s, 'click', { boss: !!s.foe.boss }); }
-    events && events.push({ type: 'hit', dmg, crit, auto });
-    if (s.foe && s.foe.shield > 0 && !auto) { s.foe.shield = Math.max(0, s.foe.shield - SHIELD_TAP * (crit ? 2 : 1)); if (s.foe.shield <= 0) { s.stats.shields = (s.stats.shields || 0) + 1; qEv(s, 'shield'); events && events.push({ type: 'shieldbreak', tap: true }); } }
+    events && events.push({ type: 'hit', dmg, crit, auto, em });
+    if (s.foe && s.foe.shield > 0 && !auto) { s.foe.shield = Math.max(0, s.foe.shield - SHIELD_TAP * (crit ? 2 : 1) * em); if (s.foe.shield <= 0) { s.stats.shields = (s.stats.shields || 0) + 1; qEv(s, 'shield'); events && events.push({ type: 'shieldbreak', tap: true }); } }
     const sc0 = s.wb ? s.wb.score : 0;
     damageFoe(s, dmg, now, rng, events, auto ? 'auto' : 'tap');
     if (s.wb && !auto) s.wb.ck = (s.wb.ck || 0) + s.wb.score - sc0;
@@ -4731,7 +4754,7 @@
     STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
     VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
-    questCtx, qEv, QDEFS, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
+    questCtx, qEv, QDEFS, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
     WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };
