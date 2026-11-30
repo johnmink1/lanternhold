@@ -746,6 +746,12 @@ button.scene:hover{border-color:var(--accent)}
 body:not(.incamp) [data-train]:not(.anywhere),body:not(.incamp) [data-unseat],body:not(.incamp) [data-seat],body:not(.incamp) [data-recruit],body:not(.incamp) [data-dismiss],body:not(.gearok) #g-best{opacity:.5;filter:saturate(.4);position:relative}
 body:not(.incamp) [data-train]:not(.anywhere)::after,body:not(.incamp) [data-seat]::after,body:not(.incamp) [data-recruit]::after{content:"At camp";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#181f2b;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:1px 6px;white-space:nowrap}
 .oilbtn{margin-top:6px;justify-self:start}
+/* Kyvia 30 Nov: the lantern row is always reserved (hidden, not removed) so the foe card keeps one height between foes,
+   on guardians and while the next foe steps up; the oil button sits beside the bar instead of adding a row */
+.vh{visibility:hidden}
+.lrow{display:flex;align-items:center;gap:8px;height:22px}
+.lrow .bar.lantern{flex:1;min-width:0}
+.lrow .oilbtn{margin:0;flex:none;height:22px;min-height:0;padding:0 10px;font-size:12px;line-height:1;white-space:nowrap}
 .store .tile svg{width:34px;height:34px;color:var(--rc)}
 .pick[disabled]{opacity:.5;cursor:not-allowed}
 /* item card */
