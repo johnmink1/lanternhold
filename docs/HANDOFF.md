@@ -227,6 +227,16 @@ John: "watch the game logs... look out on odd things". Every 4 hours a read-only
 
 - v132 SHIPPED 26 Nov 2026 19:40 UTC (PR #68, build 202611261905). Server ran 19:37 UTC from `infra/deploy/v132/profile.sh` (heroes, profile, invite) and `infra/deploy/v132/support.sh` (new `lanternhold-support`), fetched in CloudShell from raw GitHub at a pinned commit with an md5 check. The v132 invite.js had lost PR #49's `#d` alias for the reserved word `dec`, so GET /invites failed; invite was rolled back to `~/lhbak/lanternhold-invite-202611261937.zip` at 19:42 UTC and PR #69 carries the fix. Lesson: before deploying a Lambda, diff it against the live code (`aws lambda get-function` zip), not only against the repo.
 
+## v147 audit fixes (30 Nov 2026, held for the v147 bundle)
+
+John, 30 Nov 2026: "double check all of the code and logic ... no bugs or potential exploits". Thread "Audit new acts for bugs and exploits".
+- `window.LH` (the core rules) is deleted off localhost right after ui.js takes it: `LH.setEarly(true)` from the console opened Acts Two to Four, and `Object.freeze` is shallow so `LH.CLASSES.mage.dps` could be rewritten. Tests on localhost keep `window.LH` and `LHDebug`.
+- Server clock (ui.js `clockSeen`): every `PUT /save` answer's `updated` is compared with the device clock; 2 min or more off is kept in localStorage `lh_clk`, `Date.now` is shifted by it at boot, and the page reloads once (at most twice a tab, `lh_clkre`). Stops the device clock from opening Act Two early, finishing Expeditions, re-rolling the board, resetting Warlords and festivals. Guests still use the device clock (no boards, no trading).
+- A party standing past `floorCap` (Full story turned off, clock set back) is walked back to the seal once early access is known (`earlyKnown`); the deepest floor is kept.
+- Eternal Crystal loot stays at floor 400 values (`lootF` in core.js: gear item level via `npIlvl`, kill/lock/festival/away gold, Embers, Rift-glass odds 0.15). John chose this 30 Nov 18:12 UTC ("leaderboard and looks only").
+- Look-only feats no longer toast "+1% party damage".
+- Server (needs John's go, CloudShell): `infra/deploy/v147/np-finale.sh` updates lanternhold-np so POST /np needs floor 401 from ACT_TWO_AT (before: 151), the server half of PR #128. Checks the live md5 is the v143 build first. Tests: `NODE_PATH=infra/test/mock node infra/test/v147.test.js`.
+
 ## v146 Acts Two to Four, faction endings and the Eternal Crystal (built 30 Nov 2026, opens Fri 4 Dec)
 
 John, 30 Nov 2026 12:58 UTC: build Acts 2-4 now, hard floors for a year-long game, an epic story, endings by the player's own faction, all opening Dec 4, John's account sees everything now, an Admin switch for others, and an Eternal mode after the story. His picks (decision cards, 13:10 UTC): pacing "about a year for top players"; Eternal rewards "leaderboard and looks only".

@@ -1,8 +1,31 @@
-/* lh-build 202611301421 */
+/* lh-build 202611301909 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
   const L = window.LH, SP = window.LHSprites;
+  // v147 audit: the rules object stayed reachable from the browser console on the live site, so `LH.setEarly(true)`
+  // opened Acts Two to Four for anyone and `LH.CLASSES.mage.dps = ...` rewrote base stats (Object.freeze is shallow).
+  // The game keeps its own reference; off a local test server the global goes away.
+  const LOCAL = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
+  if (!LOCAL) { try { delete window.LH; } catch (e) {} }
+  // v147 audit: the server's clock. Act Two's opening day, Expeditions, Warlords, festivals and daily limits all read
+  // Date.now(), so moving the device clock forward opened Acts Two to Four early and finished Expeditions at once.
+  // Each cloud save answers with the server's time; when the device is CLK_MAX or more off, the gap is kept in lh_clk
+  // and the page reloads once so every timer starts on the server's clock (an honest clock is never touched).
+  const realNow = Date.now.bind(Date), CLK_MAX = 120e3;
+  let clkOff = 0;
+  try { const c = Math.round(+localStorage.getItem('lh_clk') || 0); if (Math.abs(c) >= CLK_MAX && Math.abs(c) < 3e10) clkOff = c; } catch (e) {}
+  if (clkOff) Date.now = () => realNow() + clkOff;
+  // srv: the server's time in an answer; t0: realNow() when the request left. Returns true when the page will reload.
+  function clockSeen(srv, t0) {
+    if (!(srv > 0) || !(t0 > 0)) return false;
+    const off = srv - (t0 + realNow()) / 2, want = Math.abs(off) >= CLK_MAX ? Math.round(off) : 0;
+    if (Math.abs(want - clkOff) < CLK_MAX) return false;
+    try { localStorage.setItem('lh_clk', String(want)); } catch (e) { return false; }
+    let n = 0; try { n = +sessionStorage.getItem('lh_clkre') || 0; sessionStorage.setItem('lh_clkre', String(n + 1)); } catch (e) { return false; }
+    if (n >= 2) return false; // never loop: two tries a tab
+    return true;
+  }
   const $ = id => document.getElementById(id);
   // Hardcore (v142, John 27 Nov 2026): every account has two save slots, Normal and Hardcore. lh_slot picks the one this
   // device loads; a hero never moves between them. Server calls from the Hardcore slot carry ?hc=1, so the server keeps
@@ -4769,10 +4792,16 @@
     checkStory();
     if (now - lastSlow > 250) {
       lastSlow = now;
+      // v147 audit: a party standing past the deepest open floor (Full story turned off, or a device clock set back)
+      // used to keep fighting and looting there. Once this account's early access is known, walk it back to the seal.
+      if (S.hero && S.floor > L.floorCap(S) && earlyKnown()) {
+        L.gotoFloor(S, L.floorCap(S)); save(); updateStage();
+        toast('lock', 'Back to floor ' + S.floor, 'The way past floor ' + L.ACT_ONE_END + ' is sealed until Act Two opens. Your deepest floor is kept.', 'warn');
+      }
       if (S.hero && S.autoTrain && now - (logic.lastAuto || 0) > 1000) { logic.lastAuto = now; if (L.autoTrain(S, mainCamp())) updateSeats(true); }
       updatePanel(false);
       const got = L.checkFeats(S);
-      toastKind = 'progress'; got.forEach(f => toast('star', 'Feat earned: ' + f.name, f.desc + ' (+1% party damage)', 'feat')); toastKind = null;
+      toastKind = 'progress'; got.forEach(f => toast('star', 'Feat earned: ' + f.name, f.desc + (f.look ? ' (looks only)' : ' (+1% party damage)'), 'feat')); toastKind = null;
     }
     if (now - lastSave > 10000) { lastSave = now; save(); }
   }
@@ -4860,11 +4889,12 @@
     if (HCS && !S.hc) return; // v142 hotfix: never send a non-Hardcore save from the Hardcore slot
     if (!claim && !cloudReady) return; // not before this device has checked the account save and claimed it
     try {
-      const o = saveObj(), sent = acts.slice(), bh = RH.take();
+      const o = saveObj(), sent = acts.slice(), bh = RH.take(), t0 = realNow();
       let r; try { r = await api('PUT', { data: await packSave(JSON.stringify(o)), floor: o.maxFloorEver, created: o.created || 0, acts: sent, dv: devId(), claim: claim ? 1 : 0, bh }); } catch (e) { RH.back(bh); throw e; }
       lastCloud = Date.now(); cloudReady = true; syncMark(o.stats.playTime, r && r.updated);
       if (r && r.updated) awaySettle(r.updated, o.stats.playTime);
       acts = acts.filter(a => !sent.includes(a)); try { localStorage.setItem(ACT_KEY, JSON.stringify(acts)); } catch (e) {}
+      if (r && clockSeen(r.updated, t0)) { save(); reloadPage(); return; }
       if (S.mode === 'multi' && S.hero) publishHero();
       if (!quiet) toast('star', 'Progress synced', 'Your save is stored with your account.', 'feat');
     } catch (e) { if (!quiet) toast('lock', 'Could not sync right now', 'Your progress is still saved on this device.' + (/cloud \d+/.test(e && e.message) ? ' (' + e.message.replace('cloud', 'error') + ')' : ''), 'warn'); }
@@ -6146,6 +6176,8 @@
   function paintAdminTab() { const t = $('tabadmin'); if (t) t.hidden = !isAdmin(); syncEarly(); }
   // Acts Two to Four early (John, 30 Nov 2026): admins, and players an admin gives "Full story" (wallet item
   // L.STORY_ITEM), play past floor 150 before Fri 4 Dec. Held in memory only, worked out again on every sign-in.
+  // True once this device knows whether the account plays the story early (signed out, an admin, or the wallet loaded).
+  function earlyKnown() { try { return !CL || !signedIn() || isAdmin() || !!prof; } catch (e) { return false; } }
   function syncEarly() {
     // paintAccount runs this at boot, before `let prof` further down is reached (v146 hotfix: reading it there threw and
     // stopped the game for every signed-in player), so read prof only once it exists.
@@ -8184,9 +8216,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 147, date: 'December 2026', title: 'Next update', items: [
+    { v: 147, date: 'December 2026', title: 'New Playthrough and the new acts', items: [
       'From Dec 4, New Playthrough (NP+) opens after the story ends at floor 400, next to the Eternal Crystal.',
       'NP+ runs started before Dec 4 meet the same foes as everyone past floor 150, and can rejoin the story at floor 151 once (Skills > Rekindle).',
+      'The combat window no longer changes size when a foe dies.',
     ] },
     { v: 146, date: 'December 2026', title: 'Acts Two to Four', items: [
       'Acts Two, Three and Four open Fri Dec 4: 25 new regions down to floor 400, with 11 new kinds of creatures, new guardians, region sets and story chapters. They are much tougher than Act One and built to last the year.',
