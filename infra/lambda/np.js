@@ -10,7 +10,9 @@ const D = require('@aws-sdk/client-dynamodb'), crypto = require('crypto');
 const db = new D.DynamoDBClient({}), { WALLETS: W, HEROES: H, TRADE: T } = process.env;
 const res = (c, b) => ({ statusCode: c, body: JSON.stringify(b) });
 const S = v => ({ S: String(v) }), N = v => ({ N: String(v) }), send = c => db.send(c);
-const MAX = 10, GAP = 7 * 864e5, GIFT = 25, FLOOR = 151;
+// v147: from the day Acts Two to Four open (Fri 4 Dec 2026, 05:00 UTC) the next tier waits for the finale (floor 400 beaten),
+// as the game asks (core.js npReady); before that the floor 150 guardian is enough.
+const MAX = 10, GAP = 7 * 864e5, GIFT = 25, ACT_TWO_AT = Date.UTC(2026, 11, 4, 5), floorNeed = now => now >= ACT_TWO_AT ? 401 : 151;
 const pidOf = s => crypto.createHash('sha256').update('lh:' + s).digest('hex').slice(0, 16);
 const q = pk => send(new D.QueryCommand({ TableName: T, KeyConditionExpression: 'pk = :p', ExpressionAttributeValues: { ':p': S(pk) } })).then(r => r.Items || []);
 const del = (pk, sk) => send(new D.DeleteItemCommand({ TableName: T, Key: { pk: S(pk), sk } }));
@@ -25,7 +27,7 @@ exports.handler = async (e) => {
   if (np >= MAX) return res(400, { error: 'max', hc });
   if (at && now - at < GAP) return res(400, { error: 'wait', next: at + GAP, hc });
   const h = (await send(new D.GetItemCommand({ TableName: H, Key: { pid: S(me) } }))).Item;
-  if (!h || !h.fl || +h.fl.N < FLOOR) return res(400, { error: 'floor' });
+  if (!h || !h.fl || +h.fl.N < floorNeed(now)) return res(400, { error: 'floor' });
   const t = np + 1;
   try {
     await send(new D.UpdateItemCommand({ TableName: W, Key: K, UpdateExpression: 'SET ' + F + ' = :t, ' + FA + ' = :a, bal = if_not_exists(bal, :h) + :g',
