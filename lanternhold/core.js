@@ -1821,7 +1821,7 @@
   // Spots at the fire (resting companions). The four party seats beside your hero never count against it
   // (John, 2026-11-24), so the companions you can keep = party seats + fire spots.
   const PARTY_SEATS = PARTY_SIZE - 1;
-  function fireCap(s) { const lv = heroLv(s); return ROSTER_BASE + ROSTER_LV.filter(x => lv >= x).length + Math.min(ROSTER_BUY_MAX, s.rosterUps || 0); }
+  function fireCap(s) { const lv = heroLv(s); return ROSTER_BASE + ROSTER_LV.filter(x => lv >= x).length + Math.min(ROSTER_BUY_MAX, s.rosterUps || 0) + (holdHas(s, 'barracks') ? 2 : 0); }
   const rosterCap = s => PARTY_SEATS + fireCap(s);
   // Story recruits wait here when the campfire is full: keep them by dismissing someone for good, or turn them away.
   function dismissCompanion(s, id) {
@@ -3010,8 +3010,8 @@
   const ENCH_BIAS = { ring: ['i', 'i', 'j'], neck: ['i', 'j', 'j'], main: ['j', 'j'], off: ['k', 'k', 'l'], chest: ['l', 'l', 'k'], robe: ['l', 'i'], head: ['l', 'k'], legs: ['l', 'k'], feet: ['k', 'i'] };
   const SOCK_BASE = { common: 0, fine: 1, rare: 2, epic: 3, set: 2, goblin: 3, legend: 3, mythic: 4 }, ENCH_FILL = { common: 0.3, fine: 0.4, rare: 0.5, epic: 0.7, set: 0.5, goblin: 0.8, legend: 0.9, mythic: 1 };
   const sockets = it => Math.min(ENCH_MAX, (SOCK_BASE[it.rar] || 0) + (it.ilvl >= 30 ? 1 : 0) + (it.ilvl >= 80 ? 1 : 0));
-  const enchList = it => { const o = [], e = it && it.en || ''; for (let i = 0; i + 1 < e.length; i += 2) if (ENCH[e[i]]) o.push({ id: e[i], t: +e[i + 1] }); return o; };
-  const enchStr = l => l.map(x => x.id + x.t).join('');
+  const enchList = it => { const o = [], e = it && it.en || ''; for (let i = 0; i + 1 < e.length; i += 2) if (ENCH[e[i]]) o.push({ id: e[i], t: e[i + 1] === '0' ? 10 : +e[i + 1] }); return o; };
+  const enchStr = l => l.map(x => x.id + (x.t >= 10 ? '0' : x.t)).join(''); // tier 10 (Rift-glass) is written as 0
   const enchTierMax = it => Math.min(9, 1 + Math.floor(it.ilvl / 12) + (it.rar === 'epic' || it.rar === 'set' || it.rar === 'goblin' || it.rar === 'legend' ? 1 : it.rar === 'mythic' ? 2 : 0));
   function rollEnch(it, r) {
     let e = ''; const n = sockets(it), tm = enchTierMax(it);
@@ -3021,7 +3021,7 @@
   }
   // Older items get their enchants rolled once, seeded from the item id, so a reload never rerolls them.
   function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h >>>= 0) % 1e6) / 1e6; }; }
-  const enchVal1 = x => ENCH[x.id].v * x.t;
+  const enchVal1 = x => ENCH[x.id].v * (x.t >= 10 ? 11 : x.t);
   const enchText = x => { const d = ENCH[x.id], v = enchVal1(x); return d.fmt === 's' ? '+' + (Math.round(v * 10) / 10) + 's ' + d.what : '+' + (Math.round(v * 1000) / 10) + '% ' + d.what; };
   // Party-wide enchant totals, cached briefly because sk() is called many times a tick.
   let enCache = { s: null, t: 0, v: null };
@@ -3054,7 +3054,7 @@
   // costs half again as much Dust.
   const SHOP_FX = { mergeCut: 0.25, enchUp: 0.15 }, FIELD_FX = { tierDown: 1, dust: 1.5 };
   const atShop = (s, k) => visiting(s) && (s.shopK || 'ench') === k;
-  const enchCostAt = (s, x) => atShop(s, 'ench') ? enchCost(x) : Math.ceil(enchCost(x) * FIELD_FX.dust);
+  const enchCostAt = (s, x) => atShop(s, 'ench') ? (holdHas(s, 'tower') ? Math.ceil(enchCost(x) * 0.8) : enchCost(x)) : Math.ceil(enchCost(x) * FIELD_FX.dust);
   const fieldTier = x => Math.max(1, x.t - FIELD_FX.tierDown);
   // Move enchant number `idx` of `src` into socket `slot` of `dst` (an empty socket, or one to overwrite). src is destroyed.
   function disenchant(s, srcUid, idx, dstUid, slot, events, rng) {
@@ -3516,6 +3516,25 @@
   }
   const jobText = (job, v) => job.stat === 'lamp' ? '+' + v.toFixed(1) + 's ' + job.fmt : '+' + Math.round(v * 100) + '% ' + job.fmt;
 
+  // ---------- Rift-glass (roadmap Act III, built v146) ----------
+  // A crafting material from Act Three on: guardians past floor RIFT_FROM drop it now and then (more in the Eternal
+  // Crystal), and Hard or harder expeditions bring some home once you have reached Act Three. At the Enchanter it
+  // turns a tier IX enchant into tier X (written '0' in an item's en string). Rift-glass pieces are bound to the Hold:
+  // the Market and Mail servers only accept tiers 1-9.
+  const RIFT_FROM = 230, RIFT_COST = 8, RIFT_DUST = 500;
+  const riftCost = () => ({ glass: RIFT_COST, dust: RIFT_DUST });
+  const riftBound = it => /[a-m]0/.test((it && it.en) || '');
+  function riftInfuse(s, uid, k) {
+    const it = itemOf(s, uid); if (!it) return { ok: false, why: 'No such item' };
+    if (!atShop(s, 'ench')) return { ok: false, why: 'Only at the Enchanter' };
+    const l = enchList(it), x = l[k]; if (!x || x.t !== 9) return { ok: false, why: 'Only a tier IX enchant takes Rift-glass' };
+    if ((s.rglass || 0) < RIFT_COST) return { ok: false, why: 'Not enough Rift-glass' };
+    if ((s.dust || 0) < RIFT_DUST) return { ok: false, why: 'Not enough Dust' };
+    s.rglass -= RIFT_COST; s.dust -= RIFT_DUST; x.t = 10; it.en = enchStr(l); enchDirty && enchDirty();
+    s.stats.riftInfused = (s.stats.riftInfused || 0) + 1;
+    return { ok: true };
+  }
+
   // ---------- Expeditions (roadmap Act I, built v146; John, 30 Nov 2026: "all features we want built in") ----------
   // The Expedition Board at the Guild Hall posts EXP_OFFERS jobs every 4 hours. Send resting companions (not in the
   // party) out on one: up to three per job. The outcome is rolled when they leave and shown when they come back.
@@ -3553,6 +3572,7 @@
     if (x.at !== win) { x.at = win; x.offers = rollExpOffers(s, Math.random); }
     return x;
   }
+  const expRuns = s => EXP_RUNS + (holdHas(s, 'gate') ? 1 : 0);
   const expRank = (s, id) => { const w = (s.exp && s.exp.wins && s.exp.wins[id]) || 0; let r = EXP_RANKS[0]; for (const k of EXP_RANKS) if (w >= k.n) r = k; return r; };
   const onExp = (s, id) => !!(s.exp && s.exp.runs && s.exp.runs.some(r => r.team.includes(id)));
   const expResting = (s, id, now) => !!(s.exp && s.exp.rest && s.exp.rest[id] > (now || Date.now()));
@@ -3586,6 +3606,7 @@
       p += w * ((fit ? 0.08 : 0) + (EXP_RAR_P[npcRarOf(s, id) || 'common'] || 0) + expRank(s, id).p);
     });
     if (ids.length > 1) p += 0.05 * (ids.length - 1);
+    if (holdHas(s, 'maproom')) p += 0.05;
     return Math.max(0.05, Math.min(0.95, p));
   }
   // What a success brings back (gear is rolled on return).
@@ -3604,7 +3625,7 @@
     if (!o) return { ok: false, why: 'That job is gone' };
     ids = Array.from(new Set((ids || []).filter(Boolean))).slice(0, EXP_TEAM);
     if (!ids.length) return { ok: false, why: 'Choose who goes' };
-    if (x.runs.length >= EXP_RUNS) return { ok: false, why: 'Only ' + EXP_RUNS + ' expeditions can be out at once' };
+    if (x.runs.length >= expRuns(s)) return { ok: false, why: 'Only ' + expRuns(s) + ' expeditions can be out at once' };
     if (!ids.every(id => expFree(s, id, now))) return { ok: false, why: 'Someone in that team can’t go right now' };
     const p = expOdds(s, o, ids); if (!p) return { ok: false, why: 'Nobody in the team meets the gear rating of ' + o.min };
     const d = expDiff(o), ok = r() < p;
@@ -3635,6 +3656,7 @@
         if (packCount(s) >= bagCap(s)) { const g = salvageValue(it); s.gold += g; out.gold += g; it.sold = 1; continue; }
         s.bag.push(it); if (it.rset != null) s.lore['rset_' + it.rset] = now; if (it.set) s.lore['set_' + it.set] = now;
       }
+      if (expDiff(run.o).rw >= 2.5 && (s.maxFloorEver || 0) > RIFT_FROM) { out.glass = 1 + (expDiff(run.o).rw >= 4 ? 1 : 0) + (expDiff(run.o).rw >= 7 ? 1 : 0); s.rglass = (s.rglass || 0) + out.glass; }
       for (const id of team) x.wins[id] = (x.wins[id] || 0) + 1;
       s.stats.expWon = (s.stats.expWon || 0) + 1; qEv(s, 'expwin');
     } else {
@@ -4121,6 +4143,7 @@
   function killFoe(s, now, rng, events) {
     const foe = s.foe, f = s.floor;
     let g = foeGold(f, foe.boss) * goldMult(s) * npGold(s);
+    if (foe.boss && !foe.world && f > RIFT_FROM && (rng || Math.random)() < (f > STORY_END ? 0.25 : 0.15)) { s.rglass = (s.rglass || 0) + 1; events && events.push({ type: 'rglass', n: 1 }); }
     if (foe.chest) { g *= 10 * (1 + relicVal(s, 'tooth')); s.stats.chests++; }
     if (foe.elite) { g *= 3; unlockLore(s, 'war_' + foe.side, events); const rn = regionNo(f); s.mastE = s.mastE || {}; s.mastE[rn] = (s.mastE[rn] || 0) + 1; if (s.mastE[rn] >= MASTERY_ELITES) masteryMark(s, rn, 2, events); if (rn < REGIONS - 1 && (rn + 1) * 10 + 1 > s.maxFloorEver && s.mastE[rn] <= TRIAL_ELITES) events && events.push({ type: 'trial', region: rn, elites: s.mastE[rn], guardian: trialOf(s, rn).guardian }); }
     if (foe.pack) { g *= foe.pack * PACK_GOLD * (1 + sk(s, 'spoils')); s.stats.packs = (s.stats.packs || 0) + 1; s.stats.kills += foe.pack - 1; }
@@ -4898,7 +4921,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'pip', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad'];
   // Applies the reset in place once the server has granted tier `tier` at time `at`. Returns false if not allowed.
   // force: the server says this account is already on `tier` (another device started it), so reset to it anyway.
   function startNP(s, tier, at, force) {
@@ -5192,13 +5215,33 @@
     { id: 'statue', name: 'Statue of your hero', h: 48, line: 'Your hero in polished stone, in the middle of the Hold.' },
   ];
   const renoCost = (s, id) => { const x = RENOS.find(q => q.id === id) || DECOS.find(q => q.id === id); return x ? priceH(s, x.h) : Infinity; };
-  const renoVal = (s, k) => { if (!s || !s.reno) return 0; let v = 0; for (const x of RENOS) if (x.k === k && s.reno[x.id]) v += x.v; return v; };
+  const renoVal = (s, k) => { if (!s) return 0; let v = k === 'hp' && holdHas(s, 'forge') ? 0.03 : 0; if (!s.reno) return v; for (const x of RENOS) if (x.k === k && s.reno[x.id]) v += x.v; return v; };
   function buildReno(s, id) {
     if (!npPlus(s) || !s.hero) return false; s.reno = s.reno || {}; if (s.reno[id]) return false;
     const cost = renoCost(s, id); if (!(cost <= s.gold)) return false;
     s.gold -= cost; s.reno[id] = Date.now(); s.stats.goldSunk = (s.stats.goldSunk || 0) + cost; qEv(s, RENOS.some(x => x.id === id) ? 'reno' : 'deco'); return cost;
   }
 
+
+  // ---------- Rebuild the Hold (roadmap Act II, built v146) ----------
+  // Once a hero reaches Act Two the Hold's tents can be rebuilt as buildings, each a one-time gold buy (hours of income,
+  // like renovations) with a lasting perk. They are kept through Rekindles and New Playthroughs.
+  const HOLD_BUILD = [
+    { id: 'barracks', name: 'The Barracks', from: 'Campfire', h: 12, fx: '+2 spots at the fire', line: 'Bunks, a long table and a roof over the Campfire. Room for two more companions.' },
+    { id: 'forge', name: 'The Forge', from: 'Armorer', h: 18, fx: '+3% party health', line: 'A stone forge with a proper chimney. Dents come out and the straps hold.' },
+    { id: 'tower', name: 'The Enchanter’s Tower', from: 'Enchanter', h: 24, fx: '20% less Dust to enchant at the Enchanter', line: 'A crooked tower of glass and slate where the runes hold better.' },
+    { id: 'gate', name: 'The Expedition Gate', from: 'Guild Hall', h: 24, fx: '+1 expedition out at once', line: 'A gate on the far side of the Hold, with a bell for every team that comes home.' },
+    { id: 'maproom', name: 'The Map Room', from: 'Guild Hall', h: 36, fx: '+5% expedition odds', line: 'Every passage your companions have walked, inked on one great table.' },
+  ];
+  const holdOpen = s => !!(s && s.hero && (s.maxFloorEver || 0) > ACT_ONE_END && actTwoOpen());
+  const holdHas = (s, id) => !!(s && s.hold && s.hold[id]);
+  const holdCost = (s, id) => { const x = HOLD_BUILD.find(q => q.id === id); return x ? priceH(s, x.h) : Infinity; };
+  function buildHold(s, id, now) {
+    if (!holdOpen(s) || !HOLD_BUILD.some(x => x.id === id) || holdHas(s, id)) return false;
+    const c = holdCost(s, id); if (!(c <= s.gold)) return false;
+    s.gold -= c; s.hold = s.hold || {}; s.hold[id] = now || Date.now(); s.stats.goldSunk = (s.stats.goldSunk || 0) + c; qEv(s, 'reno');
+    return c;
+  }
   // The Enchanter's Dust Press: gold into Dust at a poor rate, capped each day.
   const PRESS_H = 2 / 60, PRESS_DAY = 200;
   const pressDay = now => Math.floor((now || Date.now()) / 864e5);
@@ -5626,7 +5669,7 @@
   const bountyCat = b => (QBY[b.id] || {}).c || '';
 
   const api = {
-    EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
+    RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP,
     NPC_RAR, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,

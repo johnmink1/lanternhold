@@ -1237,6 +1237,7 @@
       case 'uqjoin': flog('party', '<b class="good">' + esc(e.name) + '</b> ' + (e.camp ? 'joins you' : 'waits at the Guild Hall')); break;
       case 'rescued': flog('fight', '<b class="good">Rescued ' + esc(e.who) + '</b>: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' min'); break;
       case 'aided': flog('fight', '<b class="good">Healed ' + esc(e.who) + '</b>: +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' min'); break;
+      case 'rglass': flog('loot', 'Found <b>Rift-glass</b> (you have ' + (S.rglass || 0) + ')'); break;
       case 'craftxp': flog('party', '+' + fmt(e.xp) + ' hero XP for ' + (e.why === 'merge' ? 'merging' : e.why === 'exp' ? 'an expedition' : 'enchanting'), 'cx', 1500); break;
       case 'mercyleft': flog('fight', esc(e.who) + ' was carried to safety'); break;
       case 'pack': flog('fight', '<b class="bad">Ambush pack:</b> ' + e.n + ' monsters attack together'); break;
@@ -2198,7 +2199,7 @@
     const e = L.expState(S), next = Math.max(0, (e.at + L.EXP_ROTATE - Date.now()) / 1000);
     x += '<p>Send companions who rest at the Campfire out on jobs. They earn gold, hero XP, Dust and gear while your party fights. New jobs every 4 hours.</p>' +
       '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers and paladins), Stealth (rogues), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
-      '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.EXP_RUNS + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span></div>';
+      '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.expRuns(S) + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span></div>';
     if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>';
     if (e.fallen.length) x += '<h4 class="npcbh">Fallen</h4><div class="explist">' + e.fallen.map(f => { const m = f.hire && f.hire.m; return '<div class="expc"><div class="exph"><b>' + esc(m ? m.name : f.id) + '</b><span class="muted">' + fmtTime((f.until - Date.now()) / 1000) + ' left</span></div><p>The Mercy Corps can still carry them home, at power level ' + fmt(f.lv) + '.</p><button class="btn small" data-exprescue="' + f.id + '">Send the Mercy Corps · ' + fmt(f.cost.gold) + ' gold, ' + fmt(f.cost.dust) + ' Dust</button></div>'; }).join('') + '</div>';
     x += '<h4 class="npcbh">Jobs posted</h4>' + (e.offers.length ? '<div class="explist">' + e.offers.map(expOfferCard).join('') + '</div>' : '<p class="note">Every job on the board is taken. New ones go up in ' + fmtTime(next) + '.</p>');
@@ -2238,7 +2239,7 @@
     const names = out.team.map(id => esc(L.memberById(id).name)).join(', ') || 'Your team';
     const fell = out.fell.map(id => { const f = (S.exp.fallen || []).find(y => y.id === id); return f && f.hire && f.hire.m ? esc(f.hire.m.name) : id; });
     modal('<div class="center"><h2>' + (out.ok ? 'Success' : 'The job failed') + '</h2><p><b>' + esc(L.expTitle(out.o)) + '</b></p>' +
-      (out.ok ? '<p>' + names + ' came back with <b>' + fmt(out.gold) + ' gold</b>, <b>' + fmt(out.dust) + ' Dust</b> and <b>' + fmt(out.xp) + ' hero XP</b>.</p>' + (out.items.length ? '<p>Found: ' + out.items.map(it => esc(L.gearName ? L.gearName(it) : it.rar) + (it.sold ? ' (bag full, sold)' : '')).join(', ') + '.</p>' : '')
+      (out.ok ? '<p>' + names + ' came back with <b>' + fmt(out.gold) + ' gold</b>, <b>' + fmt(out.dust) + ' Dust</b> and <b>' + fmt(out.xp) + ' hero XP</b>.</p>' + (out.glass ? '<p>And ' + out.glass + ' Rift-glass.</p>' : '') + (out.items.length ? '<p>Found: ' + out.items.map(it => esc(L.gearName ? L.gearName(it) : it.rar) + (it.sold ? ' (bag full, sold)' : '')).join(', ') + '.</p>' : '')
         : '<p>' + names + ' came home hurt and rest for a few hours.</p>' + (fell.length ? '<p class="warn">' + fell.join(', ') + ' fell on the road. The Mercy Corps can carry them home within a day, from the Expedition Board.</p>' : '')) +
       '<button class="btn" id="expok">Back to the board</button></div>', md => { md.querySelector('#expok').onclick = closeModal; });
   }
@@ -2551,7 +2552,7 @@
     return '<div class="iusers"><small>Used by</small>' + (uu ? uu.map(c => '<span class="uchip' + (m && c === m.cls ? ' me' : '') + '">' + L.CLASSES[c].name + '</span>').join('') : '<span class="uchip any">Any class</span>') + (!ok ? '<em>' + esc(m.name) + ' can’t use this</em>' : '') + '</div>';
   }
   function typeFx(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + (it.slot !== 'main' && it.slot !== 'off' ? ' per piece worn' : '') + '</span></p>' : ''; }
-  const bound = it => it.rset != null || it.rar === 'goblin' || it.wb != null;
+  const bound = it => it.rset != null || it.rar === 'goblin' || it.wb != null || L.riftBound(it);
   function itemEffect(it) {
     const st = L.itemStats(it);
     return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (it.aff ? ', ' + affText(it) : '');
@@ -2742,14 +2743,24 @@
 
 
   // ---------- enchantments: sockets on each item, and moving an enchant from one item to another ----------
-  const ROMAN9 = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+  const ROMAN9 = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   const enchName = x => L.ENCH[x.id].name + ' ' + ROMAN9[x.t];
   function enchBlock(it) {
     const n = L.sockets(it), l = L.enchList(it); if (!n) return '';
     let h = '';
-    for (let i = 0; i < n; i++) h += l[i] ? '<div class="esock on"><i></i><b>' + enchName(l[i]) + '</b><small>' + L.enchText(l[i]) + '</small></div>' : '<div class="esock"><i></i><small>Empty socket</small></div>';
+    const rift = (S.maxFloorEver || 0) > L.RIFT_FROM || (S.rglass || 0) > 0;
+    for (let i = 0; i < n; i++) h += l[i] ? '<div class="esock on' + (l[i].t >= 10 ? ' rift' : '') + '"><i></i><b>' + enchName(l[i]) + '</b><small>' + L.enchText(l[i]) + '</small>' + (rift && l[i].t === 9 ? '<button class="btn small ghost" data-rift="' + it.uid + ':' + i + '">Rift-glass to X</button>' : '') + '</div>' : '<div class="esock"><i></i><small>Empty socket</small></div>';
     return '<div class="iench"><div class="ienh">Enchant sockets ' + tipI('Sockets come from rarity and item level (one more at floor 30 and at floor 80). Most enchants help the whole party while anyone in it wears the item. Flow, Leech, Bulwark and Plating help only the hero wearing it. Use Disenchant on another item to move one of its enchants here.') + '</div>' + h + '</div>';
   }
+  // Rift-glass (v146): tier IX enchant to tier X at the Enchanter.
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-rift]'); if (!b) return;
+    const [uid, k] = b.dataset.rift.split(':'), c = L.riftCost();
+    modal('<div class="center"><h2>Rift-glass</h2><p>Fuse ' + c.glass + ' Rift-glass and ' + fmt(c.dust) + ' Dust into this enchant to raise it from tier IX to <b>tier X</b>. You have ' + (S.rglass || 0) + ' Rift-glass. Only at the Enchanter. The item becomes bound to your Hold (no Market or Mail).</p><div class="row"><button class="btn ghost" id="rg-no">Not now</button><button class="btn" id="rg-yes">Fuse it</button></div></div>', md => {
+      md.querySelector('#rg-no').onclick = closeModal;
+      md.querySelector('#rg-yes').onclick = () => { const r = L.riftInfuse(S, uid, +k); closeModal(); if (!r.ok) { toast('lock', 'Could not fuse it', r.why + '.', 'warn'); return; } sfx.relic(); save(); toast('dust', 'Tier X enchant', 'The Rift-glass took. ' + (S.rglass || 0) + ' Rift-glass left.', 'feat'); updatePanel(true); };
+    });
+  });
   // ---------- the Enchanter (John, 2026-11-24) ----------
   // Enchanting and disenchanting happen on a visit to the Enchanter, like stopping at the campfire: the dive pauses
   // while you are there, then you leave and carry on from the same floor. v99: everything is done in the counter panel
@@ -7342,7 +7353,7 @@
   function openHold() {
     modal('<div class="maphead"><div><h2>The Hold</h2><small>Iron Covenant fortress above the tear. Tap a tent to go there. Your dive on floor ' + S.floor + ' waits for you.</small></div><button class="iconbtn" id="hold-x" aria-label="Close">&times;</button></div>' +
       '<div class="holdview"><canvas id="holdcv"></canvas><div class="holdtents' + (holdTents().length > 5 ? ' n7' : '') + '">' + holdTents().map(([id, n, , , sub]) => '<button data-hold="' + id + '"><b>' + n + '</b><small>' + sub + '</small></button>').join('') + '</div></div>' +
-      '<div class="row"><button class="btn ghost" id="hold-map">&larr; Map of the Deep</button>' + (L.npPlus(S) ? '<button class="btn ghost" id="hold-works">Hold works</button>' : '') + '</div>', md => {
+      '<div class="row"><button class="btn ghost" id="hold-map">&larr; Map of the Deep</button>' + (L.npPlus(S) || L.holdOpen(S) ? '<button class="btn ghost" id="hold-works">' + (L.holdOpen(S) ? 'Rebuild the Hold' : 'Hold works') + '</button>' : '') + '</div>', md => {
         md.classList.add('holdsheet');
         const cv = $('holdcv'); requestAnimationFrame(() => drawHold(cv));
         md.querySelector('#hold-x').onclick = closeModal; md.querySelector('#hold-map').onclick = openMap; const wk = md.querySelector('#hold-works'); if (wk) wk.onclick = openWorks;
@@ -7604,7 +7615,7 @@
       items: [
         ['book', 'New story chapters', 'Opens Dec 4', ['New chapters for the Hold and your companions, in the Journal.'], 'done'],
         ['map', 'Eight new regions', 'Floors 151 to 230, opens Dec 4', ['New foes, guardians and region sets.', 'Much tougher than Act One: the deeper acts are built to last the whole year.'], 'done'],
-        ['hammer', 'Rebuild the Hold', 'The tents become buildings', ['The Campfire grows into a Barracks with more bench room.', 'The Armorer becomes a Forge and the Enchanter a Tower.', 'A new Expedition Gate and Map Room open.']],
+        ['hammer', 'Rebuild the Hold', 'The tents become buildings, opens Dec 4', ['The Campfire grows into a Barracks with more bench room.', 'The Armorer becomes a Forge and the Enchanter a Tower.', 'A new Expedition Gate and Map Room open.'], 'done'],
         ['users', 'Expeditions, part two', 'Teams of up to three', ['Send up to three NPCs together.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.', 'Already here: teams of up to three.'], 'part'],
         ['duel', 'Ember Ring seasons', 'Live now, a ranked season every month', ['Ring seasons came early: one every calendar month instead of one per act. Season 1 ends Dec 31.', 'The top 3 win the Ember Champion title and frame, the top 25 the Season Laurel emblem. Looks only.', 'Ring Mastery came with them, and team battles (your hero plus two companions) are already here too.'], 'early'],
         ['star', 'The Thaw', 'Spring festival, March', ['For one week the Weeping Aqueduct runs clean, and its eels drop spring gifts.']],
@@ -7618,7 +7629,7 @@
         ['crown', 'Warlords', 'Named alliance champions', ['Alliance elites rise into Warlords who move between regions each week.', 'Beat them to push your alliance’s front.']],
         ['users', 'Company expeditions', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.']],
         ['map', 'Eight more regions', 'Floors 231 to 310, opens Dec 4', ['New regions, foes, guardians and sets.'], 'done'],
-        ['dust', 'Rift-glass', 'A new crafting material', ['Found on expeditions and in the new regions.', 'Opens a tenth enchant tier.', 'Already here: the Armorer’s <b>Reforge</b> (from NP+1) rerolls an item’s enchants and weapon type.'], 'part'],
+        ['dust', 'Rift-glass', 'A new crafting material, opens Dec 4', ['Found on expeditions and in the new regions.', 'Opens a tenth enchant tier.', 'Also here: the Armorer’s <b>Reforge</b> (from NP+1) rerolls an item’s enchants and weapon type.'], 'done'],
         ['star', 'Midsummer Ember Games', 'Summer festival, June', ['A festival tournament in the Ember Ring.']],
       ] },
     { id: 'act4', tag: 'Act IV', name: 'The Last Surge', when: 'Opens Dec 4, 2026', st: 'next', pic: 's:wyrm,lich',
@@ -7744,6 +7755,14 @@
         '<b>Success</b>: gold, hero XP, Dust and sometimes gear (Deadly and Legendary jobs can bring a region set piece). <b>Failure</b>: they come home and rest a few hours.',
         'On <b>Deadly</b> and <b>Legendary</b> jobs a hired companion can fall and leave. Their gear stays in your bag, and for a day the <b>Mercy Corps</b> can carry them home. Story and Legendary companions never fall.',
         'Ranks: <b>Veteran</b> after 3 wins (+5% odds), <b>Elite</b> after 10 (+10%, 10% faster), <b>Champion</b> after 25 (+15%, 25% more loot).']],
+      ['Rebuild the Hold', 'i:hammer', 'From Act Two, the Hold’s tents become buildings. Open the Hold view and press Rebuild the Hold.', [
+        '<b>The Barracks</b> (Campfire): 2 more spots at the fire. <b>The Forge</b> (Armorer): +3% party health. <b>The Enchanter’s Tower</b>: 20% less Dust to enchant at the Enchanter.',
+        '<b>The Expedition Gate</b>: one more expedition out at once. <b>The Map Room</b>: +5% expedition odds.',
+        'Each is a one-time gold buy, priced in hours of your usual income, and is kept through Rekindles and New Playthroughs.']],
+      ['Rift-glass', 'i:dust', 'A crafting material from Act Three that opens a tenth enchant tier.', [
+        'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
+        'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. Open the item and press <b>Rift-glass to X</b> on the enchant.',
+        'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
       ['Players Guild', 'i:users', 'Fill seats with other players’ heroes. They are stronger than companions.', [
         'Sign in, open the <b>Guild</b> tab, press <b>Invite</b>.',
         'They <b>accept or decline</b>. Accepted heroes join at camp.',
@@ -8133,6 +8152,7 @@
       'The story ends differently for each alliance. Yours decides how your story ends.',
       'Finish the story to open the Eternal Crystal in Skills > Rekindle: endless floors, each tougher than the last, with its own Eternal leaderboard. Rewards are looks only.',
       'The world map shows one act at a time, with a tab for each act.',
+      'Rebuild the Hold: once you reach Act Two, the Hold view turns the tents into five buildings, each with a lasting perk.',
       'Expeditions: from hero level 10, send companions resting at the Campfire out on jobs from the Guild tab for gold, Dust, hero XP and gear.',
     ] },
     { v: 145, date: 'November 2026', title: 'Small fixes', items: [
@@ -9037,11 +9057,17 @@
     const row = (x, perk) => { const has = S.reno && S.reno[x.id], cost = L.renoCost(S, x.id);
       return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>' + esc(x.line) + (perk ? ' · <b>' + esc(x.fx) + '</b>' : ' · looks only') + ' · ' + hrs(x.h) + ' of your income</small></div>' +
         (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-reno="' + x.id + '"' + (S.gold < cost ? ' disabled title="Not enough gold"' : '') + '>' + icon('coin') + fmt(cost) + '</button>') + '</div>'; };
-    modal('<div class="maphead"><div><h2>Hold works</h2><small>NP+ projects for the Hold. Built once, kept through every New Playthrough.</small></div><button class="iconbtn" id="wk-x" aria-label="Close">&times;</button></div>' +
-      '<h3 class="sub">Renovations</h3><div class="rglist">' + L.RENOS.map(x => row(x, true)).join('') + '</div>' +
-      '<h3 class="sub">Decorations</h3><div class="rglist">' + L.DECOS.map(x => row(x, false)).join('') + '</div>' +
+    const brow = x => { const has = L.holdHas(S, x.id), cost = L.holdCost(S, x.id);
+      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>The ' + esc(x.from) + ' rebuilt. ' + esc(x.line) + ' · <b>' + esc(x.fx) + '</b> · ' + hrs(x.h) + ' of your income</small></div>' +
+        (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-hold="' + x.id + '"' + (S.gold < cost ? ' disabled title="Not enough gold"' : '') + '>' + icon('coin') + fmt(cost) + '</button>') + '</div>'; };
+    modal('<div class="maphead"><div><h2>' + (L.holdOpen(S) ? 'Rebuild the Hold' : 'Hold works') + '</h2><small>Built once, kept through Rekindles and every New Playthrough.</small></div><button class="iconbtn" id="wk-x" aria-label="Close">&times;</button></div>' +
+      (L.holdOpen(S) ? '<h3 class="sub">Buildings</h3><p class="note small">Act Two is open: the tents can become real buildings.</p><div class="rglist">' + L.HOLD_BUILD.map(brow).join('') + '</div>' : '') +
+      (L.npPlus(S) ? '<h3 class="sub">Renovations</h3><div class="rglist">' + L.RENOS.map(x => row(x, true)).join('') + '</div>' +
+      '<h3 class="sub">Decorations</h3><div class="rglist">' + L.DECOS.map(x => row(x, false)).join('') + '</div>' : '<p class="note small">Renovations and decorations open with a New Playthrough.</p>') +
       '<p class="note small">Prices follow your usual income in the deep and are set once a day.</p><div class="row"><button class="btn ghost" id="wk-hold">&larr; The Hold</button></div>', md => {
         md.querySelector('#wk-x').onclick = closeModal; md.querySelector('#wk-hold').onclick = openHold;
+        md.querySelectorAll('[data-hold]').forEach(b => b.onclick = () => { const x = L.HOLD_BUILD.find(q => q.id === b.dataset.hold), c = L.buildHold(S, x.id); if (!c) return;
+          save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('star', x.name + ' is built', x.fx + '. -' + fmt(c) + ' gold.', 'feat'); updatePanel(true); updateSeats(true); openWorks(); });
         md.querySelectorAll('[data-reno]').forEach(b => b.onclick = () => { const id = b.dataset.reno, x = L.RENOS.find(q => q.id === id) || L.DECOS.find(q => q.id === id), c = L.buildReno(S, id); if (!c) return;
           save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('star', x.name + ' is built', (x.fx ? x.fx + '. ' : '') + '-' + fmt(c) + ' gold.', 'feat'); updatePanel(true); openWorks(); });
       });

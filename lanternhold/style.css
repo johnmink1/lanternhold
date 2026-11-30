@@ -3053,3 +3053,5 @@ body:not(.incamp) .seat.bench [data-train],body:not(.incamp) .seat.bench [data-s
 .exppick:disabled{opacity:.45;cursor:default}
 .expfit{font-size:11px;color:var(--good);font-weight:700}
 .expodds{font-size:14px;margin:4px 0 10px}
+.esock.rift b{color:var(--violet)}
+.esock .btn{margin-top:4px}
