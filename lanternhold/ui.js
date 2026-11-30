@@ -3942,6 +3942,7 @@
     RH.tap(ev);
     L.strike(S, Date.now(), null, events);
     strikesThisSession++;
+    if (strikesThisSession % 10 === 0) paintStrain();
     if (strikesThisSession === 8) $('hint').style.opacity = 0;
     if (ev && ev.clientX != null && !(S.foe && S.foe.wounded)) {
       const r = arena.getBoundingClientRect();
@@ -4253,10 +4254,25 @@
     el.hidden = !on; if (on) { el.innerHTML = icon('lantern'); el.dataset.tip = 'The Lantern Keeper is here. ' + S.keeper.name + ' is online: +' + Math.round(L.KEEPER * 100) + '% damage, healing, gold, hero XP and gear finds for every hero.'; }
   }
   setInterval(paintKeeper, 15000);
+  // Ember Strain (John, 30 Nov 2026): a small ember by the tap button that dims during long nonstop tapping and glows
+  // back as you rest. Hidden until strain is well past normal play. Taps lose strength only in the lower half.
+  let esWarned = false;
+  function paintStrain() {
+    const el = $('esmeter'); if (!el || !S.hero) return;
+    const now = Date.now(), v = L.esStrain(S, now), g = L.esGlow(S, now), m = L.esMul(v);
+    el.hidden = g > 0.8;
+    if (el.hidden) { if (m >= 1) esWarned = false; return; }
+    el.style.setProperty('--es', g.toFixed(3)); el.classList.toggle('weak', m < 1);
+    const p = Math.round(m * 100), secs = Math.ceil(Math.max(0, v - L.ES_FREE) / L.ES_RATE);
+    el.dataset.tip = 'Ember Strain: ' + (m < 1 ? 'your taps hit at ' + p + '% strength. Rest from tapping and the ember glows back' + (secs > 60 ? ' (full strength in about ' + Math.ceil(secs / 60) + ' min).' : ' in ' + secs + ' s.') : 'long nonstop tapping dims this ember. Taps lose strength only once it is half dark.') + ' Your party, abilities and auto strikes are never affected.';
+    el.setAttribute('aria-label', 'Ember Strain, taps at ' + p + '% strength');
+    if (m < 1 && !esWarned) { esWarned = true; toast('flame', 'Ember Strain', 'Long nonstop tapping has tired your strikes. Rest your hand a while and the ember glows back.', 'warn'); }
+  }
+  setInterval(paintStrain, 1000);
   // v140 (John 27 Nov): the Lantern Keeper buff starts as soon as the Keeper signs in. Fresh reads (no 60 s cache),
   // every 30 s, and the Keeper's own game checks right after it publishes its hero.
   setTimeout(loadOnline, 2000); setInterval(loadOnline, 30000);
-  { const tt = $('taptip'); if (tt) ['click', 'pointerdown', 'mousedown', 'touchstart'].forEach(ev => tt.addEventListener(ev, e => e.stopPropagation())); }
+  ['taptip', 'esmeter'].forEach(id => { const tt = $(id); if (tt) ['click', 'pointerdown', 'mousedown', 'touchstart'].forEach(ev => tt.addEventListener(ev, e => e.stopPropagation())); });
   // ---------- v141 screen layout (John 27 Nov: "make each section a module that can be re-arranged and added/removed") ----------
   // Saved in S.settings.lay so it follows the hero (NP+ keeps settings). Battle, foe and abilities can move but never hide;
   // the floor bar stays on top of the battle. New heroes get the default layout until the tutorial is done,
@@ -7654,6 +7670,10 @@
         'Strikes that come too fast for too long, or with machine-even spacing, crack the back wall. Fast human tapping does not.',
         'If the wall breaks, the Guardian takes the stage. <b>Nothing lands on it</b>, and the foe behind it waits.',
         'Slow down for about three seconds and it withdraws. You lose nothing but the time.']],
+      ['Ember Strain', 's:sentinel', 'Long nonstop tapping tires your strikes. Rest and they come back.', [
+        'A small ember by the tap button shows it. It appears only after many minutes of nonstop tapping and dims as you keep going.',
+        'Once it is half dark, each tap hits a little softer, down to a tenth of its strength. Your party, abilities and auto strikes are never affected.',
+        'Rest from tapping and the ember glows back, a little every second (full strength in a few minutes, even while you are away).']],
       ['World boss weekends', 's:colossus', 'One giant Rift boss every weekend that all signed-in players fight together.', [
         'Opens at hero level ' + L.unlockOf('boss').lv + ' for signed-in players. Runs Friday to Sunday (UTC). A purple bar on the stage shows it; tap it to join a <b>two-minute assault</b>, once every 15 minutes.',
         'Every assault chips the shared health bar, but only your <b>best ' + L.WB_BEST + ' assaults</b> count toward your rank, Sigils and Mythic roll.',
