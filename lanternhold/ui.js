@@ -1,4 +1,4 @@
-/* lh-build 202611280240 */
+/* lh-build 202611301259 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -7967,6 +7967,9 @@
   const PATCH_NOTES = [
     { v: 145, date: 'November 2026', title: 'Small fixes', items: [
       'Ember Ring: Normal and Hardcore heroes now have separate Rings, with their own foes, ranks, team battles and season standings.',
+      'Ember Strain: very long nonstop tapping slowly tires your strikes. A small ember by the tap button shows it; rest and it glows back. Normal play never reaches it.',
+      'Signed in, the game now loads your account save before showing anything, so an old copy on a device never flashes up first.',
+      'Fixes: the Market quest shows its minimum price, the hint chip\'s x works, scrap ticks are remembered, and the Damage meter notes it counts landed damage.',
     ] },
     { v: 144, date: 'November 2026', title: 'Small fixes', items: [
       'Party panel: borrowed heroes show their real power level instead of 0.',
