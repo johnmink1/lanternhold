@@ -1,4 +1,4 @@
-/* lh-build 202611301419 */
+/* lh-build 202611301421 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -3029,3 +3029,30 @@ body:not(.incamp) .seat.bench [data-train],body:not(.incamp) .seat.bench [data-s
   .tabs.fit1 [data-tab="dash"] svg,.tabs.fit3 .townitem svg,.tabs.fit4 button svg{display:block!important;width:17px;height:17px}
   .tabs.fit5{flex-wrap:wrap;justify-content:flex-start;row-gap:0}
 }
+
+/* v146 world map act tabs */
+.actabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+.actabs .btn{min-width:0}
+/* v146 Expedition Board */
+.explist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:6px 0 10px}
+.expc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.expc p{margin:0;font-size:13px;color:var(--muted)}
+.exph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.exph b{font-size:14px;min-width:0}
+.expd{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.expd.d-easy{color:var(--good)}.expd.d-fair{color:var(--sky)}.expd.d-hard{color:var(--gold)}.expd.d-deadly{color:var(--ember)}.expd.d-legendary{color:var(--violet)}
+.expf{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--dim)}
+.expf .warn,.expc .warn{color:var(--bad)}
+.expc .btn{align-self:flex-start}
+.expbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.expbar i{display:block;height:100%;background:var(--gold)}
+.expteam{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:8px 0}
+.exppick{display:block;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--text);cursor:pointer}
+.exppick small{display:block;color:var(--muted);margin-top:2px}
+.exppick.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.exppick:disabled{opacity:.45;cursor:default}
+.expfit{font-size:11px;color:var(--good);font-weight:700}
+.expodds{font-size:14px;margin:4px 0 10px}
+.esock.rift b{color:var(--violet)}
+.esock .btn{margin-top:4px}
+.expd.d-nexus{color:#ff8fd0}

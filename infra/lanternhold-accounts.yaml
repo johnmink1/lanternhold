@@ -2062,6 +2062,15 @@ Resources:
       AuthorizerId: !Ref JwtAuthorizer
       Target: !Sub 'integrations/${WardenIntegration}'
 
+  WardenStoryRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /admin/story
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub 'integrations/${WardenIntegration}'
+
   LooksFunctionRole:
     Type: AWS::IAM::Role
     Properties:
