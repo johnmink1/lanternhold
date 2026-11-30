@@ -3010,7 +3010,7 @@
       order.slice(k).forEach(f => { clr[f] = null; if (f === 'src') clr.idx = null; });
       return ewSet(clr);
     }
-    if (d.ewrar) { scrapOpts[d.ewrar] = !scrapOpts[d.ewrar]; return paintEnchPanel(true); }
+    if (d.ewrar) { scrapOpts[d.ewrar] = !scrapOpts[d.ewrar]; keepScrap(); return paintEnchPanel(true); }
     if (d.ewgo === 'scrap') {
       const l = shopScrap(); if (!l.length) return; let g = 0, dd = 0; const was = l.map(craftItem); for (const it of l) { dd += L.dustValue(it); g += L.salvage(S, it.uid); }
       logScrap('Scrapped for Dust at the Enchanter', was, g, dd);
@@ -3030,7 +3030,7 @@
       ewReset(EW.mode); EW.done = msg; paintEnchPanel(true); paintEnchOv();
     }
   }
-  $('enchpanel') && $('enchpanel').addEventListener('change', e => { const c = e.target.closest('[data-ewopt]'); if (c) { scrapOpts[c.dataset.ewopt] = c.checked; paintEnchPanel(true); } });
+  $('enchpanel') && $('enchpanel').addEventListener('change', e => { const c = e.target.closest('[data-ewopt]'); if (c) { scrapOpts[c.dataset.ewopt] = c.checked; keepScrap(); paintEnchPanel(true); } });
   // v125 compact counter (Kyvia, Discord: the shop scene takes a third of the screen when you only want the gear list):
   // the header's Compact button hides the scene in every shop; the choice is saved per browser (lh_shopmin).
   function shopMin() { try { return localStorage.getItem('lh_shopmin') === '1'; } catch (e) { return false; } }
@@ -3386,6 +3386,9 @@
 
   // ---------- mass scrap ----------
   const scrapOpts = { common: true, fine: true, rare: false, epic: false, set: false, keepBest: true, keepUp: true };
+  // scrap ticks are a per-device choice, kept across reloads and the Normal/Hardcore swap
+  try { const o = JSON.parse(localStorage.getItem('lh_scrap') || 'null'); if (o) for (const k in o) if (typeof o[k] === 'boolean' && /^[a-zA-Z]{1,12}$/.test(k)) scrapOpts[k] = o[k]; } catch (e) {}
+  const keepScrap = () => { try { localStorage.setItem('lh_scrap', JSON.stringify(scrapOpts)); } catch (e) {} };
   // Items a bulk action may take, by rarity ticks and keep rules. Worn and locked items are always left alone.
   function bulkList(o) {
     const best = new Set();
@@ -3409,7 +3412,7 @@
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
         '<p class="scrapsum">' + (list.length ? 'Scraps <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> and <b>' + fmt(list.reduce((a, it) => a + L.dustValue(it), 0)) + ' Dust</b>.' : 'Nothing matches. Tick more rarities above.') + '</p>' +
         '<div class="row"><button class="btn danger" id="s-go"' + (list.length ? '' : ' disabled') + '>Scrap ' + list.length + '</button><button class="btn ghost" id="s-x">Cancel</button></div>', md => {
-          md.querySelectorAll('[data-opt]').forEach(c => c.onchange = () => { scrapOpts[c.dataset.opt] = c.checked; draw(); });
+          md.querySelectorAll('[data-opt]').forEach(c => c.onchange = () => { scrapOpts[c.dataset.opt] = c.checked; keepScrap(); draw(); });
           md.querySelector('#s-x').onclick = closeModal;
           md.querySelector('#s-go').onclick = () => {
             const l = scrapList(), was = l.map(craftItem); let g = 0, d = 0; for (const it of l) { d += L.dustValue(it); g += L.salvage(S, it.uid); }
@@ -3784,7 +3787,7 @@
     else h = '<table class="ttab mtab"><tbody>' + rows.map(x => {
       const m = METER_NAME[x.key] ? null : L.memberById(x.key), nm = m ? esc(m.name) + ' ' + classTag(m.cls) : METER_NAME[x.key][0] + (METER_NAME[x.key][1] ? ' ' + classTag(METER_NAME[x.key][1]) : ''), pct = Math.round(x.dps / tot * 100);
       return '<tr><td>' + nm + '</td><td>' + fmt(x.dps) + '/s</td><td><span class="tbar"><i style="width:' + pct + '%"></i></span> ' + pct + '%</td></tr>'; }).join('') +
-      '</tbody></table><p class="tsum">Total <b>' + fmt(tot) + '</b> damage/s over the last 30 s <button class="btn ghost small" id="meter-reset">Reset</button></p>';
+      '</tbody></table><p class="tsum">Total <b>' + fmt(tot) + '</b> damage landed/s over the last 30 s <button class="btn ghost small" id="meter-reset">Reset</button></p>';
     if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; const r = el.querySelector('#meter-reset'); if (r) r.onclick = () => { L.meterReset(S); el.dataset.h = ''; paintMeter(Date.now()); }; }
   }
   function updatePanel(force) {
@@ -7358,7 +7361,7 @@
     const on = S.hero && S.tut && S.tut.done && !S.nextOff && L.heroLv(S) < 12, n = on ? nextStep() : null, k = n ? n.t : '';
     if (k === nextKey) return; nextKey = k; el.hidden = !n; if (!n) return;
     el.innerHTML = '<span class="ns-l">Next</span><b>' + n.t + '</b><i class="ns-x" title="Hide these hints" aria-label="Hide these hints">&times;</i>';
-    el.onclick = e => { if (e.target.closest('.ns-x')) { S.nextOff = 1; save(); nextKey = ''; paintNextStep(); return; } const m = nextStep(); if (m) m.go(); };
+    el.onclick = e => { if (e.target.closest('.ns-x')) { S.nextOff = 1; save(); nextKey = null; paintNextStep(); return; } const m = nextStep(); if (m) m.go(); };
   }
   setInterval(paintNextStep, 2500);
   function coachAdvance() { const st = tutState(); st.i++; coachCtx = null; coachHide(); if (st.i >= TUT.length) { st.done = true; save(); } setTimeout(coachTick, 400); }
