@@ -7632,6 +7632,8 @@
     el.innerHTML = '<span class="ns-l">Next</span><b>' + n.t + '</b><i class="ns-x" title="Hide these hints" aria-label="Hide these hints">&times;</i>';
     el.onclick = e => { if (e.target.closest('.ns-x')) { S.nextOff = 1; save(); nextKey = null; paintNextStep(); return; } const m = nextStep(); if (m) m.go(); };
   }
+  // it sits inside the arena: a tap on it must not also strike the foe
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => $('nextstep').addEventListener(ev, e => e.stopPropagation()));
   setInterval(paintNextStep, 2500);
   function coachAdvance() { const st = tutState(); st.i++; coachCtx = null; coachHide(); if (st.i >= TUT.length) { st.done = true; save(); } setTimeout(coachTick, 400); }
   $('coachnext').addEventListener('click', coachAdvance);

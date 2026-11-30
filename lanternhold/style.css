@@ -2862,7 +2862,9 @@ details.tmfold[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8
 .loadouts .lo-lock{color:var(--dim);cursor:pointer;font:inherit;font-size:13px;padding:6px 10px}
 .loadouts .lo-lock svg{width:13px;height:13px}
 @media (max-width:720px){.loadouts{display:grid;grid-template-columns:1fr 1fr}.loadouts .lo-h{grid-column:1/-1}.loadouts .lo,.loadouts .lo-lock{justify-content:space-between;min-width:0}.loadouts .lo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
-.nextrow{display:flex;justify-content:center;width:100%}.nextrow .nextstep{margin:6px 0 2px;max-width:calc(100% - 24px);white-space:normal;flex:0 0 auto}
+/* v148: the Next hint floats over the top of the arena, so it never resizes the fight window when it comes and goes */
+.nextrow{position:absolute;top:8px;left:56px;right:56px;z-index:7;display:flex;justify-content:center;pointer-events:none}.nextrow .nextstep{margin:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;pointer-events:auto;background:color-mix(in srgb,var(--panel) 88%,rgba(245,194,66,.25))}.nextrow .nextstep b{overflow:hidden;text-overflow:ellipsis}
+body.atench .nextrow{display:none}
 
 /* v139 Sigil classes */
 .pick.cls{position:relative}

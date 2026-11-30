@@ -28,7 +28,14 @@ const FOES = [
   const { srv, url } = await serve(); const br = await chromium.launch();
   for (const size of ['desktop', 'phone']) {
     const { ctx, pg, errs } = await boot(br, url, size, L => { const s = L.newState(); L.startGame(s, 'multi', 'tank', 'Testa', 'unsworn'); s.levels.you = 5; s.maxFloor = s.maxFloorEver = 160; s.floor = 51; s.bag = [L.rollGear(s, 51)]; return s; });
-    await pg.waitForTimeout(7000); await clear(pg); // the 'Next:' hint strip settles in after ~5 s
+    await pg.waitForTimeout(1500); await clear(pg);
+    // the 'Next' hint chip (new heroes) comes and goes every few seconds: it must not resize the arena
+    const withHint = async on => pg.evaluate(on => { const n = document.getElementById('nextstep'); n.hidden = !on; if (on) n.innerHTML = '<span class="ns-l">Next</span><b>Train your party and claim a daily quest</b><i class="ns-x">&times;</i>'; return Math.round(document.getElementById('arena').getBoundingClientRect().height); }, on);
+    const a0 = await withHint(false), a1 = await withHint(true); await pg.waitForTimeout(200);
+    const tap = await pg.evaluate(() => { const S = window.LHDebug.S, c = S.stats.clicks, n = document.getElementById('nextstep'), r = n.getBoundingClientRect(), ar = document.getElementById('arena').getBoundingClientRect(); n.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { strike: S.stats.clicks !== c, inside: r.top >= ar.top && r.right <= ar.right && r.left >= ar.left }; });
+    T.ok(a0 === a1, `${size}: the Next hint does not resize the arena (${a0} -> ${a1}px)`);
+    T.ok(!tap.strike && tap.inside, `${size}: the Next hint sits inside the arena and tapping it does not strike`);
+    await withHint(false);
     const H = {};
     for (const [name, mk] of FOES) {
       const kind = await pg.evaluate(src => {
