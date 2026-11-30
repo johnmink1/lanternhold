@@ -1,4 +1,4 @@
-/* lh-build 202611302103 */
+/* lh-build 202611302143 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8228,10 +8228,14 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 148, date: 'December 2026', title: 'Small fixes', items: [
+    { v: 148, date: 'November 2026', title: 'Fixes from your reports', items: [
       'Normal and Hardcore play one at a time: opening one pauses the other until you press Play here.',
       'Time away now pays right when you return, also after switching saves or devices.',
       'Hardcore heroes show one HC badge in chat and on profiles instead of NP+ and HC side by side.',
+      'Two Necromancers in a party keep their own skeletons instead of replacing each other\'s.',
+      'Full pack: Expeditions, Warlords and the Loot Goblin\'s sack now keep set pieces or leave them behind, never sell them.',
+      'The Market quest asks for about 10 minutes of gold, never more than the priciest gear listed.',
+      'The Next hint no longer makes the fight window jump.',
     ] },
     { v: 147, date: 'December 2026', title: 'New Playthrough and the new acts', items: [
       'From Dec 4, New Playthrough (NP+) opens after the story ends at floor 400, next to the Eternal Crystal.',
@@ -8665,7 +8669,7 @@
     if (bagFull()) { toast('bag', 'Your pack is full', 'Salvage something first.', 'warn'); return; }
     if (l.price > S.gold) return;
     const r = await chatCall('POST', '/market/buy', { id: l.id, cls: l.cls, name: S.hero.name });
-    S.gold -= r.price; S.bag.push(fromServer(r.item)); L.qEv(S, 'mbuy', { g: r.price }); afterTrade(); sfx.coin();
+    S.gold -= r.price; S.bag.push(fromServer(r.item)); L.qEv(S, 'mbuy', { g: r.price, top: Math.max(r.price, ...trade.list.map(x => x.price || 0)) }); afterTrade(); sfx.coin();
     toast('bag', 'Bought ' + L.gearName(L.normItem(r.item)), 'It is in your pack now.', 'feat'); loadMarket();
   });
   const doCancel = (id, cls) => tradeAct(async () => {

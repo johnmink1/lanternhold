@@ -1,4 +1,4 @@
-/* lh-build 202611302103 */
+/* lh-build 202611302143 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -5680,7 +5680,11 @@
   Q({ id: 'ringdef', c: 'ring', ev: 'ringdef', n: 2, w: 5, g: qOn('ring'), t: q => 'Have your hero beat ' + q.n + ' challengers while it guards the Ring', go: 'ring' });
 
   // -- The Trading Post --
-  Q({ id: 'mbuy', c: 'market', ev: 'mbuy', n: 1, w: 5, g: qOn('buy'), mk: s => ({ mn: Math.max(1, Math.round(pipRate(s) * 60)) }), m: (d, s, q) => d.g >= (q && q.mn || pipRate(s) * 60), t: q => q.mn ? 'Buy a piece of gear worth ' + fmtQ(q.mn) + '+ gold on the Market' : 'Buy a piece of gear on the Market (worth about an hour of your gold)', go: 'market' });
+  // v148 (Kyvia, 30 Nov 2026): at high income an hour of gold was more than anything listed, so the quest could never be
+  // done. The target is now about 10 minutes of gold (older quests are cut down to that too), and never above the
+  // priciest listing the player saw when buying (d.top, sent by the Market).
+  const MBUY_MIN = 10;
+  Q({ id: 'mbuy', c: 'market', ev: 'mbuy', n: 1, w: 5, g: qOn('buy'), mk: s => ({ mn: Math.max(1, Math.round(pipRate(s) * MBUY_MIN)) }), m: (d, s, q) => d.g >= Math.min((q && q.mn) || Infinity, Math.max(1, pipRate(s) * MBUY_MIN), d.top > 0 ? d.top : Infinity), t: q => q.mn ? 'Buy a piece of gear worth ' + fmtQ(q.mn) + '+ gold on the Market (or the priciest one listed)' : 'Buy a piece of gear on the Market (worth about 10 minutes of your gold, or the priciest one listed)', go: 'market' });
   Q({ id: 'msold', c: 'market', ev: 'msold', n: 1, w: 6, g: qOn('sell'), t: () => 'Make a sale on the Market (gear, boss shards or Sigils)', go: 'market' });
 
   // -- World boss weekends and the Rift Gate --

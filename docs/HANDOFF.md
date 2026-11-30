@@ -68,6 +68,10 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## v148 bundle (30 Nov 2026, John: "push v148 after updating. Everything")
+- PR #132 one save slot live per account + away gold pays on return (server: `infra/deploy/v148/live-slot.sh`, run by John in CloudShell before the merge; it fetches save.js at commit 70c9efa, so keep branch claude/project-thread-282xu8), PR #134 each Necromancer keeps their own skeletons, PR #135 edge-case sweep + full-pack fixes (`packFind`) + Next hint over the arena.
+- Market quest `mbuy`: target `MBUY_MIN` 10 minutes of `pipRate` gold (was 60), and never above the priciest listing the buyer saw (`top` sent by `doBuy`). Older quests are capped the same way. (Kyvia, 30 Nov: at ~500B gold/h nothing listed cost an hour of gold.)
+
 ## Edge-case sweep (30 Nov 2026)
 
 John, 30 Nov 2026, after Kyvia found four bugs in a day: "this is something we should have tested for and caught". `tests/` holds checks for the kinds of bugs players kept finding. Run `sh tests/run.sh` (node checks plus `infra/test`) and `sh tests/run.sh --ui` (adds the Playwright checks, about 4 minutes) before every release. When a player finds a new kind of bug, add a case here, not just the fix.
