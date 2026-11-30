@@ -1,4 +1,4 @@
-/* lh-build 202611302021 */
+/* lh-build 202611302028 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -907,7 +907,14 @@ body.resting .arena{cursor:default}
 @media (max-width:520px){.mkgrid{grid-template-columns:repeat(2,1fr)}.mkfilters{grid-template-columns:1fr 1fr}.mkfilters select:last-child{grid-column:1/-1}}
 /* monster tricks */
 .foemods{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:0;margin:-2px 0 6px}
-.foemods:empty{display:none}
+.foemods:empty{visibility:hidden}
+/* Kyvia 30 Nov: keep the foe card one fixed size so the arena above it never jumps when a foe dies or gains mods */
+.foemods{flex-wrap:nowrap;justify-content:safe center;height:21px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.foemods::-webkit-scrollbar{display:none}
+.foemods .mod{flex:none;white-space:nowrap}
+.foename{min-width:0;white-space:nowrap}
+.foename>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.foename .tag{flex:none;max-width:60%}
 .foemods .mod{font-size:11px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:999px;background:#181e2a;border:1px solid var(--line);color:#e9dcc0;cursor:help}
 .foemods .m-enrage{background:#3a1511;border-color:#8a3324;color:#ffb39f}
 .foemods .m-ward{background:#12263a;border-color:#3d6f99;color:#bfe6ff}
