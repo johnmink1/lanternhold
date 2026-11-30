@@ -1,4 +1,4 @@
-/* lh-build 202611301909 */
+/* lh-build 202611302021 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1489,9 +1489,9 @@
   // NP+ training (John, 26 Nov 2026): gold costs x(1 + NP_TRAIN x tier). From NP+NP_TDUST_TIER, Healers, Necromancers
   // and Mages also pay Dust for every power level past NP_TDUST_LV: NP_TDUST x (tier - 1) x level / 100 each.
   const NP_TRAIN = 0.5, NP_TDUST = 5, NP_TDUST_TIER = 2, NP_TDUST_LV = 100, CASTER_CLS = { mage: 1, healer: 1, necro: 1 };
-  const npTrainMult = s => 1 + NP_TRAIN * npTier(s);
+  const npTrainMult = s => 1 + NP_TRAIN * npFoeTier(s, s && s.maxFloor);
   function trainDust(s, id, n) {
-    const t = npTier(s), m = memberById(id); if (t < NP_TDUST_TIER || !m || !CASTER_CLS[m.cls] || !(n > 0)) return 0;
+    const t = npFoeTier(s, s && s.maxFloor), m = memberById(id); if (t < NP_TDUST_TIER || !m || !CASTER_CLS[m.cls] || !(n > 0)) return 0;
     const a = Math.max(NP_TDUST_LV + 1, lvl(s, id) + 1), b = lvl(s, id) + n; if (b < a) return 0;
     return Math.ceil(NP_TDUST * (t - 1) / 100 * (a + b) * (b - a + 1) / 2);
   }
@@ -1521,12 +1521,17 @@
   // x(1 + NP_HP x tier) on floor 1, growing with depth by (1 + NP_HP_DEPTH x tier x floor); damage half as steep.
   // NP+1: health x2 on floor 1, x5 by floor 150. NP+10: x11 on floor 1, about x176 by floor 150.
   const NP_HP = 1, NP_HP_DEPTH = 0.01, NP_ATK = 0.5, NP_ATK_DEPTH = 0.005;
-  function npFoeHp(s, f) { const n = npTier(s); return n ? (1 + NP_HP * n) * (1 + NP_HP_DEPTH * n * Math.max(1, f || 1)) : 1; }
-  function npFoeAtk(s, f) { const n = npTier(s); return n ? (1 + NP_ATK * n) * (1 + NP_ATK_DEPTH * n * Math.max(1, f || 1)) : 1; }
+  // Early NP+ (John, 30 Nov 2026): a tier started before Acts Two to Four opened (npAt < ACT_TWO_AT) was a run back
+  // through Act One, so its foes, gold, training prices and marks are NP+ only up to floor 150. Past that the hero meets
+  // the same Acts Two to Four as everyone, keeping the tier's own perks (npBonus, npIlvl, Sigils, feats).
+  const npEarly = s => npTier(s) > 0 && !!(s && s.npAt) && s.npAt < ACT_TWO_AT;
+  const npFoeTier = (s, f) => npEarly(s) && (f || 1) > ACT_ONE_END ? 0 : npTier(s);
+  function npFoeHp(s, f) { const n = npFoeTier(s, f); return n ? (1 + NP_HP * n) * (1 + NP_HP_DEPTH * n * Math.max(1, f || 1)) : 1; }
+  function npFoeAtk(s, f) { const n = npFoeTier(s, f); return n ? (1 + NP_ATK * n) * (1 + NP_ATK_DEPTH * n * Math.max(1, f || 1)) : 1; }
   function npFoe(s) { return npFoeHp(s, s && s.floor); }
   function npBonus(s) { return 1 + NP_PER * npTier(s); }
   // NP+ foes drop gold x(1 + NP_HP x tier), matching their floor-1 health bump, so training keeps pace with the tougher fights.
-  function npGold(s) { return 1 + NP_HP * npTier(s); }
+  function npGold(s) { return 1 + NP_HP * npFoeTier(s, s && s.floor); }
   function npIlvl(s, f) { f = lootF(f); return npTier(s) ? Math.round(f * (1 + NP_ILVL * npTier(s))) : f; }
   // Gear from an earlier tier can't be worn (no stashing gear on an alt before starting over).
   function npOld(s, it) { return !!it && ((it.t | 0) < npTier(s)); }
@@ -3920,7 +3925,7 @@
   // NP+ marks: from NP+2 a share of monsters (15% per tier past 1, at most 75%) carries one mark, two from NP+6.
   // Guardians always carry one, two from NP+5, three from NP+8. Stoneskin and Spellproof never come together.
   function npMark(s, foe, rng) {
-    const n = npTier(s), r = rng || Math.random; if (n < NP_MARK_TIER) return;
+    const n = npFoeTier(s, s.floor), r = rng || Math.random; if (n < NP_MARK_TIER) return;
     const k = foe.boss ? (n >= 8 ? 3 : n >= 5 ? 2 : 1) : r() < Math.min(0.75, 0.15 * (n - 1)) ? (n >= 6 ? 2 : 1) : 0;
     let pool = NP_MOD_KEYS.slice(); foe.mods = foe.mods || [];
     for (let i = 0; i < k && pool.length; i++) {
@@ -5049,7 +5054,20 @@
   }
 
   // NP+ opens once the floor 150 guardian is beaten (the 'act1' story beat or a deeper floor).
-  function npReady(s) { return !!(s && s.hero) && npTier(s) < NP_MAX && ((s.story && s.story.seen && s.story.seen.act1) || (s.maxFloorEver || 1) > ACT_ONE_END); }
+  // From the day Acts Two to Four open (John, 30 Nov 2026), NP+ waits for the finale at STORY_END, beside the Eternal Crystal.
+  function npReady(s, now) { return !!(s && s.hero) && npTier(s) < NP_MAX && ((now || Date.now()) >= ACT_TWO_AT ? storyDone(s) : ((s.story && s.story.seen && s.story.seen.act1) || (s.maxFloorEver || 1) > ACT_ONE_END)); }
+  // "Rejoin the story" (John, 30 Nov 2026): an early NP+ run (npEarly) already beat floor 150 once, so once Act Two is open
+  // it may jump straight to floor 151, one time, whenever its party is ready. Act One's story counts as seen.
+  const canRejoin = (s, now) => npEarly(s) && !s.npSkip && actTwoOpen(now) && (s.maxFloor || 1) <= ACT_ONE_END;
+  function rejoinStory(s, now) {
+    if (!canRejoin(s, now)) return false;
+    s.npSkip = now || Date.now();
+    s.maxFloor = ACT_ONE_END + 1; s.maxFloorEver = Math.max(s.maxFloorEver || 1, ACT_ONE_END + 1);
+    s.story = s.story || { seen: {}, queue: [] }; const end = STORY.findIndex(b => b.id === 'act1');
+    STORY.slice(0, end + 1).forEach(b => { s.story.seen[b.id] = s.story.seen[b.id] || s.npSkip; }); s.story.queue = [];
+    gotoFloor(s, ACT_ONE_END + 1);
+    return true;
+  }
   // What a new playthrough keeps: the hero (name, class, alliance), Sigil buys (Bag of Holding, campfire spots, pass,
   // subscription, tonics and draughts), journal lore, feats, Rift tokens, settings, lifetime stats and account flags.
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
@@ -5805,7 +5823,7 @@
   const api = {
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
-    steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP,
+    steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,
     reqLevel, canWear, JOBS, jobValue, jobFree, campBonus, jobOf, assignJob, jobText,

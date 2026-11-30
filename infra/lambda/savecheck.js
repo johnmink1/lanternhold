@@ -85,7 +85,8 @@ function check(ck, s, now, ctx) {
     const h0 = h[ref.np] || [], allow = Math.max(R.X * m * nm * win, newTier ? R.X * (h0.length >= R.HIST ? p90(h0) : R.M0) * norm(ref.f, ref.np) * win : 0);
     if (gin > R.GMIN && gin > allow) bad('gold', 'Gained ' + big(gin) + ' gold in ' + span(dt) + '; at most ' + big(allow) + ' is possible for this hero (' + Math.round(gin / allow) + 'x over).');
     if (!ctx.claim && !fresh && cur.pt - ref.pt > dt * R.SPEED + R.SPEED_PAD) bad('speed', 'Played ' + span(cur.pt - ref.pt) + ' of game time in ' + span(dt) + ' of real time.');
-    if (!newTier && (fresh || ref.f >= R.FL_FROM) && cur.f - ref.f > R.FL_PAD + dt / R.FL_MIN) bad('floor', 'Deepest floor ' + ref.f + ' to ' + cur.f + ' in ' + span(dt) + '.');
+    // v147: an early NP+ run may jump once to floor 151 (core.js rejoinStory), so landing exactly there is not a skip.
+    if (!newTier && !(cur.np > 0 && cur.f === 151 && ref.f <= 150) && (fresh || ref.f >= R.FL_FROM) && cur.f - ref.f > R.FL_PAD + dt / R.FL_MIN) bad('floor', 'Deepest floor ' + ref.f + ' to ' + cur.f + ' in ' + span(dt) + '.');
     const lv0 = heroLv(ref.x), lv1 = heroLv(cur.x);
     if (!newTier && (fresh || lv0 >= R.LV_FROM) && lv1 - lv0 > R.LV_PAD + R.LV_H * dt / 3600) bad('xp', 'Hero level ' + lv0 + ' to ' + lv1 + ' in ' + span(dt) + '.');
     if (cur.b - ref.b > R.BAG_PAD + dt / R.BAG_S) bad('bag', (cur.b - ref.b) + ' items added to the bag in ' + span(dt) + '.');
