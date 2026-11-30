@@ -2272,7 +2272,7 @@
     const names = out.team.map(id => esc(L.memberById(id).name)).join(', ') || 'Your team';
     const fell = out.fell.map(id => { const f = (S.exp.fallen || []).find(y => y.id === id); return f && f.hire && f.hire.m ? esc(f.hire.m.name) : id; });
     modal('<div class="center"><h2>' + (out.ok ? 'Success' : 'The job failed') + '</h2><p><b>' + esc(L.expTitle(out.o)) + '</b></p>' +
-      (out.ok ? '<p>' + names + ' came back with <b>' + fmt(out.gold) + ' gold</b>, <b>' + fmt(out.dust) + ' Dust</b> and <b>' + fmt(out.xp) + ' hero XP</b>.</p>' + (out.glass ? '<p>And ' + out.glass + ' Rift-glass.</p>' : '') + (out.items.length ? '<p>Found: ' + out.items.map(it => esc(L.gearName ? L.gearName(it) : it.rar) + (it.sold ? ' (bag full, sold)' : '')).join(', ') + '.</p>' : '')
+      (out.ok ? '<p>' + names + ' came back with <b>' + fmt(out.gold) + ' gold</b>, <b>' + fmt(out.dust) + ' Dust</b> and <b>' + fmt(out.xp) + ' hero XP</b>.</p>' + (out.glass ? '<p>And ' + out.glass + ' Rift-glass.</p>' : '') + (out.items.length ? '<p>Found: ' + out.items.map(it => esc(L.gearName ? L.gearName(it) : it.rar) + (it.sold ? ' (bag full, sold)' : it.left ? ' (bag full, left behind)' : '')).join(', ') + '.</p>' : '')
         : '<p>' + names + ' came home hurt and rest for a few hours.</p>' + (fell.length ? '<p class="warn">' + fell.join(', ') + ' fell on the road. The Mercy Corps can carry them home within a day, from the Expedition Board.</p>' : '')) +
       '<button class="btn" id="expok">Back to the board</button></div>', md => { md.querySelector('#expok').onclick = closeModal; });
   }
@@ -7641,6 +7641,8 @@
     el.innerHTML = '<span class="ns-l">Next</span><b>' + n.t + '</b><i class="ns-x" title="Hide these hints" aria-label="Hide these hints">&times;</i>';
     el.onclick = e => { if (e.target.closest('.ns-x')) { S.nextOff = 1; save(); nextKey = null; paintNextStep(); return; } const m = nextStep(); if (m) m.go(); };
   }
+  // it sits inside the arena: a tap on it must not also strike the foe
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => $('nextstep').addEventListener(ev, e => e.stopPropagation()));
   setInterval(paintNextStep, 2500);
   function coachAdvance() { const st = tutState(); st.i++; coachCtx = null; coachHide(); if (st.i >= TUT.length) { st.done = true; save(); } setTimeout(coachTick, 400); }
   $('coachnext').addEventListener('click', coachAdvance);
