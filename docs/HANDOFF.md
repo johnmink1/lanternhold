@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v145 is live (30 Nov 2026, build 202611301259, PR #122 bundling #117-#121; Ring split server script infra/deploy/v145/ring-modes.sh is run separately); the next release is v146, and it can only hold QoL and bug fixes (see Feature freeze). Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v145 is live (30 Nov 2026, build 202611301259, PR #122 bundling #117-#121; Ring split server script infra/deploy/v145/ring-modes.sh is run separately); the next release is v146: Acts Two to Four, faction endings and the Eternal Crystal (see below; John lifted the feature freeze for it on 30 Nov). Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -10,7 +10,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 
 Do not ship changes one at a time. Collect everything John asks for into one numbered release, build and test it all together, then ship it once with a single summary of what changed. Only an urgent fix to something broken goes out on its own.
 
-## Feature freeze (John, 27 Nov 2026)
+## Feature freeze (John, 27 Nov 2026; lifted 30 Nov for Acts Two to Four)
 
 John, 27 Nov 2026 17:14 UTC, after v142: "no more game updates outside of QoL and bug patches." Until he lifts it:
 - Build only quality-of-life changes (layout, wording, readability, phone fixes, small conveniences) and bug or exploit fixes. No new systems, classes, modes, currencies, rewards or balance changes; bring any of those to John as a proposal instead of building them.
@@ -226,6 +226,18 @@ John: "watch the game logs... look out on odd things". Every 4 hours a read-only
   Party rows (same release, John): `seatLooks(id)` gives your own `prof.pf.g` / `S.wd.b` or a borrowed guest's `pf.g` / `wd.b` (refreshed in `applyGuestCards`); the profile banner tints the row (`.seat.sbn bn-*`), the war banner shows as a small pennant by the name (`seatBanner` caches the SVG so the seat list doesn't repaint each tick).
 
 - v132 SHIPPED 26 Nov 2026 19:40 UTC (PR #68, build 202611261905). Server ran 19:37 UTC from `infra/deploy/v132/profile.sh` (heroes, profile, invite) and `infra/deploy/v132/support.sh` (new `lanternhold-support`), fetched in CloudShell from raw GitHub at a pinned commit with an md5 check. The v132 invite.js had lost PR #49's `#d` alias for the reserved word `dec`, so GET /invites failed; invite was rolled back to `~/lhbak/lanternhold-invite-202611261937.zip` at 19:42 UTC and PR #69 carries the fix. Lesson: before deploying a Lambda, diff it against the live code (`aws lambda get-function` zip), not only against the repo.
+
+## v146 Acts Two to Four, faction endings and the Eternal Crystal (built 30 Nov 2026, opens Fri 4 Dec)
+
+John, 30 Nov 2026 12:58 UTC: build Acts 2-4 now, hard floors for a year-long game, an epic story, endings by the player's own faction, all opening Dec 4, John's account sees everything now, an Admin switch for others, and an Eternal mode after the story. His picks (decision cards, 13:10 UTC): pacing "about a year for top players"; Eternal rewards "leaderboard and looks only".
+- Content (core.js): regions 15-39 (BIOMES/ROSTERS/REGION_SETS/LORE/BOSS_SPECIAL, each with an `act` field), 200 new creatures, story chapters 16-41. Act 2 = floors 151-230, Act 3 = 231-310, Act 4 = 311-400 (`ACTS`, `actOf`). Story beats with a `side` field only show for that side (`storySide`); `finale_<side>` beats at floor 401 carry the ending (`endingOf`). Full story is in project files roadmap/roadmap-full-story-INTERNAL.md and only there; the public roadmap, Guide, wiki and patch notes stay spoiler-free (wiki lists new region and guardian names but hides their lore and creature text: `spoil()` in lanternhold-wiki/build.js).
+- Unlock: `ACT_TWO_AT` = Fri 4 Dec 2026 05:00 UTC (midnight Eastern). `floorCap(s)` is 150 before then, 400 after, endless once the Crystal is open. Early access: `setEarly()` (never saved) is turned on by the UI for admins and for accounts holding the wallet item `x.story`. The Admin tab's "Full story" button calls POST /admin/story (warden.js) to give or take it. Server script: infra/deploy/v146/story.sh (needs John's go; checks the live warden md5 first).
+- Difficulty: past 150 every act compounds HP and attack per floor (`DEEP_HP`, `DEEP_ATK` in core.js), plus extra monster tricks in Acts 3-4 and the Crystal. Tuned with the sim (see the thread "Build Acts 2-4 and Eternal mode" for numbers).
+- Eternal Crystal: after the finale the Rekindle tab offers it (`openCrystal`). Floors past 400 are Crystal depth (`crystalDepth`), +2%/floor HP and +1.2% attack, one more trick per 25 depth. Feats there (cr10/cr50/cr100) are `look: true` and add no damage. The Eternal leaderboard tab is read from /leaderboard (floor > 401), so no server change.
+- Difficulty (final pass): past 150 a one-time step (`DEEP_STEP_HP` 3.6, `DEEP_STEP_ATK` 2), then `DEEP_HP` 0.952 / `DEEP_ATK` 0.955 per floor on top of the old curve (which alone grows foe health 3.6x per 10 floors). Sim harness: /tmp/claude-0/sim/sim.js style bot (not in the repo); re-tune from real leaderboard progress after Dec 4.
+- New creature families (John 30 Nov: "new creatures that match our story with new artwork"): `wick` Wickling, `bell` Cantor Bell, `tome` Tomeling, `banner` Warbanner, `maw` Tidemaw, `foundry` Foundry Golem, `nyxling` Nyxling, `toad` Fen Croaker, `coffer` Coffer, `cloak` Hollow Cloak, `stag` Rootstag. Art in `vector.js` (`ART.*` + `ANCH`, `fitArt` scales banner/stag), names in core `FAMILY`, specials in `FOE_SPECIAL`, family lore `foe_*`, hunts in the quest list. 44 Act 2-4 roster creatures use them (every Act 2-4 region has at least one). No pixel fallback sprites (same as beetle/moth/crab).
+- Also in v146 (roadmap features, all client-side): Expeditions (`expState`/`expSend`/`expClaim`, Guild tab, hero level 10; teams of 3, ranks, falls + Mercy Corps rescue; Act 3 alliance contract, Act 4 Nexus run), Rebuild the Hold (`HOLD_BUILD`, `s.hold`, kept through NP+), Rift-glass (`s.rglass`, tier X enchant written as '0' in `en`; such items are bound because Market/Mail servers accept tiers 1-9 only), Warlords (`warlords(now)`, weekly, floor X7 of an Act 3/4 region), alliance Legendary sets (`ALLY_SETS`, item field `aset`, bound), festivals (`FESTIVALS`, Guild tab quest line, looks-only feats) and the One Year in the Deep feat (Nov 22, 2027).
+- Not built (need AWS or belong to 2027 seasons): Siege of the Hold, company expeditions, final-week world boss, Mercy goal, Expedition traits.
 
 ## v144: small fixes bundle (SHIPPED 28 Nov 2026 ~02:45 UTC, PR #115, build 202611280240)
 
