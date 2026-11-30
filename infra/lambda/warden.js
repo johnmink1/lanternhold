@@ -61,12 +61,6 @@ exports.handler = async (e) => {
         UpdateExpression: 'SET bal = if_not_exists(bal, :g) + :n, own = if_not_exists(own, :o)', ExpressionAttributeValues: { ':g': { N: '100' }, ':n': { N: String(n) }, ':o': { SS: ['f.plain'] } } }));
       return res(200, { ok: true, bal: +r.Attributes.bal.N });
     }
-    // Full story early (John, 30 Nov 2026): wallet item x.story lets a player into Acts Two to Four before they open for all.
-    if (rk === 'POST /admin/story') {
-      const h = await hero(id); if (!h || !h.u) return res(404, { error: 'player' });
-      const w = (await db.send(new D.UpdateItemCommand({ TableName: W, Key: { userId: h.u }, ReturnValues: 'ALL_NEW', UpdateExpression: (b.on ? 'ADD' : 'DELETE') + ' own :s', ExpressionAttributeValues: { ':s': { SS: ['x.story'] } } }))).Attributes;
-      return res(200, { ok: true, on: !!(w.own && w.own.SS.includes('x.story')) });
-    }
   } catch (x) { if (x.name === 'ConditionalCheckFailedException') return res(409, { error: 'state' }); throw x; }
   return res(404, { error: 'not found' });
 };

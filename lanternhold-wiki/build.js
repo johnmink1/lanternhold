@@ -261,14 +261,11 @@ ref({
 
 // ---- Regions ----
 const regionFloors = i => [i * 10 + 1, i * 10 + 10];
-// Acts Two to Four (v146): their regions are listed, but no place, guardian or creature stories, so the wiki spoils nothing.
-const ACT1_REGIONS = L.ACT_ONE_END / 10, spoil = i => i >= ACT1_REGIONS;
-const loreShown = x => x.id !== 'crystal' && !(/^(?:g|biome)(\d+)$/.exec(x.id) && spoil(+/\d+/.exec(x.id)[0]));
-const loreBy = id => { const m = /^(?:g|biome)(\d+)$/.exec(id); if (m && spoil(+m[1])) return null; return L.LORE.find(x => x.id === id); };
+const loreBy = id => L.LORE.find(x => x.id === id);
 ref({
   slug: 'regions', title: 'Regions of the Deep', nav: 'Regions', icon: 'map',
-  desc: 'All ' + L.BIOMES.length + ' regions of the Lantern Deep in Lanternhold Acts One to Four: floors, guardians, Grand War warbands, signature monsters and tricks.',
-  lede: 'The Deep runs ' + L.BIOMES.length + ' regions of ten floors each, from the Lamplit Cellars to floor ' + L.STORY_END + '. ' + L.ACTS.map(a => 'Act ' + ['', 'One', 'Two', 'Three', 'Four'][a.n] + ': floors ' + a.a + ' to ' + a.z).join('. ') + '. Acts Two to Four open Fri 4 Dec 2026. Past floor ' + L.STORY_END + ', the Eternal Crystal goes on forever.',
+  desc: 'All ' + L.BIOMES.length + ' regions of the Lantern Deep in Lanternhold Act One: floors, guardians, Grand War warbands, signature monsters and tricks.',
+  lede: 'Act One runs from the Lamplit Cellars to the Rift Threshold, ' + L.BIOMES.length + ' regions of ten floors each, ending on floor ' + L.ACT_ONE_END + '. Act Two opens with Grand War Season 2.',
   body: () => '<ol class="regions">' + L.BIOMES.map((b, i) => {
     const [a, z] = regionFloors(i), side = L.SIDES[b.war.side], gl = loreBy('g' + i), pl = loreBy('biome' + i);
     const boss = L.BOSS_SPRITES ? null : null;
@@ -300,7 +297,7 @@ ref({
     const RN = L.RAR_NAME, cpct = v => (Math.round(v * 1000) / 10) + '%';
     const creatures = L.ROSTERS.map((list, rn) => { const b = L.BIOMES[rn], cs = L.CREATURES.filter(c => c.r === rn);
       return '<h3 id="' + slug(b.name) + '-creatures">' + esc(b.name) + ' <small>floors ' + regionFloors(rn).join('–') + '</small></h3><div class="grid3">' + cs.map(c => { const w = L.creatureRegions(c).map(x => '<a href="/wiki/regions/#' + slug(L.BIOMES[x].name) + '">' + esc(L.BIOMES[x].name) + '</a>');
-        return card(c.id, esc(c.name), { pic: pic(c.fam, L.creatureHue(c), c.name, '', c.ov), body: (spoil(c.r) ? '' : '<p>' + esc(c.text) + '</p>') + kv([['Rarity', RN[c.rar]], ['Family', esc(L.FAMILY[c.fam])], ['Home', '<a href="/wiki/regions/#' + slug(b.name) + '">' + esc(b.name) + '</a> (about ' + cpct(L.creatureOdds(c, rn)) + ' of fights)'], w.length ? ['Wanders into', w.join(', ')] : null]) }); }).join('') + '</div>'; }).join('');
+        return card(c.id, esc(c.name), { pic: pic(c.fam, L.creatureHue(c), c.name, '', c.ov), body: '<p>' + esc(c.text) + '</p>' + kv([['Rarity', RN[c.rar]], ['Family', esc(L.FAMILY[c.fam])], ['Home', '<a href="/wiki/regions/#' + slug(b.name) + '">' + esc(b.name) + '</a> (about ' + cpct(L.creatureOdds(c, rn)) + ' of fights)'], w.length ? ['Wanders into', w.join(', ')] : null]) }); }).join('') + '</div>'; }).join('');
     return '<h2 id="creatures">Creatures</h2><p class="note">' + L.CREATURES.length + ' creatures, each with a home region where most of them spawn. About ' + Math.round((1 - L.ROSTER_HOME) * 100) + '% of fights are wanderers from the regions next door. Rare and very rare kinds glow. Every kind in a family shares its special attack and its Bestiary mastery.</p>' + creatures +
       '<h2 id="guardians">Guardians</h2>' + (bl ? '<p>' + esc(bl.text) + '</p>' : '') + '<div class="grid3">' + ['golem', 'wyrm', 'lich'].map(s => '<div class="mini center">' + pic(s, 0, s) + '</div>').join('') + '</div>' +
       '<p>Beat a guardian before the lantern runs out (' + 30 + ' seconds to start). Each region guardian is listed on <a href="/wiki/regions/">Regions</a>.</p>' +
@@ -325,7 +322,7 @@ ref({
         [['chest', 'treasure chests'], ['pack', 'ambushes'], ['lock', 'locked doors and chests'], ['goblin', 'Loot Goblins'], ['ghost', 'Ghost Lanterns'], ['merchant', 'merchants'], ['mercy', 'Mercy Corps encounters']].map(([k, n]) => L.EV_DAY[k] + ' ' + n).join(', ') +
         '. Alliance elites have no limit.</p>' : '') + related(['regions', 'world-boss']);
   },
-  index: () => { for (const c of L.CREATURES) addSearch('bestiary', c.name, c.id, L.RAR_NAME[c.rar] + '. Home: ' + L.BIOMES[c.r].name + '. ' + (spoil(c.r) ? '' : c.text), 'Monster');
+  index: () => { for (const c of L.CREATURES) addSearch('bestiary', c.name, c.id, L.RAR_NAME[c.rar] + '. Home: ' + L.BIOMES[c.r].name + '. ' + c.text, 'Monster');
     for (const m of Object.values(L.MODS)) addSearch('bestiary', m.name, 'tricks', 'Monster trick: ' + m.desc, 'Trick'); for (const sp of Object.values(L.SPECIALS || {})) addSearch('bestiary', sp.name, 'specials', 'Special attack: ' + sp.desc, 'Attack'); addSearch('bestiary', 'Loot Goblin', 'loot-goblin', 'A rare thief from floor ' + L.GOBLIN_FLOOR + '. Kill it within ' + L.GOBLIN_TIME + ' seconds.', 'Monster'); addSearch('bestiary', 'Ambushes', 'ambush', 'Packs of 2 to 4 monsters', 'Combat'); },
 });
 
@@ -377,7 +374,7 @@ ref({
         const b = L.BIOMES[i] || {}, two = L.rsetTwo ? L.rsetTwo(i) : 0, four = L.rsetFour ? L.rsetFour(i) : 0, fl = regionFloors(i);
         return card('rset-' + i, esc(r.name), { style: '--acc:' + (b.accent || 'var(--gold)'), pic: pic('chest', b.hue || 0, ''), sub: '<a href="/wiki/regions/#' + slug(b.name || '') + '">' + esc(b.name || '') + '</a> · floors ' + fl[0] + '–' + fl[1],
           body: '<div class="chips">' + ['Head', 'Chest', 'Legs', 'Feet'].map(n => chip(n, 'set')).join('') + '</div>' +
-            kv([['2 pieces', pct(two, 1) + ' ' + esc(KN[r.k] || r.k)], ['4 pieces', pct(four, 1) + ' damage and health']]) + (r.lore && !spoil(i) ? '<p class="quote">' + esc(r.lore) + '</p>' : '') });
+            kv([['2 pieces', pct(two, 1) + ' ' + esc(KN[r.k] || r.k)], ['4 pieces', pct(four, 1) + ' damage and health']]) + (r.lore ? '<p class="quote">' + esc(r.lore) + '</p>' : '') });
       }).join('') + '</div><p class="note">Piece names follow the wearer: plate for Tanks (Helm, Hauberk, Greaves, Sabatons), leather for Rogues (Hood, Jerkin, Breeches, Boots) and cloth for everyone else (Cowl, Vestment, Leggings, Slippers).</p>' : '';
     const sack = L.GOBLIN_SACK_GOLD ? '<h2 id="goblin-sack">The Loot Goblin’s Sack</h2><div class="grid2">' + card('goblin-sack-card', 'Loot Goblin’s Sack', { pic: pic('goblin', 0, 'Loot Goblin'), sub: 'Trinket · one of the rarest finds in the Deep',
       body: kv([['While worn', pct(L.GOBLIN_SACK_GOLD, 1) + ' gold for the whole party'], ['Drop chance', 'About one <a href="/wiki/bestiary/#loot-goblin">Loot Goblin</a> kill in ' + num(Math.round(1 / L.GOBLIN_SACK_CHANCE))], ['Sockets', '3 enchant sockets']]) }) + '</div>' : '';
@@ -519,13 +516,13 @@ ref({
   desc: 'The Lanternhold journal: the Hold, the Shattered Reach, the Nyx Rift and the Grand War, plus every place, guardian and relic entry.',
   lede: 'Journal entries unlock as you play. Places, guardians and the bearers’ relics can hint at the story, so they open on a tap.',
   body: () => {
-    const groups = []; for (const x of L.LORE.filter(loreShown)) { let g = groups.find(y => y.n === x.group); if (!g) groups.push(g = { n: x.group, e: [] }); g.e.push(x); }
+    const groups = []; for (const x of L.LORE) { let g = groups.find(y => y.n === x.group); if (!g) groups.push(g = { n: x.group, e: [] }); g.e.push(x); }
     const open = { 'The Grand War': 1, People: 1 };
     return '<div class="toc">' + groups.map(g => '<a href="#' + slug(g.n) + '">' + esc(g.n) + '</a>').join('') + '</div>' + groups.map(g => '<h2 id="' + slug(g.n) + '">' + esc(g.n) + '</h2>' +
       (open[g.n] ? '<div class="grid2">' + g.e.map(x => card('lore-' + x.id, esc(x.title), { body: '<p>' + esc(x.text) + '</p>' })).join('') + '</div>'
         : '<div class="spoil">' + g.e.map(x => '<details id="lore-' + x.id + '"><summary>' + esc(x.title) + '</summary><p>' + esc(x.text) + '</p></details>').join('') + '</div>')).join('');
   },
-  index: () => { for (const x of L.LORE.filter(loreShown)) addSearch('lore', x.title, 'lore-' + x.id, x.group + '. ' + x.text, 'Lore'); },
+  index: () => { for (const x of L.LORE) addSearch('lore', x.title, 'lore-' + x.id, x.group + '. ' + x.text, 'Lore'); },
 });
 
 // ---- Patch notes ----
