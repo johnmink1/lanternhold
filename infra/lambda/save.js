@@ -98,6 +98,10 @@ async function copySave(sub, sk, data, now, sv, why) {
   await db.send(new D.PutItemCommand({ TableName: TRADE, Item: { pk: { S: 'snap#' + pidOf(sub) }, sk: { S: sk }, data: { S: gzip(data) }, at: { N: String(now) },
     sum: { S: JSON.stringify({ g: p.g, f: p.f, pt: p.pt, np: p.np, x: p.x, why }) }, ttl: { N: String(Math.floor(now / 1000) + SNAP_DAYS * 86400) } } }));
 }
+async function liveSlot(sub0, item) {
+  const it = item || (await db.send(new D.GetItemCommand({ TableName: TABLE, Key: { userId: { S: sub0 } }, ProjectionExpression: 'ls', ConsistentRead: true }))).Item;
+  return it && it.ls ? it.ls.S : '';
+}
 exports.handler = async (event) => {
   const sub0 = event.requestContext && event.requestContext.authorizer && event.requestContext.authorizer.jwt && event.requestContext.authorizer.jwt.claims.sub;
   if (!sub0) return res(401, { error: 'not signed in' });
@@ -110,7 +114,7 @@ exports.handler = async (event) => {
     if (!r.Item || !r.Item.data || !r.Item.data.S) return r.Item && r.Item.rst ? res(200, { data: '', updated: Number(r.Item.updated.N), rst: Number(r.Item.rst.N), dv: '', hc: hc ? 1 : 0 }) : res(404, { error: 'no save', hc: hc ? 1 : 0 });
     const dv = r.Item.dv ? r.Item.dv.S : '';
     // ?peek=1: only who plays and when it last saved, so a device coming back can check without downloading the save.
-    if (event.queryStringParameters && event.queryStringParameters.peek) return res(200, { updated: Number(r.Item.updated.N), dv, hc: hc ? 1 : 0 });
+    if (event.queryStringParameters && event.queryStringParameters.peek) return res(200, { updated: Number(r.Item.updated.N), dv, hc: hc ? 1 : 0, ls: await liveSlot(sub0, hc ? null : r.Item) });
     // rst: an admin reset this player; games created before it start over
     return res(200, { data: r.Item.data.S, updated: Number(r.Item.updated.N), rst: r.Item.rst ? Number(r.Item.rst.N) : 0, dv, hc: hc ? 1 : 0 });
   }
@@ -122,6 +126,11 @@ exports.handler = async (event) => {
     if (typeof b.data !== 'string') return res(400, { error: 'missing data' });
     const now = Date.now();
     const sv = parse(b.data);
+    // One slot live per account (John, 30 Nov 2026): the account row's ls says which save ('n' Normal, 'h' Hardcore)
+    // was opened last. A save from the other slot that did not claim is refused with 409 'moved' ("Play here"), so
+    // Normal and Hardcore never earn live at the same time on two devices or tabs.
+    const mySlot = hc ? 'h' : 'n', slotDv = String(b.dv || '').slice(0, 24);
+    if (hc && slotDv && !b.claim) { const ls = await liveSlot(sub0); if (ls && ls !== mySlot) return res(409, { error: 'moved', ls }); }
     // Hardcore: deaths and lost gear never come undone, and no save crosses between the slots (always on).
     let hcd = null;
     if (sv) {
@@ -134,9 +143,9 @@ exports.handler = async (event) => {
     // The save check reads the trusted reference first (a small read: only ck, crd, the device and the play time).
     let ck = null, crd = 0, chk = null, row = null;
     if (MODE !== 'off' && sv && TRADE) try {
-      row = (await db.send(new D.GetItemCommand({ TableName: TABLE, Key, ProjectionExpression: 'ck, crd, dv, updated, rh', ConsistentRead: true }))).Item || null;
+      row = (await db.send(new D.GetItemCommand({ TableName: TABLE, Key, ProjectionExpression: 'ck, crd, dv, updated, rh, ls', ConsistentRead: true }))).Item || null;
       // A save another device's claim already blocks (409 'moved' below) is not checked: the player gets "Play here".
-      const moved = row && row.dv && !b.claim && row.dv.S !== String(b.dv || '').slice(0, 24);
+      const moved = row && !b.claim && (row.dv && row.dv.S !== String(b.dv || '').slice(0, 24) || !hc && slotDv && row.ls && row.ls.S !== mySlot);
       if (moved) throw { name: 'moved' };
       if (row && row.ck) ck = JSON.parse(row.ck.S); else if (row) ck = await seedFrom(sub);
       crd = row && row.crd ? Number(row.crd.N) : 0;
@@ -189,6 +198,7 @@ exports.handler = async (event) => {
     if (rz) { upd += ', rh = :rh'; vals[':rh'] = { S: JSON.stringify(rz.st) }; }
     if (dv) { upd += ', dv = :v'; vals[':v'] = { S: dv }; if (!claim) cond += ' AND (attribute_not_exists(dv) OR dv = :v)'; }
     else cond += ' AND attribute_not_exists(dv)'; // hotfix 27 Nov 04:47 UTC: an old tab with no device id can't overwrite a newer save
+    if (dv && !hc) { vals[':ls'] = { S: mySlot }; if (claim) upd += ', ls = :ls'; else cond += ' AND (attribute_not_exists(ls) OR ls = :ls)'; }
     // Trusted reference: an accepted, clean save becomes the new reference; a held save accepted in log mode does not.
     const day = dayOf(now), snapToday = chk && chk.ok && chk.ck.sd !== day;
     if (chk && chk.ok) {
@@ -212,6 +222,8 @@ exports.handler = async (event) => {
       return res(409, { error: 'moved', updated: r.Item ? Number(r.Item.updated.N) : 0 });
     }
     // Daily snapshot: the first accepted save of each UTC day.
+    // A Hardcore claim marks the account row (only if a Normal save exists: nothing else could be live).
+    if (hc && claim) try { await db.send(new D.UpdateItemCommand({ TableName: TABLE, Key: { userId: { S: sub0 } }, UpdateExpression: 'SET ls = :ls', ConditionExpression: 'attribute_exists(userId)', ExpressionAttributeValues: { ':ls': { S: 'h' } } })); } catch (e) { if (e.name !== 'ConditionalCheckFailedException') console.log('live slot', e.name); }
     if (snapToday && TRADE) try { await copySave(sub, day, b.data, now, sv, 'daily'); } catch (e) { console.log('snapshot', e.name); }
     if (TRADE) try { await logSave(sub, now, sv, b, chk && !chk.ok ? chk.flags : null, rz && rz.flags); } catch (e) { console.log('activity log', e.name || e); }
     if (HEROES && sv && !(chk && !chk.ok)) try { await putHof(sub, sv); } catch (e) { console.log('hof', e.name); }
