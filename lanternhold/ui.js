@@ -1,4 +1,4 @@
-/* lh-build 202611302143 */
+/* lh-build 202611302220 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8228,6 +8228,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 149, date: 'November 2026', title: 'Necromancer life drain', items: [
+      'Life drain now heals only the Necromancer, not the whole party.',
+    ] },
     { v: 148, date: 'November 2026', title: 'Fixes from your reports', items: [
       'Normal and Hardcore play one at a time: opening one pauses the other until you press Play here.',
       'Time away now pays right when you return, also after switching saves or devices.',
