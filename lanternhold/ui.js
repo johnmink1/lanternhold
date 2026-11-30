@@ -1,4 +1,4 @@
-/* lh-build 202611302028 */
+/* lh-build 202611302041 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1285,7 +1285,7 @@
       case 'goblinsack': flog('loot', '<b class="r-goblin" style="color:var(--rc)">The Loot Goblin dropped his Sack!</b>'); break;
       case 'loot': flog('loot', 'Found <b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
       case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + fmt(e.gold) + ' gold, ' + e.dust + ' Dust'); break;
-      case 'autosell': flog('loot', 'Pack full: sold ' + esc(L.gearName(e.item))); if (!S.boh && nudgeOk('bag')) nudgeToast('bag', 'Your pack is full', 'New finds are being sold. Lanternholder adds ' + L.PASS_BAG + ' slots; the Bag of Holding removes the limit. Tap to see.', 'bag'); break;
+      case 'autosell': flog('loot', e.kept ? 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '') + ' to keep ' + esc(L.gearName(e.kept)) : 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '')); if (!S.boh && nudgeOk('bag')) nudgeToast('bag', 'Your pack is full', 'New finds are being sold. Lanternholder adds ' + L.PASS_BAG + ' slots; the Bag of Holding removes the limit. Tap to see.', 'bag'); break;
       case 'sigil': flog('loot', 'Found <b>' + e.n + ' Sigils</b>'); break;
       case 'relic': flog('loot', 'Relic: <b>' + esc(e.relic.name) + '</b>' + (e.level > 1 ? ' (level ' + e.level + ')' : '')); break;
       case 'goblinflee': flog('loot', '<b class="bad">The Loot Goblin escaped</b>' + (e.item ? ' with ' + esc(L.gearName(e.item)) : '')); break;
@@ -4028,7 +4028,7 @@
         $('hptext').textContent = f.wounded ? 'Health ' + fmt(Math.max(0, f.hp)) + ' / ' + fmt(f.max) + ' · heal them to full' : fmt(Math.max(0, f.hp)) + ' / ' + fmt(f.max) + (f.ward > 0 ? ' + ' + fmt(f.ward) + ' ward' : '') + (f.shield > 0 ? ' · Shield ' + Math.ceil(f.shield * 100) + '%: tap to break' : '');
         $('hpbar').parentNode.classList.toggle('shielded', f.shield > 0); $('hpbar').parentNode.classList.toggle('aid', !!f.wounded);
       }
-      $('lanternwrap').hidden = !f.boss && !f.goblin && !f.world && !f.wounded; $('lanternwrap').classList.toggle('aid', !!f.wounded); $('lanternwrap').classList.toggle('flee', !!f.goblin); $('lanternwrap').classList.toggle('wb', !!f.world); $('hpbar').parentNode.classList.toggle('wb', !!f.world);
+      $('lanternwrap').classList.toggle('vh', !!(!f.boss && !f.goblin && !f.world && !f.wounded)); $('lanternwrap').classList.toggle('aid', !!f.wounded); $('lanternwrap').classList.toggle('flee', !!f.goblin); $('lanternwrap').classList.toggle('wb', !!f.world); $('hpbar').parentNode.classList.toggle('wb', !!f.world);
       { const n = (S.items && S.items.oil) || 0; $('b-oil').hidden = !f.boss || !n || S.lantern <= 0; $('b-oil').textContent = 'Pour lantern oil (' + n + ')'; }
       if (f.world && S.wb) {
         const left = Math.max(0, (S.wb.until - Date.now()) / 1000);
@@ -4057,14 +4057,14 @@
       if (lastModKey !== '') { lastModKey = ''; $('foemods').innerHTML = ''; }
       $('hpbar').style.width = Math.max(0, left * 100) + '%'; $('wardbar').style.width = '0%'; $('hptext').textContent = '';
       $('hpbar').parentNode.classList.remove('shielded', 'aid', 'wb');
-      $('lanternwrap').hidden = true; $('b-oil').hidden = true;
+      $('lanternwrap').classList.toggle('vh', !!(true)); $('b-oil').hidden = true;
     } else {
       // No foe up (between foes, or resting): clear the panel so it never shows a foe from another floor (John, 2026-11-24).
       $('foename').textContent = !L.alive(S).length ? 'Your party is resting' : L.isBossFloor(S.floor) ? 'The guardian steps up\u2026' : 'The next foe steps up\u2026';
       $('foetag').textContent = ''; $('foetag').className = 'tag';
       if (lastModKey !== '') { lastModKey = ''; $('foemods').innerHTML = ''; }
       $('hpbar').style.width = '0%'; $('wardbar').style.width = '0%'; $('hptext').textContent = '';
-      $('lanternwrap').hidden = true; $('b-oil').hidden = true;
+      $('lanternwrap').classList.toggle('vh', !!(true)); $('b-oil').hidden = true;
     }
     paintNexus();
     if ($('auto').checked !== S.autoAdvance) $('auto').checked = S.autoAdvance;
@@ -4085,7 +4085,7 @@
     $('hpbar').style.width = '100%'; $('wardbar').style.width = '0%';
     $('hptext').textContent = 'Untouchable · your blows pass through it';
     const calm = Math.max(0, Math.min(1, (Date.now() - x.last) / (L.NX_CALM * 1000)));
-    $('lanternwrap').hidden = false; $('b-oil').hidden = true;
+    $('lanternwrap').classList.toggle('vh', !!(false)); $('b-oil').hidden = true;
     $('lanternbar').style.width = (calm * 100) + '%';
     $('lanterntext').textContent = calm < 0.05 ? 'Ease your strikes and it will withdraw' : 'The Guardian loses interest…';
   }
