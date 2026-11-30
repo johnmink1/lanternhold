@@ -1,4 +1,4 @@
-/* lh-build 202611301259 */
+/* lh-build 202611301419 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
