@@ -1,4 +1,4 @@
-/* lh-build 202611302041 */
+/* lh-build 202611302103 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2805,7 +2805,7 @@
     const rk = foe.boss ? 'boss' : foe.chest ? 'chest' : foe.elite ? 'elite' : foe.pack ? 'pack' : 'foe';
     if (!foe.goblin && r() < RSET_DROP[rk] * loot) it = rollRegionSet(s, f, r);
     if (!it && foe.boss && !foe.world && f >= ASET_FROM && r() < ASET_BOSS * loot) it = rollAllySet(s, f, r);
-    if (it && it.rset != null) { s.lore['rset_' + it.rset] = Date.now(); if (it.rset < REGIONS) masteryMark(s, it.rset, 4, events); }
+    if (it && it.rset != null) { /* lore and mastery are marked below, only once the piece is really kept */ }
     else if (f >= 20 && canUse(s, 'jset') && (foe.boss ? r() < JSET_BOSS * loot : foe.chest ? r() < JSET_CHEST * loot : false)) it = rollJobSet(s, f, r);
     else if (foe.boss) {
       if (f >= 15 && r() < CSET_BOSS * loot) it = rollGear(s, f, { set: true }, r);
@@ -2815,19 +2815,24 @@
     else if (foe.elite) { if (r() < 0.15 * loot) it = rollGear(s, f, { boost: 0.5 }, r); }
     else if (r() < 0.012 * loot) it = rollGear(s, f, null, r);
     if (!it) return;
+    // Full pack (John, 30 Nov 2026): set pieces and rarer are never auto-sold. The weakest spare ordinary piece makes room;
+    // if there is none, the find is left behind: not kept, not sold, no gold, and it counts toward nothing.
+    const spare = x => !x.lk && !wearer(s, x.uid) && !setLike(x), weakest = l => l.sort((a, b) => gearPct(a) - gearPct(b))[0];
+    const full = packCount(s) >= bagCap(s), keep = full && setLike(it) && !autoScrapHit(s, it);
+    const room = keep ? weakest(s.bag.filter(x => x.rar === 'common' && spare(x))) || weakest(s.bag.filter(spare)) : null;
+    if (keep && !room) { events && events.push({ type: 'bagfull', item: it }); return; }
+    if (it.rset != null) { s.lore['rset_' + it.rset] = Date.now(); if (it.rset < REGIONS) masteryMark(s, it.rset, 4, events); }
     qEv(s, 'loot', { it, f });
     if (autoScrapHit(s, it)) {
       const g = salvageValue(it), d = dustValue(it); s.gold += g; s.dust = (s.dust || 0) + d;
       events && events.push({ type: 'autoscrap', item: it, gold: g, dust: d }); return;
     }
-    if (packCount(s) >= bagCap(s)) {
-      // full bag: the lowest value common item gets sold automatically
-      // Set pieces and rarer (Kyvia, Discord 30 Nov 2026) are never auto-sold: the weakest spare ordinary piece makes room,
-      // and if every slot holds something kept, the find squeezes in over the cap instead of being lost.
-      const keep = setLike(it), spare = x => !x.lk && !wearer(s, x.uid) && !setLike(x), weakest = l => l.sort((a, b) => gearPct(a) - gearPct(b))[0];
-      const worst = weakest(s.bag.filter(x => x.rar === 'common' && spare(x))) || (keep ? weakest(s.bag.filter(spare)) : null);
-      if (worst && (keep || gearPct(worst) < gearPct(it))) { const g = salvageValue(worst); s.bag = s.bag.filter(x => x !== worst); s.gold += g; if (keep) events && events.push({ type: 'autosell', item: worst, gold: g, kept: it }); }
-      else if (!keep) { const g = salvageValue(it); s.gold += g; events && events.push({ type: 'autosell', item: it, gold: g }); return; }
+    if (keep) { const g = salvageValue(room); s.bag = s.bag.filter(x => x !== room); s.gold += g; events && events.push({ type: 'autosell', item: room, gold: g, kept: it }); }
+    else if (full) {
+      // full bag, ordinary find: the lowest value spare common makes room if the find is better, else the find is sold
+      const worst = weakest(s.bag.filter(x => x.rar === 'common' && spare(x)));
+      if (worst && gearPct(worst) < gearPct(it)) { s.bag = s.bag.filter(x => x !== worst); s.gold += salvageValue(worst); }
+      else { const g = salvageValue(it); s.gold += g; events && events.push({ type: 'autosell', item: it, gold: g }); return; }
     }
     s.bag.push(it);
     if (it.set) { s.lore['set_' + it.set] = Date.now(); }
