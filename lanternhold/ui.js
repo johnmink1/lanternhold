@@ -1,4 +1,4 @@
-/* lh-build 202611301259 */
+/* lh-build 202611301407 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8170,7 +8170,7 @@
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
     { v: 146, date: 'December 2026', title: 'Acts Two to Four', items: [
-      'Acts Two, Three and Four open Fri Dec 4: 25 new regions down to floor 400, with new foes, guardians, region sets and story chapters. They are much tougher than Act One and built to last the year.',
+      'Acts Two, Three and Four open Fri Dec 4: 25 new regions down to floor 400, with 11 new kinds of creatures, new guardians, region sets and story chapters. They are much tougher than Act One and built to last the year.',
       'The story ends differently for each alliance.',
       'Finish it to open the Eternal Crystal (Skills > Rekindle): endless floors, each tougher than the last, with its own leaderboard. Looks-only rewards.',
       'Expeditions (Guild tab, hero level 10): send resting companions out on jobs for gold, Dust, hero XP and gear.',
