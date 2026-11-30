@@ -7915,6 +7915,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 145, date: 'November 2026', title: 'Small fixes', items: [
+      'Ember Ring: Normal and Hardcore heroes now have separate Rings, with their own foes, ranks, team battles and season standings.',
+    ] },
     { v: 144, date: 'November 2026', title: 'Small fixes', items: [
       'Party panel: borrowed heroes show their real power level instead of 0.',
       'Camp companion cards are tidier: one row of buttons, short gold costs like 685.8K, and Let go tucked behind the ··· button.',
