@@ -2815,28 +2815,37 @@
     else if (foe.elite) { if (r() < 0.15 * loot) it = rollGear(s, f, { boost: 0.5 }, r); }
     else if (r() < 0.012 * loot) it = rollGear(s, f, null, r);
     if (!it) return;
-    // Full pack (John, 30 Nov 2026): set pieces and rarer are never auto-sold. The weakest spare ordinary piece makes room;
-    // if there is none, the find is left behind: not kept, not sold, no gold, and it counts toward nothing.
+    packFind(s, it, events, { f });
+  }
+  // A gear find reaching the pack: monster drops, a Warlord's own drop, the goblin's sack and Expedition finds all go
+  // through here (edge-case sweep, 30 Nov 2026: Expeditions sold set pieces on a full pack, a Warlord's drop vanished
+  // and the goblin sack pushed packs over the cap). Returns 'kept', 'sold', 'scrap' or 'left' (left behind).
+  // o.f = floor for quests (o.q false: not a loot quest find), o.type = the event for a kept find.
+  // Full pack (John, 30 Nov 2026): set pieces and rarer are never auto-sold. The weakest spare ordinary piece makes room;
+  // if there is none, the find is left behind: not kept, not sold, no gold, and it counts toward nothing.
+  function packFind(s, it, events, o) {
+    o = o || {};
     const spare = x => !x.lk && !wearer(s, x.uid) && !setLike(x), weakest = l => l.sort((a, b) => gearPct(a) - gearPct(b))[0];
     const full = packCount(s) >= bagCap(s), keep = full && setLike(it) && !autoScrapHit(s, it);
     const room = keep ? weakest(s.bag.filter(x => x.rar === 'common' && spare(x))) || weakest(s.bag.filter(spare)) : null;
-    if (keep && !room) { events && events.push({ type: 'bagfull', item: it }); return; }
-    if (it.rset != null) { s.lore['rset_' + it.rset] = Date.now(); if (it.rset < REGIONS) masteryMark(s, it.rset, 4, events); }
-    qEv(s, 'loot', { it, f });
+    if (keep && !room) { events && events.push({ type: 'bagfull', item: it }); return 'left'; }
+    if (it.rset != null) { s.lore['rset_' + it.rset] = Date.now(); if (it.rset < REGIONS && o.q !== false) masteryMark(s, it.rset, 4, events); }
+    if (o.q !== false) qEv(s, 'loot', { it, f: o.f || s.floor });
     if (autoScrapHit(s, it)) {
       const g = salvageValue(it), d = dustValue(it); s.gold += g; s.dust = (s.dust || 0) + d;
-      events && events.push({ type: 'autoscrap', item: it, gold: g, dust: d }); return;
+      events && events.push({ type: 'autoscrap', item: it, gold: g, dust: d }); return 'scrap';
     }
     if (keep) { const g = salvageValue(room); s.bag = s.bag.filter(x => x !== room); s.gold += g; events && events.push({ type: 'autosell', item: room, gold: g, kept: it }); }
     else if (full) {
       // full bag, ordinary find: the lowest value spare common makes room if the find is better, else the find is sold
       const worst = weakest(s.bag.filter(x => x.rar === 'common' && spare(x)));
       if (worst && gearPct(worst) < gearPct(it)) { s.bag = s.bag.filter(x => x !== worst); s.gold += salvageValue(worst); }
-      else { const g = salvageValue(it); s.gold += g; events && events.push({ type: 'autosell', item: it, gold: g }); return; }
+      else { const g = salvageValue(it); s.gold += g; events && events.push({ type: 'autosell', item: it, gold: g }); return 'sold'; }
     }
     s.bag.push(it);
     if (it.set) { s.lore['set_' + it.set] = Date.now(); }
-    events && events.push({ type: it.rset != null ? 'rset' : 'loot', item: it });
+    events && events.push({ type: o.type || (it.rset != null ? 'rset' : 'loot'), item: it });
+    return 'kept';
   }
   // Possible loot (John, 2026-11-23): this player's real drop odds for a region, shown in the map dossier.
   // It mirrors dropGear, killFoe, dropSigils and makeFoe, so keep it in step when those odds change.
@@ -3734,8 +3743,9 @@
       if (r() < w.gear) out.items.push(rollGear(s, f, { boost: expDiff(run.o).rw / 4 }, r));
       if (run.o.k === 'nexus' && r() < 0.1) { const it = rollAllySet(s, Math.max(f, ASET_FROM), r); if (it) out.items.push(it); }
       for (const it of out.items) {
-        if (packCount(s) >= bagCap(s)) { const g = salvageValue(it); s.gold += g; out.gold += g; it.sold = 1; continue; }
-        s.bag.push(it); if (it.rset != null) s.lore['rset_' + it.rset] = now; if (it.set) s.lore['set_' + it.set] = now;
+        // full pack: same rules as a monster drop (set pieces are kept or left behind, never sold); gold from a sale counts in out.gold
+        const g0 = s.gold, k = packFind(s, it, null, { q: false, f });
+        out.gold += s.gold - g0; if (k === 'sold' || k === 'scrap') it.sold = 1; else if (k === 'left') it.left = 1;
       }
       if (expDiff(run.o).rw >= 2.5 && (s.maxFloorEver || 0) > RIFT_FROM) { out.glass = 1 + (expDiff(run.o).rw >= 4 ? 1 : 0) + (expDiff(run.o).rw >= 7 ? 1 : 0); s.rglass = (s.rglass || 0) + out.glass; }
       for (const id of team) x.wins[id] = (x.wins[id] || 0) + 1;
@@ -4293,7 +4303,7 @@
     if (foe.chest) { g *= 10 * (1 + relicVal(s, 'tooth')); s.stats.chests++; }
     if (foe.elite) s.stats.elites = (s.stats.elites || 0) + 1;
     if (foe.sprite === 'eel') { s.stats.eels = (s.stats.eels || 0) + 1; const fz = festNow(now); if (fz && fz.thaw && (rng || Math.random)() < 0.2) { const d = Math.round(5 + f * 0.5); s.dust = (s.dust || 0) + d; events && events.push({ type: 'thawgift', dust: d }); } }
-    if (foe.warlord) { g *= WL_GOLD; const w = wlWeek(now); s.wl = s.wl && s.wl.w === w ? s.wl : { w, beat: [] }; if (!s.wl.beat.includes(foe.warlord)) s.wl.beat.push(foe.warlord); s.stats.warlords = (s.stats.warlords || 0) + 1; events && events.push({ type: 'warlord', name: foe.name, side: foe.warlord }); if (!foe.drop) { foe.drop = 1; const it = rollGear(s, f, { boost: 2 }, rng); if (packCount(s) < bagCap(s)) { s.bag.push(it); events && events.push({ type: 'loot', item: it }); } } }
+    if (foe.warlord) { g *= WL_GOLD; const w = wlWeek(now); s.wl = s.wl && s.wl.w === w ? s.wl : { w, beat: [] }; if (!s.wl.beat.includes(foe.warlord)) s.wl.beat.push(foe.warlord); s.stats.warlords = (s.stats.warlords || 0) + 1; events && events.push({ type: 'warlord', name: foe.name, side: foe.warlord }); if (!foe.drop) { foe.drop = 1; packFind(s, rollGear(s, f, { boost: 2 }, rng), events, { f }); } }
     if (foe.elite) { g *= 3; unlockLore(s, 'war_' + foe.side, events); const rn = regionNo(f); s.mastE = s.mastE || {}; s.mastE[rn] = (s.mastE[rn] || 0) + 1; if (s.mastE[rn] >= MASTERY_ELITES) masteryMark(s, rn, 2, events); if (rn < REGIONS - 1 && (rn + 1) * 10 + 1 > s.maxFloorEver && s.mastE[rn] <= TRIAL_ELITES) events && events.push({ type: 'trial', region: rn, elites: s.mastE[rn], guardian: trialOf(s, rn).guardian }); }
     if (foe.pack) { g *= foe.pack * PACK_GOLD * (1 + sk(s, 'spoils')); s.stats.packs = (s.stats.packs || 0) + 1; s.stats.kills += foe.pack - 1; }
     if (foe.goblin) {
@@ -4301,7 +4311,7 @@
       const back = foe.goblin === 2 && s.goblin && s.goblin.item;
       if (back) { s.bag.push(back); s.goblin = null; }
       events && events.push({ type: 'goblinkill', item: back || null });
-      if ((rng || Math.random)() < GOBLIN_SACK_CHANCE) { const sack = rollGoblinSack(s, f, rng || Math.random); s.bag.push(sack); s.stats.sacks = (s.stats.sacks || 0) + 1; events && events.push({ type: 'goblinsack', item: sack }); }
+      if ((rng || Math.random)() < GOBLIN_SACK_CHANCE) { const sack = rollGoblinSack(s, f, rng || Math.random); if (packFind(s, sack, events, { q: false, type: 'goblinsack' }) === 'kept') s.stats.sacks = (s.stats.sacks || 0) + 1; }
     }
     if (foe.cage) { s.stats.freed = (s.stats.freed || 0) + 1; uniqArrive(s, foe.cage, events, now); uqOf(s).cageOn = 0; foe.cage = null; }
     if (foe.rescue) { s.mercyXp = Math.max(now, s.mercyXp || 0) + MERCY_MIN * 60000; s.stats.rescues = (s.stats.rescues || 0) + 1; events && events.push({ type: 'rescued', who: foe.rescue }); }
@@ -5843,7 +5853,7 @@
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
     questCtx, qEv, QDEFS, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
-    WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
+    killFoe, dropGear, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   // v144: frozen in the browser, so the game's rules can't be swapped out from the console (e.g. a gold formula).

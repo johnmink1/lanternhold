@@ -49,9 +49,12 @@ This repo also publishes the site: `.github/workflows/deploy.yml` builds `lanter
    - Test with Playwright on desktop (1280x800) and iPhone 13.
    - Use floor 51 for tests, because floor 50 is a boss floor.
    - `window.LHDebug = { S, save, L, events }` is available in the page. `migrate()` resets `s.foe` on load, so inject foes through `LHDebug.S`, not through the save.
+   - Run the edge-case sweep: `sh tests/run.sh --ui` (see "Edge-case sweep" below). Every failure is fixed or explained before shipping.
+   - Check that every PR meant for this release really landed: `node tests/landed.js --pr <release PR>` (or `--prs 140,141,142 --ref <branch>`). It lists any added line missing from the build. v147 shipped without PR #127 this way.
 5. Open a PR into `main` and squash-merge it. Threads merge their own PRs.
 6. Merging publishes: `deploy.yml` runs on the push to `main` (a minute or two). If it doesn't start or fails, run it with workflow_dispatch, ref `main`; a deploy-pages hiccup sometimes needs a second run.
 7. Verify by fetching `https://lanternhold.born2gamellc.com/version.json?t=<now>` and matching the build number.
+8. After the merge, run `node tests/landed.js --pr <release PR>` once more: by then it checks the merge commit itself.
 
 Every numbered release must show its patch notes pop-up ("What's new") once to every player:
 - The new `PATCH_NOTES` entry goes first, with a higher `v` than the live one (the pop-up fires when `S.notesShown < PATCH_NOTES[0].v`).
@@ -64,6 +67,16 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## Edge-case sweep (30 Nov 2026)
+
+John, 30 Nov 2026, after Kyvia found four bugs in a day: "this is something we should have tested for and caught". `tests/` holds checks for the kinds of bugs players kept finding. Run `sh tests/run.sh` (node checks plus `infra/test`) and `sh tests/run.sh --ui` (adds the Playwright checks, about 4 minutes) before every release. When a player finds a new kind of bug, add a case here, not just the fix.
+- `tests/party.test.js`: every hero class with every companion class, both cast orders, and two companions of the same class. A second caster's ability must never change state the first caster's ability set (diff of the save before and after), skeletons from two Necromancers add up, the Paladin shield keeps the stronger cast. Three-minute fights per pairing: no NaN, every damage class casts. State shared by everyone (health, mana, foe, gold, counters) is listed in `SHARED`.
+- `tests/bag.test.js`: full and over-full packs (spare commons, or nothing but locked set pieces) for every way gear arrives: each foe kind, Warlord drop, goblin sack, Expedition claim, Hardcore pack recovery, Pip crates. Rules: no set piece auto-sold, locked or set pieces never removed to make room, random finds never push a pack over its cap, the player is always told. Bought items and recovered Hardcore gear may go over the cap. Every find now goes through `packFind` in core.js.
+- `tests/ui/foe.ui.js`: 16 foe kinds built with the game's own makers (plain, elite with every trick, shield, pack, special, chest, lock, goblin, rescue, wounded, cage, Warlord, guardian, guardian with oil, between foes) on 1280x800 and iPhone 13: one foe card height, one arena height, nothing spilling, timer bar on guardians/goblins/wounded, oil button on the lantern row. It waits 7 s first: the "Next:" hint strip in the stage head appears about 5 s after load and shrinks the arena by 36 px (known, not a foe bug).
+- `tests/ui/away.ui.js`: a fake account server (`cloud()` in the file) and saves last seen two hours ago. Away gold must be paid within 15 s and only once: signed out, signed in on the same device, account copy loaded from another device, Normal to Hardcore and back.
+- `tests/landed.js`: release landing check (step 4 of How to release). Lines a later PR in the list removed count as replaced, not missing. Build stamps are ignored.
+- `tests/lib.js` (`party`, `run`, `holdFoe`, `snap`) and `tests/ui/lib.js` (`serve`, `boot`, `clear`) are the helpers for new cases. core.js exports `killFoe`, `dropGear`, `packFind`, `setLike`, `makeFoe`, `lockFoe`, `goblinFoe`, `wlFoe` for them (window.LH is removed off localhost, so players can't reach them).
 
 ## AWS
 
