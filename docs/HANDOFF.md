@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v154 is live (1 Dec 2026). The next release is v155. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v155 is live (1 Dec 2026). The next release is v156. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -67,6 +67,9 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v155 (shipped 1 Dec 2026, John: "looks good roll it out")
+- Camp companion cards (John, 1 Dec 2026: "fix this view.. this looks horrible", the Camp tab list away from the main camp). The bench card (`.seat.bench.ccard`, ui.js `updateSeats`) now reads: name with the rarity badge right after it (inline, so a long name wraps and the badge follows, never stacked under a lone class pill), then class as coloured text + "Power level N" + title, then the camp job on one line with the gear bonus as a quiet "· gear +N%" suffix (no repeated icon), then the trait chips led by the legendary perk chip (bright when it works on its post, muted "as <job>" when not). Away from the main camp the empty button column folds to the "..." menu (top right on phones). Phones: Train, Job, Bring and ... share one row. Client only. Test: `tests/ui/campcards.ui.js`. Shots: project files `camp-cards/`.
 
 ## v154 (shipped 1 Dec 2026, PR #148 + camp training follow-up, John: "roll it out")
 - The Hold as a real town (John, 1 Dec 2026: the Hold looked "cartoonish... like a kid or AI slapped it together"; he picked "Lantern Street" of three mockups, project files `hold-redesign/`). New `lanternhold/holdart.js` (`LHHold.svg(st)`, `LHHold.LOTS`) draws one lit street inside the walls: campfire square / Barracks, Armorer / Forge, Enchanter / Tower, Store, Pip and Gulp (NP+), the guild yard (building site or Map Room + Expedition Gate bell tower) and the gatehouse with the stair down to the Rift. Every Act Two building (`S.hold`), renovation and decoration (`S.reno`) changes the picture; before, only the 4 decorations did (13/13 now). ui.js `holdStreet()` turns the SVG into a cached blob image (redrawn only when the state changes) and lays `.hlot` buttons over each place (same `data-hold` handler as the list; `works` opens Hold works, or the Expedition Board once the Map Room is built). Phones swipe along the street (860 px wide). The old canvas `drawHold` is gone. stamp.py and the update check include holdart.js. Client only. Test: `tests/ui/hold.ui.js`.
