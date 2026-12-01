@@ -1,4 +1,4 @@
-/* lh-build 202612011216 */
+/* lh-build 202612011255 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -410,6 +410,9 @@ button.scene:hover{border-color:var(--accent)}
 .pgear span{color:var(--dim)}
 .pgear i{color:var(--dim)}
 .pgear .r-fine{color:#8fcf6a}.pgear .r-rare{color:#6cb6ff}.pgear .r-epic{color:#c78bff}.pgear .r-set{color:#f2c45a}
+.perks{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:2px}
+.perks li{font-size:14px;line-height:1.35;border-bottom:1px solid var(--line);padding:4px 0;overflow-wrap:anywhere}
+.psec summary .pkn{color:var(--dim);font-weight:400;margin:0 auto 0 6px}
 @media (max-width:720px){.item{flex-wrap:wrap}.item>span:not(.cmp){flex-basis:calc(100% - 40px)}.item .cmp{margin-left:32px}.item .cmp+.btn{margin-left:auto}.gearhead{flex-wrap:wrap}}
 
 /* formation */

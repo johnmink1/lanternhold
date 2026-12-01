@@ -1,4 +1,4 @@
-/* lh-build 202612011216 */
+/* lh-build 202612011255 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2332,7 +2332,10 @@
   const beastBonus = (s, foe) => { const k = beastKey(foe); return k ? beastTier(s, k) * BEAST_PER : 0; };
   function gainXp(s, foe, events) {
     if (!s.hero) return 0;
-    const base = (1 + s.floor / 25) * (foe.boss ? 15 : foe.chest ? 2 : foe.elite ? 4 : 1) * (foe.pack ? foe.pack * PACK_XP : 1);
+    // A guardian pays its big XP only on the first clear this run; re-killing one you already passed pays like a normal
+    // foe (Chipplin, Discord 1 Dec 2026: farming beaten low-floor guardians was 10-35x normal hero XP; John: roll it out).
+    const again = foe.boss && !foe.world && s.floor < (s.maxFloor || 1);
+    const base = (1 + s.floor / 25) * (foe.boss ? (again ? 1 : 15) : foe.chest ? 2 : foe.elite ? 4 : 1) * (foe.pack ? foe.pack * PACK_XP : 1);
     const before = heroLevel(s).lv;
     const xp = base * (1 + sk(s, 'xp') + masteryXp(s) + beastBonus(s, foe) + renoVal(s, 'xp') + (fxOnW(s, 'hat') ? 0.15 : 0)) * keeperMult(s);
     s.hxp += xp;
@@ -5846,7 +5849,76 @@
   const bountyGo = b => (QBY[b.id] || {}).go || '';
   const bountyCat = b => (QBY[b.id] || {}).c || '';
 
+  // Perks list (Chipplin, Discord 1 Dec 2026: "a page where you can see all your stat info, the percentages and the
+  // boosts you have unlocked"). Display only: it reads the same numbers the game uses and changes nothing.
+  // Returns [{ id, name, rows: [text] }] in a fixed order, leaving out sources that give nothing yet.
+  const PERK_KEY = { pdps: 'party damage', dps: 'damage for your hero', php: 'party health', hp: 'health for your hero', pheal: 'party healing', heal: 'healing',
+    gold: 'gold', loot: 'gear finds', crit: 'critical chance', dodge: 'dodge', power: 'ability power', cd: 'faster abilities', dur: 'longer abilities',
+    xp: 'hero XP', chest: 'chest chance', guard: 'less damage taken', lantern: 'lantern time', regen: 'health regen', leech: 'life steal', block: 'block',
+    def: 'less damage taken', pierce: 'piercing', sig: 'Sigil odds', spoils: 'ambush spoils', abil: 'ability strength', revive: 'more heroes raised', minion: 'more skeletons' };
+  const RELIC_FX = { locket: ['%', 'gold'], crown: ['%', 'party damage'], whet: ['%', 'strike damage'], hourglass: ['%', 'ability duration'], lamp: ['s', 'lantern time'],
+    moth: ['%', 'treasure chest chance', MOTH_MAX], ledger: ['-%', 'training costs', 0.25], dice: ['%', 'critical chance'], lens: ['%', 'damage to guardians'],
+    heart: ['%', 'Embers on rekindle'], bell: ['%', 'gold while away'], tooth: ['%', 'gold from chests'], ward: ['%', 'party health'], censer: ['%', 'healing'], anchor: ['-%', 'formation shuffle time', 0.8] };
+  const KUP_FX = { edge: ['%', 'party damage'], purse: ['%', 'gold'], oil: ['s', 'lantern time on guardian floors'], watch: ['h', 'more earning time while away'],
+    draught: ['s', 'longer Campfire Draughts'], sense: ['%', 'Sigil find chance'] };
+  const JOB_FX = { loot: 'gear finds', dps: 'party damage', heal: 'healing', hp: 'party health', gold: 'gold', lamp: 'lantern oil per guardian', wage: 'off hire wages' };
+  function perkNum(v, u) {
+    if (u === 's') return '+' + (Math.round(v * 10) / 10) + 's';
+    if (u === 'h') return '+' + (Math.round(v / 360) / 10) + ' hours';
+    const p = Math.abs(v) * 100, n = p >= 10 ? Math.round(p * 10) / 10 : p >= 0.1 ? Math.round(p * 100) / 100 : Math.round(p * 10000) / 10000;
+    return (u === '-%' ? '-' : '+') + n + '%';
+  }
+  function perkList(s) {
+    const out = [], add = (id, name, rows) => { rows = rows.filter(Boolean); if (rows.length) out.push({ id, name, rows }); };
+    const pk = (v, k) => v > 1e-9 ? perkNum(v) + ' ' + (PERK_KEY[k] || k) : null, now = Date.now();
+    const keys = Object.keys(PERK_KEY), hero = !!(s.party && s.party.includes('you'));
+    // Account-wide: feats, Embers, NP+, the Lantern Keeper
+    const fc = featCount(s);
+    add('feats', 'Feats', [fc ? perkNum(FEAT_PER * fc) + ' party damage (' + fc + (fc === 1 ? ' feat' : ' feats') + ', +1% each)' : null]);
+    add('embers', 'Embers', s.embers > 0 ? [perkNum(EMBER_PER * s.embers) + ' party damage and gold', perkNum(EMBER_HP * s.embers) + ' party health'] : []);
+    const np = npTier(s);
+    add('np', 'New Playthrough', np ? [perkNum(NP_PER * np) + ' party damage, health and gold (NP+' + np + ')'] : []);
+    add('keeper', 'Lantern Keeper', keeperOn(s) ? [perkNum(KEEPER) + ' damage, healing, gold, hero XP and gear finds while the Keeper is online'] : []);
+    // Kindling upgrades and relics
+    add('kindle', 'Kindling upgrades', KINDLE_UPS.map(u => { const r = (s.kup || {})[u.id] || 0, f = KUP_FX[u.id]; return r && f ? u.name + ': ' + perkNum(kup(s, u.id), f[0]) + ' ' + f[1] + ' (rank ' + r + '/' + u.max + ')' : null; }));
+    add('relics', 'Relics', RELICS.map(r => { const n = (s.relics || {})[r.id] || 0, f = RELIC_FX[r.id]; if (!n || !f) return null; const v = f[2] ? Math.min(f[2], relicVal(s, r.id)) : relicVal(s, r.id);
+      return r.name + ': ' + perkNum(v, f[0]) + ' ' + f[1] + ' (level ' + n + ')'; }));
+    // Region mastery
+    add('mastery', 'Region mastery', MASTERY.map(m => pk(masteryVal(s, m.k), m.k === 'dps' ? 'pdps' : m.k === 'hp' ? 'php' : m.k)).concat([pk(masteryXp(s), 'xp')]));
+    // Banner (alliance) perk, with Mercy Corps, a war win and held territory
+    const side = sideOf(s);
+    if (side && SIDES[side]) add('banner', SIDES[side].name + ' banner', ['dps', 'hp', 'gold', 'heal'].map(k => pk(sidePerk(s, k) - 1, k === 'dps' ? 'pdps' : k === 'hp' ? 'php' : k === 'heal' ? 'pheal' : k)));
+    // Your hero: skills, stats, war aura
+    if (hero) {
+      const c = heroCls(s), rows = [];
+      for (const id in s.skills || {}) { const k = skillById(id), r = s.skills[id]; if (k && k.cls === c && r > 0) rows.push(k.n + ': ' + skillText(k, r)); }
+      add('skills', 'Hero skills', rows);
+      add('stats', 'Stats', keys.map(k => pk(statVal(s, k), k)));
+      const a = warAura(s); if (a) add('aura', a.name, a.lines);
+    }
+    // Camp: jobs, Hold works, companion traits
+    const jobs = {}; for (const j of JOBS) { const v = campBonus(s, j.stat); if (v > 1e-9) jobs[j.stat] = v; }
+    add('camp', 'Camp jobs', Object.keys(jobs).map(k => (k === 'lamp' ? '+' + (Math.round(jobs[k] * 100) / 100) : perkNum(jobs[k])) + ' ' + JOB_FX[k]));
+    add('hold', 'Hold works', RENOS.filter(x => s.reno && s.reno[x.id]).map(x => x.name + ': ' + x.fx).concat(holdHas(s, 'forge') ? ['The Forge: +3% party health'] : []));
+    add('traits', 'Companion traits', keys.map(k => pk(traitVal(s, k), k)));
+    // Gear: enchants, set and gear gold, curios, Gilded rings
+    const en = s.gear && s.bag ? enchTotals(s) : {};
+    add('ench', 'Enchants on worn gear', Object.keys(en).map(k => pk(en[k], k)));
+    add('gear', 'Gear', [pk(gearGold(s), 'gold')]);
+    const cc = curioCount(s), worn = CURIOS.filter(q => fxOnW(s, q.id));
+    add('curios', 'Curios', [cc ? perkNum(curioColl(s)) + ' party damage (' + cc + ' of ' + CURIOS.length + ' found)' : null].concat(worn.map(q => q.name + ': ' + q.fx)));
+    add('rings', 'Gilded rings', GG_RINGS.map((g, i) => fxOnW(s, 'g' + i) ? g.name + ': ' + g.fx : null));
+    // Timed: tonics, Lantern Surge, Mercy Corps
+    add('tonics', 'Tonics and blessings (timed)', TONICS.filter(x => s.tonic && (s.tonic[x.id] || 0) > now).map(x => x.name + ': ' + x.desc.replace(/ for \d+ minutes\.?$/, ''))
+      .concat(surgeOn(s) ? ['Lantern Surge: ' + perkNum(SURGE_FX.gold) + ' gold and hero XP'] : []).concat(mercyXpOn(s, now) ? ['Mercy Corps rescue: ' + perkNum(RESCUE_FX.xp) + ' hero XP'] : [])
+      .concat(mercyAidOn(s, now) ? ['Mercy Corps aid: ' + perkNum(AID_FX.pdps) + ' party damage and healing'] : []));
+    // Bestiary mastery
+    let bt = 0, bmax = 0; for (const k in s.bk || {}) { const t = beastTier(s, k); if (t > 0) bt++; if (t >= BEAST_MAX) bmax++; }
+    add('beast', 'Bestiary mastery', bt ? [bt + (bt === 1 ? ' kind' : ' kinds') + ' of foe give extra damage and hero XP against them (' + bmax + ' at the +' + Math.round(BEAST_MAX * BEAST_PER * 100) + '% cap)'] : []);
+    return out;
+  }
   const api = {
+    perkList, perkNum,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
