@@ -1,4 +1,4 @@
-/* lh-build 202612012158 */
+/* lh-build 202612012310 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1891,8 +1891,8 @@
     pell:    { how: 'quest', floor: 60, job: 'forage', perk: 'Sticky fingers', text: 'Locked chests give 25% more Dust.' },
     ilse:    { how: 'quest', floor: 90, job: 'smith', perk: 'Seal-wards', text: 'The party deals 5% more damage to guardians.' },
     grimsby: { how: 'adv', floor: 100, job: 'lamp', perk: 'Last light', text: 'Once each guardian fight, the lantern relights for 3 seconds after it goes out.' },
-    corra:   { how: 'adv', floor: 125, job: 'armor', perk: 'Hold the stair', text: 'Whoever guards the rear takes 20% less damage from ambushes.' },
-    bramble: { how: 'adv', floor: 150, job: 'prospect', perk: 'Double pay', text: 'Locked doors give 25% more gold.' },
+    corra:   { how: 'adv', floor: 125, job: 'armor', perk: 'Hold the stair', text: 'Ambushes from behind deal 20% less damage to your party.' },
+    bramble: { how: 'adv', floor: 150, job: 'prospect', perk: 'Door money', text: 'Locked doors give 25% more gold.' },
     thistle: { how: 'rescue', floor: 50, job: 'any', perk: 'Scout’s eye', text: 'Works any camp post. Mercy Corps rescues and wounded companions turn up 25% more often (still within the daily limit).' },
   };
   const UNIQ_IDS = Object.keys(UNIQ);

@@ -1,4 +1,4 @@
-/* lh-build 202612012158 */
+/* lh-build 202612012310 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8322,6 +8322,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 156, date: 'December 2026', title: 'Fairer play', items: [
+      'Tighter server checks on floors and saves, so edited games can no longer skip ahead or open NP+ early.',
+      'Bramble’s perk is now called Door money, and Dame Corra’s Hold the stair now says what it does: ambushes from behind deal 20% less damage.',
+    ] },
     { v: 155, date: 'December 2026', title: 'Tidier camp', items: [
       'Camp companion cards are cleaner: name and rarity on one line, class and power level under it, the camp job on one line, and the legendary perk with the traits.',
     ] },

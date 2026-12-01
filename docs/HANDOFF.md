@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v155 is live (1 Dec 2026). The next release is v156. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v156 is live (1 Dec 2026). The next release is v157. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -68,7 +68,9 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
-## v156 bundle (open): dev-tools cheat fixes (John, 1 Dec 2026: "ok fix it")
+## v156 (shipped 1 Dec 2026, PR #151, John: "update what you need now with that and push the update"): dev-tools cheat fixes + perk text
+
+- Perk text: Bramble's perk renamed Double pay -> Door money (+25% gold from locked doors); Dame Corra's Hold the stair text now says ambushes from behind deal 20% less damage (any ambushed member, not only the guard). Pell's Sticky fingers text was already right: locked chests give Dust, locked doors give gold (Bramble).
 
 From the 1 Dec dev-tools audit (doc https://claude.ai/artifact/HPMhczNqSLYCBX93LaemnM, which lists 10 holes; the other 8 still wait on John).
 - Hero row floor: `heroes.js` PUT /hero caps `fl` at the deepest floor (`f`) of the last point in the save row's `ck` (the last save the save check accepted); 40 with no `ck`; the row's old floor if the saves table can't be read; unchanged when env `SAVES` is unset. np.js, Market/Mail item caps and the world boss/goblin caps all read `fl`, so a console PUT with floor 401 no longer opens NP+. The game's NP+ button now pushes the save before the hero row.
