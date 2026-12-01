@@ -1,4 +1,4 @@
-/* lh-build 202611302220 */
+/* lh-build 202612010141 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2114,7 +2114,7 @@
     const j = L.JOBS.find(x => x.id === jid), cur = S.jobs && S.jobs[jid];
     const free = S.unlocked.filter(id => L.jobFree(S, id)).sort((a, b) => L.jobValue(S, j, b) - L.jobValue(S, j, a));
     modal('<div class="maphead"><div><h2>' + j.name + '</h2><small>' + esc(j.desc) + ' Gives ' + j.fmt + '. Higher level companions do it better' + ', and a ' + L.CLASSES[j.aff].name.toLowerCase() + ' does it half again as well.</small></div><button class="iconbtn" id="j-x" aria-label="Close">&times;</button></div>' +
-      (free.length ? '<div class="choice">' + free.map(id => { const m = L.memberById(id), o = L.jobOf(S, id); return '<button class="pick jpick' + (cur === id ? ' on' : '') + '" data-pick="' + id + '"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><span><b>' + esc(m.name) + (m.cls === j.aff ? ' <i class="aff">&#9733; ' + L.CLASSES[m.cls].name + '</i>' : '') + '</b><small>Power level ' + L.lvl(S, id) + (o && o.id !== jid ? ' &middot; now ' + o.name : '') + (uqFits(id, jid) ? ' &middot; &#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>'
+      (free.length ? '<div class="choice">' + free.map(id => { const m = L.memberById(id), o = L.jobOf(S, id); return '<button class="pick jpick' + (cur === id ? ' on' : '') + '" data-pick="' + id + '"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><span><b>' + esc(m.name) + (m.cls === j.aff ? ' <i class="aff">&#9733; ' + L.CLASSES[m.cls].name + '</i>' : '') + '</b><small>Power level ' + L.lvl(S, id) + ' ' + (o && o.id === jid ? '<span class="expst job">This job</span>' : o ? '<span class="expst job">Now ' + o.name + '</span>' : '<span class="expst idle">Idle</span>') + (uqFits(id, jid) ? ' &middot; &#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>'
         : '<p class="note">Nobody is resting at the campfire. Send a companion back from your party to give them a job.</p>') +
       '<div class="row">' + (cur && L.jobFree(S, cur) ? '<button class="btn ghost" id="j-clear">Leave the job empty</button>' : '') + '<button class="btn ghost" id="j-close">Close</button></div>', md => {
         md.className = 'sheet wide';
@@ -2242,14 +2242,18 @@
     const e = L.expState(S), o = e.offers.find(y => y.id === oid); if (!o) return;
     const pick = [];
     const draw = md => {
-      const free = S.unlocked.filter(id => id !== 'you' && !S.party.includes(id) && !L.isGuest(S, id));
+      // v150 (John, 1 Dec 2026): show who is idle and who is on a camp job (sending them pulls them off it). Idle first.
+      const rank = id => !L.expFree(S, id) ? 2 : L.jobOf(S, id) ? 1 : 0;
+      const free = S.unlocked.filter(id => id !== 'you' && !S.party.includes(id) && !L.isGuest(S, id)).map((id, i) => [id, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+      const nIdle = free.filter(id => rank(id) === 0).length, nJob = free.filter(id => rank(id) === 1).length;
       const sk = L.EXP_SKILLS[L.expKind(o).skill], p = L.expOdds(S, o, pick);
-      md.querySelector('#expteam').innerHTML = free.length ? free.map(id => {
+      md.querySelector('#expteam').innerHTML = (free.length ? '<p class="expsum"><span class="expst idle">' + nIdle + ' idle</span><span class="expst job">' + nJob + ' on camp jobs</span></p>' : '') + (free.length ? free.map(id => {
         const m = L.memberById(id), gr = L.gearRating(S, id), ok = L.expFree(S, id), on = pick.includes(id), rk = L.expRank(S, id);
         const why = L.onExp(S, id) ? 'On an expedition' : L.expResting(S, id) ? 'Resting' : '';
-        return '<button class="exppick' + (on ? ' on' : '') + '" data-pk="' + id + '"' + (ok ? '' : ' disabled') + '><b>' + esc(m.name) + '</b> ' + classTag(m.cls) + (sk.cls.includes(m.cls) ? ' <span class="expfit">' + sk.name + '</span>' : '') +
-          '<small>Gear rating ' + fmt(gr) + (gr < o.min ? ' (needs ' + fmt(o.min) + ' to lead)' : '') + ' · ' + rk.name + (why ? ' · ' + why : '') + '</small></button>';
-      }).join('') : '<p class="note">Nobody is resting at the Campfire. Companions in your party can’t go: move someone to the fire first.</p>';
+        const job = ok && L.jobOf(S, id), st = !ok ? '' : job ? '<span class="expst job" title="Sending them takes them off this camp job">' + job.name + '</span>' : '<span class="expst idle">Idle</span>';
+        return '<button class="exppick' + (on ? ' on' : '') + (job ? ' hasjob' : '') + '" data-pk="' + id + '"' + (ok ? '' : ' disabled') + '>' + st + '<b>' + esc(m.name) + '</b> ' + classTag(m.cls) + (sk.cls.includes(m.cls) ? ' <span class="expfit">' + sk.name + '</span>' : '') +
+          '<small>Gear rating ' + fmt(gr) + (gr < o.min ? ' (needs ' + fmt(o.min) + ' to lead)' : '') + ' · ' + rk.name + (why ? ' · ' + why : '') + (job && on ? ' · <span class="expleave">leaves the ' + job.name + ' job</span>' : '') + '</small></button>';
+      }).join('') : '<p class="note">Nobody is resting at the Campfire. Companions in your party can’t go: move someone to the fire first.</p>');
       md.querySelector('#expodds').innerHTML = pick.length ? (p ? 'Odds of success: <b>' + Math.round(p * 100) + '%</b>' : 'Nobody in this team has the gear rating of ' + fmt(o.min) + '.') : 'Pick up to ' + L.EXP_TEAM + ' companions.';
       md.querySelector('#expsend').disabled = !p;
     };
@@ -2525,10 +2529,19 @@
   });
   // ---------- inventory filters (v117) ----------
   const INV_KINDS = [['all', 'All'], ['weapon', 'Weapons'], ['off', 'Off-hands'], ['armor', 'Armour'], ['jewel', 'Jewellery']];
-  const INV_SORTS = [['best', 'Best first'], ['level', 'Power level'], ['rarity', 'Rarity'], ['type', 'Type'], ['new', 'Newest']];
-  const INV = { kind: 'all', rar: 'all', who: 'all', sort: 'best' };
+  const INV_SORTS = [['best', 'Best first'], ['level', 'Power level'], ['rarity', 'Rarity'], ['type', 'Type'], ['name', 'Name A-Z'], ['new', 'Newest']];
+  // v150 (John, 1 Dec 2026: "figure out a way to easily search/filter gear"; Promiethius asked for search and A-Z):
+  // q = search words, show = pack (not worn) / worn / all. The search text is not saved between visits.
+  const INV = { kind: 'all', rar: 'all', who: 'all', sort: 'best', show: 'pack', q: '' };
+  const INV_SHOWS = [['pack', 'In pack'], ['worn', 'Worn'], ['all', 'Both']];
   try { Object.assign(INV, JSON.parse(localStorage.getItem('lh_inv') || '{}')); } catch (e) {}
-  const invSave = () => { try { localStorage.setItem('lh_inv', JSON.stringify(INV)); } catch (e) {} };
+  INV.q = '';
+  const invSave = () => { try { localStorage.setItem('lh_inv', JSON.stringify(Object.assign({}, INV, { q: '' }))); } catch (e) {} };
+  // Everything a search can match: name, rarity, type, effect, set and job set names, who can use it and who wears it.
+  const invText = it => { const w = L.wearer(S, it.uid), set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
+    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), set && set.name, rs && rs.name, it.jset && 'job set', it.aff && 'job bonus',
+      (L.usersOf(it) || L.HERO_CLASSES).map(c => L.CLASSES[c].name).join(' '), w ? 'worn ' + L.memberById(w).name : 'pack', it.lk && 'locked', it.up && '+' + it.up].filter(Boolean).join(' ').replace(/<[^>]*>/g, '').toLowerCase(); };
+  const invMatch = (it, q) => !q || q.toLowerCase().split(/\s+/).filter(Boolean).every(w => invText(it).includes(w));
   const invKind = it => it.slot === 'main' ? 'weapon' : it.slot === 'off' ? 'off' : it.slot === 'ring' || it.slot === 'neck' ? 'jewel' : 'armor';
   const RAR_RANK = it => L.RARITY.findIndex(r => r.id === it.rar);
   // v127 (John, 26 Nov 2026): on the Enchanter and Armorer counters "Who" picks one party hero ('h:<id>') and shows only
@@ -2542,10 +2555,11 @@
   }
   const whoOpts = (cur) => whoHeroes().map(m => '<option value="h:' + m.id + '"' + (cur === 'h:' + m.id ? ' selected' : '') + '>' + esc(m.name) + ' (' + L.CLASSES[m.cls].name + ')</option>').join('');
   function invList(pack, m) {
-    let l = pack.filter(it => (INV.kind === 'all' || invKind(it) === INV.kind) && (INV.rar === 'all' || it.rar === INV.rar) &&
+    let l = pack.filter(it => invMatch(it, INV.q) && (INV.kind === 'all' || invKind(it) === INV.kind) && (INV.rar === 'all' || it.rar === INV.rar) &&
       (INV.who === 'all' || L.usable(INV.who === 'me' ? m.cls : INV.who, it)));
     const by = { best: (a, b) => L.gearPct(b) - L.gearPct(a), level: (a, b) => L.reqLevel(b) - L.reqLevel(a) || L.gearPct(b) - L.gearPct(a), rarity: (a, b) => RAR_RANK(b) - RAR_RANK(a) || L.gearPct(b) - L.gearPct(a),
-      type: (a, b) => (INV_KINDS.findIndex(k => k[0] === invKind(a)) - INV_KINDS.findIndex(k => k[0] === invKind(b))) || String(L.tyOf(a)).localeCompare(String(L.tyOf(b))) || L.gearPct(b) - L.gearPct(a), new: (a, b) => String(b.uid).localeCompare(String(a.uid)) };
+      type: (a, b) => (INV_KINDS.findIndex(k => k[0] === invKind(a)) - INV_KINDS.findIndex(k => k[0] === invKind(b))) || String(L.tyOf(a)).localeCompare(String(L.tyOf(b))) || L.gearPct(b) - L.gearPct(a), new: (a, b) => String(b.uid).localeCompare(String(a.uid)),
+      name: (a, b) => L.gearName(a).localeCompare(L.gearName(b)) || L.gearPct(b) - L.gearPct(a) };
     return l.sort(by[INV.sort] || by.best);
   }
   // v117: the same filters on the Armorer's and Enchanter's lists (John: "roll that same filtering into the armorer and
@@ -2574,6 +2588,9 @@
   const sfList = (items, rows, empty, o) => sfBar(items, o) + ewList(rows, items.length && !rows.length ? 'Nothing here matches these filters. Try All or Anyone.' : empty);
   document.addEventListener('click', e => { const k = e.target.closest('[data-sfk]'); if (k) { e.stopPropagation(); SF.kind = k.dataset.sfk; sfSave(); paintEnchPanel(true); } }, true);
   document.addEventListener('change', e => { const c = e.target.closest('[data-sfs]'); if (c) { SF[c.dataset.sfs] = c.value; sfSave(); c.blur(); paintEnchPanel(true); } });
+  $('bag').addEventListener('input', e => { if (e.target.id !== 'invq') return; INV.q = e.target.value.slice(0, 60); paintInvGrid(); const x = $('bag').querySelector('.invx'); if (!!x !== !!INV.q) { const f = e.target.closest('.invfind'); if (INV.q) f.insertAdjacentHTML('beforeend', '<button class="invx" data-invclear aria-label="Clear search">&times;</button>'); else x.remove(); } });
+  $('bag').addEventListener('keydown', e => { if (e.target.id === 'invq' && e.key === 'Escape') { INV.q = ''; e.target.blur(); updateGear(true); } });
+  $('bag').addEventListener('click', e => { if (e.target.closest('[data-invclear]')) { INV.q = ''; updateGear(true); return; } const sw = e.target.closest('[data-invw]'); if (sw) { INV.show = sw.dataset.invw; invSave(); updateGear(true); return; } });
   $('bag').addEventListener('click', e => { const k = e.target.closest('[data-invk]'); if (k) { e.stopPropagation(); INV.kind = k.dataset.invk; invSave(); updateGear(true); } });
   $('bag').addEventListener('change', e => { const c = e.target.closest('[data-invs]'); if (c) { INV[c.dataset.invs] = c.value; invSave(); c.blur(); updateGear(true); } });
   // Item type and who can use it, shown on every item (v117).
@@ -2621,6 +2638,23 @@
     if (sv) { const i = +sv.dataset.losave; if (L.saveLoadout(S, i, (S.loadouts && S.loadouts[i] && S.loadouts[i].n) || 'Set ' + (i + 1))) { save(); sfx.buy(); toast('bag', 'Loadout saved', 'Set ' + (i + 1) + ' remembers what everyone wears right now.', ''); updateGear(true); } return; }
     if (w) { if (!campGate()) return; const n = L.wearLoadout(S, +w.dataset.lowear); if (n < 0) return; save(); sfx.buy(); toast('bag', n ? 'Loadout on' : 'Already wearing it', n ? n + ' item' + (n === 1 ? '' : 's') + ' changed. Gear that was sold or scrapped is skipped.' : 'Everyone already wears this set.', ''); updateGear(true); updateSeats(true); updatePanel(true); }
   });
+  // Why an empty slot stays empty (John, 30 Nov 2026: "i cant seem to equip npc's in camp"). Gear needs the wearer's
+  // power level and drops only for classes in the party, so a camp companion freed at power level 1 (Grimsby) often has
+  // nothing they may wear, and the old "Best gear on" read as if they were fully geared.
+  function gearWhy(id, openP, g, robe) {
+    const m = L.memberById(id), empty = openP.filter(p => !g[p] && !(p === 'legs' && robe));
+    if (!empty.length) return '';
+    const fits = S.bag.filter(it => !L.wearer(S, it.uid) && L.usable(m.cls, it) && empty.some(p => L.fitsPos(it.slot, p)));
+    const cname = L.CLASSES[m.cls].name, nm = esc(m.name);
+    if (!fits.length) return 'No spare ' + cname + ' gear for the empty slots. Gear drops for the classes in your party, so bring ' + nm + ' along or buy pieces on the Market.';
+    if (fits.some(it => L.canWear(S, id, it))) return '';
+    const low = fits.filter(it => !L.npOld(S, it));
+    if (!low.length) return 'The ' + cname + ' pieces in your pack are from an earlier playthrough tier, so ' + nm + ' can\'t wear them.';
+    const need = Math.min(...low.map(it => L.reqLevel(it)));
+    return nm + ' is power level ' + L.lvl(S, id) + '. The ' + cname + ' pieces in your pack need power level ' + need + ' or more. Train them on the Camp tab to wear these.';
+  }
+  let paintInvGrid = () => {};
+  const invCountTxt = (n, of) => (n === of ? fmt(n) : fmt(n) + ' of ' + fmt(of)) + ' shown' + (INV.show === 'pack' ? ' from your pack' : INV.show === 'worn' ? ' that someone wears' : ', pack and worn') + (INV.q ? ' · search “' + esc(INV.q) + '”' : '');
   function updateGear(force) {
     const who = gearOwners();
     if (!who.includes(gearWho)) gearWho = who[0];
@@ -2631,7 +2665,7 @@
     // An open dropdown (Sort, Rarity, Who) would be torn down by this repaint, even the regular forced one from
     // updatePanel, closing it under the player's finger (John, 2026-11-25). Wait until it's done: picking an
     // option blurs it and repaints.
-    if (document.activeElement && document.activeElement.tagName === 'SELECT' && document.activeElement.closest('#tab-gear')) return;
+    if (document.activeElement && (document.activeElement.tagName === 'SELECT' || document.activeElement.id === 'invq') && document.activeElement.closest('#tab-gear')) return;
     gearKey = key;
     paintLoadouts();
     { const chip = id => {
@@ -2646,6 +2680,7 @@
     const set = L.SETS.find(x => x.cls === m.cls), sc = L.setCount(S, gearWho, set.id);
     const better = L.betterFor(S, gearWho), nb = Object.keys(better).length;
     const openP = L.openPos(S, gearWho), robe = L.robeOn(S, gearWho);
+    const whyNone = nb ? '' : gearWhy(gearWho, openP, g, robe);
     const slotTile = sl => {
       const type = L.posType(sl), name = L.SLOT_NAME[sl];
       if (!openP.includes(sl)) {
@@ -2669,9 +2704,10 @@
       '<div class="dstats">' + totals + '</div></div>' +
       '<div class="dcol">' + ['main', 'off', 'neck2', 'feet'].map(slotTile).join('') + '</div>' +
       '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div></div>' +
+      (whyNone ? '<p class="note gearwhy">' + icon('lock') + '<span>' + whyNone + '</span></p>' : '') +
       '<div class="setinfo' + (sc ? ' on' : '') + '"><b>' + set.name + '</b> <span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < sc ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + set.two + '. 3 pieces: ' + set.three + '.</small>' + setWhere('class') + '</div>' +
       Object.entries(L.rsetCounts(S, gearWho)).map(([i, n]) => '<div class="setinfo rset' + (n >= 2 ? ' on' : '') + '"><b>' + L.REGION_SETS[i].name + '</b> <span class="pips">' + [0, 1, 2, 3].map(k => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + rsetTwoText(+i) + '. 4 pieces: ' + rsetFourText(+i) + '.</small>' + setWhere('rset', +i) + '</div>').join('') +
-      '<div class="dollbar"><small>Tap a slot to change it. Each item says which classes can use it. Worn gear stays on the character, not in the pack.' + (L.lockedSlots(S, gearWho) ? ' Locked slots keep their piece when you use Equip best.' : '') + '</small><button class="btn small" id="g-best"' + (nb ? '' : ' disabled') + '>' + (nb ? 'Equip best (' + nb + ')' : 'Best gear on') + '</button></div>';
+      '<div class="dollbar"><small>Tap a slot to change it. Each item says which classes can use it. Worn gear stays on the character, not in the pack.' + (L.lockedSlots(S, gearWho) ? ' Locked slots keep their piece when you use Equip best.' : '') + '</small><button class="btn small" id="g-best"' + (nb ? '' : ' disabled') + '>' + (nb ? 'Equip best (' + nb + ')' : whyNone ? 'Nothing to wear' : 'Best gear on') + '</button></div>';
     $('gearslots').innerHTML = h;
     { const pn = $('packn'); if (pn) pn.textContent = L.packCount(S); }
     paintPackCap();
@@ -2679,18 +2715,24 @@
       const w = L.wearer(S, it.uid), fit = L.usable(m.cls, it);
       const d = fit && !w ? Math.round((L.itemScore(it) - L.replaces(S, gearWho, it).reduce((a, x) => a + L.itemScore(x), 0)) * 100) : 0;
       return '<div class="tile r-' + it.rar + (dim ? ' dim' : '') + (w ? ' worn' : '') + '" data-item="' + it.uid + '" role="button" tabindex="0" title="' + esc(L.gearName(it)) + (it.up ? ' +' + it.up : '') + ' (' + typeLine(it) + '. ' + itemEffect(it) + ')' + (w ? ', worn by ' + esc(L.memberById(w).name) : '') + '"><img class="iimg" src="' + itemIco(it) + '" alt="">' +
-        '<i class="lvb' + (fit && !L.canWear(S, gearWho, it) ? ' no' : '') + '" title="Needs power level ' + L.reqLevel(it) + '">Lv ' + L.reqLevel(it) + '</i>' + clsDots(it) + (it.aff || it.jset ? '<i class="affb" title="Helps a camp job"></i>' : '') + (it.up ? '<i class="upn">+' + it.up + '</i>' : '') + (d > 0 && L.canWear(S, gearWho, it) ? '<i class="upb">&#9650;</i>' : '') + (w ? '<i class="wb" title="Worn">' + esc(L.memberById(w).name.charAt(0)) + '</i>' : '') + (it.lk ? '<i class="lkb" title="Locked">' + icon('lock') + '</i>' : '') + '</div>';
+        '<i class="lvb' + (fit && !L.canWear(S, gearWho, it) ? ' no' : '') + '" title="Needs power level ' + L.reqLevel(it) + '">Lv ' + L.reqLevel(it) + '</i>' + clsDots(it) + (it.aff || it.jset ? '<i class="affb" title="Helps a camp job"></i>' : '') + (it.up ? '<i class="upn">+' + it.up + '</i>' : '') + (d > 0 && L.canWear(S, gearWho, it) ? '<i class="upb">&#9650;</i>' : '') + (w ? '<i class="wtag" title="Worn by ' + esc(L.memberById(w).name) + '">' + esc(L.memberById(w).name.split(' ')[0]) + '</i>' : '') + (it.lk ? '<i class="lkb" title="Locked">' + icon('lock') + '</i>' : '') + '</div>';
     };
     // v117 one inventory (John: "make it one inventory... sort and filter"): every spare piece in one grid, filtered by
     // kind, rarity and who can use it, sorted by power, level, rarity, type or newest. Pieces this character can't use are dimmed.
-    const pack = S.bag.filter(it => !L.wearer(S, it.uid));
+    const packN = L.packCount(S), wornN = S.bag.length - packN;
+    const pack = S.bag.filter(it => INV.show === 'all' || (INV.show === 'worn') === !!L.wearer(S, it.uid));
     const list = invList(pack, m);
-    let bh = '<div class="invbar"><div class="invkinds" role="tablist">' + INV_KINDS.map(([k, n]) => { const c = k === 'all' ? pack.length : pack.filter(it => invKind(it) === k).length; return '<button class="' + (INV.kind === k ? 'on' : '') + '" data-invk="' + k + '">' + n + ' <em>' + c + '</em></button>'; }).join('') + '</div>' +
+    let bh = '<div class="invbar"><div class="invfind"><input type="search" id="invq" data-invq placeholder="Search gear: name, set, effect, class..." aria-label="Search gear" value="' + esc(INV.q) + '" autocomplete="off" enterkeyhint="search">' + (INV.q ? '<button class="invx" data-invclear aria-label="Clear search">&times;</button>' : '') + '</div>' +
+      '<div class="invshow" role="tablist">' + INV_SHOWS.map(([k, n]) => '<button class="' + (INV.show === k ? 'on' : '') + '" data-invw="' + k + '">' + n + ' <em>' + (k === 'pack' ? packN : k === 'worn' ? wornN : S.bag.length) + '</em></button>').join('') + '</div>' +
+      '<div class="invkinds" role="tablist">' + INV_KINDS.map(([k, n]) => { const c = k === 'all' ? pack.length : pack.filter(it => invKind(it) === k).length; return '<button class="' + (INV.kind === k ? 'on' : '') + '" data-invk="' + k + '">' + n + ' <em>' + c + '</em></button>'; }).join('') + '</div>' +
       '<div class="invsel"><label><span>Sort</span><select data-invs="sort">' + INV_SORTS.map(([k, n]) => '<option value="' + k + '"' + (INV.sort === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
       '<label><span>Rarity</span><select data-invs="rar"><option value="all">Any</option>' + L.RARITY.filter(r => pack.some(it => it.rar === r.id)).map(r => '<option value="' + r.id + '"' + (INV.rar === r.id ? ' selected' : '') + '>' + r.name + '</option>').join('') + '</select></label>' +
       '<label><span>Who</span><select data-invs="who"><option value="all">Anyone</option><option value="me"' + (INV.who === 'me' ? ' selected' : '') + '>' + esc(m.name) + ' can use</option>' + L.HERO_CLASSES.map(c => '<option value="' + c + '"' + (INV.who === c ? ' selected' : '') + '>' + L.CLASSES[c].name + '</option>').join('') + '</select></label></div></div>';
-    bh += list.length ? '<div class="grid">' + list.map(it => tile(it, !L.usable(m.cls, it))).join('') + '</div>' : '<p class="note">Nothing in your pack matches. Try another filter.</p>';
-    if (!pack.length) bh = '<p class="note">Your pack is empty. Gear your party wears shows on each character above. New gear drops from foes, chests and guardians.</p>';
+    bh += '<p class="invcount" id="invcount">' + invCountTxt(list.length, pack.length) + '</p><div id="invgrid">' + invGrid(list) + '</div>';
+    if (!S.bag.length) bh = '<p class="note">Your pack is empty. Gear your party wears shows on each character above. New gear drops from foes, chests and guardians.</p>';
+    // typing in the search box repaints only the grid, so the box keeps focus and the caret
+    paintInvGrid = () => { const l = invList(pack, m), g = $('invgrid'), c = $('invcount'); if (g) g.innerHTML = invGrid(l); if (c) c.innerHTML = invCountTxt(l.length, pack.length); };
+    function invGrid(l) { return l.length ? '<div class="grid">' + l.map(it => tile(it, !L.usable(m.cls, it))).join('') + '</div>' : '<p class="note">' + (INV.q ? 'No gear matches “' + esc(INV.q) + '”. Try fewer words or another filter.' : INV.show === 'worn' ? 'Nobody wears anything that matches.' : 'Nothing in your pack matches. Try another filter.') + '</p>'; }
     $('bag').innerHTML = bh;
   }
   $('tab-gear').addEventListener('click', e => {
@@ -3235,7 +3277,7 @@
     const row = x => {
       const it = x.it, wn = x.w ? L.memberById(x.w).name : '';
       if (x.ok && (held || (it.lk && x.w && x.w !== id) || (it.slot === 'robe' && L.slotLocked(S, id, 'legs')))) x.ok = false, x.lockd = true;
-      const tag = x.lockd ? '<span class="cmp down">' + icon('lock') + 'Locked</span>' : !x.ok ? '<span class="cmp down">Needs power level ' + L.reqLevel(it) + '</span>' : x.d > 0 ? '<span class="cmp up">&#9650; ' + x.d + '%</span>' : x.d < 0 ? '<span class="cmp down">&#9660; ' + (-x.d) + '%</span>' : '<span class="cmp eq">Same</span>';
+      const tag = x.lockd ? '<span class="cmp down">' + icon('lock') + 'Locked</span>' : !x.ok ? '<span class="cmp down">' + (L.npOld(S, it) ? 'Earlier tier' : 'Needs power level ' + L.reqLevel(it)) + '</span>' : x.d > 0 ? '<span class="cmp up">&#9650; ' + x.d + '%</span>' : x.d < 0 ? '<span class="cmp down">&#9660; ' + (-x.d) + '%</span>' : '<span class="cmp eq">Same</span>';
       return '<div class="pkrow r-' + it.rar + (x.ok ? '' : ' no') + '"><div class="tile r-' + it.rar + '" data-info="' + it.uid + '" role="button" tabindex="0" title="Details"><img class="iimg" src="' + itemIco(it) + '" alt="">' + (it.up ? '<i class="upn">+' + it.up + '</i>' : '') + '</div>' +
         '<span class="pkt"><b>' + esc(L.gearName(it)) + (it.up ? ' +' + it.up : '') + '</b><small>' + L.RARITY.find(r => r.id === it.rar).name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' &middot; ' + itemEffect(it) + (wn ? ' &middot; <i class="worn">worn by ' + esc(wn) + '</i>' : '') + '</small></span>' + tag +
         '<button class="btn small" data-pick="' + it.uid + '"' + (x.ok ? '' : ' disabled') + '>Equip</button></div>';
@@ -8228,6 +8270,13 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 150, date: 'December 2026', title: 'Gear search and camp companions', items: [
+      'Gear: search your pack, switch between In pack, Worn and Both, and sort by name.',
+      'Worn gear shows who is wearing it.',
+      'The Gear tab says why a companion can’t wear anything yet, like a power level that’s too low.',
+      'Expeditions and camp jobs show who is idle and who is already working a job.',
+      'Hollow Crown set text now says Raise Dead calls 2 more skeletons.',
+    ] },
     { v: 149, date: 'November 2026', title: 'Necromancer life drain', items: [
       'Life drain now heals only the Necromancer, not the whole party.',
     ] },

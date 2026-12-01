@@ -1,4 +1,4 @@
-/* lh-build 202611302220 */
+/* lh-build 202612010141 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2700,7 +2700,7 @@
     { id: 'regalia',cls: 'mage',   name: 'Ashcombe Regalia', pieces: { main: 'Ashcombe Rod', chest: 'Ashcombe Mantle', neck: 'Ashcombe Ember' },
       two: '+25% damage', three: 'Ember Storm burns at 6x instead of 4x', lore: 'The robes of the Ashcombe line of fire-scholars. Wren’s master wore them last.' },
     { id: 'crown',  cls: 'necro',  name: 'The Hollow Crown', pieces: { main: 'Hollow Scepter', chest: 'Hollow Regalia', neck: 'Hollow Crown' },
-      two: '+30% skeleton damage', three: 'Raise Dead calls 5 skeletons', lore: 'A king’s regalia, left in the Vault when its owner was fed to the lantern.' },
+      two: '+30% skeleton damage', three: 'Raise Dead calls 2 more skeletons', lore: 'A king’s regalia, left in the Vault when its owner was fed to the lantern.' },
     { id: 'dawn',   cls: 'paladin', name: 'Oath of the First Dawn', pieces: { main: 'Dawnbreaker', chest: 'Dawnplate', neck: 'Dawn Reliquary' },
       two: '+20% healing', three: 'Oath of Dawn shields 45% instead of 30%', lore: 'Worn by the knights who carried the first lantern down, before anyone knew what it was for.' },
   ];

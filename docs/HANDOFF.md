@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v148 is live (30 Nov 2026, build 202611302143, PR #136 bundling #132, #134 and #135; server live-slot.sh ran 21:59 UTC). The next release is v149. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v150 is live (1 Dec 2026, PR #138 bundling #139). The next release is v151. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -68,7 +68,13 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
-## v149 (open bundle)
+## v150 (shipped 1 Dec 2026, PR #138 + #139)
+- Hollow Crown 3-piece text: "Raise Dead calls 2 more skeletons" (base 3 + 2; the old "calls 5" was wrong with Ossuary). PR #139.
+- Gear tab says why a companion can't wear anything (John, 30 Nov 2026: "i cant seem to equip npc's in camp"). Not a bug: camp companions can wear gear, but freed uniques join at power level 1 and gear needs power level ilvl x 1.5 (floor 101 gear needs 151), and gear drops only for classes in the party. `gearWhy()` in ui.js shows a note under the doll (power level needed, no class gear, or earlier playthrough tier) and the button reads "Nothing to wear" instead of "Best gear on". Slot picker rows for old-tier pieces say "Earlier tier". Test: `tests/ui/campgear.ui.js`.
+- Who is idle vs on a camp job (John, 1 Dec 2026). Expedition picker: an Idle or job chip on every companion, idle listed first, a count line, and "leaves the X job" once picked. Camp job picker: Idle / Now X / This job chip.
+- Gear search and worn vs pack (John, 1 Dec 2026; Promiethius asked for search and A-Z). Pack view: search box (name, rarity, slot, effect, set, class, wearer; every word must match; not saved), In pack / Worn / Both switch (`INV.show`, saved), Name A-Z sort. Worn tiles carry a gold strip with the wearer's name; the slot picker's "worn by" is a gold chip. Typing repaints only `#invgrid` so the box keeps focus.
+
+## v149 (shipped 30 Nov 2026)
 - Life drain heals only the Necromancer (John, 30 Nov 2026: "the life drain should only heal the necro"). `drain()` in core.js: each standing Necromancer heals itself by the same amount the whole party used to get (party damage x `CLASSES.necro.drain` x 0.05). Two Necromancers each heal themselves (John left the call to Claude; Necromancers are already strong). Baseline (4 seeds x 30 min, floor 60, power level 70, no Healer): falls 529 -> 540 (necro hero + tank + rogue), 697 -> 727 (rogue + tank + necro + mage), 439 -> 471 (two necros + mage); wipes 107/95/102 -> 106/98/108. Test in `tests/party.test.js`.
 
 ## v148 bundle (30 Nov 2026, John: "push v148 after updating. Everything")
