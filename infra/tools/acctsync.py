@@ -11,7 +11,7 @@ sub = next(i['userId']['S'] for p in db.get_paginator('scan').paginate(TableName
 def unpack(d):
     if d.startswith('gz1:'): d = gzip.decompress(base64.b64decode(d[4:])).decode()
     return json.loads(d)
-def hero(s): h = s.get('hero') or {}; return '%s/%s cr=%s pt=%.1fh f=%s np=%s hc=%s' % (h.get('name'), h.get('cls'), s.get('created'), (s.get('stats') or {}).get('playTime', 0) / 3600, s.get('maxFloorEver'), s.get('np'), 'Y' if s.get('hc') else 'N')
+def hero(s): h = s.get('hero') or {}; t = s.get('stats') or {}; return '%s/%s cr=%s pt=%.1fh deepest=%s maxThisRun=%s at=%s np=%s pl=%s rk=%s full=%s hc=%s lastSeen=%s' % (h.get('name'), h.get('cls'), s.get('created'), t.get('playTime', 0) / 3600, s.get('maxFloorEver'), s.get('maxFloor'), s.get('floor'), s.get('np'), (s.get('levels') or {}).get('you'), t.get('rekindles'), s.get('fullStory', s.get('story', {}).get('full') if isinstance(s.get('story'), dict) else None), 'Y' if s.get('hc') else 'N', hm(int(s.get('lastSeen') or 0)))
 def b36(n):
     d = '0123456789abcdefghijklmnopqrstuvwxyz'; o = ''
     while n: n, r = divmod(n, 36); o = d[r] + o
