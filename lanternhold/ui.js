@@ -1,4 +1,4 @@
-/* lh-build 202612011323 */
+/* lh-build 202612011750 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3276,15 +3276,25 @@
   }
 
   // ---------- slot picker: tap a gear slot to choose what goes there ----------
-  function slotPicker(id, pos) {
+  // v153 (John): job filter chips. A piece's job = its job affix and/or its job set. Default: the companion's own camp job.
+  const itemJobs = it => [it.aff && it.aff.j, it.jset].filter(Boolean);
+  function slotPicker(id, pos, jf) {
     const m = L.memberById(id); if (!m) return;
     const g = S.gear[id] || {}, cur = g[pos] && L.itemOf(S, g[pos]);
     const type = L.posType(pos), name = L.SLOT_NAME[pos];
     const robeNow = pos === 'legs' && L.robeOn(S, id) ? L.itemOf(S, g.chest) : null;
     const curScore = cur ? L.itemScore(cur) : robeNow ? L.itemScore(robeNow) : 0;
-    const list = S.bag.filter(it => L.usable(m.cls, it) && L.fitsPos(it.slot, pos) && it.uid !== (cur && cur.uid))
+    const all = S.bag.filter(it => L.usable(m.cls, it) && L.fitsPos(it.slot, pos) && it.uid !== (cur && cur.uid))
       .map(it => ({ it, d: Math.round((L.itemScore(it) - (it.slot === 'robe' ? L.replaces(S, id, it).reduce((a, x) => a + L.itemScore(x), 0) : curScore)) * 100), ok: L.canWear(S, id, it), w: L.wearer(S, it.uid) }))
       .sort((a, b) => (b.ok - a.ok) || (b.d - a.d));
+    const jobN = {}; let noJob = 0;
+    for (const x of all) { const js = itemJobs(x.it); if (!js.length) noJob++; for (const j of new Set(js)) jobN[j] = (jobN[j] || 0) + 1; }
+    const mine = L.jobOf(S, id);
+    if (jf == null) jf = mine && jobN[mine.id] ? mine.id : 'all';
+    const list = jf === 'all' ? all : jf === 'none' ? all.filter(x => !itemJobs(x.it).length) : all.filter(x => itemJobs(x.it).includes(jf));
+    const jchip = (k, n, c, ic) => '<button class="' + (jf === k ? 'on' : '') + '" data-jf="' + k + '"' + (jf === k ? ' aria-pressed="true"' : '') + '>' + (ic ? icon(ic) : '') + n + ' <em>' + c + '</em></button>';
+    const jobBar = Object.keys(jobN).length ? '<div class="pkjobs" role="group" aria-label="Filter by camp job"><small>Job</small>' + jchip('all', 'All', all.length) +
+      L.JOBS.filter(j => jobN[j.id]).map(j => jchip(j.id, j.name + (mine && mine.id === j.id ? ' &#9733;' : ''), jobN[j.id], j.icon)).join('') + (noJob ? jchip('none', 'No job', noJob) : '') + '</div>' : '';
     const held = !!(cur && cur.lk) || (pos === 'legs' && robeNow && robeNow.lk);
     const row = x => {
       const it = x.it, wn = x.w ? L.memberById(x.w).name : '';
@@ -3297,15 +3307,16 @@
     const head = cur ? '<div class="pkcur"><small>Wearing now</small><div class="pkrow r-' + cur.rar + '"><div class="tile r-' + cur.rar + '" data-info="' + cur.uid + '" role="button" tabindex="0"><img class="iimg" src="' + itemIco(cur) + '" alt="">' + (cur.up ? '<i class="upn">+' + cur.up + '</i>' : '') + '</div><span class="pkt"><b>' + esc(L.gearName(cur)) + (cur.up ? ' +' + cur.up : '') + '</b><small>' + itemEffect(cur) + '</small></span><button class="btn small ghost' + (cur.lk ? ' on' : '') + '" id="pk-lk" title="' + (cur.lk ? 'Unlock this slot' : 'Lock it in this slot') + '">' + icon('lock') + (cur.lk ? 'Unlock' : 'Lock') + '</button><button class="btn small ghost" id="pk-info">Details</button><button class="btn small ghost" id="pk-off"' + (cur.lk ? ' disabled' : '') + '>Take off</button></div>' + (cur.lk ? '<p class="note ilocked">' + icon('lock') + 'Locked in this slot. Equip best leaves it alone, and it is safe from scrap and the Loot Goblin. Unlock it to swap it out.</p>' : '') + '</div>'
       : robeNow ? '<p class="note">' + esc(L.gearName(robeNow)) + ' covers the legs. Leggings here will take the robe off.</p>' : '';
     modal('<div class="picker"><div class="maphead"><div><h2>' + esc(m.name) + '’s ' + name.toLowerCase() + '</h2><small>' + (camp() ? 'Pick a piece to wear here.' : 'You can look now. Changing gear happens at camp.') + '</small></div><button class="iconbtn" id="pk-x" aria-label="Close">&times;</button></div>' + head +
-      (list.length ? '<div class="pklist">' + list.map(row).join('') + '</div>' : '<p class="note">No ' + L.CLASSES[m.cls].name.toLowerCase() + ' ' + (type === 'chest' ? 'chest pieces or robes' : name.toLowerCase().replace(/ \d$/, '') + 's') + ' in your pack' + (cur ? ' to swap in' : '') + ' yet. They drop from monsters, chests and guardians, and you can buy them on the Market.</p>') + '</div>', md => {
+      jobBar + (list.length ? '<div class="pklist">' + list.map(row).join('') + '</div>' : all.length ? '<p class="note">Nothing here with that job. Tap All to see every piece.</p>' : '<p class="note">No ' + L.CLASSES[m.cls].name.toLowerCase() + ' ' + (type === 'chest' ? 'chest pieces or robes' : name.toLowerCase().replace(/ \d$/, '') + 's') + ' in your pack' + (cur ? ' to swap in' : '') + ' yet. They drop from monsters, chests and guardians, and you can buy them on the Market.</p>') + '</div>', md => {
       const re = () => { updateGear(true); updateSeats(true); };
       md.querySelector('#pk-x').onclick = closeModal;
-      const off = md.querySelector('#pk-off'); if (off) off.onclick = () => { if (!campGate()) return; L.unequip(S, id, pos); sfx.buy(); re(); slotPicker(id, pos); };
+      const off = md.querySelector('#pk-off'); if (off) off.onclick = () => { if (!campGate()) return; L.unequip(S, id, pos); sfx.buy(); re(); slotPicker(id, pos, jf); };
       const inf = md.querySelector('#pk-info'); if (inf) inf.onclick = () => itemModal(cur.uid);
-      const lk = md.querySelector('#pk-lk'); if (lk) lk.onclick = () => { const on = L.toggleLock(S, cur.uid); sfx.buy(); save(); re(); slotPicker(id, pos); toast('lock', on ? 'Slot locked' : 'Slot unlocked', on ? L.gearName(cur) + ' stays on ' + m.name + '. Equip best will skip this slot.' : 'Equip best can swap ' + L.gearName(cur) + ' out again.', ''); };
+      const lk = md.querySelector('#pk-lk'); if (lk) lk.onclick = () => { const on = L.toggleLock(S, cur.uid); sfx.buy(); save(); re(); slotPicker(id, pos, jf); toast('lock', on ? 'Slot locked' : 'Slot unlocked', on ? L.gearName(cur) + ' stays on ' + m.name + '. Equip best will skip this slot.' : 'Equip best can swap ' + L.gearName(cur) + ' out again.', ''); };
       md.querySelector('.picker').onclick = e => {
         const pk = e.target.closest('[data-pick]');
         if (pk) { if (!campGate() || pk.disabled) return; const w = L.wearer(S, pk.dataset.pick); if (w) L.unequip(S, w, L.wornPos(S, pk.dataset.pick)); if (L.equip(S, id, pk.dataset.pick, pos)) { sfx.buy(); re(); closeModal(); toast('gear-armor', 'Equipped', L.gearName(L.itemOf(S, pk.dataset.pick)) + ' on ' + m.name + '.', ''); } else re(); return; }
+        const jb = e.target.closest('[data-jf]'); if (jb) { slotPicker(id, pos, jb.dataset.jf); return; }
         const t = e.target.closest('[data-info]'); if (t) itemModal(t.dataset.info);
       };
     });
@@ -4916,9 +4927,16 @@
     try { takeTokens(await cognito('InitiateAuth', { AuthFlow: 'REFRESH_TOKEN_AUTH', AuthParameters: { REFRESH_TOKEN: sess.refresh } })); return sess.id; }
     catch (e) { if (e.code === 'NotAuthorizedException') { sess = null; storeSess(); paintAccount(); } return null; }
   }
-  async function api(method, body, path) {
+  // v153: keep = the page is closing or going to the background. A keepalive request still reaches the server after the
+  // tab closes or a phone freezes the page (browsers allow up to 64 KB for it), so the last minute of play is not left behind.
+  async function api(method, body, path, keep) {
     const tok = await idToken(); if (!tok) throw new Error('signed out');
-    const r = await fetch(CL.api.replace(/\/$/, '') + hcq(path || '/save'), { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const js = body ? JSON.stringify(body) : undefined;
+    const url = CL.api.replace(/\/$/, '') + hcq(path || '/save'), opt = { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: js };
+    let r;
+    // a browser that refuses keepalive here (an older one, before the CORS check) sends it the usual way instead
+    if (keep && js && js.length < KEEP_MAX) { try { r = await fetch(url, Object.assign({ keepalive: true }, opt)); } catch (e) { r = null; } }
+    if (!r) r = await fetch(url, opt);
     if (r.status === 404) return null;
     if (r.status === 409 && !path) { const j = await r.json().catch(() => ({})); if (j.error === 'reset') playerReset(); if (j.error === 'moved') elsewhere(); if (j.error === 'held') heldSave(); if (j.error === 'hcback' || j.error === 'hcslot') heldSave(j.error); }
     if (!r.ok) throw new Error('cloud ' + r.status);
@@ -4931,9 +4949,10 @@
   }
   // Big saves (thousands of items) can pass the server's 300 KB limit, so a save over 150 KB is gzipped and sent
   // as 'gz1:' + base64, about a tenth of the size. Smaller saves stay plain JSON (Tim, 25 Nov 2026: 1,880 items).
-  const PACK_AT = 150000;
-  async function packSave(str) {
-    if (str.length < PACK_AT || typeof CompressionStream === 'undefined') return str;
+  // v153: a save sent while the page closes is packed from 50 KB, so most saves fit the 64 KB keepalive limit.
+  const PACK_AT = 150000, PACK_LEAVE = 50000, KEEP_MAX = 63000;
+  async function packSave(str, at) {
+    if (str.length < (at || PACK_AT) || typeof CompressionStream === 'undefined') return str;
     const buf = new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
     let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     return 'gz1:' + btoa(bin);
@@ -4946,15 +4965,15 @@
   // v138: never two saves in flight. Two PUTs sent in the same second could land out of order, so the server kept
   // the older copy (about 15 s lost, Promiethius and Paktusjet 26 Nov). A push asked for mid-flight runs right after.
   let pushBusy = null, pushNext = null;
-  async function pushCloud(quiet, claim) {
-    if (pushBusy) { pushNext = { quiet: !!(pushNext ? pushNext.quiet && quiet : quiet), claim: !!(claim || (pushNext && pushNext.claim)) }; return pushBusy; }
-    pushBusy = pushCloud1(quiet, claim);
+  async function pushCloud(quiet, claim, leave) {
+    if (pushBusy) { pushNext = { quiet: !!(pushNext ? pushNext.quiet && quiet : quiet), claim: !!(claim || (pushNext && pushNext.claim)), leave: !!(leave || (pushNext && pushNext.leave)) }; return pushBusy; }
+    pushBusy = pushCloud1(quiet, claim, leave);
     try { await pushBusy; } finally {
       pushBusy = null;
-      if (pushNext) { const n = pushNext; pushNext = null; await pushCloud(n.quiet, n.claim); }
+      if (pushNext) { const n = pushNext; pushNext = null; await pushCloud(n.quiet, n.claim, n.leave); }
     }
   }
-  async function pushCloud1(quiet, claim) {
+  async function pushCloud1(quiet, claim, leave) {
     if (!CL || !signedIn() || !S.hero || dormant) return;
     if (!ownsTab()) { goDormant(); return; }
     if (HCS && !S.hc) return; // v142 hotfix: never send a non-Hardcore save from the Hardcore slot
@@ -4964,7 +4983,7 @@
     if (claim && bootAway && !heldShown && clockSafe()) { const f = bootAway; bootAway = null; f(); }
     try {
       const o = saveObj(), sent = acts.slice(), bh = RH.take(), t0 = realNow();
-      let r; try { r = await api('PUT', { data: await packSave(JSON.stringify(o)), floor: o.maxFloorEver, created: o.created || 0, acts: sent, dv: devId(), claim: claim ? 1 : 0, bh }); } catch (e) { RH.back(bh); throw e; }
+      let r; try { r = await api('PUT', { data: await packSave(JSON.stringify(o), leave ? PACK_LEAVE : 0), floor: o.maxFloorEver, created: o.created || 0, acts: sent, dv: devId(), claim: claim ? 1 : 0, bh }, null, leave); } catch (e) { RH.back(bh); throw e; }
       lastCloud = Date.now(); cloudReady = true; syncMark(o.stats.playTime, r && r.updated);
       if (r && r.updated) awaySettle(r.updated, o.stats.playTime);
       acts = acts.filter(a => !sent.includes(a)); try { localStorage.setItem(ACT_KEY, JSON.stringify(acts)); } catch (e) {}
@@ -5371,7 +5390,7 @@
     $('btn-account').hidden = false; paintAccount();
     $('btn-account').addEventListener('click', openAccount);
     if (DC) setTimeout(dcStart, 300); else { dcCodeKeep(); if (signedIn()) setTimeout(reconcile, 800); setTimeout(dcCodeAsk, 1500); }
-    let recTry = Date.now();
+    let recTry = Date.now(), lastHide = 0;
     setInterval(() => {
       if (!signedIn() || dormant) return;
       // The first check of the account save failed (offline?): try again each minute; saving waits for it.
@@ -5379,7 +5398,9 @@
       if (Date.now() - lastCloud > 60000) pushCloud(true);
     }, 15000);
     setTimeout(pollInvites, 3000); setInterval(() => { if (!document.hidden) pollInvites(); }, 30000); setInterval(drainJoins, 2000);
-    document.addEventListener('visibilitychange', () => { if (document.hidden && signedIn()) pushCloud(true); else if (!document.hidden) peekCloud(); });
+    // v153: going to the background or closing sends with keepalive; pagehide covers browsers that close without hiding first
+    document.addEventListener('visibilitychange', () => { if (document.hidden && signedIn()) { lastHide = Date.now(); pushCloud(true, false, true); } else if (!document.hidden) peekCloud(); });
+    window.addEventListener('pagehide', () => { if (signedIn() && Date.now() - lastHide > 2000) pushCloud(true, false, true); });
   }
 
   // ---------- support link ----------
@@ -8312,6 +8333,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 153, date: 'December 2026', title: 'Safer saves and job filters', items: [
+      'Closing the game or switching apps now sends your progress to your account right away, so the last minute is not left behind.',
+      'Gear slot picker: filter pieces by camp job (or No job); it opens on the companion’s own job.',
+    ] },
     { v: 152, date: 'December 2026', title: 'Clearer Perks and job bonuses', items: [
       'Perks tab redesigned: your biggest totals up top, then a folding card for each source with clear values.',
       'Gear tab: a companion’s camp job now shows under Damage and Health, with what the job gives and how much their gear adds.',
