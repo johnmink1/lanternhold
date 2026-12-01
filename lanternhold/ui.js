@@ -1846,7 +1846,7 @@
   }
   function campModal(full) {
     const n = (S.items && S.items.draught) || 0, back = Math.min(S.maxFloor, L.regionTop(Math.max(S.campReturn || 0, S.floor)));
-    modal('<div class="center"><div class="campfire-ic">' + icon('flame') + '</div><h2>' + (full ? 'That needs the main camp' : 'That happens at camp') + '</h2><p>' + (full ? 'Swapping companions, recruiting players and training companions resting by the fire happen at the main camp on floor 1.' : 'Changing gear happens at camp. A Campfire Draught makes a field camp right here, so you keep your place.') + '</p></div>' +
+    modal('<div class="center"><div class="campfire-ic">' + icon('flame') + '</div><h2>' + (full ? 'That needs the main camp' : 'That happens at camp') + '</h2><p>' + (full ? 'Swapping companions, recruiting players and camp jobs happen at the main camp on floor 1.' : 'Changing gear happens at camp. A Campfire Draught makes a field camp right here, so you keep your place.') + '</p></div>' +
       '<div class="choice"><button class="pick" id="c-go"><b>Return to the main camp</b><small>Do everything there. When you head back down you start at floor ' + back + ', the top of this region.</small></button>' +
       (full ? '' : '<button class="pick" id="c-drink"' + (n ? '' : ' disabled') + '><b>Drink a Campfire Draught (' + n + ' left)</b><small>Change your party\'s gear here for 60 seconds and carry on from floor ' + S.floor + '.</small></button>') +
       '<button class="pick" id="c-store"><b>Visit the store</b><small>Buy Campfire Draughts and Lantern Oil.</small></button></div>' +
@@ -2054,14 +2054,13 @@
       return '<button class="job' + (on ? ' on' : '') + '" data-job="' + j.id + '" title="' + esc(j.desc) + '"><span class="jic">' + icon(j.icon) + '</span><b>' + j.name + '</b>' +
         (on ? '<small><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt="">' + esc(m.name) + '</small><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em>' + (L.postOn(S, id) ? uqPerk(id) : '') : '<small class="none">Nobody yet</small><em>' + j.fmt + '</em>') + '</button>';
     }).join('') + '</div>');
-    let benchHtml = jobsHtml + (bench.length ? '<p class="note awaynote">' + icon('flame') + 'Train, Job and Bring open when you are back at the main camp.</p>' : '') + bench.map(id => {
+    let benchHtml = jobsHtml + (bench.length ? '<p class="note awaynote">' + icon('flame') + 'Job and Bring open when you are back at the main camp.</p>' : '') + (bench.length ? '<p class="note small benchtrain">Companions at the fire do not train with gold. Bring one into the party to train them; a Drillmaster on the Quartermaster job trains idle ones.</p>' : '') + bench.map(id => {
       const m = L.memberById(id), job = L.jobOf(S, id);
-      const n = buyN() === 'max' ? Math.max(1, L.maxAffordable(S, id)) : buyN(), cost = L.trainCost(S, id, n), td = L.trainDust(S, id, n);
       return '<div class="seat bench">' + portrait(id) + '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + classTag(m.cls) + rarTag(id) + '</div><div class="lv">Power level ' + L.lvl(S, id) + ' &middot; ' + esc(m.title) + '</div>' +
         '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b> ' + L.jobText(job, L.jobValue(S, job, id)) + jobGearTag(id, job.id) : 'No camp job yet') + (L.UNIQ[id] ? (L.postOn(S, id) ? ' ' + uqPerk(id) : ' <small class="uqhint" data-tip="' + esc(L.UNIQ[id].perk + ': ' + L.UNIQ[id].text) + '" tabindex="0">&#9733; ' + esc(L.UNIQ[id].perk) + ' as ' + esc(uqPostName(id)) + '</small>') : '') + '</div>' + traitChips(id, true) + '</div>' +
         // v144 (John): one tidy row (Train, then Job / Auto / Bring / ...). Away from the main camp the camp-only buttons hide (style.css) and one note says why.
-        '<div class="acts"><button class="buy" data-train="' + id + '"' + (cost > S.gold || td > (S.dust || 0) ? ' disabled' : '') + '><b>Train +' + n + '</b><span>' + coin + '<em title="' + fmt(cost) + ' gold">' + fmtK(cost) + '</em></span>' + trainDustTag(td) + '</button><div class="minis">' +
-        '<button class="rest" data-jobfor="' + id + '" data-tip="' + (job ? 'Change their camp job' : 'Give them a camp job that helps the party') + '">Job</button>' + '<button class="autot' + ((S.autoTrain || {})[id] && L.passOn(S) ? ' on' : '') + (L.passOn(S) ? '' : ' locked') + '" data-autot="' + id + '" title="Auto-train: spend gold on this character automatically" aria-pressed="' + !!(S.autoTrain || {})[id] + '">' + icon('refresh') + 'Auto</button>' +
+        '<div class="acts"><div class="minis">' +
+        '<button class="rest" data-jobfor="' + id + '" data-tip="' + (job ? 'Change their camp job' : 'Give them a camp job that helps the party') + '">Job</button>' +
         '<button class="rest" data-seat="' + id + '" data-tip="Bring them into your party">Bring</button>' + ((S.hires || {})[id] || L.isStoryComp(S, id) ? '<details class="more"><summary class="rest" aria-label="More for ' + esc(m.name) + '">&middot;&middot;&middot;</summary><div class="morepop"><button class="rest" data-release="' + id + '" data-tip="Send them back to the Guild Hall. Their gear goes back to your bag.">Let go</button></div></details>' : '') + '</div></div></div>';
     }).join('');
     if (!bench.length) benchHtml = jobsHtml + '<p class="note">No one is at the fire. Companions who rest here can take a job that helps the whole party.</p>';
@@ -2074,7 +2073,7 @@
     if (npcClick(t)) return;
     if (t.dataset.move) { const [i, d] = t.dataset.move.split(':').map(Number); if (L.moveMember(S, i, i + d)) { sfx.buy(); updateSeats(true); updateAbilities(true); } return; }
     if (t.dataset.autot && !L.passOn(S)) { openPass(); return; }
-    if (t.dataset.autot) { const id = t.dataset.autot; S.autoTrain = S.autoTrain || {}; S.autoTrain[id] = !S.autoTrain[id]; if (!S.autoTrain[id]) delete S.autoTrain[id]; sfx.buy(); updateSeats(true); if (S.autoTrain[id]) toast('refresh', 'Auto-train on', L.memberById(id).name + ' will train whenever you have the gold' + (S.party.includes(id) ? '.' : ' and you are at camp.'), ''); return; }
+    if (t.dataset.autot) { const id = t.dataset.autot; S.autoTrain = S.autoTrain || {}; S.autoTrain[id] = !S.autoTrain[id]; if (!S.autoTrain[id]) delete S.autoTrain[id]; sfx.buy(); updateSeats(true); if (S.autoTrain[id]) toast('refresh', 'Auto-train on', L.memberById(id).name + ' will train whenever you have the gold.', ''); return; }
     if (t.id === 'f-train') { openTraining(); return; }
     if (t.id === 'f-auto') { L.autoFormation(S); S.formationManual = false; sfx.buy(); updateSeats(true); updateAbilities(true); toast('shield', 'Party arranged', 'Tank in front, rogue behind it, healers in the middle where they reach everyone, casters at the back.', ''); return; }
     if (t.dataset.rosterbuy != null) { buyRosterSpot().then(ok => { if (ok) { sfx.relic(); toast('flame', 'A new spot by the fire', 'Your campfire holds ' + L.fireCap(S) + ' companions now, plus your party.', 'feat'); } }); return; }
@@ -2653,7 +2652,7 @@
     const low = fits.filter(it => !L.npOld(S, it));
     if (!low.length) return 'The ' + cname + ' pieces in your pack are from an earlier playthrough tier, so ' + nm + ' can\'t wear them.';
     const need = Math.min(...low.map(it => L.reqLevel(it)));
-    return nm + ' is power level ' + L.lvl(S, id) + '. The ' + cname + ' pieces in your pack need power level ' + need + ' or more. Train them on the Camp tab to wear these.';
+    return nm + ' is power level ' + L.lvl(S, id) + '. The ' + cname + ' pieces in your pack need power level ' + need + ' or more. Bring them into your party and train them to wear these.';
   }
   let paintInvGrid = () => {};
   const invCountTxt = (n, of) => (n === of ? fmt(n) : fmt(n) + ' of ' + fmt(of)) + ' shown' + (INV.show === 'pack' ? ' from your pack' : INV.show === 'worn' ? ' that someone wears' : ', pack and worn') + (INV.q ? ' · search “' + esc(INV.q) + '”' : '');
@@ -4880,7 +4879,7 @@
         L.gotoFloor(S, L.floorCap(S)); save(); updateStage();
         toast('lock', 'Back to floor ' + S.floor, 'The way past floor ' + L.ACT_ONE_END + ' is sealed until Act Two opens. Your deepest floor is kept.', 'warn');
       }
-      if (S.hero && S.autoTrain && now - (logic.lastAuto || 0) > 1000) { logic.lastAuto = now; if (L.autoTrain(S, mainCamp())) updateSeats(true); }
+      if (S.hero && S.autoTrain && now - (logic.lastAuto || 0) > 1000) { logic.lastAuto = now; if (L.autoTrain(S)) updateSeats(true); }
       updatePanel(false);
       const got = L.checkFeats(S);
       toastKind = 'progress'; got.forEach(f => toast('star', 'Feat earned: ' + f.name, f.desc + (f.look ? ' (looks only)' : ' (+1% party damage)'), 'feat')); toastKind = null;
@@ -7661,7 +7660,7 @@
     { id: 'order', title: 'Marching order', text: 'The top of this list stands at the front. Keep your tank up front, healers in the middle so they reach everyone, and watch the back for ambushes.', target: '.formhead', tab: 'party', ready: () => S.party.filter(Boolean).length >= 2 },
     { id: 'boss', title: 'Guardians', text: 'Every fifth floor has a guardian. Beat it before the lantern oil runs out, or your party falls back to train and try again. After ' + L.WIPE_HOLD + ' defeats in a row it waits one floor up: train, then switch Descend back on.', target: '#lanternwrap', ready: () => S.foe && S.foe.boss },
     { id: 'gear', title: 'You found gear', text: 'Monsters drop weapons, armor, trinkets and rings. Open Gear to see them. You change gear at the main camp on floor 1, or anywhere with a Campfire Draught. A green arrow marks an upgrade.', target: '.tabs [data-tab="gear"]', ready: () => S.bag.length > 0 && L.canUse(S, 'gear'), done: () => tab === 'gear', noNext: true },
-    { id: 'camp', title: 'Camp', text: 'The main camp on floor 1 is where you swap companions and train them; going back restarts you at the top of the region. A Campfire Draught from the Store lets you change gear right where you are.', target: '#campbar', tab: 'party', ready: () => S.floor > 1 && S.maxFloorEver >= 4 },
+    { id: 'camp', title: 'Camp', text: 'The main camp on floor 1 is where you swap companions and give them camp jobs; going back restarts you at the top of the region. A Campfire Draught from the Store lets you change gear right where you are.', target: '#campbar', tab: 'party', ready: () => S.floor > 1 && S.maxFloorEver >= 4 },
     { id: 'traits', title: 'Companion traits', text: 'Each companion has three traits: one for a party seat, one for a class they like fighting beside, and one for resting at camp. Working traits glow gold, so try moving people around.', target: '#seats .traits', tab: 'party', ready: () => S.unlocked.length >= 3 && !!document.querySelector('#seats .traits') },
     { id: 'map', title: 'Map of the Deep', text: 'See how far you have come and which guardians you have beaten. From hero level ' + L.unlockOf('map').lv + ' you can travel back to any floor you have reached.', target: '#btn-map', ready: () => S.maxFloorEver >= 8 },
     { id: 'stats', title: 'Your character', text: 'Your hero earns XP from every fight. Each hero level brings a stat point. Open Skills and spend it on Strength, Wisdom, Luck and the rest. Your class favours two of them.', target: '.tabs [data-tab="rekindle"]', ready: () => !!S.hero && L.heroPoints(S) > 0 },
@@ -8310,6 +8309,7 @@
     { v: 154, date: 'December 2026', title: 'A real town in the Hold', items: [
       'The Hold is now a lantern-lit street: campfire square, Armorer, Enchanter, Store, Pip and Gulp, and the gate down to the Rift. Tap a place to go there.',
       'Every Act Two building, renovation and decoration you build now shows up in the Hold.',
+      'Only party members train with gold (and Auto). Companions at the fire level up by adventuring in the party or from a Drillmaster’s Drill.',
     ] },
     { v: 153, date: 'December 2026', title: 'Safer saves and job filters', items: [
       'Closing the game or switching apps now sends your progress to your account right away, so the last minute is not left behind.',
