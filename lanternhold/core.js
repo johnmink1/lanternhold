@@ -1,4 +1,4 @@
-/* lh-build 202612011255 */
+/* lh-build 202612011323 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -4091,12 +4091,15 @@
   }
   // Loot Goblin: a rare thief that fights back. Kill it before it flees, or it runs off with one unworn item from the pack
   // and hides a few floors deeper. Find it there and kill it to win the item back. Worn gear is never taken.
+  // v152 (John, 1 Dec 2026: "pretty impossible to kill"): a goblin that runs off keeps the damage you did. s.goblin.hp
+  // is the share of health it had left (0..1); it comes back with that share of its new health, so every try counts.
   const GOBLIN_FLOOR = 8, GOBLIN_CHANCE = 0.003, GOBLIN_TIME = 20, GOBLIN_GOLD = 6;
   const goblinHide = (s, r) => { const f = s.floor + 2 + Math.floor(r() * 4); return Math.min(floorCap(s), f); };
   function goblinFoe(s, carrying) {
     // Tough enough that idle damage alone barely gets there in time: strikes and abilities make the difference.
-    const f = s.floor, hp = Math.max(foeHp(f, false) * 3, totalDps(s, s.clock || Date.now()) * GOBLIN_TIME * 1.9);
-    return { name: 'Loot Goblin', sprite: 'goblin', goblin: carrying ? 2 : 1, boss: false, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp, max: hp, hue: 0, atk: foeDps(f, false) * FOE_SWING * 0.7, mods: [], ward: 0, wardAt: 0, flee: 0 };
+    const f = s.floor, max = Math.max(foeHp(f, false) * 3, totalDps(s, s.clock || Date.now()) * GOBLIN_TIME * 1.9);
+    const left = carrying && s.goblin && s.goblin.hp > 0 ? Math.min(1, s.goblin.hp) : 1, hp = max * left;
+    return { name: 'Loot Goblin', sprite: 'goblin', goblin: carrying ? 2 : 1, boss: false, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp, max, hue: 0, atk: foeDps(f, false) * FOE_SWING * 0.7, mods: [], ward: 0, wardAt: 0, flee: 0 };
   }
   // Picks what the goblin grabs: any unworn item, better ones more likely.
   function goblinGrab(s, r) {
@@ -4110,12 +4113,14 @@
   function goblinFlee(s, rng, events) {
     const r = rng || Math.random, foe = s.foe;
     let it = s.goblin && s.goblin.item;
+    const was = s.goblin && s.goblin.hp > 0 ? Math.min(1, s.goblin.hp) : 1;
+    const left = Math.max(0.02, Math.min(was, foe && foe.max > 0 ? foe.hp / foe.max : 1));
     if (!it) { it = goblinGrab(s, r); if (it) s.bag = s.bag.filter(x => x !== it); }
     s.foe = null; s.foeSwing = 0;
     if (!it) { events && events.push({ type: 'goblinflee', item: null }); return; }
-    s.goblin = { item: it, floor: goblinHide(s, r), at: Date.now() };
+    s.goblin = { item: it, floor: goblinHide(s, r), at: Date.now(), hp: left };
     s.stats.goblinRuns = (s.stats.goblinRuns || 0) + 1;
-    events && events.push({ type: 'goblinflee', item: it, floor: s.goblin.floor, again: foe && foe.goblin === 2 });
+    events && events.push({ type: 'goblinflee', item: it, floor: s.goblin.floor, again: foe && foe.goblin === 2, left });
   }
   // World boss weekends: 2-minute assaults on a shared Rift boss (server: infra/lambda/worldboss.js).
   // Damage counts in "monsters' worth" at your deepest floor, so every delver's assault weighs the same.
@@ -5242,7 +5247,7 @@
     s.items = Object.assign({ draught: 1, oil: 0 }, o.items || {}); s.tonic = o.tonic || {}; s.campUntil = o.campUntil || 0; s.jobs = o.jobs || {};
     // Skill trees arrived after some players had already rekindled: 2 points for each past rekindle.
     s.kup = o.kup || {}; s.autoTrain = o.autoTrain || {}; s.skills = o.skills || {}; s.kindling = o.kindling != null ? o.kindling : 2 * ((o.stats && o.stats.rekindles) || 0);
-    s.bagUps = o.bagUps || 0; s.boh = !!o.boh; s.traits = o.traits || {}; s.goblin = o.goblin && o.goblin.item ? { item: normItem(o.goblin.item), floor: o.goblin.floor || 1, at: o.goblin.at || 0 } : null; s.unlocks = o.unlocks || {}; s.campReturn = o.campReturn || 0; s.dust = o.dust || 0; s.autoScrap = o.autoScrap && Array.isArray(o.autoScrap.r) ? { on: !!o.autoScrap.on, r: o.autoScrap.r.filter(x => typeof x === 'string'), up: !!o.autoScrap.up } : { on: false, r: ['common'], up: false };
+    s.bagUps = o.bagUps || 0; s.boh = !!o.boh; s.traits = o.traits || {}; s.goblin = o.goblin && o.goblin.item ? { item: normItem(o.goblin.item), floor: o.goblin.floor || 1, at: o.goblin.at || 0, hp: o.goblin.hp > 0 ? Math.min(1, +o.goblin.hp) : 1 } : null; s.unlocks = o.unlocks || {}; s.campReturn = o.campReturn || 0; s.dust = o.dust || 0; s.autoScrap = o.autoScrap && Array.isArray(o.autoScrap.r) ? { on: !!o.autoScrap.on, r: o.autoScrap.r.filter(x => typeof x === 'string'), up: !!o.autoScrap.up } : { on: false, r: ['common'], up: false };
     if (s.hero) s.mode = 'multi'; // every game is multiplayer now; story companions stay at camp
     s.bag = (o.bag || []).map(normItem); s.gear = o.gear || {};
     const OLD = { weapon: 'main', armor: 'chest', trinket: 'neck' };
@@ -5868,57 +5873,59 @@
     const p = Math.abs(v) * 100, n = p >= 10 ? Math.round(p * 10) / 10 : p >= 0.1 ? Math.round(p * 100) / 100 : Math.round(p * 10000) / 10000;
     return (u === '-%' ? '-' : '+') + n + '%';
   }
+  // Each row: { n: name, d: detail line, k: stat key (for totals and colour), v: number, u: unit } or { n, t: text } for
+  // effects that are not a plain number. Duplicates inside a group are merged into one row per stat.
+  const PERK_STAT = { dps: 'pdps', hp: 'php', heal: 'pheal' };
   function perkList(s) {
-    const out = [], add = (id, name, rows) => { rows = rows.filter(Boolean); if (rows.length) out.push({ id, name, rows }); };
-    const pk = (v, k) => v > 1e-9 ? perkNum(v) + ' ' + (PERK_KEY[k] || k) : null, now = Date.now();
-    const keys = Object.keys(PERK_KEY), hero = !!(s.party && s.party.includes('you'));
-    // Account-wide: feats, Embers, NP+, the Lantern Keeper
+    const out = [], now = Date.now(), hero = !!(s.party && s.party.includes('you'));
+    const add = (id, name, icon, rows) => { rows = rows.filter(r => r && (r.t || r.v > 1e-9 || r.v < -1e-9)); if (rows.length) out.push({ id, name, icon, rows }); };
+    const st = (k, v, n, d, u) => ({ k: PERK_STAT[k] || k, v, u: u || '%', n: n || cap(PERK_KEY[PERK_STAT[k] || k] || k), d });
+    const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+    const keys = Object.keys(PERK_KEY);
     const fc = featCount(s);
-    add('feats', 'Feats', [fc ? perkNum(FEAT_PER * fc) + ' party damage (' + fc + (fc === 1 ? ' feat' : ' feats') + ', +1% each)' : null]);
-    add('embers', 'Embers', s.embers > 0 ? [perkNum(EMBER_PER * s.embers) + ' party damage and gold', perkNum(EMBER_HP * s.embers) + ' party health'] : []);
+    add('feats', 'Feats', 'crown', [st('pdps', FEAT_PER * fc, null, fc + (fc === 1 ? ' feat' : ' feats') + ', +1% each')]);
+    add('embers', 'Embers', 'flame', s.embers > 0 ? [st('pdps', EMBER_PER * s.embers, null, Math.floor(s.embers).toLocaleString('en-US') + ' Embers'), st('gold', EMBER_PER * s.embers), st('php', EMBER_HP * s.embers)] : []);
     const np = npTier(s);
-    add('np', 'New Playthrough', np ? [perkNum(NP_PER * np) + ' party damage, health and gold (NP+' + np + ')'] : []);
-    add('keeper', 'Lantern Keeper', keeperOn(s) ? [perkNum(KEEPER) + ' damage, healing, gold, hero XP and gear finds while the Keeper is online'] : []);
-    // Kindling upgrades and relics
-    add('kindle', 'Kindling upgrades', KINDLE_UPS.map(u => { const r = (s.kup || {})[u.id] || 0, f = KUP_FX[u.id]; return r && f ? u.name + ': ' + perkNum(kup(s, u.id), f[0]) + ' ' + f[1] + ' (rank ' + r + '/' + u.max + ')' : null; }));
-    add('relics', 'Relics', RELICS.map(r => { const n = (s.relics || {})[r.id] || 0, f = RELIC_FX[r.id]; if (!n || !f) return null; const v = f[2] ? Math.min(f[2], relicVal(s, r.id)) : relicVal(s, r.id);
-      return r.name + ': ' + perkNum(v, f[0]) + ' ' + f[1] + ' (level ' + n + ')'; }));
-    // Region mastery
-    add('mastery', 'Region mastery', MASTERY.map(m => pk(masteryVal(s, m.k), m.k === 'dps' ? 'pdps' : m.k === 'hp' ? 'php' : m.k)).concat([pk(masteryXp(s), 'xp')]));
-    // Banner (alliance) perk, with Mercy Corps, a war win and held territory
+    add('np', 'New Playthrough', 'refresh', np ? ['pdps', 'php', 'gold'].map(k => st(k, NP_PER * np, null, 'NP+' + np)) : []);
+    add('keeper', 'Lantern Keeper', 'lantern', keeperOn(s) ? ['pdps', 'pheal', 'gold', 'xp', 'loot'].map(k => st(k, KEEPER, null, 'While the Keeper is online')) : []);
+    add('kindle', 'Kindling upgrades', 'flare', KINDLE_UPS.map(u => { const r = (s.kup || {})[u.id] || 0, f = KUP_FX[u.id]; return r && f ? { n: u.name, d: cap(f[1]) + ' · rank ' + r + '/' + u.max, k: u.id === 'edge' ? 'pdps' : u.id === 'purse' ? 'gold' : u.id, v: kup(s, u.id), u: f[0] } : null; }));
+    add('relics', 'Relics', 'relic', RELICS.map(r => { const n = (s.relics || {})[r.id] || 0, f = RELIC_FX[r.id]; if (!n || !f) return null; const v = f[2] ? Math.min(f[2], relicVal(s, r.id)) : relicVal(s, r.id);
+      return { n: r.name, d: cap(f[1]) + ' · level ' + n + (f[2] && relicVal(s, r.id) >= f[2] ? ' (max)' : ''), k: { locket: 'gold', crown: 'pdps', dice: 'crit', ward: 'php', censer: 'pheal', moth: 'chest' }[r.id] || r.id, v, u: f[0] }; }));
+    add('mastery', 'Region mastery', 'map', MASTERY.map(m => st(m.k, masteryVal(s, m.k))).concat([st('xp', masteryXp(s))]));
     const side = sideOf(s);
-    if (side && SIDES[side]) add('banner', SIDES[side].name + ' banner', ['dps', 'hp', 'gold', 'heal'].map(k => pk(sidePerk(s, k) - 1, k === 'dps' ? 'pdps' : k === 'hp' ? 'php' : k === 'heal' ? 'pheal' : k)));
-    // Your hero: skills, stats, war aura
+    if (side && SIDES[side]) add('banner', SIDES[side].name + ' banner', 'shield', ['dps', 'hp', 'gold', 'heal'].map(k => st(k, sidePerk(s, k) - 1)));
     if (hero) {
       const c = heroCls(s), rows = [];
-      for (const id in s.skills || {}) { const k = skillById(id), r = s.skills[id]; if (k && k.cls === c && r > 0) rows.push(k.n + ': ' + skillText(k, r)); }
-      add('skills', 'Hero skills', rows);
-      add('stats', 'Stats', keys.map(k => pk(statVal(s, k), k)));
-      const a = warAura(s); if (a) add('aura', a.name, a.lines);
+      for (const id in s.skills || {}) { const k = skillById(id), r = s.skills[id]; if (k && k.cls === c && r > 0) rows.push(k.k === 'lantern' ? { n: k.n, d: 'Rank ' + r, k: 'lantern', v: k.v * r, u: 's' } : ['power', 'abil', 'revive', 'minion', 'cd', 'dur'].includes(k.k) && !/\{v\}/.test(k.d) ? { n: k.n, t: k.d } : { n: k.n, d: k.d.replace(/[+-]?\{v\}%?s?\s*/, '').replace(/^\w/, x => x.toUpperCase()) + ' · rank ' + r, k: PERK_STAT[k.k] && k.k !== 'dps' && k.k !== 'hp' ? PERK_STAT[k.k] : k.k, v: k.v * r, u: '%' }); }
+      add('skills', 'Hero skills', 'star', rows);
+      add('stats', 'Stats', 'user', keys.map(k => st(k, statVal(s, k))));
+      const a = warAura(s); if (a) add('aura', a.name, 'duel', keys.map(k => st(k, auraVal(s, k))));
     }
-    // Camp: jobs, Hold works, companion traits
-    const jobs = {}; for (const j of JOBS) { const v = campBonus(s, j.stat); if (v > 1e-9) jobs[j.stat] = v; }
-    add('camp', 'Camp jobs', Object.keys(jobs).map(k => (k === 'lamp' ? '+' + (Math.round(jobs[k] * 100) / 100) : perkNum(jobs[k])) + ' ' + JOB_FX[k]));
-    add('hold', 'Hold works', RENOS.filter(x => s.reno && s.reno[x.id]).map(x => x.name + ': ' + x.fx).concat(holdHas(s, 'forge') ? ['The Forge: +3% party health'] : []));
-    add('traits', 'Companion traits', keys.map(k => pk(traitVal(s, k), k)));
-    // Gear: enchants, set and gear gold, curios, Gilded rings
+    const jobs = []; for (const j of JOBS) { const v = campBonus(s, j.stat); if (v > 1e-9 && !jobs.some(x => x.k === j.stat)) jobs.push(j.stat === 'lamp' ? { n: 'Lantern oil per guardian', d: j.name, k: 'lamp', v, u: 'n' } : st(j.stat, v, null, j.name)); }
+    add('camp', 'Camp jobs', 'hammer', jobs);
+    add('hold', 'Hold works', 'helm', RENOS.filter(x => s.reno && s.reno[x.id]).map(x => st(x.k, x.v, x.name, cap(PERK_KEY[PERK_STAT[x.k] || x.k] || x.k))).concat(holdHas(s, 'forge') ? [st('php', 0.03, 'The Forge', 'Party health')] : []));
+    add('traits', 'Companion traits', 'users', keys.map(k => st(k, traitVal(s, k))));
     const en = s.gear && s.bag ? enchTotals(s) : {};
-    add('ench', 'Enchants on worn gear', Object.keys(en).map(k => pk(en[k], k)));
-    add('gear', 'Gear', [pk(gearGold(s), 'gold')]);
+    add('ench', 'Enchants on worn gear', 'dust', Object.keys(en).filter(k => PERK_KEY[k]).map(k => st(k, en[k])));
     const cc = curioCount(s), worn = CURIOS.filter(q => fxOnW(s, q.id));
-    add('curios', 'Curios', [cc ? perkNum(curioColl(s)) + ' party damage (' + cc + ' of ' + CURIOS.length + ' found)' : null].concat(worn.map(q => q.name + ': ' + q.fx)));
-    add('rings', 'Gilded rings', GG_RINGS.map((g, i) => fxOnW(s, 'g' + i) ? g.name + ': ' + g.fx : null));
-    // Timed: tonics, Lantern Surge, Mercy Corps
-    add('tonics', 'Tonics and blessings (timed)', TONICS.filter(x => s.tonic && (s.tonic[x.id] || 0) > now).map(x => x.name + ': ' + x.desc.replace(/ for \d+ minutes\.?$/, ''))
-      .concat(surgeOn(s) ? ['Lantern Surge: ' + perkNum(SURGE_FX.gold) + ' gold and hero XP'] : []).concat(mercyXpOn(s, now) ? ['Mercy Corps rescue: ' + perkNum(RESCUE_FX.xp) + ' hero XP'] : [])
-      .concat(mercyAidOn(s, now) ? ['Mercy Corps aid: ' + perkNum(AID_FX.pdps) + ' party damage and healing'] : []));
-    // Bestiary mastery
+    add('gear', 'Gear, curios and rings', 'bag', [st('gold', gearGold(s), null, 'From gear')].concat(cc ? [st('pdps', curioColl(s), 'Curio collection', cc + ' of ' + CURIOS.length + ' found')] : [])
+      .concat(worn.map(q => ({ n: q.name, t: q.fx }))).concat(GG_RINGS.map((g, i) => fxOnW(s, 'g' + i) ? { n: g.name, t: g.fx } : null)));
+    const tl = TONICS.filter(x => s.tonic && (s.tonic[x.id] || 0) > now).map(x => ({ n: x.name, d: 'Ends in ' + Math.ceil((s.tonic[x.id] - now) / 60000) + ' min', k: x.k, v: x.v, u: '%' }));
+    if (surgeOn(s)) tl.push(st('gold', SURGE_FX.gold, 'Lantern Surge', 'Gold'), st('xp', SURGE_FX.xp, 'Lantern Surge', 'Hero XP'));
+    if (mercyXpOn(s, now)) tl.push(st('xp', RESCUE_FX.xp, 'Mercy Corps rescue', 'Hero XP'));
+    if (mercyAidOn(s, now)) tl.push(st('pdps', AID_FX.pdps, 'Mercy Corps aid', 'Party damage'), st('pheal', AID_FX.pheal, 'Mercy Corps aid', 'Party healing'));
+    add('tonics', 'Tonics and blessings', 'oil', tl);
     let bt = 0, bmax = 0; for (const k in s.bk || {}) { const t = beastTier(s, k); if (t > 0) bt++; if (t >= BEAST_MAX) bmax++; }
-    add('beast', 'Bestiary mastery', bt ? [bt + (bt === 1 ? ' kind' : ' kinds') + ' of foe give extra damage and hero XP against them (' + bmax + ' at the +' + Math.round(BEAST_MAX * BEAST_PER * 100) + '% cap)'] : []);
+    add('beast', 'Bestiary mastery', 'book', bt ? [{ n: bt + (bt === 1 ? ' kind of foe' : ' kinds of foe'), t: 'Extra damage and hero XP against each, up to +' + Math.round(BEAST_MAX * BEAST_PER * 100) + '% (' + bmax + ' maxed)' }] : []);
     return out;
   }
+  // Headline totals for the top of the Perks tab. Bonuses from different sources multiply, the way the game uses them.
+  function perkTotals(s) {
+    const g = perkList(s), mul = k => g.reduce((m, x) => m * (1 + x.rows.reduce((a, r) => a + (r.k === k && r.u === '%' ? r.v : 0), 0)), 1) - 1;
+    return [['pdps', 'Party damage', mul('pdps')], ['php', 'Party health', mul('php')], ['gold', 'Gold', mul('gold')], ['xp', 'Hero XP', xpBonus(s).total - 1], ['crit', 'Critical chance', critChance(s), 1], ['loot', 'Gear finds', mul('loot')]];
+  }
   const api = {
-    perkList, perkNum,
+    perkList, perkNum, perkTotals,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,

@@ -1,4 +1,4 @@
-/* lh-build 202612011255 */
+/* lh-build 202612011323 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1462,7 +1462,7 @@
         if (e.gob) sendGoblin(e.gob, e.score, e.fell, e.ck, e.iv); else sendAssault(e.score, e.fell, e.ck, e.iv);
       } else if (e.type === 'goblinflee') {
         sfx.fail(); floatText(e.item ? 'Stolen!' : 'Escaped!', 'crit', 0.5, 0.3);
-        if (e.item) toast('bag', e.again ? 'He got away again' : 'The Loot Goblin stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.', 'warn');
+        if (e.item) toast('bag', e.again ? 'He got away again' : 'The Loot Goblin stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.' + (e.left < 0.995 ? ' He keeps his wounds: ' + Math.max(1, Math.round(e.left * 100)) + '% health left.' : ''), 'warn');
       } else if (e.type === 'goblinkill') {
         sfx.relic(); floatText(e.item ? 'Got it back!' : 'Goblin slain!', 'skill', FOE_X, 0.2);
         toast('bag', e.item ? 'You got it back' : 'Loot Goblin slain', e.item ? L.gearName(e.item) + ' is back in your pack, and the goblin dropped a fat purse of gold.' : 'It dropped a fat purse of gold. Your pack is safe.', 'feat');
@@ -2058,7 +2058,7 @@
       const m = L.memberById(id), job = L.jobOf(S, id);
       const n = buyN() === 'max' ? Math.max(1, L.maxAffordable(S, id)) : buyN(), cost = L.trainCost(S, id, n), td = L.trainDust(S, id, n);
       return '<div class="seat bench">' + portrait(id) + '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + classTag(m.cls) + rarTag(id) + '</div><div class="lv">Power level ' + L.lvl(S, id) + ' &middot; ' + esc(m.title) + '</div>' +
-        '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b> ' + L.jobText(job, L.jobValue(S, job, id)) : 'No camp job yet') + (L.UNIQ[id] ? (L.postOn(S, id) ? ' ' + uqPerk(id) : ' <small class="uqhint" data-tip="' + esc(L.UNIQ[id].perk + ': ' + L.UNIQ[id].text) + '" tabindex="0">&#9733; ' + esc(L.UNIQ[id].perk) + ' as ' + esc(uqPostName(id)) + '</small>') : '') + '</div>' + traitChips(id, true) + '</div>' +
+        '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b> ' + L.jobText(job, L.jobValue(S, job, id)) + jobGearTag(id, job.id) : 'No camp job yet') + (L.UNIQ[id] ? (L.postOn(S, id) ? ' ' + uqPerk(id) : ' <small class="uqhint" data-tip="' + esc(L.UNIQ[id].perk + ': ' + L.UNIQ[id].text) + '" tabindex="0">&#9733; ' + esc(L.UNIQ[id].perk) + ' as ' + esc(uqPostName(id)) + '</small>') : '') + '</div>' + traitChips(id, true) + '</div>' +
         // v144 (John): one tidy row (Train, then Job / Auto / Bring / ...). Away from the main camp the camp-only buttons hide (style.css) and one note says why.
         '<div class="acts"><button class="buy" data-train="' + id + '"' + (cost > S.gold || td > (S.dust || 0) ? ' disabled' : '') + '><b>Train +' + n + '</b><span>' + coin + '<em title="' + fmt(cost) + ' gold">' + fmtK(cost) + '</em></span>' + trainDustTag(td) + '</button><div class="minis">' +
         '<button class="rest" data-jobfor="' + id + '" data-tip="' + (job ? 'Change their camp job' : 'Give them a camp job that helps the party') + '">Job</button>' + '<button class="autot' + ((S.autoTrain || {})[id] && L.passOn(S) ? ' on' : '') + (L.passOn(S) ? '' : ' locked') + '" data-autot="' + id + '" title="Auto-train: spend gold on this character automatically" aria-pressed="' + !!(S.autoTrain || {})[id] + '">' + icon('refresh') + 'Auto</button>' +
@@ -2114,7 +2114,7 @@
     const j = L.JOBS.find(x => x.id === jid), cur = S.jobs && S.jobs[jid];
     const free = S.unlocked.filter(id => L.jobFree(S, id)).sort((a, b) => L.jobValue(S, j, b) - L.jobValue(S, j, a));
     modal('<div class="maphead"><div><h2>' + j.name + '</h2><small>' + esc(j.desc) + ' Gives ' + j.fmt + '. Higher level companions do it better' + ', and a ' + L.CLASSES[j.aff].name.toLowerCase() + ' does it half again as well.</small></div><button class="iconbtn" id="j-x" aria-label="Close">&times;</button></div>' +
-      (free.length ? '<div class="choice">' + free.map(id => { const m = L.memberById(id), o = L.jobOf(S, id); return '<button class="pick jpick' + (cur === id ? ' on' : '') + '" data-pick="' + id + '"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><span><b>' + esc(m.name) + (m.cls === j.aff ? ' <i class="aff">&#9733; ' + L.CLASSES[m.cls].name + '</i>' : '') + '</b><small>Power level ' + L.lvl(S, id) + ' ' + (o && o.id === jid ? '<span class="expst job">This job</span>' : o ? '<span class="expst job">Now ' + o.name + '</span>' : '<span class="expst idle">Idle</span>') + (uqFits(id, jid) ? ' &middot; &#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>'
+      (free.length ? '<div class="choice">' + free.map(id => { const m = L.memberById(id), o = L.jobOf(S, id); return '<button class="pick jpick' + (cur === id ? ' on' : '') + '" data-pick="' + id + '"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><span><b>' + esc(m.name) + (m.cls === j.aff ? ' <i class="aff">&#9733; ' + L.CLASSES[m.cls].name + '</i>' : '') + '</b><small>Power level ' + L.lvl(S, id) + ' ' + (o && o.id === jid ? '<span class="expst job">This job</span>' : o ? '<span class="expst job">Now ' + o.name + '</span>' : '<span class="expst idle">Idle</span>') + jobGearTag(id, jid) + (uqFits(id, jid) ? ' &middot; &#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>'
         : '<p class="note">Nobody is resting at the campfire. Send a companion back from your party to give them a job.</p>') +
       '<div class="row">' + (cur && L.jobFree(S, cur) ? '<button class="btn ghost" id="j-clear">Leave the job empty</button>' : '') + '<button class="btn ghost" id="j-close">Close</button></div>', md => {
         md.className = 'sheet wide';
@@ -2127,7 +2127,7 @@
   function jobForModal(id) {
     const m = L.memberById(id), cur = L.jobOf(S, id);
     modal('<div class="maphead"><div><h2>A job for ' + esc(m.name) + '</h2><small>Power level ' + L.lvl(S, id) + ' ' + L.CLASSES[m.cls].name.toLowerCase() + '. Train them to make their job count for more.</small></div><button class="iconbtn" id="j-x" aria-label="Close">&times;</button></div>' +
-      '<div class="choice">' + L.JOBS.map(j => { const h = S.jobs && S.jobs[j.id], taken = h && h !== id && L.jobFree(S, h); return '<button class="pick jpick' + (cur && cur.id === j.id ? ' on' : '') + '" data-pj="' + j.id + '"><span class="jic">' + icon(j.icon) + '</span><span><b>' + j.name + (m.cls === j.aff ? ' <i class="aff">&#9733; suits them</i>' : '') + '</b><small>' + (taken ? 'Replaces ' + esc(L.memberById(h).name) : esc(j.desc)) + (uqFits(id, j.id) ? ' <b class="uqt">&#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) + '</b>' : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>' +
+      '<div class="choice">' + L.JOBS.map(j => { const h = S.jobs && S.jobs[j.id], taken = h && h !== id && L.jobFree(S, h); return '<button class="pick jpick' + (cur && cur.id === j.id ? ' on' : '') + '" data-pj="' + j.id + '"><span class="jic">' + icon(j.icon) + '</span><span><b>' + j.name + (m.cls === j.aff ? ' <i class="aff">&#9733; suits them</i>' : '') + '</b><small>' + (taken ? 'Replaces ' + esc(L.memberById(h).name) : esc(j.desc)) + jobGearTag(id, j.id) + (uqFits(id, j.id) ? ' <b class="uqt">&#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) + '</b>' : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>' +
       '<div class="row">' + (cur ? '<button class="btn ghost" id="j-clear">No job</button>' : '') + '<button class="btn ghost" id="j-close">Close</button></div>', md => {
         md.className = 'sheet wide';
         const done = () => { save(); closeModal(); updateSeats(true); updatePanel(true); };
@@ -2496,6 +2496,8 @@
   // ---------- gear ----------
   let gearWho = 'you', gearKey = '';
   const SLOT_ICON = { weapon: 'sword', armor: 'gear-armor', trinket: 'gear-trinket' };
+  // v152: worn gear's boost to one camp job (affixes + job set, summed), shown on the job pickers and camp card.
+  const jobGearTag = (id, jid) => { const v = L.jobGear(S, id, jid); return v > 0 ? ' <span class="gearb" title="Worn gear raises this job\u2019s output (already counted)">' + icon(L.JOBS.find(j => j.id === jid).icon) + 'gear +' + Math.round(v * 100) + '%</span>' : ''; };
   const jobName = jid => (L.JOBS.find(j => j.id === jid) || {}).name || '';
   const affText = it => '+' + Math.round(it.aff.v * (1 + 0.1 * it.up) * 100) + '% ' + jobName(it.aff.j) + ' job';
   // Region set bonus text, for the item card, the doll and the Guide.
@@ -2698,10 +2700,20 @@
     const dmg = L.gearPctOf(S, gearWho, 'dps'), hp = L.gearPctOf(S, gearWho, 'hp');
     const pc = v => '+' + Math.round(v * 100) + '%';
     const totals = [m.cls === 'healer' ? ['Healing', dmg] : ['Damage', dmg], ['Health', hp]].map(([k, v]) => '<div><small>' + k + '</small><b>' + pc(v) + '</b></div>').join('');
+    // v152 (John): job buffs from worn gear (job affixes + job sets, every piece added up) beside Damage/Health,
+    // with what that job gives the party from this companion. Their current job shows too, even with no gear for it.
+    const jobTiles = gearWho === 'you' || String(gearWho).startsWith('p_') ? '' : (() => {
+      const cur = L.jobOf(S, gearWho);
+      return L.JOBS.map(j => [j, L.jobGear(S, gearWho, j.id)]).filter(([j, v]) => v > 0 || (cur && cur.id === j.id)).map(([j, v]) => {
+        const now = cur && cur.id === j.id, jv = L.jobValue(S, j, gearWho), num = j.stat === 'lamp' ? '+' + jv.toFixed(1) + 's' : pc(jv);
+        const what = j.stat === 'lamp' ? 'oil per guardian' : j.fmt, tip = (now ? 'Working as the ' + j.name + ': ' : 'As the ' + j.name + ' they would give ') + L.jobText(j, jv) + '.' + (v > 0 ? ' Worn gear raises their ' + j.name + ' output by ' + pc(v) + ' (already counted).' : '');
+        return '<div class="djob' + (now ? ' now' : '') + '" title="' + esc(tip) + '"><small>' + icon(j.icon) + j.name + (now ? ' &middot; now' : '') + '</small><b>' + num + '</b><em>' + what + (v > 0 ? ' &middot; ' + pc(v) + ' from gear' : '') + '</em></div>';
+      }).join('');
+    })();
     let h = '<div class="doll">' +
       '<div class="dcol">' + ['head', 'neck', 'chest', 'legs'].map(slotTile).join('') + '</div>' +
       '<div class="dmid"><div class="dfig" data-prof="' + gearWho + '" role="button" tabindex="0" title="About ' + esc(m.name) + '"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""><b>' + esc(m.name) + '</b>' + classTag(m.cls) + '</div>' + (wardOn() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn" id="g-ward" title="Outfits and lanterns">' + icon('star') + 'Wardrobe</button>' : '') +
-      '<div class="dstats">' + totals + '</div></div>' +
+      '<div class="dstats">' + totals + jobTiles + '</div></div>' +
       '<div class="dcol">' + ['main', 'off', 'neck2', 'feet'].map(slotTile).join('') + '</div>' +
       '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div></div>' +
       (whyNone ? '<p class="note gearwhy">' + icon('lock') + '<span>' + whyNone + '</span></p>' : '') +
@@ -3431,12 +3443,19 @@
       if (sd) h += sec(sd.name, '<p class="note">“' + sd.motto + '” ' + esc(sd.desc) + '</p>', false);
       return h + '<div class="row">' + (guest ? '' : '<button class="btn ghost" id="p-gear">Manage gear</button>') + (!inParty && !guest ? '<button class="btn" id="p-seat">Bring along</button>' : '') + '<button class="btn ghost" data-pclose>Close</button></div>';
     };
-    // Perks (Chipplin, Discord 1 Dec 2026): every bonus you have unlocked, grouped by where it comes from. Display only.
+    // Perks (Chipplin, Discord 1 Dec 2026; v152 redesign, John: "make it easy to read and professional"): headline
+    // totals on top, then one folding card per source with the stat on the left and its value on the right.
     const perks = () => {
-      const g = L.perkList(S), n = g.reduce((a, x) => a + x.rows.length, 0);
-      return '<p class="note">Every bonus working for you right now' + (n ? ' (' + n + ')' : '') + ', grouped by where it comes from. Timed ones drop off when they run out.</p>' +
-        (g.length ? g.map(x => '<details class="psec" open><summary>' + esc(x.name) + ' <small class="pkn">' + x.rows.length + '</small></summary><ul class="perks">' + x.rows.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></details>').join('')
-          : '<p class="note">No bonuses yet. Feats, relics, region mastery, skills and gear all add some.</p>') +
+      const g = L.perkList(S), tot = L.perkTotals(S), n = g.reduce((a, x) => a + x.rows.length, 0);
+      const val = r => r.t ? '' : L.perkNum(r.v, r.u === 'n' ? 's' : r.u).replace(/^\+(\d.*)s$/, r.u === 'n' ? '+$1' : '+$1s');
+      const tile = ([k, name, v, abs]) => '<div class="pktile k-' + k + '"><b>' + (abs ? (Math.round(v * 1000) / 10) + '%' : v > 1e-9 ? L.perkNum(v) : '+0%') + '</b><small>' + name + '</small></div>';
+      const row = r => '<li class="pkrow' + (r.t ? ' txt' : '') + '"><div class="pkl"><b>' + esc(r.n) + '</b>' + (r.d || r.t ? '<small>' + esc(r.t || r.d) + '</small>' : '') + '</div>' + (r.t ? '' : '<span class="pkv k-' + esc(r.k) + '">' + val(r) + '</span>') + '</li>';
+      const KS = { pdps: 'damage', php: 'health', gold: 'gold', xp: 'XP', crit: 'crit', loot: 'gear finds', pheal: 'healing', dps: 'hero damage', hp: 'hero health', chest: 'chests', dodge: 'dodge', guard: 'damage taken' };
+      const chips = x => x.rows.filter(r => !r.t && r.u === '%').sort((a, b) => b.v - a.v).slice(0, 2).map(r => '<span class="pkchip k-' + esc(r.k) + '">' + L.perkNum(r.v) + ' ' + esc(KS[r.k] || r.n.toLowerCase()) + '</span>').join('');
+      if (!g.length) return '<div class="pkempty">' + icon('star') + '<b>No bonuses yet</b><small>Feats, relics, region mastery, skills and gear all add some. They show up here as you earn them.</small></div><div class="row"><button class="btn ghost" data-pclose>Close</button></div>';
+      return '<div class="pktotals">' + tot.map(tile).join('') + '</div>' +
+        '<p class="pknote">' + n + ' bonuses from ' + g.length + ' sources. Bonuses from different sources multiply together.</p>' +
+        '<div class="pkcards">' + g.map((x, i) => '<details class="pkcard"' + (i < 2 ? ' open' : '') + '><summary><span class="pkico">' + icon(x.icon || 'star') + '</span><span class="pkt"><b>' + esc(x.name) + '</b><span class="pkchips">' + chips(x) + '</span></span><span class="pkn">' + x.rows.length + '</span></summary><ul>' + x.rows.map(row).join('') + '</ul></details>').join('') + '</div>' +
         '<div class="row"><button class="btn ghost" data-pclose>Close</button></div>';
     };
     const pub = () => {
@@ -8293,6 +8312,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 152, date: 'December 2026', title: 'Clearer Perks and job bonuses', items: [
+      'Perks tab redesigned: your biggest totals up top, then a folding card for each source with clear values.',
+      'Gear tab: a companion’s camp job now shows under Damage and Health, with what the job gives and how much their gear adds.',
+      'Camp cards and job pickers tag each companion’s job bonus from gear, adding up every piece they wear.',
+      'A Loot Goblin that runs off keeps the damage you did, so the next try picks up where you left off.',
+    ] },
     { v: 151, date: 'December 2026', title: 'Perks and fairer fights', items: [
       'New Perks tab on your hero: every bonus you have unlocked, with its percentage, grouped by where it comes from.',
       'A guardian you already beat this run now gives normal hero XP. The first clear still pays the big bonus.',
