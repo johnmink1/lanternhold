@@ -3,6 +3,8 @@
 // (John, 30 Nov 2026: "i cant seem to equip npc's in camp" — Grimsby, freed at power level 1, could wear nothing in the
 // pack and the Gear tab said "Best gear on" with every slot empty.) Checks: a camp companion can be picked in Gear, a
 // slot tap equips a piece, Equip best works, and when nothing fits the tab says why instead of "Best gear on".
+// v150 (John, 1 Dec 2026): gear search + In pack / Worn / Both, worn pieces carry the wearer's name, A-Z sort, and the
+// expedition picker marks who is idle and who is on a camp job.
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');
 const T = suite('camp gear');
@@ -46,6 +48,33 @@ const state = pg => pg.evaluate(() => { const S = window.LHDebug.S, b = document
       const b = await state(pg);
       T.ok(/No spare Necromancer gear/.test(b.why || ''), `${size}: no class gear is explained (${b.why})`);
       T.ok(b.pageW <= b.vw, `${size}: no sideways scroll with the note`); T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close(); }
+    // 4. search, In pack / Worn / Both, worn tags, A-Z, and idle vs camp job on the expedition picker
+    { const { ctx, pg, errs } = await boot(br, url, size, L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Testa', 'unsworn'); s.levels.you = 200; s.hxp = 1e9; s.maxFloor = s.maxFloorEver = 160; s.floor = 1; s.autoAdvance = false;
+        const ex = L.MEMBERS.filter(m => !m.uniq && !m.player && !s.unlocked.includes(m.id)).slice(0, 4).map(m => m.id); for (const id of ex) { s.unlocked.push(id); s.levels[id] = 150; }
+        s.jobs = { prospect: ex[0] }; s.bag = []; for (let i = 0; i < 30; i++) s.bag.push(L.rollGear(s, 101)); for (const id of s.party.filter(Boolean)) { s.levels[id] = 200; L.equipBest(s, id); } return s; });
+      await pg.waitForTimeout(1200); await clear(pg);
+      await pg.evaluate(() => document.querySelector('.tabs [data-tab=gear]').click()); await pg.evaluate(() => document.querySelector('[data-v=pack]').click()); await pg.waitForTimeout(250);
+      const g = () => pg.evaluate(() => { const S = window.LHDebug.S, L = window.LH, t = [...document.querySelectorAll('#invgrid [data-item]')];
+        return { n: t.length, worn: t.filter(e => L.wearer(S, e.dataset.item)).length, tags: t.filter(e => e.querySelector('.wtag')).length, names: t.map(e => L.gearName(L.itemOf(S, e.dataset.item))), focus: document.activeElement && document.activeElement.id, packN: L.packCount(S), all: S.bag.length, pageW: document.documentElement.scrollWidth, vw: innerWidth }; });
+      await pg.evaluate(() => document.querySelector('[data-invw=pack]').click()); await pg.waitForTimeout(150);
+      const p0 = await g(); T.ok(p0.n === p0.packN && p0.worn === 0, `${size}: In pack shows only unworn pieces (${p0.n}/${p0.packN}, ${p0.worn} worn)`);
+      await pg.evaluate(() => document.querySelector('[data-invw=worn]').click()); await pg.waitForTimeout(150);
+      const w0 = await g(); T.ok(w0.n > 0 && w0.n === w0.all - w0.packN && w0.tags === w0.n, `${size}: Worn shows every worn piece with its wearer's name (${w0.n}, ${w0.tags} tags)`);
+      await pg.evaluate(() => document.querySelector('[data-invw=all]').click()); await pg.waitForTimeout(150);
+      const b0 = await g(); T.ok(b0.n === b0.all && b0.tags === b0.worn, `${size}: Both shows pack and worn, worn ones tagged (${b0.n}/${b0.all})`);
+      const [want, want3] = await pg.evaluate(() => { const S = window.LHDebug.S, L = window.LH; return [L.gearName(S.bag[3]).split(' ').pop(), L.gearName(S.bag[3])]; });
+      await pg.click('#invq'); await pg.keyboard.type(want.slice(0, 2), { delay: 30 }); await pg.waitForTimeout(400); await pg.keyboard.type(want.slice(2), { delay: 30 }); await pg.waitForTimeout(200);
+      const q = await g(); T.ok(q.n > 0 && q.n < b0.n && q.names.includes(want3) && q.focus === 'invq', `${size}: search "${want}" narrows the grid and keeps the box focused (${q.n}, focus ${q.focus})`);
+      await pg.click('[data-invclear]'); await pg.waitForTimeout(150);
+      await pg.selectOption('[data-invs=sort]', 'name'); await pg.waitForTimeout(200);
+      const az = await g(); T.ok(az.names.every((x, i) => !i || az.names[i - 1].localeCompare(x) <= 0) && az.n === az.all, `${size}: Name A-Z sorts by name and the clear button resets the search (${az.n})`);
+      T.ok(az.pageW <= az.vw, `${size}: no sideways scroll on the pack`);
+      await pg.evaluate(() => document.querySelector('.tabs [data-tab=guild]').click()); await pg.waitForTimeout(300);
+      await pg.evaluate(() => document.querySelector('[data-expgo]').click()); await pg.waitForTimeout(300);
+      const ex = await pg.evaluate(() => [...document.querySelectorAll('#expteam [data-pk]')].map(b => b.querySelector('.expst') ? b.querySelector('.expst').textContent : ''));
+      const jobAt = ex.findIndex(x => x && x !== 'Idle');
+      T.ok(jobAt > 0 && ex.slice(0, jobAt).every(x => x === 'Idle') && /Prospector/.test(ex[jobAt]), `${size}: expedition picker lists idle first, then who is on a camp job (${ex.join(', ')})`);
+      T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close(); }
   }
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);
 })();
