@@ -2058,7 +2058,7 @@
       const m = L.memberById(id), job = L.jobOf(S, id);
       const n = buyN() === 'max' ? Math.max(1, L.maxAffordable(S, id)) : buyN(), cost = L.trainCost(S, id, n), td = L.trainDust(S, id, n);
       return '<div class="seat bench">' + portrait(id) + '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + classTag(m.cls) + rarTag(id) + '</div><div class="lv">Power level ' + L.lvl(S, id) + ' &middot; ' + esc(m.title) + '</div>' +
-        '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b> ' + L.jobText(job, L.jobValue(S, job, id)) : 'No camp job yet') + (L.UNIQ[id] ? (L.postOn(S, id) ? ' ' + uqPerk(id) : ' <small class="uqhint" data-tip="' + esc(L.UNIQ[id].perk + ': ' + L.UNIQ[id].text) + '" tabindex="0">&#9733; ' + esc(L.UNIQ[id].perk) + ' as ' + esc(uqPostName(id)) + '</small>') : '') + '</div>' + traitChips(id, true) + '</div>' +
+        '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b> ' + L.jobText(job, L.jobValue(S, job, id)) + jobGearTag(id, job.id) : 'No camp job yet') + (L.UNIQ[id] ? (L.postOn(S, id) ? ' ' + uqPerk(id) : ' <small class="uqhint" data-tip="' + esc(L.UNIQ[id].perk + ': ' + L.UNIQ[id].text) + '" tabindex="0">&#9733; ' + esc(L.UNIQ[id].perk) + ' as ' + esc(uqPostName(id)) + '</small>') : '') + '</div>' + traitChips(id, true) + '</div>' +
         // v144 (John): one tidy row (Train, then Job / Auto / Bring / ...). Away from the main camp the camp-only buttons hide (style.css) and one note says why.
         '<div class="acts"><button class="buy" data-train="' + id + '"' + (cost > S.gold || td > (S.dust || 0) ? ' disabled' : '') + '><b>Train +' + n + '</b><span>' + coin + '<em title="' + fmt(cost) + ' gold">' + fmtK(cost) + '</em></span>' + trainDustTag(td) + '</button><div class="minis">' +
         '<button class="rest" data-jobfor="' + id + '" data-tip="' + (job ? 'Change their camp job' : 'Give them a camp job that helps the party') + '">Job</button>' + '<button class="autot' + ((S.autoTrain || {})[id] && L.passOn(S) ? ' on' : '') + (L.passOn(S) ? '' : ' locked') + '" data-autot="' + id + '" title="Auto-train: spend gold on this character automatically" aria-pressed="' + !!(S.autoTrain || {})[id] + '">' + icon('refresh') + 'Auto</button>' +
@@ -2114,7 +2114,7 @@
     const j = L.JOBS.find(x => x.id === jid), cur = S.jobs && S.jobs[jid];
     const free = S.unlocked.filter(id => L.jobFree(S, id)).sort((a, b) => L.jobValue(S, j, b) - L.jobValue(S, j, a));
     modal('<div class="maphead"><div><h2>' + j.name + '</h2><small>' + esc(j.desc) + ' Gives ' + j.fmt + '. Higher level companions do it better' + ', and a ' + L.CLASSES[j.aff].name.toLowerCase() + ' does it half again as well.</small></div><button class="iconbtn" id="j-x" aria-label="Close">&times;</button></div>' +
-      (free.length ? '<div class="choice">' + free.map(id => { const m = L.memberById(id), o = L.jobOf(S, id); return '<button class="pick jpick' + (cur === id ? ' on' : '') + '" data-pick="' + id + '"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><span><b>' + esc(m.name) + (m.cls === j.aff ? ' <i class="aff">&#9733; ' + L.CLASSES[m.cls].name + '</i>' : '') + '</b><small>Power level ' + L.lvl(S, id) + ' ' + (o && o.id === jid ? '<span class="expst job">This job</span>' : o ? '<span class="expst job">Now ' + o.name + '</span>' : '<span class="expst idle">Idle</span>') + (uqFits(id, jid) ? ' &middot; &#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>'
+      (free.length ? '<div class="choice">' + free.map(id => { const m = L.memberById(id), o = L.jobOf(S, id); return '<button class="pick jpick' + (cur === id ? ' on' : '') + '" data-pick="' + id + '"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><span><b>' + esc(m.name) + (m.cls === j.aff ? ' <i class="aff">&#9733; ' + L.CLASSES[m.cls].name + '</i>' : '') + '</b><small>Power level ' + L.lvl(S, id) + ' ' + (o && o.id === jid ? '<span class="expst job">This job</span>' : o ? '<span class="expst job">Now ' + o.name + '</span>' : '<span class="expst idle">Idle</span>') + jobGearTag(id, jid) + (uqFits(id, jid) ? ' &middot; &#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>'
         : '<p class="note">Nobody is resting at the campfire. Send a companion back from your party to give them a job.</p>') +
       '<div class="row">' + (cur && L.jobFree(S, cur) ? '<button class="btn ghost" id="j-clear">Leave the job empty</button>' : '') + '<button class="btn ghost" id="j-close">Close</button></div>', md => {
         md.className = 'sheet wide';
@@ -2127,7 +2127,7 @@
   function jobForModal(id) {
     const m = L.memberById(id), cur = L.jobOf(S, id);
     modal('<div class="maphead"><div><h2>A job for ' + esc(m.name) + '</h2><small>Power level ' + L.lvl(S, id) + ' ' + L.CLASSES[m.cls].name.toLowerCase() + '. Train them to make their job count for more.</small></div><button class="iconbtn" id="j-x" aria-label="Close">&times;</button></div>' +
-      '<div class="choice">' + L.JOBS.map(j => { const h = S.jobs && S.jobs[j.id], taken = h && h !== id && L.jobFree(S, h); return '<button class="pick jpick' + (cur && cur.id === j.id ? ' on' : '') + '" data-pj="' + j.id + '"><span class="jic">' + icon(j.icon) + '</span><span><b>' + j.name + (m.cls === j.aff ? ' <i class="aff">&#9733; suits them</i>' : '') + '</b><small>' + (taken ? 'Replaces ' + esc(L.memberById(h).name) : esc(j.desc)) + (uqFits(id, j.id) ? ' <b class="uqt">&#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) + '</b>' : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>' +
+      '<div class="choice">' + L.JOBS.map(j => { const h = S.jobs && S.jobs[j.id], taken = h && h !== id && L.jobFree(S, h); return '<button class="pick jpick' + (cur && cur.id === j.id ? ' on' : '') + '" data-pj="' + j.id + '"><span class="jic">' + icon(j.icon) + '</span><span><b>' + j.name + (m.cls === j.aff ? ' <i class="aff">&#9733; suits them</i>' : '') + '</b><small>' + (taken ? 'Replaces ' + esc(L.memberById(h).name) : esc(j.desc)) + jobGearTag(id, j.id) + (uqFits(id, j.id) ? ' <b class="uqt">&#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) + '</b>' : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>' +
       '<div class="row">' + (cur ? '<button class="btn ghost" id="j-clear">No job</button>' : '') + '<button class="btn ghost" id="j-close">Close</button></div>', md => {
         md.className = 'sheet wide';
         const done = () => { save(); closeModal(); updateSeats(true); updatePanel(true); };
@@ -2496,6 +2496,8 @@
   // ---------- gear ----------
   let gearWho = 'you', gearKey = '';
   const SLOT_ICON = { weapon: 'sword', armor: 'gear-armor', trinket: 'gear-trinket' };
+  // v152: worn gear's boost to one camp job (affixes + job set, summed), shown on the job pickers and camp card.
+  const jobGearTag = (id, jid) => { const v = L.jobGear(S, id, jid); return v > 0 ? ' <span class="gearb" title="Worn gear raises this job\u2019s output (already counted)">' + icon(L.JOBS.find(j => j.id === jid).icon) + 'gear +' + Math.round(v * 100) + '%</span>' : ''; };
   const jobName = jid => (L.JOBS.find(j => j.id === jid) || {}).name || '';
   const affText = it => '+' + Math.round(it.aff.v * (1 + 0.1 * it.up) * 100) + '% ' + jobName(it.aff.j) + ' job';
   // Region set bonus text, for the item card, the doll and the Guide.
@@ -2698,10 +2700,20 @@
     const dmg = L.gearPctOf(S, gearWho, 'dps'), hp = L.gearPctOf(S, gearWho, 'hp');
     const pc = v => '+' + Math.round(v * 100) + '%';
     const totals = [m.cls === 'healer' ? ['Healing', dmg] : ['Damage', dmg], ['Health', hp]].map(([k, v]) => '<div><small>' + k + '</small><b>' + pc(v) + '</b></div>').join('');
+    // v152 (John): job buffs from worn gear (job affixes + job sets, every piece added up) beside Damage/Health,
+    // with what that job gives the party from this companion. Their current job shows too, even with no gear for it.
+    const jobTiles = gearWho === 'you' || String(gearWho).startsWith('p_') ? '' : (() => {
+      const cur = L.jobOf(S, gearWho);
+      return L.JOBS.map(j => [j, L.jobGear(S, gearWho, j.id)]).filter(([j, v]) => v > 0 || (cur && cur.id === j.id)).map(([j, v]) => {
+        const now = cur && cur.id === j.id, jv = L.jobValue(S, j, gearWho), num = j.stat === 'lamp' ? '+' + jv.toFixed(1) + 's' : pc(jv);
+        const what = j.stat === 'lamp' ? 'oil per guardian' : j.fmt, tip = (now ? 'Working as the ' + j.name + ': ' : 'As the ' + j.name + ' they would give ') + L.jobText(j, jv) + '.' + (v > 0 ? ' Worn gear raises their ' + j.name + ' output by ' + pc(v) + ' (already counted).' : '');
+        return '<div class="djob' + (now ? ' now' : '') + '" title="' + esc(tip) + '"><small>' + icon(j.icon) + j.name + (now ? ' &middot; now' : '') + '</small><b>' + num + '</b><em>' + what + (v > 0 ? ' &middot; ' + pc(v) + ' from gear' : '') + '</em></div>';
+      }).join('');
+    })();
     let h = '<div class="doll">' +
       '<div class="dcol">' + ['head', 'neck', 'chest', 'legs'].map(slotTile).join('') + '</div>' +
       '<div class="dmid"><div class="dfig" data-prof="' + gearWho + '" role="button" tabindex="0" title="About ' + esc(m.name) + '"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""><b>' + esc(m.name) + '</b>' + classTag(m.cls) + '</div>' + (wardOn() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn" id="g-ward" title="Outfits and lanterns">' + icon('star') + 'Wardrobe</button>' : '') +
-      '<div class="dstats">' + totals + '</div></div>' +
+      '<div class="dstats">' + totals + jobTiles + '</div></div>' +
       '<div class="dcol">' + ['main', 'off', 'neck2', 'feet'].map(slotTile).join('') + '</div>' +
       '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div></div>' +
       (whyNone ? '<p class="note gearwhy">' + icon('lock') + '<span>' + whyNone + '</span></p>' : '') +
