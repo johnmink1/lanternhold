@@ -1,4 +1,4 @@
-/* lh-build 202612010141 */
+/* lh-build 202612010255 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8285,6 +8285,7 @@
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
     { v: 150, date: 'December 2026', title: 'Gear search and camp companions', items: [
+      'Chat item links now show Mythic, Legendary and every set piece as gear.',
       'Gear: search your pack, switch between In pack, Worn and Both, and sort by name.',
       'Worn gear shows who is wearing it.',
       'The Gear tab says why a companion can’t wear anything yet, like a power level that’s too low.',
