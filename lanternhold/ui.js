@@ -1,4 +1,4 @@
-/* lh-build 202612011216 */
+/* lh-build 202612011255 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3378,12 +3378,12 @@
   }
   function profileModal(id, tab) {
     const m = L.memberById(id); if (!m) return;
-    const me = id === 'you', tabs = me && CL;
-    profTab = tabs ? (tab || profTab) : 'me';
+    const me = id === 'you', tabs = me, pubOk = me && CL;
+    profTab = tabs ? (tab || profTab) : 'me'; if (profTab === 'pub' && !pubOk) profTab = 'me';
     const c = L.CLASSES[m.cls], now = Date.now(), side = SIDE_OF_MEMBER(id), sd = side && L.SIDES[side];
     const guest = L.isGuest(S, id), lv = L.lvl(S, id) || 1, inParty = S.party.includes(id), g0 = guest && (S.guests || []).find(x => x.id === id);
     const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small>' + esc(guest ? 'Another player’s hero' : m.title) + '</small><div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
-    const seg = tabs ? '<div class="seg ptabs" role="tablist"><button data-ptab="me" class="' + (profTab === 'me' ? 'on' : '') + '" role="tab">My hero</button><button data-ptab="pub" class="' + (profTab === 'pub' ? 'on' : '') + '" role="tab">Public profile</button></div>' : '';
+    const seg = tabs ? '<div class="seg ptabs" role="tablist"><button data-ptab="me" class="' + (profTab === 'me' ? 'on' : '') + '" role="tab">My hero</button><button data-ptab="perks" class="' + (profTab === 'perks' ? 'on' : '') + '" role="tab">Perks</button>' + (pubOk ? '<button data-ptab="pub" class="' + (profTab === 'pub' ? 'on' : '') + '" role="tab">Public profile</button>' : '') + '</div>' : '';
     const sheet = () => {
       const dmg = (L.steadyDps(S, id) || L.memberDps(S, id, now) || 0), hp = L.maxHpOf(S, id), heal = m.cls === 'healer' ? L.healPerSec(S, id) : 0;
       const kpi = '<div class="pkpi">' + ptile('Power level', lv) + ptile('Damage', fmt(dmg) + '/s') + ptile('Health', fmt(hp)) +
@@ -3431,6 +3431,14 @@
       if (sd) h += sec(sd.name, '<p class="note">“' + sd.motto + '” ' + esc(sd.desc) + '</p>', false);
       return h + '<div class="row">' + (guest ? '' : '<button class="btn ghost" id="p-gear">Manage gear</button>') + (!inParty && !guest ? '<button class="btn" id="p-seat">Bring along</button>' : '') + '<button class="btn ghost" data-pclose>Close</button></div>';
     };
+    // Perks (Chipplin, Discord 1 Dec 2026): every bonus you have unlocked, grouped by where it comes from. Display only.
+    const perks = () => {
+      const g = L.perkList(S), n = g.reduce((a, x) => a + x.rows.length, 0);
+      return '<p class="note">Every bonus working for you right now' + (n ? ' (' + n + ')' : '') + ', grouped by where it comes from. Timed ones drop off when they run out.</p>' +
+        (g.length ? g.map(x => '<details class="psec" open><summary>' + esc(x.name) + ' <small class="pkn">' + x.rows.length + '</small></summary><ul class="perks">' + x.rows.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></details>').join('')
+          : '<p class="note">No bonuses yet. Feats, relics, region mastery, skills and gear all add some.</p>') +
+        '<div class="row"><button class="btn ghost" data-pclose>Close</button></div>';
+    };
     const pub = () => {
       if (!signedIn()) return '<p class="note">Sign in to set up the profile other players see in the Players Guild.</p><div class="row"><button class="btn ghost" data-pclose>Close</button></div>';
       if (!prof) return '<p class="note">Loading your profile…</p>';
@@ -3438,11 +3446,12 @@
         '<details class="psec" open><summary>Preview</summary><div id="pv-card">' + publicProfile(myPublic()) + '</div></details>' +
         '<div class="row"><button class="btn small" id="p-looks">Customize looks</button>' + (wardOn() ? '<button class="btn small ghost" id="p-ward">Wardrobe</button>' : '') + '<button class="btn small ghost" data-pclose>Close</button></div>';
     };
-    modal('<div class="prof v2">' + head + seg + '<div id="p-body">' + (profTab === 'pub' ? pub() : sheet()) + '</div></div>', md => {
+    const pbody = () => profTab === 'pub' ? pub() : profTab === 'perks' ? perks() : sheet();
+    modal('<div class="prof v2">' + head + seg + '<div id="p-body">' + pbody() + '</div></div>', md => {
       md.classList.add('profsheet');
       const box = md.querySelector('.profspr'); try { const img = SP.render(m.cls, 5, lookHue(m)); if (img) box.appendChild(img); } catch (e) {}
       const body = md.querySelector('#p-body');
-      const paint = () => { body.innerHTML = profTab === 'pub' ? pub() : sheet(); md.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === profTab)); };
+      const paint = () => { body.innerHTML = pbody(); md.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === profTab)); };
       md.querySelector('.prof').addEventListener('click', e => {
         const t = e.target;
         const pt = t.closest('[data-ptab]'); if (pt) { profTab = pt.dataset.ptab; paint(); return; }
@@ -8284,6 +8293,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 151, date: 'December 2026', title: 'Perks and fairer fights', items: [
+      'New Perks tab on your hero: every bonus you have unlocked, with its percentage, grouped by where it comes from.',
+      'A guardian you already beat this run now gives normal hero XP. The first clear still pays the big bonus.',
+      'Ember Ring: Rogues hit a little softer and their crits are a little smaller, so every class has a fair shot.',
+    ] },
     { v: 150, date: 'December 2026', title: 'Gear search and camp companions', items: [
       'Curios from Pip can be discarded, but no longer give gold or Dust (you can always take them again).',
       'Chat item links now show Mythic, Legendary and every set piece as gear.',
@@ -9322,7 +9336,7 @@
   function ringFig(cls, hue, size) { return '<img class="ringspr" src="' + SP.spriteURL(cls, size || 3, hue || 0) + '" alt="">'; }
   // v141 (John, 27 Nov 2026): every Ring number explains itself. Same formulas as strike() in infra/ring/index.js.
   // Each class's Ring base [health, attack]; keep in step with RBASE in infra/ring/index.js.
-  const RING_BASE = { tank: [1420, 115], healer: [1250, 140], rogue: [970, 205], mage: [1000, 195], necro: [1140, 150], paladin: [1250, 155] };
+  const RING_BASE = { tank: [1420, 115], healer: [1250, 140], rogue: [970, 185], mage: [1000, 195], necro: [1140, 150], paladin: [1250, 155] };
   const ringBase = c => RING_BASE[c] || RING_BASE.necro;
   const ringEdgeOf = E => E / (E + 300), ringResOf = R => .5 * R / (R + 300);
   const ringPct0 = x => Math.round(x * 1000) / 10 + '%';

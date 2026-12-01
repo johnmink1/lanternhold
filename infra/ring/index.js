@@ -35,7 +35,7 @@ const gate = r => r >= 10 ? 1600 : r >= 5 ? 1300 : 0, cost = r => 60 + 30 * r;
 // v141 (John, 27 Nov 2026): dungeon power never counts. Each class starts from its own Ring base [health, attack],
 // tuned in the sim so every class still wins about half its duels with equal kits; then only Ring kit and skills change it.
 // Sim 27 Nov 2026 (best loadouts, kit ranks 0/5/15): class win rates 42-59%; the old shared base gave 36-66%.
-const RBASE = { tank: [1420, 115], healer: [1250, 140], rogue: [970, 205], mage: [1000, 195], necro: [1140, 150], paladin: [1250, 155] };
+const RBASE = { tank: [1420, 115], healer: [1250, 140], rogue: [970, 185], mage: [1000, 195], necro: [1140, 150], paladin: [1250, 155] };
 const rbase = c => RBASE[c] || RBASE.necro;
 // ---- Ring Mastery (v141, John 27 Nov 2026): once all five kit pieces are at rank 15, Laurels keep buying Mastery ranks,
 // each +1% Ring health and attack, up to 10. Counts only in the Ring (the hero in duels and team battles).
@@ -61,6 +61,9 @@ const BEATS = { tank: ['rogue', 'healer'], healer: ['necro', 'mage'], rogue: ['m
 const PAL_RATED = Date.UTC(2026, 11, 14);
 const palQuiet = (now, ...c) => now < PAL_RATED && c.includes('paladin');
 const ADV = 0.04;
+// v151 (John, 1 Dec 2026: tone Rogue down): attack 205 -> 185 and crits x1.8 -> x1.65. Sim, kit rank 5, equal builds:
+// Rogue's average win rate 73% -> 56% with only its free ability and 67% -> 51% over all loadouts; Necromancer vs Rogue 29% -> 57%.
+const ROGUE_CRIT = 1.65;
 const WHY = {
   'tank>rogue': 'Plate turns daggers aside', 'tank>healer': 'Outlasts every prayer', 'healer>necro': 'Holy light burns the dead', 'healer>mage': 'Mends faster than spells can burn',
   'rogue>mage': 'Gets inside the spell', 'rogue>healer': 'Strikes before the healing lands', 'mage>tank': 'Fire melts through plate', 'mage>necro': 'Flame scours bone',
@@ -174,7 +177,7 @@ function duel(A, B, rnd) {
     if (d.ev > 0) { d.ev--; return [0, 2]; }
     if (!o.sure && rnd() < .08 + P(d, 'dodge')) return [0, 2];
     const cr = rnd() < .1 + P(a, 'crit');
-    let x = a.at * (.75 + .5 * rnd()) * mult * (cr ? (a.c === 'rogue' ? 1.8 : 1.5) : 1) * (1 + a.E / (a.E + 300));
+    let x = a.at * (.75 + .5 * rnd()) * mult * (cr ? (a.c === 'rogue' ? ROGUE_CRIT : 1.5) : 1) * (1 + a.E / (a.E + 300));
     if (!o.pierce) x *= (1 - .5 * d.R / (d.R + 300)) * (1 - P(d, 'armor'));
     if (BEATS[a.c].includes(d.c)) x *= 1 + ADV; else if (BEATS[d.c].includes(a.c)) x *= 1 - ADV;
     if (a.weak > 0) x *= 1 - a.wv;
@@ -278,7 +281,7 @@ function teamFight(A, B, rowA, rowB, rnd) {
     if (d.ev > 0) { d.ev--; return [0, 2]; }
     if (!o.sure && rnd() < .08 + P(d, 'dodge')) return [0, 2];
     const cr = rnd() < .1 + P(a, 'crit');
-    let x = a.at * (.75 + .5 * rnd()) * mult * (cr ? (a.c === 'rogue' ? 1.8 : 1.5) : 1) * (1 + a.E / (a.E + 300));
+    let x = a.at * (.75 + .5 * rnd()) * mult * (cr ? (a.c === 'rogue' ? ROGUE_CRIT : 1.5) : 1) * (1 + a.E / (a.E + 300));
     if (!o.pierce) x *= (1 - .5 * d.R / (d.R + 300)) * (1 - P(d, 'armor'));
     if (BEATS[a.c].includes(d.c)) x *= 1 + ADV; else if (BEATS[d.c].includes(a.c)) x *= 1 - ADV;
     if (a.weak > 0) x *= 1 - a.wv;
