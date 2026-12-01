@@ -68,6 +68,14 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## v156 bundle (open): dev-tools cheat fixes (John, 1 Dec 2026: "ok fix it")
+
+From the 1 Dec dev-tools audit (doc https://claude.ai/artifact/HPMhczNqSLYCBX93LaemnM, which lists 10 holes; the other 8 still wait on John).
+- Hero row floor: `heroes.js` PUT /hero caps `fl` at the deepest floor (`f`) of the last point in the save row's `ck` (the last save the save check accepted); 40 with no `ck`; the row's old floor if the saves table can't be read; unchanged when env `SAVES` is unset. np.js, Market/Mail item caps and the world boss/goblin caps all read `fl`, so a console PUT with floor 401 no longer opens NP+. The game's NP+ button now pushes the save before the hero row.
+- Erase progress: `save.js` DELETE no longer deletes the row. It removes the game (`data`, `dv`, `ls`, `floor`, `hcd`) and keeps `ck`, `crd` and `rh`, so a new game is measured from zero and an edited copy from its old points. Hardcore start-over keeps `ck` too. The erased game is copied to `snap#<pid>`, sk `b<time>`, so the existing Admin > Saves restore works (label "Before Erase progress").
+- Limit: the save check still lets the deepest floor grow about 30 floors per sync (FL_PAD), so the trusted floor can be walked up by edited saves at about 25 floors a minute. Fix H in the audit doc closes that; it is not built.
+- Server: `infra/deploy/v156/server.sh` (heroes + save code, heroes env SAVES, IAM GetItem on lanternhold-saves). Needs John's CloudShell run. Safe before the game ships. Test: `infra/test/v156.test.js`.
+
 ## v155 (shipped 1 Dec 2026, John: "looks good roll it out")
 - Camp companion cards (John, 1 Dec 2026: "fix this view.. this looks horrible", the Camp tab list away from the main camp). The bench card (`.seat.bench.ccard`, ui.js `updateSeats`) now reads: name with the rarity badge right after it (inline, so a long name wraps and the badge follows, never stacked under a lone class pill), then class as coloured text + "Power level N" + title, then the camp job on one line with the gear bonus as a quiet "· gear +N%" suffix (no repeated icon), then the trait chips led by the legendary perk chip (bright when it works on its post, muted "as <job>" when not). Away from the main camp the empty button column folds to the "..." menu (top right on phones). Phones: Train, Job, Bring and ... share one row. Client only. Test: `tests/ui/campcards.ui.js`. Shots: project files `camp-cards/`.
 

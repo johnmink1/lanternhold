@@ -5,12 +5,12 @@
 #           Gets env SAVES=lanternhold-saves and read access (GetItem) to the saves table.
 #   save    Erase progress / Hardcore start over keep the save check's history (ck), so an edited upload after an
 #           erase is still measured; the erased game is kept as a snapshot an admin can restore.
-# Code comes from GitHub at commit COMMIT and is checked by md5. Each live function must be exactly the
+# Code comes from GitHub at commit 31616d676c07a33897d5b4bd7c04b8943dd00096 and is checked by md5. Each live function must be exactly the
 # version we expect (or already this one) BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
 # Prints the undo commands at the end.
 set -e
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv156 && cd ~/lhv156
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v156/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/31616d676c07a33897d5b4bd7c04b8943dd00096/infra/deploy/v156/dist/
 echo "1/4 fetching the new code"
 curl -sf -o lanternhold-heroes.js "${RAW}lanternhold-heroes.js" && [ "$(md5sum < lanternhold-heroes.js | cut -c1-32)" = "777e91a8b809ba5fd72819d90fb36554" ] || { echo "lanternhold-heroes: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "dad92f4fc3034026ce4d51d857342d74" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
