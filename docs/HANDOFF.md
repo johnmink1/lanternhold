@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v152 is live (1 Dec 2026). The next release is v153. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v153 is live (1 Dec 2026). The next release is v154. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -68,7 +68,8 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
-## v153 (open bundle)
+## v153 (1 Dec 2026, John: "push any updates that needs to be done")
+- Save on close (John, 1 Dec 2026: "is it possible to build in an autosave? or how is the syncing setup?"). The cloud autosave already ran every 60-75 s plus on hide and after big events. Now hiding or closing the game sends with `fetch` keepalive (`api(..., keep)`, `pushCloud(quiet, claim, leave)`), so the send survives the tab closing or a phone freezing the page; a keepalive the browser refuses falls back to a normal send. Keepalive bodies must stay under 64 KB, so a leaving save is gzipped from 50 KB (`PACK_LEAVE`, normal sends still from 150 KB). `pagehide` sends too unless a hide send went out in the last 2 s. Client only. Test: `tests/ui/closesave.ui.js`. Measure: `infra/tools/syncgap.py` (read-only, CloudShell). Baseline 30 Nov 22:30 - 1 Dec 14:00 UTC: 9 heroes, 79.5 h play, 4,699 syncs (~5/min); gap while playing median 74 s, max 123 s, 0% of play in gaps over 5 min. A "stale" Normal save often just means the player is on Hardcore (separate save).
 - Job filter in the slot picker (John, 1 Dec 2026: "filter out gear that has a JOb specific role on it so I dont have to dig through gear"). `slotPicker(id, pos, jf)` shows chips All / each job found in the list (job affix or job set, `itemJobs`) / No job, with counts, and opens on the companion's own camp job when the list has pieces for it. The choice stays after Take off and Lock. Display only. Test: `tests/ui/jobfilter.ui.js`. Patch line: "Gear slot picker: filter pieces by camp job (or No job); it opens on the companion's own job."
 
 ## v152 (1 Dec 2026, John: "roll it out once everything is done")

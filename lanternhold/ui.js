@@ -1,4 +1,4 @@
-/* lh-build 202612011323 */
+/* lh-build 202612011750 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8333,6 +8333,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 153, date: 'December 2026', title: 'Safer saves and job filters', items: [
+      'Closing the game or switching apps now sends your progress to your account right away, so the last minute is not left behind.',
+      'Gear slot picker: filter pieces by camp job (or No job); it opens on the companion’s own job.',
+    ] },
     { v: 152, date: 'December 2026', title: 'Clearer Perks and job bonuses', items: [
       'Perks tab redesigned: your biggest totals up top, then a folding card for each source with clear values.',
       'Gear tab: a companion’s camp job now shows under Damage and Health, with what the job gives and how much their gear adds.',
