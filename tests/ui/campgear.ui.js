@@ -37,7 +37,7 @@ const state = pg => pg.evaluate(() => { const S = window.LHDebug.S, b = document
       await pg.evaluate(() => { window.LHDebug.S.levels.grimsby = 1; }); await pick(pg);
       const a = await state(pg);
       if (process.env.SHOTS) await pg.evaluate(() => document.querySelector('.gearwhy').scrollIntoView({ block: 'center' })).then(() => pg.screenshot({ path: process.env.SHOTS + '/gearwhy-' + size + '.png' }));
-      T.ok(a.best === 'Nothing to wear' && /power level 1\b/.test(a.why || '') && /Train them on the Camp tab/.test(a.why || ''), `${size}: power level too low is explained (${a.best} / ${a.why})`);
+      T.ok(a.best === 'Nothing to wear' && /power level 1\b/.test(a.why || '') && /Bring them into your party and train them/.test(a.why || ''), `${size}: power level too low is explained (${a.best} / ${a.why})`);
       const pos = await pg.evaluate(() => { const S = window.LHDebug.S, L = window.LH; return L.openPos(S, 'grimsby').find(p => L.fitsPos(S.bag[0].slot, p)); });
       await pg.click('#gearslots [data-pos=' + pos + ']'); await pg.waitForTimeout(250);
       const tag = await pg.evaluate(() => document.querySelector('#modal .pkrow .cmp').textContent);

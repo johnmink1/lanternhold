@@ -1,4 +1,4 @@
-/* lh-build 202612011750 */
+/* lh-build 202612012121 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1846,7 +1846,7 @@
   }
   function campModal(full) {
     const n = (S.items && S.items.draught) || 0, back = Math.min(S.maxFloor, L.regionTop(Math.max(S.campReturn || 0, S.floor)));
-    modal('<div class="center"><div class="campfire-ic">' + icon('flame') + '</div><h2>' + (full ? 'That needs the main camp' : 'That happens at camp') + '</h2><p>' + (full ? 'Swapping companions, recruiting players and training companions resting by the fire happen at the main camp on floor 1.' : 'Changing gear happens at camp. A Campfire Draught makes a field camp right here, so you keep your place.') + '</p></div>' +
+    modal('<div class="center"><div class="campfire-ic">' + icon('flame') + '</div><h2>' + (full ? 'That needs the main camp' : 'That happens at camp') + '</h2><p>' + (full ? 'Swapping companions, recruiting players and camp jobs happen at the main camp on floor 1.' : 'Changing gear happens at camp. A Campfire Draught makes a field camp right here, so you keep your place.') + '</p></div>' +
       '<div class="choice"><button class="pick" id="c-go"><b>Return to the main camp</b><small>Do everything there. When you head back down you start at floor ' + back + ', the top of this region.</small></button>' +
       (full ? '' : '<button class="pick" id="c-drink"' + (n ? '' : ' disabled') + '><b>Drink a Campfire Draught (' + n + ' left)</b><small>Change your party\'s gear here for 60 seconds and carry on from floor ' + S.floor + '.</small></button>') +
       '<button class="pick" id="c-store"><b>Visit the store</b><small>Buy Campfire Draughts and Lantern Oil.</small></button></div>' +
@@ -2054,14 +2054,13 @@
       return '<button class="job' + (on ? ' on' : '') + '" data-job="' + j.id + '" title="' + esc(j.desc) + '"><span class="jic">' + icon(j.icon) + '</span><b>' + j.name + '</b>' +
         (on ? '<small><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt="">' + esc(m.name) + '</small><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em>' + (L.postOn(S, id) ? uqPerk(id) : '') : '<small class="none">Nobody yet</small><em>' + j.fmt + '</em>') + '</button>';
     }).join('') + '</div>');
-    let benchHtml = jobsHtml + (bench.length ? '<p class="note awaynote">' + icon('flame') + 'Train, Job and Bring open when you are back at the main camp.</p>' : '') + bench.map(id => {
+    let benchHtml = jobsHtml + (bench.length ? '<p class="note awaynote">' + icon('flame') + 'Job and Bring open when you are back at the main camp.</p>' : '') + (bench.length ? '<p class="note small benchtrain">Companions at the fire do not train with gold. Bring one into the party to train them; a Drillmaster on the Quartermaster job trains idle ones.</p>' : '') + bench.map(id => {
       const m = L.memberById(id), job = L.jobOf(S, id);
-      const n = buyN() === 'max' ? Math.max(1, L.maxAffordable(S, id)) : buyN(), cost = L.trainCost(S, id, n), td = L.trainDust(S, id, n);
       return '<div class="seat bench">' + portrait(id) + '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + classTag(m.cls) + rarTag(id) + '</div><div class="lv">Power level ' + L.lvl(S, id) + ' &middot; ' + esc(m.title) + '</div>' +
         '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b> ' + L.jobText(job, L.jobValue(S, job, id)) + jobGearTag(id, job.id) : 'No camp job yet') + (L.UNIQ[id] ? (L.postOn(S, id) ? ' ' + uqPerk(id) : ' <small class="uqhint" data-tip="' + esc(L.UNIQ[id].perk + ': ' + L.UNIQ[id].text) + '" tabindex="0">&#9733; ' + esc(L.UNIQ[id].perk) + ' as ' + esc(uqPostName(id)) + '</small>') : '') + '</div>' + traitChips(id, true) + '</div>' +
         // v144 (John): one tidy row (Train, then Job / Auto / Bring / ...). Away from the main camp the camp-only buttons hide (style.css) and one note says why.
-        '<div class="acts"><button class="buy" data-train="' + id + '"' + (cost > S.gold || td > (S.dust || 0) ? ' disabled' : '') + '><b>Train +' + n + '</b><span>' + coin + '<em title="' + fmt(cost) + ' gold">' + fmtK(cost) + '</em></span>' + trainDustTag(td) + '</button><div class="minis">' +
-        '<button class="rest" data-jobfor="' + id + '" data-tip="' + (job ? 'Change their camp job' : 'Give them a camp job that helps the party') + '">Job</button>' + '<button class="autot' + ((S.autoTrain || {})[id] && L.passOn(S) ? ' on' : '') + (L.passOn(S) ? '' : ' locked') + '" data-autot="' + id + '" title="Auto-train: spend gold on this character automatically" aria-pressed="' + !!(S.autoTrain || {})[id] + '">' + icon('refresh') + 'Auto</button>' +
+        '<div class="acts"><div class="minis">' +
+        '<button class="rest" data-jobfor="' + id + '" data-tip="' + (job ? 'Change their camp job' : 'Give them a camp job that helps the party') + '">Job</button>' +
         '<button class="rest" data-seat="' + id + '" data-tip="Bring them into your party">Bring</button>' + ((S.hires || {})[id] || L.isStoryComp(S, id) ? '<details class="more"><summary class="rest" aria-label="More for ' + esc(m.name) + '">&middot;&middot;&middot;</summary><div class="morepop"><button class="rest" data-release="' + id + '" data-tip="Send them back to the Guild Hall. Their gear goes back to your bag.">Let go</button></div></details>' : '') + '</div></div></div>';
     }).join('');
     if (!bench.length) benchHtml = jobsHtml + '<p class="note">No one is at the fire. Companions who rest here can take a job that helps the whole party.</p>';
@@ -2074,7 +2073,7 @@
     if (npcClick(t)) return;
     if (t.dataset.move) { const [i, d] = t.dataset.move.split(':').map(Number); if (L.moveMember(S, i, i + d)) { sfx.buy(); updateSeats(true); updateAbilities(true); } return; }
     if (t.dataset.autot && !L.passOn(S)) { openPass(); return; }
-    if (t.dataset.autot) { const id = t.dataset.autot; S.autoTrain = S.autoTrain || {}; S.autoTrain[id] = !S.autoTrain[id]; if (!S.autoTrain[id]) delete S.autoTrain[id]; sfx.buy(); updateSeats(true); if (S.autoTrain[id]) toast('refresh', 'Auto-train on', L.memberById(id).name + ' will train whenever you have the gold' + (S.party.includes(id) ? '.' : ' and you are at camp.'), ''); return; }
+    if (t.dataset.autot) { const id = t.dataset.autot; S.autoTrain = S.autoTrain || {}; S.autoTrain[id] = !S.autoTrain[id]; if (!S.autoTrain[id]) delete S.autoTrain[id]; sfx.buy(); updateSeats(true); if (S.autoTrain[id]) toast('refresh', 'Auto-train on', L.memberById(id).name + ' will train whenever you have the gold.', ''); return; }
     if (t.id === 'f-train') { openTraining(); return; }
     if (t.id === 'f-auto') { L.autoFormation(S); S.formationManual = false; sfx.buy(); updateSeats(true); updateAbilities(true); toast('shield', 'Party arranged', 'Tank in front, rogue behind it, healers in the middle where they reach everyone, casters at the back.', ''); return; }
     if (t.dataset.rosterbuy != null) { buyRosterSpot().then(ok => { if (ok) { sfx.relic(); toast('flame', 'A new spot by the fire', 'Your campfire holds ' + L.fireCap(S) + ' companions now, plus your party.', 'feat'); } }); return; }
@@ -2653,7 +2652,7 @@
     const low = fits.filter(it => !L.npOld(S, it));
     if (!low.length) return 'The ' + cname + ' pieces in your pack are from an earlier playthrough tier, so ' + nm + ' can\'t wear them.';
     const need = Math.min(...low.map(it => L.reqLevel(it)));
-    return nm + ' is power level ' + L.lvl(S, id) + '. The ' + cname + ' pieces in your pack need power level ' + need + ' or more. Train them on the Camp tab to wear these.';
+    return nm + ' is power level ' + L.lvl(S, id) + '. The ' + cname + ' pieces in your pack need power level ' + need + ' or more. Bring them into your party and train them to wear these.';
   }
   let paintInvGrid = () => {};
   const invCountTxt = (n, of) => (n === of ? fmt(n) : fmt(n) + ' of ' + fmt(of)) + ' shown' + (INV.show === 'pack' ? ' from your pack' : INV.show === 'worn' ? ' that someone wears' : ', pack and worn') + (INV.q ? ' · search “' + esc(INV.q) + '”' : '');
@@ -4880,7 +4879,7 @@
         L.gotoFloor(S, L.floorCap(S)); save(); updateStage();
         toast('lock', 'Back to floor ' + S.floor, 'The way past floor ' + L.ACT_ONE_END + ' is sealed until Act Two opens. Your deepest floor is kept.', 'warn');
       }
-      if (S.hero && S.autoTrain && now - (logic.lastAuto || 0) > 1000) { logic.lastAuto = now; if (L.autoTrain(S, mainCamp())) updateSeats(true); }
+      if (S.hero && S.autoTrain && now - (logic.lastAuto || 0) > 1000) { logic.lastAuto = now; if (L.autoTrain(S)) updateSeats(true); }
       updatePanel(false);
       const got = L.checkFeats(S);
       toastKind = 'progress'; got.forEach(f => toast('star', 'Feat earned: ' + f.name, f.desc + (f.look ? ' (looks only)' : ' (+1% party damage)'), 'feat')); toastKind = null;
@@ -7476,65 +7475,39 @@
   // v125: NP+ heroes also find Pip's wagon and Gulp in the yard.
   const HOLD_NP = [['dicer', 'Pip’s wagon', 'dicer', '#c9a040', 'Lucky Crates and Curios'], ['gulp', 'Gulp', 'gulp', '#f5c242', 'Feed the Hoard Mimic']];
   const holdTents = () => L.npPlus(S) ? HOLD_TENTS.concat(HOLD_NP) : HOLD_TENTS;
-  const HOLD_X = i => { const n = holdTents().length; return n > 5 ? 26 + i * 308 / (n - 1) : 36 + i * 72; };
-  function drawHold(cv) {
-    const cw = cv.clientWidth || 600, ch = cv.clientHeight || 280, dpr = window.devicePixelRatio || 1, W2 = 360, H2 = Math.round(W2 * ch / cw), k = cw * dpr / W2;
-    cv.width = Math.round(W2 * k); cv.height = Math.round(H2 * k); const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.imageSmoothingQuality = 'high';
-    let g = x.createLinearGradient(0, 0, 0, H2); g.addColorStop(0, '#0b1230'); g.addColorStop(0.55, '#1a1a2e'); g.addColorStop(1, '#2a2218'); x.fillStyle = g; x.fillRect(0, 0, W2, H2);
-    for (let i = 0; i < 60; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.3 + (i % 5) / 10) + ')'; x.fillRect((i * 97) % W2, (i * 53) % 46, 0.8, 0.8); }
-    const gy = H2 * 0.42;
-    x.fillStyle = '#1e2030'; x.fillRect(0, gy - 36, W2, 40); for (let i = 0; i < W2; i += 14) x.fillRect(i, gy - 42, 8, 8);
-    [[40, 24], [300, 22], [166, 28]].forEach(([tx, tw]) => { const ty = gy - 70; x.fillStyle = '#262a3e'; x.fillRect(tx, ty, tw, 72); for (let i = 0; i < tw; i += 8) x.fillRect(tx + i, ty - 6, 5, 6); x.fillStyle = 'rgba(255,200,110,.7)'; x.fillRect(tx + tw / 2 - 2, ty + 14, 4, 7); });
-    g = x.createLinearGradient(0, gy, 0, H2); g.addColorStop(0, '#3a3024'); g.addColorStop(1, '#1a140e'); x.fillStyle = g; x.fillRect(0, gy, W2, H2 - gy);
-    const ty = gy + (H2 - gy) * 0.42;
-    x.fillStyle = '#5a4a36'; x.beginPath(); x.ellipse(W2 / 2, ty + 20, 160, 12, 0, 0, Math.PI * 2); x.fill();
-    const deco = S.reno || {};
-    if (deco.fount) { const fx = W2 / 2 + 70, fy2 = ty + 30; x.fillStyle = '#5a5a6a'; x.beginPath(); x.ellipse(fx, fy2, 16, 5, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#3b82f6'; x.beginPath(); x.ellipse(fx, fy2 - 1, 13, 3.6, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#f5c242'; for (let q = 0; q < 7; q++) { x.beginPath(); x.arc(fx - 6 + q * 2, fy2 - 8 - (q % 3) * 3, 1.1, 0, Math.PI * 2); x.fill(); } }
-    if (deco.statue) { const hx = W2 / 2 - 80, s = sprite(L.memberById('you') ? L.memberById('you').cls : 'tank', 0, false); x.fillStyle = '#6a6a76'; x.fillRect(hx - 9, ty + 18, 18, 10); x.save(); x.globalAlpha = 0.9; x.filter = 'grayscale(1) brightness(1.3)'; x.drawImage(s, hx - s.lw * 1.2, ty + 18 - s.lh * 2.4, s.lw * 2.4, s.lh * 2.4); x.restore(); }
-    holdTents().forEach(([id, n, who, col], i) => {
-      const tx = HOLD_X(i);
-      if (id === 'dicer' || id === 'gulp') {
-        if (id === 'dicer') {
-          x.fillStyle = '#4a2c18'; x.fillRect(tx - 20, ty - 30, 40, 24); x.fillStyle = '#c9a040'; x.fillRect(tx - 21, ty - 31, 42, 1.2); x.fillRect(tx - 20, ty - 7.5, 40, 1);
-          x.fillStyle = '#ffcf80'; x.fillRect(tx + 2, ty - 25, 8, 9); x.fillStyle = '#3a2210'; x.fillRect(tx + 5.6, ty - 25, 0.8, 9);
-          x.fillStyle = '#d9a83a'; x.fillRect(tx - 14, ty - 23, 7, 7);
-          x.fillStyle = '#1f4a3e'; x.beginPath(); x.moveTo(tx - 23, ty - 30); x.bezierCurveTo(tx - 20, ty - 44, tx + 20, ty - 44, tx + 23, ty - 30); x.fill();
-          x.strokeStyle = '#7a3a22'; x.lineWidth = 1.6; x.beginPath(); x.arc(tx - 12, ty - 4, 4.5, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.arc(tx + 12, ty - 4, 4.5, 0, Math.PI * 2); x.stroke();
-        }
-        const s = sprite(who, 0, false), k2 = id === 'gulp' ? 1.6 : 2, sw = s.lw * k2, sh = s.lh * k2; x.save(); x.translate(id === 'gulp' ? tx : tx + 18, 0); x.scale(-1, 1); x.drawImage(s, -sw / 2, ty + 3 - sh, sw, sh); x.restore();
-        return;
-      }
-      if (id === 'portal') {
-        // a small standing-stone gate outside the tents, swirling violet, the warden beside it
-        const pg = x.createRadialGradient(tx, ty - 20, 1, tx, ty - 20, 22); pg.addColorStop(0, '#f5e8ff'); pg.addColorStop(0.4, '#a855f7'); pg.addColorStop(1, 'rgba(76,29,149,0)'); x.fillStyle = pg; x.beginPath(); x.ellipse(tx, ty - 20, 12, 19, 0, 0, Math.PI * 2); x.fill();
-        x.strokeStyle = '#4a4458'; x.lineWidth = 5; x.beginPath(); x.ellipse(tx, ty - 20, 14, 21, 0, Math.PI, Math.PI * 2); x.stroke(); x.fillStyle = '#4a4458'; x.fillRect(tx - 16.5, ty - 20, 5, 20); x.fillRect(tx + 11.5, ty - 20, 5, 20);
-        const s = sprite(who, 0, false), sw = s.lw * 2, sh = s.lh * 2; x.save(); x.translate(tx + 24, 0); x.scale(-1, 1); x.drawImage(s, -sw / 2, ty + 3 - sh, sw, sh); x.restore();
-        return;
-      }
-      if (id === 'camp') { x.fillStyle = '#3a2618'; x.fillRect(tx - 10, ty - 2, 20, 3); for (let q = 0; q < 4; q++) flame(x, tx - 6 + q * 4, ty - 2, 10 + (q % 2) * 4, 0); const gg = x.createRadialGradient(tx, ty - 8, 0, tx, ty - 8, 40); gg.addColorStop(0, 'rgba(255,150,60,.4)'); gg.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = gg; x.fillRect(tx - 40, ty - 48, 80, 80); return; }
-      const tw2 = holdTents().length > 5 ? 22 : 28;
-      x.fillStyle = col; x.globalAlpha = 0.92; x.beginPath(); x.moveTo(tx - tw2, ty); x.lineTo(tx, ty - 44); x.lineTo(tx + tw2, ty); x.fill(); x.globalAlpha = 1;
-      if (deco.trim) { x.strokeStyle = '#f5c242'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(tx - tw2, ty); x.lineTo(tx, ty - 44); x.lineTo(tx + tw2, ty); x.stroke(); }
-      x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.moveTo(tx, ty - 44); x.lineTo(tx + tw2, ty); x.lineTo(tx + 6, ty); x.fill();
-      x.fillStyle = '#1a120a'; x.beginPath(); x.moveTo(tx - 9, ty); x.lineTo(tx, ty - 20); x.lineTo(tx + 9, ty); x.fill();
-      x.strokeStyle = '#2a1a0e'; x.lineWidth = 1; x.beginPath(); x.moveTo(tx, ty - 44); x.lineTo(tx, ty - 52); x.stroke(); x.fillStyle = col; x.fillRect(tx, ty - 52, 8, 4);
-      const s = sprite(who, 0, false), sw = s.lw * 2, sh = s.lh * 2; x.save(); x.translate(tx + tw2 - 4, 0); x.scale(-1, 1); x.drawImage(s, -sw / 2, ty + 3 - sh, sw, sh); x.restore();
-    });
-    if (deco.moth) { const mx = W2 / 2 + 40 + Math.sin(Date.now() / 600) * 6, my = ty - 6; x.fillStyle = 'rgba(255,214,140,.35)'; x.beginPath(); x.arc(mx, my, 7, 0, Math.PI * 2); x.fill(); x.fillStyle = '#e8d6a8'; x.beginPath(); x.ellipse(mx - 3, my, 3.4, 2.2, -0.5, 0, Math.PI * 2); x.ellipse(mx + 3, my, 3.4, 2.2, 0.5, 0, Math.PI * 2); x.fill(); x.fillStyle = '#5a3a22'; x.fillRect(mx - 0.6, my - 2, 1.2, 4); }
-    const party = S.party.filter(Boolean);
-    party.forEach((id, i) => { const m = L.memberById(id); if (!m) return; const s = sprite(m.cls, lookHue(m), false); x.drawImage(s, W2 / 2 - party.length * 9 + i * 18 - 3, ty + 4 - (i % 2) * 3, s.lw * 2, s.lh * 2); });
-    return { ty: ty / H2, xs: holdTents().map((_, i) => HOLD_X(i) / W2) };
+  // v154: the Hold is one lit street inside the walls (holdart.js, John picked "Lantern Street" 1 Dec 2026). The scene
+  // is drawn once per state into an image (cheap to show, nothing redrawn each frame); a button lies over each place.
+  // Act Two buildings (S.hold), renovations and decorations (S.reno) all change the picture.
+  let holdImg = { key: '', url: '' };
+  const holdFlags = o => Object.keys(o || {}).reduce((a, k) => { if (o[k]) a[k] = 1; return a; }, {});
+  function holdState() {
+    const me = L.memberById('you');
+    return { np: L.npPlus(S), holdOpen: L.holdOpen(S), hold: holdFlags(S.hold), reno: holdFlags(S.reno), hero: me ? me.cls : 'tank',
+      party: S.party.filter(Boolean).map(id => L.memberById(id)).filter(Boolean).slice(0, 4).map(m => [m.cls, lookHue(m)]) };
+  }
+  function holdSceneUrl(st) {
+    const key = JSON.stringify(st); if (holdImg.key === key) return holdImg.url;
+    if (holdImg.url) URL.revokeObjectURL(holdImg.url);
+    holdImg = { key, url: URL.createObjectURL(new Blob([window.LHHold.svg(st)], { type: 'image/svg+xml' })) }; return holdImg.url;
+  }
+  // a rebuilt place goes by its new name (Act Two buildings)
+  const holdName = (id, n) => ({ camp: L.holdHas(S, 'barracks') && 'The Barracks', arm: L.holdHas(S, 'forge') && 'The Forge', ench: L.holdHas(S, 'tower') && 'Enchanter’s Tower' })[id] || n;
+  function holdStreet() {
+    if (!window.LHHold) return '';
+    const st = holdState(), H = window.LHHold, names = { works: L.holdHas(S, 'maproom') ? 'Map Room' : 'Building site' }; holdTents().forEach(t => { names[t[0]] = holdName(t[0], t[1]); });
+    return '<div class="hstreet"><div class="hsin"><img src="' + holdSceneUrl(st) + '" alt="The Hold: a street inside the fortress walls" width="' + H.W + '" height="' + H.H + '">' +
+      H.LOTS(st).map(([id, x0, x1]) => '<button class="hlot" data-hold="' + id + '" style="left:' + (x0 / H.W * 100).toFixed(2) + '%;width:' + ((x1 - x0) / H.W * 100).toFixed(2) + '%" aria-label="' + esc(names[id] || id) + '" title="' + esc(names[id] || id) + '"></button>').join('') +
+      '</div><span class="hswipe">Swipe along the street &rarr;</span></div>';
   }
   function openHold() {
-    modal('<div class="maphead"><div><h2>The Hold</h2><small>Iron Covenant fortress above the tear. Tap a tent to go there. Your dive on floor ' + S.floor + ' waits for you.</small></div><button class="iconbtn" id="hold-x" aria-label="Close">&times;</button></div>' +
-      '<div class="holdview"><canvas id="holdcv"></canvas><div class="holdtents' + (holdTents().length > 5 ? ' n7' : '') + '">' + holdTents().map(([id, n, , , sub]) => '<button data-hold="' + id + '"><b>' + n + '</b><small>' + sub + '</small></button>').join('') + '</div></div>' +
+    modal('<div class="maphead"><div><h2>The Hold</h2><small>Iron Covenant fortress above the tear. Tap a place to go there. Your dive on floor ' + S.floor + ' waits for you.</small></div><button class="iconbtn" id="hold-x" aria-label="Close">&times;</button></div>' +
+      '<div class="holdview">' + holdStreet() + '<div class="holdtents' + (holdTents().length > 5 ? ' n7' : '') + '">' + holdTents().map(([id, n, , , sub]) => '<button data-hold="' + id + '"><b>' + holdName(id, n) + '</b><small>' + sub + '</small></button>').join('') + '</div></div>' +
       '<div class="row"><button class="btn ghost" id="hold-map">&larr; Map of the Deep</button>' + (L.npPlus(S) || L.holdOpen(S) ? '<button class="btn ghost" id="hold-works">' + (L.holdOpen(S) ? 'Rebuild the Hold' : 'Hold works') + '</button>' : '') + '</div>', md => {
         md.classList.add('holdsheet');
-        const cv = $('holdcv'); requestAnimationFrame(() => drawHold(cv));
         md.querySelector('#hold-x').onclick = closeModal; md.querySelector('#hold-map').onclick = openMap; const wk = md.querySelector('#hold-works'); if (wk) wk.onclick = openWorks;
         md.querySelectorAll('[data-hold]').forEach(b => b.onclick = () => {
           const k = b.dataset.hold; closeModal();
-          if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
+          if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); } else if (k === 'works') { if (L.holdHas(S, 'maproom')) { document.querySelector('.tabs [data-tab="guild"]').click(); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 120); } else openWorks(); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
         });
       });
   }
@@ -7622,7 +7595,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -7687,7 +7660,7 @@
     { id: 'order', title: 'Marching order', text: 'The top of this list stands at the front. Keep your tank up front, healers in the middle so they reach everyone, and watch the back for ambushes.', target: '.formhead', tab: 'party', ready: () => S.party.filter(Boolean).length >= 2 },
     { id: 'boss', title: 'Guardians', text: 'Every fifth floor has a guardian. Beat it before the lantern oil runs out, or your party falls back to train and try again. After ' + L.WIPE_HOLD + ' defeats in a row it waits one floor up: train, then switch Descend back on.', target: '#lanternwrap', ready: () => S.foe && S.foe.boss },
     { id: 'gear', title: 'You found gear', text: 'Monsters drop weapons, armor, trinkets and rings. Open Gear to see them. You change gear at the main camp on floor 1, or anywhere with a Campfire Draught. A green arrow marks an upgrade.', target: '.tabs [data-tab="gear"]', ready: () => S.bag.length > 0 && L.canUse(S, 'gear'), done: () => tab === 'gear', noNext: true },
-    { id: 'camp', title: 'Camp', text: 'The main camp on floor 1 is where you swap companions and train them; going back restarts you at the top of the region. A Campfire Draught from the Store lets you change gear right where you are.', target: '#campbar', tab: 'party', ready: () => S.floor > 1 && S.maxFloorEver >= 4 },
+    { id: 'camp', title: 'Camp', text: 'The main camp on floor 1 is where you swap companions and give them camp jobs; going back restarts you at the top of the region. A Campfire Draught from the Store lets you change gear right where you are.', target: '#campbar', tab: 'party', ready: () => S.floor > 1 && S.maxFloorEver >= 4 },
     { id: 'traits', title: 'Companion traits', text: 'Each companion has three traits: one for a party seat, one for a class they like fighting beside, and one for resting at camp. Working traits glow gold, so try moving people around.', target: '#seats .traits', tab: 'party', ready: () => S.unlocked.length >= 3 && !!document.querySelector('#seats .traits') },
     { id: 'map', title: 'Map of the Deep', text: 'See how far you have come and which guardians you have beaten. From hero level ' + L.unlockOf('map').lv + ' you can travel back to any floor you have reached.', target: '#btn-map', ready: () => S.maxFloorEver >= 8 },
     { id: 'stats', title: 'Your character', text: 'Your hero earns XP from every fight. Each hero level brings a stat point. Open Skills and spend it on Strength, Wisdom, Luck and the rest. Your class favours two of them.', target: '.tabs [data-tab="rekindle"]', ready: () => !!S.hero && L.heroPoints(S) > 0 },
@@ -8333,6 +8306,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 154, date: 'December 2026', title: 'A real town in the Hold', items: [
+      'The Hold is now a lantern-lit street: campfire square, Armorer, Enchanter, Store, Pip and Gulp, and the gate down to the Rift. Tap a place to go there.',
+      'Every Act Two building, renovation and decoration you build now shows up in the Hold.',
+      'Only party members train with gold (and Auto). Companions at the fire level up by adventuring in the party or from a Drillmaster’s Drill.',
+    ] },
     { v: 153, date: 'December 2026', title: 'Safer saves and job filters', items: [
       'Closing the game or switching apps now sends your progress to your account right away, so the last minute is not left behind.',
       'Gear slot picker: filter pieces by camp job (or No job); it opens on the companion’s own job.',

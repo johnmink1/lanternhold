@@ -1,4 +1,4 @@
-/* lh-build 202612011750 */
+/* lh-build 202612012121 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3888,8 +3888,10 @@
     s.party = s.party.map(x => x === id ? null : x);
     delete s.hp[id]; delete dyn[id];
   }
+  // v154 (John, 1 Dec 2026): only party members train with gold. Companions resting at camp level up by adventuring
+  // (in the party) or from Marshal Greaves' Drill, nothing else.
   function train(s, id, n) {
-    if (!s.unlocked.includes(id) || isGuest(s, id)) return false;
+    if (!s.unlocked.includes(id) || isGuest(s, id) || !s.party.includes(id)) return false;
     if (n === 'max') n = maxAffordable(s, id);
     if (n <= 0) return false;
     const c = trainCost(s, id, n), dd = trainDust(s, id, n);
@@ -5168,10 +5170,11 @@
   const OFFLINE_BASE = 8 * 3600, OFFLINE_MAX = 72 * 3600;
   const offlineWindow = s => Math.min(OFFLINE_MAX, OFFLINE_BASE + kup(s, 'watch') + (passOn(s) ? PASS_OFFLINE : 0));
   const offlineEarnPerSec = s => offlineGoldPerSec(s) * 0.5;
-  // Auto-train: spend gold on the members who have it switched on, cheapest level first.
-  function autoTrain(s, inCamp) {
+  // Auto-train: spend gold on the party members who have it switched on, cheapest level first. v154: party only (a
+  // companion resting at camp keeps its switch and starts again when it rejoins the party).
+  function autoTrain(s) {
     if (!passOn(s)) return 0;
-    const on = Object.keys(s.autoTrain || {}).filter(id => s.autoTrain[id] && s.unlocked.includes(id) && !isGuest(s, id) && (inCamp || s.party.includes(id)));
+    const on = Object.keys(s.autoTrain || {}).filter(id => s.autoTrain[id] && s.unlocked.includes(id) && !isGuest(s, id) && s.party.includes(id));
     let n = 0;
     while (on.length && n < 200) {
       let best = null, bc = Infinity;
