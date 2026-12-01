@@ -3129,3 +3129,14 @@ body:not(.incamp) .seat.bench [data-train],body:not(.incamp) .seat.bench [data-s
 .tile.worn .upn{bottom:16px}
 .pkt i.worn{font-style:normal;font-weight:700;color:#0b1019;background:var(--gold2);border-radius:5px;padding:0 5px}
 .jpick .expst{float:none;margin:0 0 0 2px;padding:1px 7px;display:inline-block}
+/* v152: camp job buffs on the gear doll (job affixes + job sets, summed) */
+.doll .dstats .djob{grid-column:1/-1;border-color:color-mix(in srgb,var(--ember) 45%,var(--line))}
+.doll .dstats .djob.now{background:color-mix(in srgb,var(--ember) 10%,#0a0c0f)}
+.doll .dstats .djob small{display:flex;align-items:center;justify-content:center;gap:4px}
+.doll .dstats .djob small svg{width:11px;height:11px;flex:none}
+.doll .dstats .djob b{color:var(--ember)}
+.doll .dstats .djob em{display:block;font-style:normal;font-size:10.5px;color:var(--dim);line-height:1.2}
+.jpick .gearb{color:var(--ember);font-weight:700;white-space:nowrap}
+.gearb svg{width:11px;height:11px;vertical-align:-1px;margin-right:2px}
+.jobline .gearb,.jpick small .gearb{margin-left:4px;color:var(--ember);font-weight:700;white-space:nowrap}
+.gearb{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}.gearb svg{display:inline-block;margin:0}

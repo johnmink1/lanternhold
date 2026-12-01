@@ -68,6 +68,9 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## v152 (open bundle)
+- Job buffs at a glance (John, 1 Dec 2026: Bramble wore two Prospector rings but the Gear tab showed only Damage/Health). Gear doll: a job tile under Damage/Health for each job a companion's worn gear helps (`L.jobGear`, all affixes + job set summed) and for their current job, showing what that job gives the party (`jobValue`) and "+X% from gear". Camp card job line and both job pickers carry a "gear +X%" tag (`jobGearTag` in ui.js). Display only. Test: `tests/ui/jobbuff.ui.js`. Patch line: "Gear and camp job screens show each companion's job buffs from gear and what their job gives."
+
 ## v151 (1 Dec 2026, John: "put in your recommendations and roll out 151")
 - Perks tab (Chipplin, Discord): third tab on your own hero window (`profileModal`, `profTab 'perks'`; shows even signed out, Public profile still needs CL). Core `perkList(s)` returns groups {id,name,rows} from the same numbers the game uses: feats, Embers, NP+, Lantern Keeper, Kindling upgrades (`KUP_FX`), relics (`RELIC_FX`, caps applied), region mastery, banner perk (`sidePerk`), hero skills (`skillText`), stats, war aura, camp jobs, Hold works, companion traits, enchants, gear gold, curios, Gilded rings, timed tonics/blessings, Bestiary. Display only. Test: `tests/ui/perks.ui.js`.
 - Guardian re-kill XP (Chipplin: farming beaten low-floor guardians paid 10-35x normal hero XP an hour). `gainXp`: a guardian on a floor below `s.maxFloor` (already passed this run) pays x1 like a normal foe; first clear still x15. Rekindle resets `maxFloor`, so each run's first clears pay again. Test: `tests/guardian.test.js`.
