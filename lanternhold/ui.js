@@ -1,4 +1,4 @@
-/* lh-build 202612012158 */
+/* lh-build 202612012310 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3839,7 +3839,8 @@
       yes.onclick = async () => {
         yes.disabled = true; yes.textContent = 'Starting…';
         try {
-          await publishHero();
+          // v156: the server now reads the floor from the last save it trusted, so send the save before the hero row.
+          save(); await pushCloud(true); await publishHero();
           const r = await papi('POST', '/np');
           if (HCS && r.hc !== 1) throw Object.assign(new Error('state'), { code: 'state' }); // never a Normal tier on a Hardcore hero
           if (!L.startNP(S, r.np, r.npAt)) throw Object.assign(new Error('state'), { code: 'state' });
@@ -6345,7 +6346,7 @@
     modal('<h2>' + esc(p.name) + ': saves</h2>' +
       (r.held ? '<h3 class="sub">Held save</h3><p class="note">' + new Date(r.held.at).toLocaleString() + '<br>' + r.held.flags.map(flagText).join('<br>') + '</p><div class="row"><button class="btn small ghost" data-hdrop="1">Drop it</button><button class="btn small" data-rest="held">Approve: make it their save</button></div>' : '<p class="note">No held save.</p>') +
       '<h3 class="sub">Snapshots</h3><p class="note">The first save of each day (UTC), and a copy taken before an older save replaced a newer one. Kept 35 days.</p>' +
-      (r.snaps.length ? '<div class="adm-list">' + r.snaps.map(x => '<div class="adm-row"><span class="adm-n"><b>' + (x.sk[0] === 'b' ? 'Before an older copy, ' + new Date(x.at).toLocaleString() : x.sk) + '</b><small>' + sum(x.sum) + '</small></span><span class="adm-act"><button class="btn small ghost" data-rest="' + esc(x.sk) + '">Restore</button></span></div>').join('') + '</div>' : '<p class="note">None yet.</p>') +
+      (r.snaps.length ? '<div class="adm-list">' + r.snaps.map(x => '<div class="adm-row"><span class="adm-n"><b>' + (x.sk[0] === 'b' ? (x.sum && /Erase/.test(x.sum.why || '') ? 'Before Erase progress, ' : 'Before an older copy, ') + new Date(x.at).toLocaleString() : x.sk) + '</b><small>' + sum(x.sum) + '</small></span><span class="adm-act"><button class="btn small ghost" data-rest="' + esc(x.sk) + '">Restore</button></span></div>').join('') + '</div>' : '<p class="note">None yet.</p>') +
       '<div class="row"><button class="btn ghost" id="sv-x">Close</button></div>', md => {
         md.querySelector('#sv-x').onclick = closeModal;
         const go = async (path, body, done) => { if (adminBusy) return; adminBusy = true; try { const x = await adminApi('POST', path, body); closeModal(); toast('star', done, x.floor != null ? 'Now ' + fmt(x.gold) + ' gold, deepest floor ' + x.floor + '. Their open game asks them to press Play here.' : '', 'feat'); } catch (x) { toast('lock', 'That did not work', x.message, 'warn'); } adminBusy = false; loadAdmin(); };
@@ -8321,6 +8322,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 156, date: 'December 2026', title: 'Fairer play', items: [
+      'Tighter server checks on floors and saves, so edited games can no longer skip ahead or open NP+ early.',
+      'Bramble’s perk is now called Door money, and Dame Corra’s Hold the stair now says what it does: ambushes from behind deal 20% less damage.',
+    ] },
     { v: 155, date: 'December 2026', title: 'Tidier camp', items: [
       'Camp companion cards are cleaner: name and rarity on one line, class and power level under it, the camp job on one line, and the legendary perk with the traits.',
     ] },
