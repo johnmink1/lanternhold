@@ -1,4 +1,4 @@
-/* lh-build 202612010255 */
+/* lh-build 202612011216 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3013,16 +3013,17 @@
     const c = upgradeCost(it); if (c > s.gold) return false;
     s.gold -= c; it.up++; qEv(s, 'upgrade', { it }); qSpend(s, 'armor', c); return true;
   }
-  const salvageValue = it => foeGold(Math.max(1, it.ilvl), false) * 3 * (1 + RARITY.findIndex(r => r.id === it.rar)) * (1 + it.up);
+  // A Curio can be taken again from Pip for free, so it is worth nothing to salvage, smelt or disenchant (Kyvia, 1 Dec 2026).
+  const salvageValue = it => it.cu ? 0 : foeGold(Math.max(1, it.ilvl), false) * 3 * (1 + RARITY.findIndex(r => r.id === it.rar)) * (1 + it.up);
   // Dust (John, 2026-11-23): scrapping gear also gives Dust, more for rarer and deeper pieces. Moving an enchant costs Dust.
   const DUST = { common: 1, fine: 3, rare: 8, epic: 20, set: 15, goblin: 60, legend: 100, mythic: 160 };
-  const dustValue = it => Math.max(1, Math.round((DUST[it.rar] || 1) * (1 + it.ilvl / 25) * (1 + 0.25 * (it.up || 0))));
+  const dustValue = it => it.cu ? 0 : Math.max(1, Math.round((DUST[it.rar] || 1) * (1 + it.ilvl / 25) * (1 + 0.25 * (it.up || 0))));
   const enchCost = x => 5 * x.t * x.t;
   function salvage(s, uid) {
     const it = itemOf(s, uid); if (!it || it.lk) return 0;
     s.dust = (s.dust || 0) + dustValue(it);
     const w = wornAt(s, uid); if (w) delete s.gear[w[0]][w[1]];
-    s.bag = s.bag.filter(x => x !== it); qEv(s, 'salvage', { it });
+    s.bag = s.bag.filter(x => x !== it); if (!it.cu) qEv(s, 'salvage', { it });
     const v = salvageValue(it); s.gold += v; return v;
   }
   // Enchantments (John, 2026-11-23): items have enchant sockets by rarity and item level. A socket can hold one
@@ -3100,7 +3101,7 @@
   // Move enchant number `idx` of `src` into socket `slot` of `dst` (an empty socket, or one to overwrite). src is destroyed.
   function disenchant(s, srcUid, idx, dstUid, slot, events, rng) {
     const a = itemOf(s, srcUid), b = itemOf(s, dstUid);
-    if (!a || !b || a === b || a.lk || wornAt(s, a.uid)) return null;
+    if (!a || !b || a === b || a.lk || a.cu || wornAt(s, a.uid)) return null;
     const shop = atShop(s, 'ench'), la = enchList(a), lb = enchList(b), x = la[idx], cost = x ? enchCostAt(s, x) : 0;
     if (!x || (s.dust || 0) < cost) return null;
     const n = sockets(b); if (!(slot >= 0 && slot < n && slot <= lb.length)) return null;
@@ -4770,7 +4771,7 @@
     const it = itemOf(s, uid); if (!it || it.lk) return 0;
     const w = wornAt(s, uid); if (w) delete s.gear[w[0]][w[1]];
     s.bag = s.bag.filter(x => x !== it);
-    const v = smeltValue(it); s.gold += v; s.stats.smelted = (s.stats.smelted || 0) + 1; qEv(s, 'smelt', { it }); return v;
+    const v = smeltValue(it); s.gold += v; if (it.cu) return v; s.stats.smelted = (s.stats.smelted || 0) + 1; qEv(s, 'smelt', { it }); return v;
   }
   // Ghost Lantern (John, 2026-11-24): now and then, only while the player is actively playing, a ghost lantern drifts
   // into the fight and slowly saps party damage or healing, never more than GHOST_MAX. Tap it to shatter it for a small

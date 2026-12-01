@@ -1,4 +1,4 @@
-/* lh-build 202612010255 */
+/* lh-build 202612011216 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2604,7 +2604,7 @@
     return '<div class="iusers"><small>Used by</small>' + (uu ? uu.map(c => '<span class="uchip' + (m && c === m.cls ? ' me' : '') + '">' + L.CLASSES[c].name + '</span>').join('') : '<span class="uchip any">Any class</span>') + (!ok ? '<em>' + esc(m.name) + ' can’t use this</em>' : '') + '</div>';
   }
   function typeFx(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + (it.slot !== 'main' && it.slot !== 'off' ? ' per piece worn' : '') + '</span></p>' : ''; }
-  const bound = it => it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || L.riftBound(it);
+  const bound = it => it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
   function itemEffect(it) {
     const st = L.itemStats(it);
     return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (it.aff ? ', ' + affText(it) : '');
@@ -2791,7 +2791,7 @@
       (L.sockets(it) && S.bag.some(x => x !== it && L.enchList(x).length && !x.lk && !L.wearer(S, x.uid)) ? tool('i-ench', 'star', 'Enchant') : '') +
       (L.enchList(it).length ? tool('i-dis', 'flare', 'Disenchant', it.lk || w ? 'off' : '') : '') +
       (CL ? (bound(it) ? '' : tool('i-mkt', 'coin', 'Sell', it.lk ? 'off' : '') + tool('i-send', 'users', 'Send', it.lk ? 'off' : '')) + tool('i-link', 'chat', 'Link') : '') +
-      tool('i-sell', 'flame', 'Salvage ' + fmt(L.salvageValue(it)), 'danger' + (it.lk ? ' off' : '')) + '</div>' +
+      tool('i-sell', 'flame', it.cu ? 'Discard' : 'Salvage ' + fmt(L.salvageValue(it)), 'danger' + (it.lk ? ' off' : '')) + '</div>' +
       (bound(it) ? '<p class="note ibound">' + icon('lock') + 'Bound to your Hold. It cannot be sold on the market or sent by mail.</p>' : '') +
       (it.lk ? '<p class="note ilocked">' + icon('lock') + 'Locked. Mass scrap, a full pack and the Loot Goblin all leave it alone' + (w ? ', and Equip best keeps it in its slot' : '') + '. Unlock it to sell, send, salvage or swap it out.</p>' : '') + '</div>', md => {
         const locked = () => { toast('lock', 'This item is locked', 'Unlock it first to sell, send or salvage it.', 'warn'); };
@@ -2846,7 +2846,7 @@
   // EW: mode 'on' (pick the item, then the enchant for it), 'dis' (pick a spare item, then where its enchant goes) or 'scrap'.
   const EW = { mode: 'on', dst: null, src: null, idx: null, slot: null, done: null };
   function ewReset(mode, keep) { Object.assign(EW, { mode: mode || EW.mode, dst: null, src: null, idx: null, slot: null, done: keep ? EW.done : null }); }
-  const enchSpare = x => !x.lk && !L.wearer(S, x.uid);
+  const enchSpare = x => !x.lk && !x.cu && !L.wearer(S, x.uid);
   function atEnchanter(t, uid) {
     const pre = () => { ewReset(t || 'on'); if (uid) { if (t === 'dis') EW.src = uid; else EW.dst = uid; } };
     if (L.visiting(S)) { pre(); closeModal(); paintEnchOv(); return; }
@@ -8285,6 +8285,7 @@
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
     { v: 150, date: 'December 2026', title: 'Gear search and camp companions', items: [
+      'Curios from Pip can be discarded, but no longer give gold or Dust (you can always take them again).',
       'Chat item links now show Mythic, Legendary and every set piece as gear.',
       'Gear: search your pack, switch between In pack, Worn and Both, and sort by name.',
       'Worn gear shows who is wearing it.',
