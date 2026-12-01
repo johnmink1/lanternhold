@@ -2057,13 +2057,21 @@
     let benchHtml = jobsHtml + (bench.length ? '<p class="note awaynote">' + icon('flame') + 'Train, Job and Bring open when you are back at the main camp.</p>' : '') + bench.map(id => {
       const m = L.memberById(id), job = L.jobOf(S, id);
       const n = buyN() === 'max' ? Math.max(1, L.maxAffordable(S, id)) : buyN(), cost = L.trainCost(S, id, n), td = L.trainDust(S, id, n);
-      return '<div class="seat bench">' + portrait(id) + '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + classTag(m.cls) + rarTag(id) + '</div><div class="lv">Power level ' + L.lvl(S, id) + ' &middot; ' + esc(m.title) + '</div>' +
-        '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b> ' + L.jobText(job, L.jobValue(S, job, id)) + jobGearTag(id, job.id) : 'No camp job yet') + (L.UNIQ[id] ? (L.postOn(S, id) ? ' ' + uqPerk(id) : ' <small class="uqhint" data-tip="' + esc(L.UNIQ[id].perk + ': ' + L.UNIQ[id].text) + '" tabindex="0">&#9733; ' + esc(L.UNIQ[id].perk) + ' as ' + esc(uqPostName(id)) + '</small>') : '') + '</div>' + traitChips(id, true) + '</div>' +
-        // v144 (John): one tidy row (Train, then Job / Auto / Bring / ...). Away from the main camp the camp-only buttons hide (style.css) and one note says why.
+      // v155 (John, 1 Dec 2026: "this looks horrible"): one clean card. Name + rarity on line 1, class + power level + title
+      // on line 2, the camp job on one line (gear bonus as a quiet suffix), the legendary perk leads the trait chips.
+      // Away from the main camp the button column folds down to just the "..." menu.
+      const u = L.UNIQ[id], more = (S.hires || {})[id] || L.isStoryComp(S, id), jg = job ? L.jobGear(S, id, job.id) : 0;
+      const perk = !u ? '' : L.postOn(S, id) ? '<span class="trait perk on" data-tip="' + esc(u.perk + ': ' + u.text) + '" tabindex="0">&#9733; ' + esc(u.perk) + '</span>'
+        : '<span class="trait perk" data-tip="' + esc(u.perk + ' (works as ' + uqPostName(id) + '): ' + u.text) + '" tabindex="0">&#9733; ' + esc(u.perk) + ' <i>as ' + esc(uqPostName(id)) + '</i></span>';
+      const tc = traitChips(id, true), chips = tc ? tc.replace('<div class="traits">', '<div class="traits">' + perk) : perk ? '<div class="traits">' + perk + '</div>' : '';
+      return '<div class="seat bench ccard' + (more ? ' hasmore' : '') + '">' + portrait(id) + '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + rarTag(id) + '</div>' +
+        '<div class="lv"><span class="ccls c-' + m.cls + '">' + L.CLASSES[m.cls].name + '</span> &middot; Power level <b>' + L.lvl(S, id) + '</b> &middot; ' + esc(m.title) + '</div>' +
+        '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b><span class="jv">' + L.jobText(job, L.jobValue(S, job, id)) + '</span>' + (jg > 0 ? '<span class="gearb" data-tip="Worn gear raises this job’s output (already counted)" tabindex="0">gear +' + Math.round(jg * 100) + '%</span>' : '') : 'No camp job yet') + '</div>' + chips + '</div>' +
+        // v144 (John): one tidy row (Train, then Job / Bring / ...). Away from the main camp the camp-only buttons hide (style.css) and one note says why.
         // v154 (John, 1 Dec 2026): camp companions keep gold Train; Auto is for party members only.
-        '<div class="acts"><button class="buy" data-train="' + id + '"' + (cost > S.gold || td > (S.dust || 0) ? ' disabled' : '') + '><b>Train +' + n + '</b><span>' + coin + '<em title="' + fmt(cost) + ' gold">' + fmtK(cost) + '</em></span>' + trainDustTag(td) + '</button><div class="minis">' +
+        '<div class="acts' + (more ? '' : ' nomore') + '"><button class="buy" data-train="' + id + '"' + (cost > S.gold || td > (S.dust || 0) ? ' disabled' : '') + '><b>Train +' + n + '</b><span>' + coin + '<em title="' + fmt(cost) + ' gold">' + fmtK(cost) + '</em></span>' + trainDustTag(td) + '</button><div class="minis">' +
         '<button class="rest" data-jobfor="' + id + '" data-tip="' + (job ? 'Change their camp job' : 'Give them a camp job that helps the party') + '">Job</button>' +
-        '<button class="rest" data-seat="' + id + '" data-tip="Bring them into your party">Bring</button>' + ((S.hires || {})[id] || L.isStoryComp(S, id) ? '<details class="more"><summary class="rest" aria-label="More for ' + esc(m.name) + '">&middot;&middot;&middot;</summary><div class="morepop"><button class="rest" data-release="' + id + '" data-tip="Send them back to the Guild Hall. Their gear goes back to your bag.">Let go</button></div></details>' : '') + '</div></div></div>';
+        '<button class="rest" data-seat="' + id + '" data-tip="Bring them into your party">Bring</button>' + (more ? '<details class="more"><summary class="rest" aria-label="More for ' + esc(m.name) + '">&middot;&middot;&middot;</summary><div class="morepop"><button class="rest" data-release="' + id + '" data-tip="Send them back to the Guild Hall. Their gear goes back to your bag.">Let go</button></div></details>' : '') + '</div></div></div>';
     }).join('');
     if (!bench.length) benchHtml = jobsHtml + '<p class="note">No one is at the fire. Companions who rest here can take a job that helps the whole party.</p>';
     if ($('bench').dataset.h !== benchHtml) { $('bench').innerHTML = benchHtml; $('bench').dataset.h = benchHtml; }
@@ -8313,6 +8321,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 155, date: 'December 2026', title: 'Tidier camp', items: [
+      'Camp companion cards are cleaner: name and rarity on one line, class and power level under it, the camp job on one line, and the legendary perk with the traits.',
+    ] },
     { v: 154, date: 'December 2026', title: 'A real town in the Hold', items: [
       'The Hold is now a lantern-lit street: campfire square, Armorer, Enchanter, Store, Pip and Gulp, and the gate down to the Rift. Tap a place to go there.',
       'Every Act Two building, renovation and decoration you build now shows up in the Hold.',
