@@ -2297,9 +2297,15 @@ body.atench #ghostlamp,body.atench #merchant,body.atench #spwarn,body.atench .fl
 
 /* the Hold (v102) */
 .holdhit{cursor:pointer}.holdhit:hover{fill:rgba(245,194,66,.08)}
-.holdsheet{max-width:760px}
+.modal .sheet.holdsheet{max-width:900px}
 .holdview{position:relative;border:1px solid var(--line2);border-radius:12px;overflow:hidden;margin:10px 0}
-.holdview canvas{display:block;width:100%;aspect-ratio:2.2/1}
+/* v154 Lantern Street: one scene image, a tap button over each place; phones swipe along the street */
+.hstreet{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;background:#070b1a}.hstreet::-webkit-scrollbar{display:none}
+.hstreet .hsin{position:relative;width:100%}.hstreet img{display:block;width:100%;height:auto;aspect-ratio:1200/420}
+.hstreet .hlot{position:absolute;top:0;bottom:0;margin:0;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer}
+.hstreet .hlot:hover,.hstreet .hlot:focus-visible{background:rgba(245,194,66,.07);box-shadow:inset 0 0 0 2px rgba(245,194,66,.55);outline:none}
+.hstreet .hswipe{display:none}
+@media (max-width:640px){.hstreet .hsin{width:860px}.hstreet .hswipe{display:block;position:absolute;right:8px;top:8px;margin:0;font:600 11px var(--body);color:#f1e4c6;background:rgba(8,10,16,.78);border:1px solid rgba(233,201,138,.35);border-radius:20px;padding:3px 9px;pointer-events:none}}
 .holdtents{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;background:#0b0f18;border-top:1px solid var(--line)}
 .holdtents button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;border:1px solid var(--line2);background:#121a2a;color:var(--text);font:600 13px Inter,system-ui,sans-serif;cursor:pointer;text-align:center}
 .holdtents button:hover{border-color:var(--gold)}.holdtents small{color:var(--muted);font-weight:500;font-size:11px}
