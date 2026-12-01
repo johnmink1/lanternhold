@@ -1,4 +1,4 @@
-/* lh-build 202612011311 */
+/* lh-build 202612011323 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -4091,12 +4091,15 @@
   }
   // Loot Goblin: a rare thief that fights back. Kill it before it flees, or it runs off with one unworn item from the pack
   // and hides a few floors deeper. Find it there and kill it to win the item back. Worn gear is never taken.
+  // v152 (John, 1 Dec 2026: "pretty impossible to kill"): a goblin that runs off keeps the damage you did. s.goblin.hp
+  // is the share of health it had left (0..1); it comes back with that share of its new health, so every try counts.
   const GOBLIN_FLOOR = 8, GOBLIN_CHANCE = 0.003, GOBLIN_TIME = 20, GOBLIN_GOLD = 6;
   const goblinHide = (s, r) => { const f = s.floor + 2 + Math.floor(r() * 4); return Math.min(floorCap(s), f); };
   function goblinFoe(s, carrying) {
     // Tough enough that idle damage alone barely gets there in time: strikes and abilities make the difference.
-    const f = s.floor, hp = Math.max(foeHp(f, false) * 3, totalDps(s, s.clock || Date.now()) * GOBLIN_TIME * 1.9);
-    return { name: 'Loot Goblin', sprite: 'goblin', goblin: carrying ? 2 : 1, boss: false, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp, max: hp, hue: 0, atk: foeDps(f, false) * FOE_SWING * 0.7, mods: [], ward: 0, wardAt: 0, flee: 0 };
+    const f = s.floor, max = Math.max(foeHp(f, false) * 3, totalDps(s, s.clock || Date.now()) * GOBLIN_TIME * 1.9);
+    const left = carrying && s.goblin && s.goblin.hp > 0 ? Math.min(1, s.goblin.hp) : 1, hp = max * left;
+    return { name: 'Loot Goblin', sprite: 'goblin', goblin: carrying ? 2 : 1, boss: false, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp, max, hue: 0, atk: foeDps(f, false) * FOE_SWING * 0.7, mods: [], ward: 0, wardAt: 0, flee: 0 };
   }
   // Picks what the goblin grabs: any unworn item, better ones more likely.
   function goblinGrab(s, r) {
@@ -4110,12 +4113,14 @@
   function goblinFlee(s, rng, events) {
     const r = rng || Math.random, foe = s.foe;
     let it = s.goblin && s.goblin.item;
+    const was = s.goblin && s.goblin.hp > 0 ? Math.min(1, s.goblin.hp) : 1;
+    const left = Math.max(0.02, Math.min(was, foe && foe.max > 0 ? foe.hp / foe.max : 1));
     if (!it) { it = goblinGrab(s, r); if (it) s.bag = s.bag.filter(x => x !== it); }
     s.foe = null; s.foeSwing = 0;
     if (!it) { events && events.push({ type: 'goblinflee', item: null }); return; }
-    s.goblin = { item: it, floor: goblinHide(s, r), at: Date.now() };
+    s.goblin = { item: it, floor: goblinHide(s, r), at: Date.now(), hp: left };
     s.stats.goblinRuns = (s.stats.goblinRuns || 0) + 1;
-    events && events.push({ type: 'goblinflee', item: it, floor: s.goblin.floor, again: foe && foe.goblin === 2 });
+    events && events.push({ type: 'goblinflee', item: it, floor: s.goblin.floor, again: foe && foe.goblin === 2, left });
   }
   // World boss weekends: 2-minute assaults on a shared Rift boss (server: infra/lambda/worldboss.js).
   // Damage counts in "monsters' worth" at your deepest floor, so every delver's assault weighs the same.
@@ -5242,7 +5247,7 @@
     s.items = Object.assign({ draught: 1, oil: 0 }, o.items || {}); s.tonic = o.tonic || {}; s.campUntil = o.campUntil || 0; s.jobs = o.jobs || {};
     // Skill trees arrived after some players had already rekindled: 2 points for each past rekindle.
     s.kup = o.kup || {}; s.autoTrain = o.autoTrain || {}; s.skills = o.skills || {}; s.kindling = o.kindling != null ? o.kindling : 2 * ((o.stats && o.stats.rekindles) || 0);
-    s.bagUps = o.bagUps || 0; s.boh = !!o.boh; s.traits = o.traits || {}; s.goblin = o.goblin && o.goblin.item ? { item: normItem(o.goblin.item), floor: o.goblin.floor || 1, at: o.goblin.at || 0 } : null; s.unlocks = o.unlocks || {}; s.campReturn = o.campReturn || 0; s.dust = o.dust || 0; s.autoScrap = o.autoScrap && Array.isArray(o.autoScrap.r) ? { on: !!o.autoScrap.on, r: o.autoScrap.r.filter(x => typeof x === 'string'), up: !!o.autoScrap.up } : { on: false, r: ['common'], up: false };
+    s.bagUps = o.bagUps || 0; s.boh = !!o.boh; s.traits = o.traits || {}; s.goblin = o.goblin && o.goblin.item ? { item: normItem(o.goblin.item), floor: o.goblin.floor || 1, at: o.goblin.at || 0, hp: o.goblin.hp > 0 ? Math.min(1, +o.goblin.hp) : 1 } : null; s.unlocks = o.unlocks || {}; s.campReturn = o.campReturn || 0; s.dust = o.dust || 0; s.autoScrap = o.autoScrap && Array.isArray(o.autoScrap.r) ? { on: !!o.autoScrap.on, r: o.autoScrap.r.filter(x => typeof x === 'string'), up: !!o.autoScrap.up } : { on: false, r: ['common'], up: false };
     if (s.hero) s.mode = 'multi'; // every game is multiplayer now; story companions stay at camp
     s.bag = (o.bag || []).map(normItem); s.gear = o.gear || {};
     const OLD = { weapon: 'main', armor: 'chest', trinket: 'neck' };

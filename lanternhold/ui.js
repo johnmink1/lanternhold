@@ -1,4 +1,4 @@
-/* lh-build 202612011311 */
+/* lh-build 202612011323 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1462,7 +1462,7 @@
         if (e.gob) sendGoblin(e.gob, e.score, e.fell, e.ck, e.iv); else sendAssault(e.score, e.fell, e.ck, e.iv);
       } else if (e.type === 'goblinflee') {
         sfx.fail(); floatText(e.item ? 'Stolen!' : 'Escaped!', 'crit', 0.5, 0.3);
-        if (e.item) toast('bag', e.again ? 'He got away again' : 'The Loot Goblin stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.', 'warn');
+        if (e.item) toast('bag', e.again ? 'He got away again' : 'The Loot Goblin stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.' + (e.left < 0.995 ? ' He keeps his wounds: ' + Math.max(1, Math.round(e.left * 100)) + '% health left.' : ''), 'warn');
       } else if (e.type === 'goblinkill') {
         sfx.relic(); floatText(e.item ? 'Got it back!' : 'Goblin slain!', 'skill', FOE_X, 0.2);
         toast('bag', e.item ? 'You got it back' : 'Loot Goblin slain', e.item ? L.gearName(e.item) + ' is back in your pack, and the goblin dropped a fat purse of gold.' : 'It dropped a fat purse of gold. Your pack is safe.', 'feat');
@@ -8312,6 +8312,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 152, date: 'December 2026', title: 'Clearer Perks and job bonuses', items: [
+      'Perks tab redesigned: your biggest totals up top, then a folding card for each source with clear values.',
+      'Gear tab: a companion’s camp job now shows under Damage and Health, with what the job gives and how much their gear adds.',
+      'Camp cards and job pickers tag each companion’s job bonus from gear, adding up every piece they wear.',
+      'A Loot Goblin that runs off keeps the damage you did, so the next try picks up where you left off.',
+    ] },
     { v: 151, date: 'December 2026', title: 'Perks and fairer fights', items: [
       'New Perks tab on your hero: every bonus you have unlocked, with its percentage, grouped by where it comes from.',
       'A guardian you already beat this run now gives normal hero XP. The first clear still pays the big bonus.',

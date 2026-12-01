@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v150 is live (1 Dec 2026, PR #138 bundling #139). The next release is v151. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v152 is live (1 Dec 2026). The next release is v153. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -68,10 +68,12 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
-## v152 (open bundle)
+## v152 (1 Dec 2026, John: "roll it out once everything is done")
+- Loot Goblin keeps its wounds (John, 1 Dec 2026: "pretty impossible to kill... keeps the health that you did to it"). `goblinFlee` saves `s.goblin.hp` (share of health left, never goes back up, min 2%); `goblinFoe(s, true)` returns with that share of its new max. Saved with the goblin; the flee toast says how much is left. Sim (10 seeds, idle only): tank f30 / healer f40 parties never killed it in 6 tries before, now 10/10 by the 2nd try; rogue f60 at power level 150, 5/10 -> 10/10 by the 2nd. Underpowered parties still need several tries because it hides deeper. Test: `tests/goblin.test.js`. Client only.
+- Perks tab redesign (John: v151's list was "a wall of text... Do better"). Core `perkList(s)` now returns groups {id,name,icon,rows}; a row is {n,d,k,v,u} (numeric, `k` = stat key for colour) or {n,t} (text only). `perkTotals(s)` gives the six top tiles (party damage, health, gold, XP, crit, gear finds; per-source sums multiply). UI: `.pktotals` tiles, then `<details class="pkcard">` per source (first two open) with icon, top-value chips and a count; rows put the stat left and the coloured value right. Styles `.pk*` in style.css. Test: `tests/ui/perks.ui.js`.
 - Job buffs at a glance (John, 1 Dec 2026: Bramble wore two Prospector rings but the Gear tab showed only Damage/Health). Gear doll: a job tile under Damage/Health for each job a companion's worn gear helps (`L.jobGear`, all affixes + job set summed) and for their current job, showing what that job gives the party (`jobValue`) and "+X% from gear". Camp card job line and both job pickers carry a "gear +X%" tag (`jobGearTag` in ui.js). Display only. Test: `tests/ui/jobbuff.ui.js`. Patch line: "Gear and camp job screens show each companion's job buffs from gear and what their job gives."
 
-## v151 (1 Dec 2026, John: "put in your recommendations and roll out 151")
+## v151 (shipped 1 Dec 2026, John: "put in your recommendations and roll out 151")
 - Perks tab (Chipplin, Discord): third tab on your own hero window (`profileModal`, `profTab 'perks'`; shows even signed out, Public profile still needs CL). Core `perkList(s)` returns groups {id,name,rows} from the same numbers the game uses: feats, Embers, NP+, Lantern Keeper, Kindling upgrades (`KUP_FX`), relics (`RELIC_FX`, caps applied), region mastery, banner perk (`sidePerk`), hero skills (`skillText`), stats, war aura, camp jobs, Hold works, companion traits, enchants, gear gold, curios, Gilded rings, timed tonics/blessings, Bestiary. Display only. Test: `tests/ui/perks.ui.js`.
 - Guardian re-kill XP (Chipplin: farming beaten low-floor guardians paid 10-35x normal hero XP an hour). `gainXp`: a guardian on a floor below `s.maxFloor` (already passed this run) pays x1 like a normal foe; first clear still x15. Rekindle resets `maxFloor`, so each run's first clears pay again. Test: `tests/guardian.test.js`.
 - Ember Ring Rogue tune (Kyvia: Rogue nigh unbeatable). `RBASE.rogue` attack 205 -> 185 (mirrored in ui.js `RING_BASE`), `ROGUE_CRIT` 1.8 -> 1.65. Sim at kit rank 5, equal builds: Rogue average win rate 73% -> 56% with only its free ability, 67% -> 51% over all loadouts; Necromancer vs Rogue 29% -> 57%. Server: `infra/deploy/v151/rogue.sh` (lanternhold-arena only, md5-pinned, backup + undo) needs John's CloudShell run.
