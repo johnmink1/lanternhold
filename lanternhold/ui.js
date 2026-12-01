@@ -1,4 +1,4 @@
-/* lh-build 202612011255 */
+/* lh-build 202612011311 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3431,12 +3431,19 @@
       if (sd) h += sec(sd.name, '<p class="note">“' + sd.motto + '” ' + esc(sd.desc) + '</p>', false);
       return h + '<div class="row">' + (guest ? '' : '<button class="btn ghost" id="p-gear">Manage gear</button>') + (!inParty && !guest ? '<button class="btn" id="p-seat">Bring along</button>' : '') + '<button class="btn ghost" data-pclose>Close</button></div>';
     };
-    // Perks (Chipplin, Discord 1 Dec 2026): every bonus you have unlocked, grouped by where it comes from. Display only.
+    // Perks (Chipplin, Discord 1 Dec 2026; v152 redesign, John: "make it easy to read and professional"): headline
+    // totals on top, then one folding card per source with the stat on the left and its value on the right.
     const perks = () => {
-      const g = L.perkList(S), n = g.reduce((a, x) => a + x.rows.length, 0);
-      return '<p class="note">Every bonus working for you right now' + (n ? ' (' + n + ')' : '') + ', grouped by where it comes from. Timed ones drop off when they run out.</p>' +
-        (g.length ? g.map(x => '<details class="psec" open><summary>' + esc(x.name) + ' <small class="pkn">' + x.rows.length + '</small></summary><ul class="perks">' + x.rows.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></details>').join('')
-          : '<p class="note">No bonuses yet. Feats, relics, region mastery, skills and gear all add some.</p>') +
+      const g = L.perkList(S), tot = L.perkTotals(S), n = g.reduce((a, x) => a + x.rows.length, 0);
+      const val = r => r.t ? '' : L.perkNum(r.v, r.u === 'n' ? 's' : r.u).replace(/^\+(\d.*)s$/, r.u === 'n' ? '+$1' : '+$1s');
+      const tile = ([k, name, v, abs]) => '<div class="pktile k-' + k + '"><b>' + (abs ? (Math.round(v * 1000) / 10) + '%' : v > 1e-9 ? L.perkNum(v) : '+0%') + '</b><small>' + name + '</small></div>';
+      const row = r => '<li class="pkrow' + (r.t ? ' txt' : '') + '"><div class="pkl"><b>' + esc(r.n) + '</b>' + (r.d || r.t ? '<small>' + esc(r.t || r.d) + '</small>' : '') + '</div>' + (r.t ? '' : '<span class="pkv k-' + esc(r.k) + '">' + val(r) + '</span>') + '</li>';
+      const KS = { pdps: 'damage', php: 'health', gold: 'gold', xp: 'XP', crit: 'crit', loot: 'gear finds', pheal: 'healing', dps: 'hero damage', hp: 'hero health', chest: 'chests', dodge: 'dodge', guard: 'damage taken' };
+      const chips = x => x.rows.filter(r => !r.t && r.u === '%').sort((a, b) => b.v - a.v).slice(0, 2).map(r => '<span class="pkchip k-' + esc(r.k) + '">' + L.perkNum(r.v) + ' ' + esc(KS[r.k] || r.n.toLowerCase()) + '</span>').join('');
+      if (!g.length) return '<div class="pkempty">' + icon('star') + '<b>No bonuses yet</b><small>Feats, relics, region mastery, skills and gear all add some. They show up here as you earn them.</small></div><div class="row"><button class="btn ghost" data-pclose>Close</button></div>';
+      return '<div class="pktotals">' + tot.map(tile).join('') + '</div>' +
+        '<p class="pknote">' + n + ' bonuses from ' + g.length + ' sources. Bonuses from different sources multiply together.</p>' +
+        '<div class="pkcards">' + g.map((x, i) => '<details class="pkcard"' + (i < 2 ? ' open' : '') + '><summary><span class="pkico">' + icon(x.icon || 'star') + '</span><span class="pkt"><b>' + esc(x.name) + '</b><span class="pkchips">' + chips(x) + '</span></span><span class="pkn">' + x.rows.length + '</span></summary><ul>' + x.rows.map(row).join('') + '</ul></details>').join('') + '</div>' +
         '<div class="row"><button class="btn ghost" data-pclose>Close</button></div>';
     };
     const pub = () => {
