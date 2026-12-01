@@ -1,4 +1,4 @@
-/* lh-build 202612010141 */
+/* lh-build 202612010255 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6687,17 +6687,31 @@
   }
   function chatNote(t, warn) { const n = $('chatnote'); n.textContent = t || 'Be kind. No web links. Ctrl+click an item to link it. Tap a name to whisper, mute or report.'; n.classList.toggle('warn', !!warn); }
   // Item links: Ctrl/Cmd+click an item (or use Link in chat) to drop it into the message.
-  const ITEM_TOKEN = /\[\[i:(tank|healer|rogue|mage|necro|paladin),(weapon|armor|trinket|main|off|head|neck|chest|robe|legs|feet|ring),(common|fine|rare|epic|set|goblin),([a-z]{0,8}),(\d{1,6}),(\d{1,2})\]\]/g;
-  // Region set pieces ride in the set field as r plus a letter (ra = the first region).
-  const tokenOf = it => '[[i:' + it.cls + ',' + it.slot + ',' + it.rar + ',' + (it.set || (it.rset != null ? 'r' + String.fromCharCode(97 + it.rset) : '')) + ',' + it.ilvl + ',' + (it.up || 0) + ']]';
+  // Classes, slots and rarities come from the game itself, so new ones (Legendary, Mythic) link too (John, 1 Dec 2026:
+  // a Mythic neck showed as raw [[i:...]] code). weapon/armor/trinket are old-save slot names.
+  const ITEM_TOKEN = new RegExp('\\[\\[i:(' + Object.keys(L.CLASSES).join('|') + '),(weapon|armor|trinket|' + L.SLOTS.join('|') + '),(' + L.RARITY.map(r => r.id).join('|') + '),([a-z0-9-]{0,16}),(\\d{1,6}),(\\d{1,2})\\]\\]', 'g');
+  // The fourth field says which named piece it is: a class set id; r + number = region set (r0 = the first region;
+  // older links used r + letter, which ran out past 26 regions);
+  // w + digit = world boss piece; g + digit = Gilded ring; a-<side> = alliance set; j-<job> = camp job set; c-<id> = curio (a dash, since the chat server refuses text that looks like a web address).
+  const tokenTag = it => it.set || (it.rset != null ? 'r' + it.rset : it.wb != null ? (it.gr != null ? 'g' + it.gr : 'w' + it.wb) : it.aset ? 'a-' + it.aset : it.jset ? 'j-' + it.jset : it.cu ? 'c-' + it.cu : '');
+  const tokenOf = it => '[[i:' + it.cls + ',' + it.slot + ',' + it.rar + ',' + tokenTag(it) + ',' + it.ilvl + ',' + (it.up || 0) + ']]';
   const itemLabel = it => L.gearName(it) + (it.up ? ' +' + it.up : '');
   function itemFromToken(m) {
-    const rs = /^r[a-z]$/.test(m[4]) ? m[4].charCodeAt(1) - 97 : -1;
+    const tag = m[4], rs = /^r[a-z]$/.test(tag) ? tag.charCodeAt(1) - 97 : /^r\d{1,3}$/.test(tag) ? +tag.slice(1) : -1;
     if (rs >= 0 && (!L.REGION_SETS[rs] || m[3] !== 'set' || L.RSET_SLOTS.indexOf(m[2]) < 0)) return null;
-    const it = L.normItem({ cls: m[1], slot: m[2], rar: m[3], set: rs < 0 && m[4] || undefined, rset: rs >= 0 ? rs : undefined, ilvl: +m[5], up: Math.min(+m[6], L.UP_MAX) });
+    const base = { cls: m[1], slot: m[2], rar: m[3], ilvl: +m[5], up: Math.min(+m[6], L.UP_MAX) }, sub = tag.slice(2);
+    if (rs >= 0) base.rset = rs;
+    else if (/^w\d$/.test(tag)) { base.wb = +tag[1]; if (!L.WB_SETS[base.wb]) return null; }
+    else if (/^g\d$/.test(tag)) { base.wb = L.WB_SETS.length - 1; base.gr = +tag[1]; if (!L.GG_RINGS[base.gr]) return null; }
+    else if (tag.startsWith('a-')) { if (!L.ALLY_SETS[sub]) return null; base.aset = sub; }
+    else if (tag.startsWith('j-')) { if (!L.JOB_SETS[sub] || !L.JOB_SETS[sub].pieces[base.slot]) return null; base.jset = sub; }
+    else if (tag.startsWith('c-')) { if (!L.curioById(sub)) return null; base.cu = sub; }
+    else if (/^[a-z]+$/.test(tag)) base.set = tag;
+    else if (tag) return null;
+    const it = L.normItem(base);
     if (it.rar === 'goblin') { if (it.slot !== 'neck') return null; it.gob = 1; }
     if (it.set && !L.SETS.some(x => x.id === it.set && x.cls === it.cls)) return null;
-    if (it.rar === 'set' && !it.set && it.rset == null) return null;
+    if (it.rar === 'set' && !it.set && it.rset == null && !it.aset && !it.jset) return null;
     try { L.gearName(it); return it; } catch (e) { return null; }
   }
   chat.links = [];
@@ -8271,6 +8285,7 @@
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
     { v: 150, date: 'December 2026', title: 'Gear search and camp companions', items: [
+      'Chat item links now show Mythic, Legendary and every set piece as gear.',
       'Gear: search your pack, switch between In pack, Worn and Both, and sort by name.',
       'Worn gear shows who is wearing it.',
       'The Gear tab says why a companion can’t wear anything yet, like a power level that’s too low.',
@@ -10009,5 +10024,5 @@
   window.addEventListener('pagehide', save);
   // v144: the debug handle (the live game state) only exists on a local test server. On the live site it let anyone set
   // their gold or script strikes from the browser console.
-  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, openProfile: id => profileModal(id), boardProfile: g => boardProfile(g), openSupport, getSigils };
+  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, openProfile: id => profileModal(id), boardProfile: g => boardProfile(g), openSupport, getSigils, chatLink: { tokenOf, render: renderText, preview: previewItem } };
 })();
