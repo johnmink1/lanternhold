@@ -1,13 +1,13 @@
 // node tests/train.test.js
-// v154 (John, 1 Dec 2026): only party members train with gold or Auto. Companions resting at camp level up by
-// adventuring in the party or from Marshal Greaves' Drill (Quartermaster job), nothing else.
+// v154 (John, 1 Dec 2026): Auto-train is party only. Companions resting at camp still train with gold (the Train
+// button at the main camp), by adventuring in the party, or from Marshal Greaves' Drill (Quartermaster job).
 const { L, COMP, party, suite } = require('./lib');
 const T = suite('train');
 const s = party('rogue', [COMP.tank, COMP.healer], { floor: 1, lv: 20 });
 const bench = L.MEMBERS.find(m => !m.uniq && !m.player && !s.unlocked.includes(m.id)).id;
 s.unlocked.push(bench); s.levels[bench] = 5; s.gold = 1e12;
 T.ok(!s.party.includes(bench), 'bench companion is resting at camp');
-T.ok(L.train(s, bench, 1) === false && s.levels[bench] === 5, 'gold training a camp companion is refused');
+T.ok(L.train(s, bench, 1) === true && s.levels[bench] === 6, 'a camp companion trains with gold');
 T.ok(L.train(s, COMP.tank, 1) === true && s.levels[COMP.tank] === 21, 'party member trains');
 T.ok(L.train(s, 'you', 1) === true, 'your hero trains');
 s.pass = Date.now() + 864e5; s.autoTrain = { [bench]: 1, [COMP.healer]: 1 };

@@ -1,4 +1,4 @@
-/* lh-build 202612012121 */
+/* lh-build 202612012131 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3888,10 +3888,8 @@
     s.party = s.party.map(x => x === id ? null : x);
     delete s.hp[id]; delete dyn[id];
   }
-  // v154 (John, 1 Dec 2026): only party members train with gold. Companions resting at camp level up by adventuring
-  // (in the party) or from Marshal Greaves' Drill, nothing else.
   function train(s, id, n) {
-    if (!s.unlocked.includes(id) || isGuest(s, id) || !s.party.includes(id)) return false;
+    if (!s.unlocked.includes(id) || isGuest(s, id)) return false;
     if (n === 'max') n = maxAffordable(s, id);
     if (n <= 0) return false;
     const c = trainCost(s, id, n), dd = trainDust(s, id, n);
