@@ -3140,3 +3140,11 @@ body:not(.incamp) .seat.bench [data-train],body:not(.incamp) .seat.bench [data-s
 .gearb svg{width:11px;height:11px;vertical-align:-1px;margin-right:2px}
 .jobline .gearb,.jpick small .gearb{margin-left:4px;color:var(--ember);font-weight:700;white-space:nowrap}
 .gearb{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}.gearb svg{display:inline-block;margin:0}
+/* v153: job filter chips in the slot picker */
+.pkjobs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.pkjobs small{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-right:2px}
+.pkjobs button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);font:600 12px/1.2 var(--body);color:var(--muted);white-space:nowrap}
+.pkjobs button svg{width:12px;height:12px;flex:none}
+.pkjobs button em{font-style:normal;opacity:.7}
+.pkjobs button.on{background:color-mix(in srgb,var(--ember) 18%,transparent);border-color:color-mix(in srgb,var(--ember) 55%,transparent);color:#ffd9b0}
+.pkjobs button:focus-visible{outline:2px solid var(--ember);outline-offset:1px}

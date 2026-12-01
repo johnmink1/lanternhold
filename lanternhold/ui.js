@@ -3276,15 +3276,25 @@
   }
 
   // ---------- slot picker: tap a gear slot to choose what goes there ----------
-  function slotPicker(id, pos) {
+  // v153 (John): job filter chips. A piece's job = its job affix and/or its job set. Default: the companion's own camp job.
+  const itemJobs = it => [it.aff && it.aff.j, it.jset].filter(Boolean);
+  function slotPicker(id, pos, jf) {
     const m = L.memberById(id); if (!m) return;
     const g = S.gear[id] || {}, cur = g[pos] && L.itemOf(S, g[pos]);
     const type = L.posType(pos), name = L.SLOT_NAME[pos];
     const robeNow = pos === 'legs' && L.robeOn(S, id) ? L.itemOf(S, g.chest) : null;
     const curScore = cur ? L.itemScore(cur) : robeNow ? L.itemScore(robeNow) : 0;
-    const list = S.bag.filter(it => L.usable(m.cls, it) && L.fitsPos(it.slot, pos) && it.uid !== (cur && cur.uid))
+    const all = S.bag.filter(it => L.usable(m.cls, it) && L.fitsPos(it.slot, pos) && it.uid !== (cur && cur.uid))
       .map(it => ({ it, d: Math.round((L.itemScore(it) - (it.slot === 'robe' ? L.replaces(S, id, it).reduce((a, x) => a + L.itemScore(x), 0) : curScore)) * 100), ok: L.canWear(S, id, it), w: L.wearer(S, it.uid) }))
       .sort((a, b) => (b.ok - a.ok) || (b.d - a.d));
+    const jobN = {}; let noJob = 0;
+    for (const x of all) { const js = itemJobs(x.it); if (!js.length) noJob++; for (const j of new Set(js)) jobN[j] = (jobN[j] || 0) + 1; }
+    const mine = L.jobOf(S, id);
+    if (jf == null) jf = mine && jobN[mine.id] ? mine.id : 'all';
+    const list = jf === 'all' ? all : jf === 'none' ? all.filter(x => !itemJobs(x.it).length) : all.filter(x => itemJobs(x.it).includes(jf));
+    const jchip = (k, n, c, ic) => '<button class="' + (jf === k ? 'on' : '') + '" data-jf="' + k + '"' + (jf === k ? ' aria-pressed="true"' : '') + '>' + (ic ? icon(ic) : '') + n + ' <em>' + c + '</em></button>';
+    const jobBar = Object.keys(jobN).length ? '<div class="pkjobs" role="group" aria-label="Filter by camp job"><small>Job</small>' + jchip('all', 'All', all.length) +
+      L.JOBS.filter(j => jobN[j.id]).map(j => jchip(j.id, j.name + (mine && mine.id === j.id ? ' &#9733;' : ''), jobN[j.id], j.icon)).join('') + (noJob ? jchip('none', 'No job', noJob) : '') + '</div>' : '';
     const held = !!(cur && cur.lk) || (pos === 'legs' && robeNow && robeNow.lk);
     const row = x => {
       const it = x.it, wn = x.w ? L.memberById(x.w).name : '';
@@ -3297,15 +3307,16 @@
     const head = cur ? '<div class="pkcur"><small>Wearing now</small><div class="pkrow r-' + cur.rar + '"><div class="tile r-' + cur.rar + '" data-info="' + cur.uid + '" role="button" tabindex="0"><img class="iimg" src="' + itemIco(cur) + '" alt="">' + (cur.up ? '<i class="upn">+' + cur.up + '</i>' : '') + '</div><span class="pkt"><b>' + esc(L.gearName(cur)) + (cur.up ? ' +' + cur.up : '') + '</b><small>' + itemEffect(cur) + '</small></span><button class="btn small ghost' + (cur.lk ? ' on' : '') + '" id="pk-lk" title="' + (cur.lk ? 'Unlock this slot' : 'Lock it in this slot') + '">' + icon('lock') + (cur.lk ? 'Unlock' : 'Lock') + '</button><button class="btn small ghost" id="pk-info">Details</button><button class="btn small ghost" id="pk-off"' + (cur.lk ? ' disabled' : '') + '>Take off</button></div>' + (cur.lk ? '<p class="note ilocked">' + icon('lock') + 'Locked in this slot. Equip best leaves it alone, and it is safe from scrap and the Loot Goblin. Unlock it to swap it out.</p>' : '') + '</div>'
       : robeNow ? '<p class="note">' + esc(L.gearName(robeNow)) + ' covers the legs. Leggings here will take the robe off.</p>' : '';
     modal('<div class="picker"><div class="maphead"><div><h2>' + esc(m.name) + '’s ' + name.toLowerCase() + '</h2><small>' + (camp() ? 'Pick a piece to wear here.' : 'You can look now. Changing gear happens at camp.') + '</small></div><button class="iconbtn" id="pk-x" aria-label="Close">&times;</button></div>' + head +
-      (list.length ? '<div class="pklist">' + list.map(row).join('') + '</div>' : '<p class="note">No ' + L.CLASSES[m.cls].name.toLowerCase() + ' ' + (type === 'chest' ? 'chest pieces or robes' : name.toLowerCase().replace(/ \d$/, '') + 's') + ' in your pack' + (cur ? ' to swap in' : '') + ' yet. They drop from monsters, chests and guardians, and you can buy them on the Market.</p>') + '</div>', md => {
+      jobBar + (list.length ? '<div class="pklist">' + list.map(row).join('') + '</div>' : all.length ? '<p class="note">Nothing here with that job. Tap All to see every piece.</p>' : '<p class="note">No ' + L.CLASSES[m.cls].name.toLowerCase() + ' ' + (type === 'chest' ? 'chest pieces or robes' : name.toLowerCase().replace(/ \d$/, '') + 's') + ' in your pack' + (cur ? ' to swap in' : '') + ' yet. They drop from monsters, chests and guardians, and you can buy them on the Market.</p>') + '</div>', md => {
       const re = () => { updateGear(true); updateSeats(true); };
       md.querySelector('#pk-x').onclick = closeModal;
-      const off = md.querySelector('#pk-off'); if (off) off.onclick = () => { if (!campGate()) return; L.unequip(S, id, pos); sfx.buy(); re(); slotPicker(id, pos); };
+      const off = md.querySelector('#pk-off'); if (off) off.onclick = () => { if (!campGate()) return; L.unequip(S, id, pos); sfx.buy(); re(); slotPicker(id, pos, jf); };
       const inf = md.querySelector('#pk-info'); if (inf) inf.onclick = () => itemModal(cur.uid);
-      const lk = md.querySelector('#pk-lk'); if (lk) lk.onclick = () => { const on = L.toggleLock(S, cur.uid); sfx.buy(); save(); re(); slotPicker(id, pos); toast('lock', on ? 'Slot locked' : 'Slot unlocked', on ? L.gearName(cur) + ' stays on ' + m.name + '. Equip best will skip this slot.' : 'Equip best can swap ' + L.gearName(cur) + ' out again.', ''); };
+      const lk = md.querySelector('#pk-lk'); if (lk) lk.onclick = () => { const on = L.toggleLock(S, cur.uid); sfx.buy(); save(); re(); slotPicker(id, pos, jf); toast('lock', on ? 'Slot locked' : 'Slot unlocked', on ? L.gearName(cur) + ' stays on ' + m.name + '. Equip best will skip this slot.' : 'Equip best can swap ' + L.gearName(cur) + ' out again.', ''); };
       md.querySelector('.picker').onclick = e => {
         const pk = e.target.closest('[data-pick]');
         if (pk) { if (!campGate() || pk.disabled) return; const w = L.wearer(S, pk.dataset.pick); if (w) L.unequip(S, w, L.wornPos(S, pk.dataset.pick)); if (L.equip(S, id, pk.dataset.pick, pos)) { sfx.buy(); re(); closeModal(); toast('gear-armor', 'Equipped', L.gearName(L.itemOf(S, pk.dataset.pick)) + ' on ' + m.name + '.', ''); } else re(); return; }
+        const jb = e.target.closest('[data-jf]'); if (jb) { slotPicker(id, pos, jb.dataset.jf); return; }
         const t = e.target.closest('[data-info]'); if (t) itemModal(t.dataset.info);
       };
     });
