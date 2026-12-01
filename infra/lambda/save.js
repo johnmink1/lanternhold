@@ -230,9 +230,25 @@ exports.handler = async (event) => {
     return res(200, { ok: true, updated: now });
   }
   if (method === 'DELETE') {
-    // Hardcore start-over: the row stays as an rst stamp, so a copy made before it is refused (409 'reset').
-    if (hc) { const now = Date.now(); await db.send(new D.PutItemCommand({ TableName: TABLE, Item: { userId: { S: sub }, rst: { N: String(now) }, updated: { N: String(now) }, data: { S: '' } } })); return res(200, { ok: true }); }
-    await db.send(new D.DeleteItemCommand({ TableName: TABLE, Key }));
+    // v156 (John, 1 Dec 2026, dev-tools audit): Erase progress used to delete the whole row, and with it the save
+    // check's trusted history (ck). The next upload then had nothing to be measured against, so an edited save went in
+    // as the new "trusted" one. Now only the game itself goes: ck, the sale credits (crd) and the rhythm history (rh)
+    // stay, so a new game (another `created`) is measured from zero and an old or edited copy from its old points.
+    // The erased game is copied to snap#<pid> first (sk 'b' + time, like the copy kept before an older copy replaces a save), so an admin can bring back a mistaken erase.
+    const now = Date.now();
+    const old = (await db.send(new D.GetItemCommand({ TableName: TABLE, Key, ProjectionExpression: '#d', ExpressionAttributeNames: { '#d': 'data' }, ConsistentRead: true }))).Item;
+    if (TRADE && old && old.data && old.data.S) try { await copySave(sub, 'b' + new Date(now).toISOString().slice(0, 19), old.data.S, now, parse(old.data.S), 'before Erase progress'); } catch (e) { console.log('erase copy', e.name); }
+    // Hardcore start-over: the row keeps an rst stamp, so a copy made before it is refused (409 'reset'); the deaths
+    // record (hcd) goes with the run.
+    if (hc) {
+      await db.send(new D.UpdateItemCommand({ TableName: TABLE, Key, UpdateExpression: 'SET rst = :n, updated = :n, #d = :e REMOVE hcd, dv, floor',
+        ExpressionAttributeNames: { '#d': 'data' }, ExpressionAttributeValues: { ':n': { N: String(now) }, ':e': { S: '' } } }));
+      return res(200, { ok: true });
+    }
+    if (old) try {
+      await db.send(new D.UpdateItemCommand({ TableName: TABLE, Key, UpdateExpression: 'SET updated = :n REMOVE #d, dv, ls, floor, hcd', ConditionExpression: 'attribute_exists(userId)',
+        ExpressionAttributeNames: { '#d': 'data' }, ExpressionAttributeValues: { ':n': { N: String(now) } } }));
+    } catch (e) { if (e.name !== 'ConditionalCheckFailedException') throw e; }
     return res(200, { ok: true });
   }
   return res(405, { error: 'method not allowed' });

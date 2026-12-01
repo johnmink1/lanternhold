@@ -1,7 +1,21 @@
 const { DynamoDBClient, UpdateItemCommand, ScanCommand, PutItemCommand, GetItemCommand } = require('@aws-sdk/client-dynamodb');
 const crypto = require('crypto');
 const db = new DynamoDBClient({});
-const T = process.env.TABLE, CH = process.env.CHAT, W = process.env.WALLETS;
+const T = process.env.TABLE, CH = process.env.CHAT, W = process.env.WALLETS, SAVES = process.env.SAVES;
+// v156 (John, 1 Dec 2026, dev-tools audit: "ok fix it"): the floor on the hero row came straight from the game, so one
+// console call could claim floor 401. np.js opens NP+ from that number, and Market/Mail item caps and the world boss
+// and Loot Goblin caps grow with it. The row's floor is now at most the deepest floor of the last save the save check
+// trusted (ck on the save row, savecheck.js). With no trusted save yet it is at most FL_NEW; if the saves table can't
+// be read, the row keeps the floor it already had. Without SAVES set, nothing changes (older deploys).
+const FL_NEW = 40;
+async function trustedFloor(sub, had) {
+  if (!SAVES) return Infinity;
+  try {
+    const r = (await db.send(new GetItemCommand({ TableName: SAVES, Key: { userId: { S: sub } }, ProjectionExpression: 'ck' }))).Item;
+    const ck = r && r.ck ? JSON.parse(r.ck.S) : null, p = ck && Array.isArray(ck.pts) && ck.pts[ck.pts.length - 1];
+    return p && p.f >= 1 ? Math.floor(p.f) : FL_NEW;
+  } catch (x) { console.log('trusted floor', x.name || x); return Math.max(FL_NEW, had || 0); }
+}
 const SIDE_NAME = { covenant: 'the Iron Covenant', radiant: 'the Radiant Ascendancy', tide: 'the Devouring Tide', mercy: 'the Mercy Corps', unsworn: 'the Unsworn' };
 const CLS_NAME = { tank: 'tank', healer: 'healer', rogue: 'rogue', mage: 'mage', necro: 'necromancer', paladin: 'paladin' };
 const CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin'];
@@ -71,9 +85,9 @@ exports.handler = async (e) => {
     if (!CLS.includes(b.cls)) return res(400, { error: 'class' });
     // v140 (John 27 Nov): the Paladin is bought once per account with Sigils; a hero shows as one only if the wallet owns it.
     if (b.cls === 'paladin' && W) { const w = (await db.send(new GetItemCommand({ TableName: W, Key: { userId: { S: cl.sub } }, ProjectionExpression: '#o', ExpressionAttributeNames: { '#o': 'own' } }))).Item; if (!(w && w.own && w.own.SS.includes('c.paladin'))) return res(403, { error: 'paladin' }); }
-    const cur = (await db.send(new GetItemCommand({ TableName: T, Key: { pid: { S: me } }, ProjectionExpression: '#n', ExpressionAttributeNames: { '#n': 'name' } }))).Item;
+    const cur = (await db.send(new GetItemCommand({ TableName: T, Key: { pid: { S: me } }, ProjectionExpression: '#n, fl', ExpressionAttributeNames: { '#n': 'name' } }))).Item;
     if (!(cur && cur.name && nkey(cur.name.S) === nkey(name)) && await nameTaken(name, [pidOf(cl.sub), pidOf(cl.sub + '#hc')])) return res(409, { error: 'taken' });
-    const floor = Math.max(1, Math.min(100000, Math.floor(Number(b.floor) || 1)));
+    const floor = Math.max(1, Math.min(100000, Math.floor(Number(b.floor) || 1), await trustedFloor(hc ? cl.sub + '#hc' : cl.sub, cur && cur.fl ? Number(cur.fl.N) : 0)));
     const level = Math.max(1, Math.min(50 + floor * 8, Math.floor(Number(b.level) || 1)));
     const side = SIDES.includes(b.side) ? b.side : 'unsworn', card = cardOf(b.bp), show = showOf(b.ps);
     let r;
