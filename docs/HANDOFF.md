@@ -68,6 +68,9 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## v159 (open bundle)
+- Armorer job set helmet renamed "Armorer’s Leather Cap" -> "Armorer’s Work Cap" (Kyvia, Discord 2 Dec 2026: a Necromancer's cloth helmet carried a leather name; job and region set pieces drop for any class). Saves store the set key, so existing caps rename themselves. Test: `tests/setnames.test.js` (no armor material in any cross-class set piece name). Patch line: "The Armorer's job set helmet is now the Armorer's Work Cap, so it fits every class."
+
 ## v158 (2 Dec 2026, hotfix, John: "chip can keep it but lets patch it"): Hold works price fix
 - Exploit: Hold works (renovations, decorations, Act Two buildings) cost hours of `pipRate` income. A Rekindle sets `maxFloor` to 1, the 3 h income average falls and the next UTC day's lock follows it, so Chipplin bought all 8 works for 12.6B against ~88.8B (server held-save "buy" flag, 2 Dec 01:04 UTC). He keeps them.
 - Fix: `pipRate` records each day's lock in `s.pip.best` (`pipKeep`, last `PIP_BEST_DAYS` = 7 days, per NP+ tier). `holdRate(s)` = max(today's rate, best of the last 7 days); `renoCost` and `holdCost` use `holdPriceH`. Crates, reforges, Press, Gulp and quests still use today's `pipRate`. Saves with no history price at today's rate until a lock is recorded. Client only.

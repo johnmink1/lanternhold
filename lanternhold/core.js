@@ -2712,7 +2712,7 @@
     forage:   { name: 'The Forager’s Kit',       pieces: { head: 'Forager’s Wide Hat',       feet: 'Forager’s Trail Boots',  ring: 'Forager’s Acorn Ring' } },
     smith:    { name: 'Runesmith’s Regalia',     pieces: { head: 'Runesmith’s Glass Visor',  feet: 'Runesmith’s Forge Boots', ring: 'Runesmith’s Etched Band' } },
     herb:     { name: 'The Herbalist’s Satchel', pieces: { head: 'Herbalist’s Sunhat',       feet: 'Mossfoot Sandals',       ring: 'Sprig of Rue Ring' } },
-    armor:    { name: 'The Armorer’s Bench',     pieces: { head: 'Armorer’s Leather Cap',    feet: 'Hobnail Boots',          ring: 'Armorer’s Thimble' } },
+    armor:    { name: 'The Armorer’s Bench',     pieces: { head: 'Armorer’s Work Cap',       feet: 'Hobnail Boots',          ring: 'Armorer’s Thimble' } },
     prospect: { name: 'Prospector’s Luck',       pieces: { head: 'Prospector’s Candle Cap',  feet: 'Streamwader Boots',      ring: 'Gold-dust Ring' } },
     lamp:     { name: 'The Lamplighter’s Vigil', pieces: { head: 'Lamplighter’s Hood',       feet: 'Wickwalker Slippers',    ring: 'Ember Wick Ring' } },
   };
