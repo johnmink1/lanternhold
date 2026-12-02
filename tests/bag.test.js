@@ -84,6 +84,23 @@ for (const pack of ['spare', 'locked']) {
   check(label, res);
 }
 
+// --- Expedition finds with a Bag of Holding: never "bag full"; an auto-scrap rule says auto-scrapped (John, 2 Dec 2026) ---
+for (const scrap of [false, true]) {
+  const label = `expedition claim, Bag of Holding${scrap ? ' + auto-scrap on' : ''}`;
+  const res = find(() => {
+    const s = filled('spare', 40); s.boh = true; s.maxFloorEver = 120; s.dust = 0;
+    if (scrap) s.autoScrap = { on: true, up: true, r: L.RARITIES ? L.RARITIES.slice() : ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'] };
+    const x = L.expState(s, now); x.runs.push({ o: x.offers[0], team: ['vael'], ok: true, end: now - 1, fell: [] }); return s;
+  }, (s, r, ev) => L.expClaim(s, 0, now, r, ev), 400);
+  if (T.ok(res && res.ret && res.ret.items.length, `${label}: a find happened in the test`)) {
+    const its = res.ret.items;
+    T.ok(!its.some(it => it.sold || it.left), `${label}: nothing marked bag full (${its.map(it => it.rar + (it.sold ? ' sold' : it.left ? ' left' : it.scrap ? ' scrap' : '')).join(',')})`);
+    const plain = its.filter(it => !L.setLike(it));
+    if (scrap) T.ok(plain.every(it => it.scrap && !res.s.bag.includes(it)), `${label}: ordinary finds are marked auto-scrapped`);
+    else T.ok(its.every(it => res.s.bag.includes(it)), `${label}: every find is kept`);
+  }
+}
+
 // --- Hardcore: recovering the dropped pack onto a full pack ---
 {
   const s = filled('spare'); s.hc = { pack: { f: 51, at: now, n: 4, items: [L.rollGear(s, 51, null, rng(5))] } };
