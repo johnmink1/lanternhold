@@ -1,4 +1,4 @@
-/* lh-build 202612021433 */
+/* lh-build 202612022219 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8323,6 +8323,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 160, date: 'December 2026', title: 'Farming fix and enchant search', items: [
+      'Descend automatically now stays off after a failed guardian or a defeat while you farm a floor. Your party rests and goes back to the floor you were farming.',
+      'Gear search now finds enchants too, like Piercing or Might.',
+    ] },
     { v: 159, date: 'December 2026', title: 'Hold works after a New Playthrough', items: [
       'Hold works now remember your best daily income from the last week across New Playthrough tiers too, so they no longer get cheap right after starting a new tier.',
       'The Armorer’s job set helmet is now the Armorer’s Work Cap, so it fits every class.',
