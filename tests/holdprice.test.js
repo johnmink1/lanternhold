@@ -21,12 +21,17 @@ T.ok(L.holdCost(s, 'forge') === L.holdPriceH(s, 18) && L.holdPriceH(s, 18) === M
 T.ok(L.crateCost(s, 'pouch') < crate1 / 5, 'day 2: Pip crates still follow today’s income');
 // A week later the old best has aged out.
 T.ok(at(d0 + 7 * DAY, LOW) === LOW && L.holdRate(s) === LOW, 'day 8: the day-1 best has aged out of the week');
-T.ok(s.pip.best.length <= L.PIP_BEST_DAYS, `history keeps at most ${L.PIP_BEST_DAYS} days (${s.pip.best.length})`);
+T.ok(s.pip.best.length <= 2 * L.PIP_BEST_DAYS, `history keeps at most ${L.PIP_BEST_DAYS} days (${s.pip.best.length})`);
 // A higher day raises the price; a new NP+ tier starts its own history.
 at(d0 + 8 * DAY, 3 * LOW); at(d0 + 9 * DAY, LOW);
 T.ok(L.holdRate(s) === 3 * LOW, 'the best day of the week sets the price');
 s.np = 2; const t2 = L.npTier(s); s.pip.avg = { k: 2, t: t2, v: LOW / 2, at: s.clock, n: 3600e3 }; s.pip.lock = null;
-T.ok(L.holdRate(s) === LOW / 2, 'a new NP+ tier does not use the last tier’s best');
+T.ok(L.holdRate(s) === 3 * LOW, 'a new NP+ tier still pays the week’s best from the last tier (NP+ start exploit, 2 Dec)');
+T.ok(L.renoCost(s, 'tower') === L.holdPriceH(s, 24) && L.renoCost(s, 'tower') >= Math.round(3 * LOW * 3600 * 24), 'a renovation right after an NP+ start is not floor-1 cheap');
+T.ok(L.crateCost(s, 'pouch') === Math.round(Math.max(3600, LOW / 2 * 3600) * 0.5), 'Pip crates still follow the new tier’s income');
+const at2 = (ms, v) => { s.clock = ms; s.pip.avg = { k: 2, t: t2, v, at: ms, n: 3600e3 }; s.pip.lock = null; return L.pipRate(s); };
+at2(d0 + 10 * DAY, LOW / 2); T.ok(s.pip.best.some(x => x.t === t) && s.pip.best.some(x => x.t === t2), 'history keeps both tiers inside the week');
+at2(d0 + 17 * DAY, LOW / 2); T.ok(L.holdRate(s) === LOW / 2 && !s.pip.best.some(x => x.t === t), 'the last tier’s best ages out after a week');
 // Old saves and junk.
 s.np = 1; s.pip.best = [null, { d: 'x', t, v: NaN }, 5]; s.pip.lock = null; s.pip.avg = { k: 2, t, v: LOW, at: s.clock, n: 3600e3 };
 const r = L.holdRate(s);

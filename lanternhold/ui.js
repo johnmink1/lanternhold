@@ -1,4 +1,4 @@
-/* lh-build 202612020307 */
+/* lh-build 202612021433 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8322,6 +8322,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 159, date: 'December 2026', title: 'Hold works after a New Playthrough', items: [
+      'Hold works now remember your best daily income from the last week across New Playthrough tiers too, so they no longer get cheap right after starting a new tier.',
+      'The Armorer’s job set helmet is now the Armorer’s Work Cap, so it fits every class.',
+    ] },
     { v: 158, date: 'December 2026', title: 'Hold works price fix', items: [
       'Hold works (renovations, decorations and Act Two buildings) are now priced off your best daily income from the last week, so they no longer get cheap right after a Rekindle. Anything already built stays yours.',
     ] },

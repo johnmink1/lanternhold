@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v158 is live (2 Dec 2026). The next release is v159. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v159 is live (2 Dec 2026). The next release is v160. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -67,6 +67,12 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v159 (2 Dec 2026, hotfix + PR #155): Hold works after an NP+ start
+- Exploit: v158 kept `s.pip.best` per NP+ tier, so right after starting a new tier (income back to floor 1) every Hold work cost about an hour of floor-1 gold. Found in the log sweep: Kyvia started NP+2 at 12:59 UTC 2 Dec (she had paid the full 10.9T for the Campfire a minute before).
+- Fix: `pipKeep` keeps every tier's daily lock for the last 7 days (up to 14 rows), `holdRate` takes the best of the week across tiers. Pip crates still follow the current tier's income. Test `tests/holdprice.test.js`.
+- Kyvia's NP+1 history was already pruned by v158, so her remaining Hold works stay cheap until she builds new history; seeding her `pip.best` is a save change and needs John's go.
+- Armorer job set helmet renamed "Armorer’s Leather Cap" -> "Armorer’s Work Cap" (Kyvia, Discord 2 Dec 2026: a Necromancer's cloth helmet carried a leather name; job and region set pieces drop for any class). Saves store the set key, so existing caps rename themselves. Test: `tests/setnames.test.js` (no armor material in any cross-class set piece name). Patch line: "The Armorer's job set helmet is now the Armorer's Work Cap, so it fits every class."
 
 ## v158 (2 Dec 2026, hotfix, John: "chip can keep it but lets patch it"): Hold works price fix
 - Exploit: Hold works (renovations, decorations, Act Two buildings) cost hours of `pipRate` income. A Rekindle sets `maxFloor` to 1, the 3 h income average falls and the next UTC day's lock follows it, so Chipplin bought all 8 works for 12.6B against ~88.8B (server held-save "buy" flag, 2 Dec 01:04 UTC). He keeps them.
