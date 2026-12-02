@@ -68,6 +68,9 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## v160 (open bundle)
+- Gear search matches enchants (Kyvia, Discord 2 Dec 2026: "Adding Enchants to the gear search would be nice, especially with things like Piercing"). `invText` in ui.js adds each enchant's name and effect text (`L.enchList` + `L.enchText`) plus the word "enchant"; placeholder now "Search gear: name, set, enchant, class...". Display only. Test: `tests/ui/enchsearch.ui.js`. Patch line: "Gear search now finds enchants too, like Piercing or Might."
+
 ## v159 (2 Dec 2026, hotfix + PR #155): Hold works after an NP+ start
 - Exploit: v158 kept `s.pip.best` per NP+ tier, so right after starting a new tier (income back to floor 1) every Hold work cost about an hour of floor-1 gold. Found in the log sweep: Kyvia started NP+2 at 12:59 UTC 2 Dec (she had paid the full 10.9T for the Campfire a minute before).
 - Fix: `pipKeep` keeps every tier's daily lock for the last 7 days (up to 14 rows), `holdRate` takes the best of the week across tiers. Pip crates still follow the current tier's income. Test `tests/holdprice.test.js`.

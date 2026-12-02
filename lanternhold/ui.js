@@ -2548,9 +2548,10 @@
   try { Object.assign(INV, JSON.parse(localStorage.getItem('lh_inv') || '{}')); } catch (e) {}
   INV.q = '';
   const invSave = () => { try { localStorage.setItem('lh_inv', JSON.stringify(Object.assign({}, INV, { q: '' }))); } catch (e) {} };
-  // Everything a search can match: name, rarity, type, effect, set and job set names, who can use it and who wears it.
+  // Everything a search can match: name, rarity, type, effect, enchants (name and what they do, Kyvia 2 Dec 2026), set and
+  // job set names, who can use it and who wears it.
   const invText = it => { const w = L.wearer(S, it.uid), set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
-    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), set && set.name, rs && rs.name, it.jset && 'job set', it.aff && 'job bonus',
+    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.jset && 'job set', it.aff && 'job bonus',
       (L.usersOf(it) || L.HERO_CLASSES).map(c => L.CLASSES[c].name).join(' '), w ? 'worn ' + L.memberById(w).name : 'pack', it.lk && 'locked', it.up && '+' + it.up].filter(Boolean).join(' ').replace(/<[^>]*>/g, '').toLowerCase(); };
   const invMatch = (it, q) => !q || q.toLowerCase().split(/\s+/).filter(Boolean).every(w => invText(it).includes(w));
   const invKind = it => it.slot === 'main' ? 'weapon' : it.slot === 'off' ? 'off' : it.slot === 'ring' || it.slot === 'neck' ? 'jewel' : 'armor';
@@ -2743,7 +2744,7 @@
     const packN = L.packCount(S), wornN = S.bag.length - packN;
     const pack = S.bag.filter(it => INV.show === 'all' || (INV.show === 'worn') === !!L.wearer(S, it.uid));
     const list = invList(pack, m);
-    let bh = '<div class="invbar"><div class="invfind"><input type="search" id="invq" data-invq placeholder="Search gear: name, set, effect, class..." aria-label="Search gear" value="' + esc(INV.q) + '" autocomplete="off" enterkeyhint="search">' + (INV.q ? '<button class="invx" data-invclear aria-label="Clear search">&times;</button>' : '') + '</div>' +
+    let bh = '<div class="invbar"><div class="invfind"><input type="search" id="invq" data-invq placeholder="Search gear: name, set, enchant, class..." aria-label="Search gear" value="' + esc(INV.q) + '" autocomplete="off" enterkeyhint="search">' + (INV.q ? '<button class="invx" data-invclear aria-label="Clear search">&times;</button>' : '') + '</div>' +
       '<div class="invshow" role="tablist">' + INV_SHOWS.map(([k, n]) => '<button class="' + (INV.show === k ? 'on' : '') + '" data-invw="' + k + '">' + n + ' <em>' + (k === 'pack' ? packN : k === 'worn' ? wornN : S.bag.length) + '</em></button>').join('') + '</div>' +
       '<div class="invkinds" role="tablist">' + INV_KINDS.map(([k, n]) => { const c = k === 'all' ? pack.length : pack.filter(it => invKind(it) === k).length; return '<button class="' + (INV.kind === k ? 'on' : '') + '" data-invk="' + k + '">' + n + ' <em>' + c + '</em></button>'; }).join('') + '</div>' +
       '<div class="invsel"><label><span>Sort</span><select data-invs="sort">' + INV_SORTS.map(([k, n]) => '<option value="' + k + '"' + (INV.sort === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
