@@ -1522,7 +1522,7 @@
       } else if (e.type === 'daycap') {
         toast('relic', 'Daily relic limit reached', 'Repeat guardian kills give no more relics today. First clears still can. Quest book > Today\u2019s limits shows every daily limit.', 'relic');
       } else if (e.type === 'retry') {
-        toast('sword', 'Back to the stair', 'Your party has rested and heads back down.', 'feat');
+        toast('sword', 'Back to the stair', e.farm ? 'Your party has rested and is back on floor ' + e.farm + '. Descend automatically stays off, so they keep farming here.' : 'Your party has rested and heads back down.', 'feat');
       } else if (e.type === 'hcdie') {
         sfx.fail(); toast('skull', esc(e.name) + ' died', 'Hardcore: they are gone for good. Return to camp while anyone stands and their gear comes home.', 'warn');
       } else if (e.type === 'hcherofall' || e.type === 'hcwipe') {
@@ -1537,7 +1537,7 @@
         $('auto').checked = false;
       } else if (e.type === 'bossfail') {
         sfx.fail();
-        toast('lock', 'The lantern guttered out', e.name + ' held the stairs. Your party fell back a floor and will try again soon.', 'warn');
+        toast('lock', 'The lantern guttered out', e.name + ' held the stairs. Your party fell back a floor and will try again soon.' + (S.retryF ? ' Descend automatically stays off.' : ''), 'warn');
         $('auto').checked = false;
       }
     }
@@ -1829,13 +1829,13 @@
   const downLabel = () => backTo() > 1 ? 'Descend to floor ' + backTo() : 'Start fighting';
   function goCamp() {
     S.campReturn = Math.max(S.campReturn || 0, S.floor);
-    L.gotoFloor(S, L.CAMP_FLOOR); S.autoAdvance = false; $('auto').checked = false;
+    L.gotoFloor(S, L.CAMP_FLOOR); S.autoAdvance = false; L.stopRetry(S); $('auto').checked = false;
     closeModal(); save(); updateStage(); updatePanel(true); sfx.buy();
     toast('flame', 'Back at the main camp', 'Swap companions, recruit, train and gear up. Descend takes you to floor ' + backTo() + ', the top of the region you left.', 'feat');
   }
   function descend() {
     const f = backTo();
-    L.gotoFloor(S, f); S.autoAdvance = true; $('auto').checked = true; S.campReturn = 0;
+    L.gotoFloor(S, f); S.autoAdvance = true; L.stopRetry(S); $('auto').checked = true; S.campReturn = 0;
     save(); updateStage(); updatePanel(true);
     toast('map', 'Down to floor ' + f, L.biomeOf(f).name + '. The party fights its way back down from here.', '');
   }
@@ -2534,7 +2534,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-farm]'); if (!b) return;
     const f = +b.dataset.farm; if (!(f > 0) || f > S.maxFloor) return;
-    L.gotoFloor(S, f); S.autoAdvance = false; S.campReturn = 0; $('auto').checked = false; updateStage();
+    L.gotoFloor(S, f); S.autoAdvance = false; L.stopRetry(S); S.campReturn = 0; $('auto').checked = false; updateStage();
     toast('map', 'Farming floor ' + f, 'Descend automatically is off, so the party stays on floor ' + f + ' and fights it again and again. Turn it back on to keep going down.', '');
     document.querySelectorAll('[data-farm]').forEach(x => { x.textContent = +x.dataset.farm === f ? 'Farming here' : 'Farm floor ' + x.dataset.farm; });
   });
@@ -4182,10 +4182,10 @@
     $('lanternbar').style.width = (calm * 100) + '%';
     $('lanterntext').textContent = calm < 0.05 ? 'Ease your strikes and it will withdraw' : 'The Guardian loses interest…';
   }
-  $('auto').addEventListener('change', e => { S.autoAdvance = e.target.checked; S.retryAt = 0; });
+  $('auto').addEventListener('change', e => { S.autoAdvance = e.target.checked; L.stopRetry(S); });
   $('autocast').addEventListener('change', e => { S.autoCast = e.target.checked; });
-  $('prev').addEventListener('click', () => { L.gotoFloor(S, S.floor - 1); S.autoAdvance = false; updateStage(); });
-  $('next').addEventListener('click', () => { L.gotoFloor(S, S.floor + 1); updateStage(); });
+  $('prev').addEventListener('click', () => { L.gotoFloor(S, S.floor - 1); S.autoAdvance = false; L.stopRetry(S); updateStage(); });
+  $('next').addEventListener('click', () => { L.gotoFloor(S, S.floor + 1); L.stopRetry(S); updateStage(); });
 
   let strikesThisSession = 0;
   function doStrike(ev) {
@@ -7560,7 +7560,7 @@
           const art = stage.querySelector('.rvart'); art.innerHTML = regionSvg(r, base, reached, cur, art.clientHeight / Math.max(1, art.clientWidth));
           dos.innerHTML = dossier(r, base, reached); dos.scrollTop = 0;
         };
-        const travel = f => { if (f !== S.floor && !gateUse('map')) return; closeMap(); if (f !== S.floor) { L.gotoFloor(S, f); S.autoAdvance = f >= S.maxFloor; updateStage(); toast('map', 'Travelled to floor ' + f, L.biomeOf(f).name + (f < S.maxFloor ? '. Descend automatically is off so you stay here. Turn it back on to push deeper.' : '.'), ''); } };
+        const travel = f => { if (f !== S.floor && !gateUse('map')) return; closeMap(); if (f !== S.floor) { L.gotoFloor(S, f); S.autoAdvance = f >= S.maxFloor; L.stopRetry(S); updateStage(); toast('map', 'Travelled to floor ' + f, L.biomeOf(f).name + (f < S.maxFloor ? '. Descend automatically is off so you stay here. Turn it back on to push deeper.' : '.'), ''); } };
         const scene = id => { const b = L.STORY.find(q => q.id === id); closeMap(); if (b) playScene(b, true); };
         md.querySelector('#map-x').onclick = closeMap;
         $('map-sub').onclick = e => { const a = e.target.closest('[data-act]'); if (a) { mapAct = +a.dataset.act; showWorld(); } };
