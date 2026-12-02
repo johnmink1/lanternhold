@@ -1,4 +1,4 @@
-/* lh-build 202612012310 */
+/* lh-build 202612020055 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8322,6 +8322,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 157, date: 'December 2026', title: 'Clearer boss and expedition notes', items: [
+      'World boss Details now shows the boss that is coming next, with last weekend’s result as a note. It used to show last weekend’s boss.',
+      'Each world boss now has its own short intro.',
+      'Expedition finds taken by your auto-scrap rule now say “auto-scrapped”, not “bag full, sold”, and their Dust counts in the result.',
+    ] },
     { v: 156, date: 'December 2026', title: 'Fairer play', items: [
       'Tighter server checks on floors and saves, so edited games can no longer skip ahead or open NP+ early.',
       'Bramble’s perk is now called Door money, and Dame Corra’s Hold the stair now says what it does: ambushes from behind deal 20% less damage.',

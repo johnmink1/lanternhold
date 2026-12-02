@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v156 is live (1 Dec 2026). The next release is v157. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v157 is live (2 Dec 2026). The next release is v158. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -67,6 +67,11 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v157 (shipped 2 Dec 2026, John: "go ahead and push the update"): world boss Details + expedition auto-scrap text
+
+- World boss Details (#152): between weekends, with last weekend's reward claimed, `openBoss` now shows the NEXT boss (`wbWindow(x.next)`), the same one the banner names: its trait, special and Mythic set, an "opens Friday 00:00 UTC" line and a "Last weekend: ..." footnote instead of last weekend's stale bar. While a reward is unclaimed it stays on last weekend's boss. Per-boss intro lines in `WB_BLURB` (ui.js, WB_NAMES order). All four bosses still share the `colossus` sprite. `LHDebug.boss` added; test `tests/ui/worldboss.ui.js`.
+- Expedition auto-scrap (#153): `expClaim` marks auto-scrapped finds `scrap` (shown "auto-scrapped"), not "bag full, sold", and counts their Dust in the result. Test in `tests/bag.test.js`.
 
 ## v156 (shipped 1 Dec 2026, PR #151, John: "update what you need now with that and push the update"): dev-tools cheat fixes + perk text
 
