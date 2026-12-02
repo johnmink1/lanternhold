@@ -1,4 +1,4 @@
-/* lh-build 202612012310 */
+/* lh-build 202612020055 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2285,7 +2285,7 @@
     const names = out.team.map(id => esc(L.memberById(id).name)).join(', ') || 'Your team';
     const fell = out.fell.map(id => { const f = (S.exp.fallen || []).find(y => y.id === id); return f && f.hire && f.hire.m ? esc(f.hire.m.name) : id; });
     modal('<div class="center"><h2>' + (out.ok ? 'Success' : 'The job failed') + '</h2><p><b>' + esc(L.expTitle(out.o)) + '</b></p>' +
-      (out.ok ? '<p>' + names + ' came back with <b>' + fmt(out.gold) + ' gold</b>, <b>' + fmt(out.dust) + ' Dust</b> and <b>' + fmt(out.xp) + ' hero XP</b>.</p>' + (out.glass ? '<p>And ' + out.glass + ' Rift-glass.</p>' : '') + (out.items.length ? '<p>Found: ' + out.items.map(it => esc(L.gearName ? L.gearName(it) : it.rar) + (it.sold ? ' (bag full, sold)' : it.left ? ' (bag full, left behind)' : '')).join(', ') + '.</p>' : '')
+      (out.ok ? '<p>' + names + ' came back with <b>' + fmt(out.gold) + ' gold</b>, <b>' + fmt(out.dust) + ' Dust</b> and <b>' + fmt(out.xp) + ' hero XP</b>.</p>' + (out.glass ? '<p>And ' + out.glass + ' Rift-glass.</p>' : '') + (out.items.length ? '<p>Found: ' + out.items.map(it => esc(L.gearName ? L.gearName(it) : it.rar) + (it.scrap ? ' (auto-scrapped)' : it.sold ? ' (bag full, sold)' : it.left ? ' (bag full, left behind)' : '')).join(', ') + '.</p>' : '')
         : '<p>' + names + ' came home hurt and rest for a few hours.</p>' + (fell.length ? '<p class="warn">' + fell.join(', ') + ' fell on the road. The Mercy Corps can carry them home within a day, from the Expedition Board.</p>' : '')) +
       '<button class="btn" id="expok">Back to the board</button></div>', md => { md.querySelector('#expok').onclick = closeModal; });
   }
@@ -8322,6 +8322,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 157, date: 'December 2026', title: 'Clearer boss and expedition notes', items: [
+      'World boss Details now shows the boss that is coming next, with last weekend’s result as a note. It used to show last weekend’s boss.',
+      'Each world boss now has its own short intro.',
+      'Expedition finds taken by your auto-scrap rule now say “auto-scrapped”, not “bag full, sold”, and their Dust counts in the result.',
+    ] },
     { v: 156, date: 'December 2026', title: 'Fairer play', items: [
       'Tighter server checks on floors and saves, so edited games can no longer skip ahead or open NP+ early.',
       'Bramble’s perk is now called Door money, and Dame Corra’s Hold the stair now says what it does: ambushes from behind deal 20% less damage.',
@@ -8985,6 +8990,13 @@
   // Every weekend one huge Rift boss attacks the Hold. Signed-in players send 2-minute assaults; the server adds
   // everyone's damage into one shared health bar with phases, and pays Sigils once the weekend is over.
   const wb = { st: null, at: 0, busy: false, key: '' };
+  // One line per boss, same order as WB_NAMES (it used to say "void crystal" for all four).
+  const WB_BLURB = [
+    'A giant of void crystal has torn through the Nyx Rift beneath the Hold.',
+    'A crowned husk with nothing inside but echoes has climbed out of the Nyx Rift beneath the Hold.',
+    'A mouth as wide as the Rift itself has surfaced in the Nyx beneath the Hold, and it is hungry.',
+    'A whale of ash and embers has swum up through the Nyx Rift beneath the Hold.',
+  ];
   const wbDur = ms => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + ':' + String(x).padStart(2, '0'); };
   async function loadBoss() {
     if (!CL || !signedIn()) { wb.st = null; return; }
@@ -9022,23 +9034,28 @@
   function openBoss() {
     // A reward already earned can always be claimed, even when the hero is below the unlock level again (NP+ resets it).
     const x = wbState(); if (!x.claim && !gateUse('boss')) return;
-    const st = wb.st, ph = L.wbPhase(x.total, x.w.id), pct = Math.floor(ph.into / ph.need * 100), old = L.wbOld(x.w.id), tr = L.WB_TRAITS[L.wbBoss(x.w.id)];
+    // Between weekends (and no reward waiting from the last one) the panel shows the NEXT boss, the one the banner
+    // names, with last weekend's result as a footnote. It used to show last weekend's boss, bar and set.
+    const up = !x.live && x.claim !== x.w.id, vid = up ? L.wbWindow(x.next).id : x.w.id, k = L.wbBoss(vid);
+    const st = wb.st, ph = L.wbPhase(x.total, x.w.id), pct = Math.floor(ph.into / ph.need * 100), old = L.wbOld(vid), tr = L.WB_TRAITS[k];
     const cn = c => L.CLASSES[c].name.toLowerCase() + 's';
     const top = st && st.w.id === x.w.id ? st.top : [];
     const rank = x.me && x.me.score > 0 ? top.findIndex(t => t.score <= x.me.score) + 1 : 0;
-    modal('<div class="maphead"><div><h2>' + esc(x.name) + '</h2><small>World boss · ' + (x.live ? 'ends in ' + wbDur(x.w.end - x.now) : 'next attack in ' + wbDur(x.next - x.now)) + '</small></div><button class="iconbtn" id="wb-x" aria-label="Close">&times;</button></div>' +
+    const was = up && st && st.w.id === x.w.id && st.n ? '<small>Last weekend: ' + esc(x.name) + ', ' + ph.broken + (ph.broken === 1 ? ' phase' : ' phases') + ' broken by ' + st.n + (st.n === 1 ? ' delver' : ' delvers') + '.</small>' : '';
+    modal('<div class="maphead"><div><h2>' + esc(L.wbName(vid)) + '</h2><small>World boss · ' + (x.live ? 'ends in ' + wbDur(x.w.end - x.now) : 'next attack in ' + wbDur(x.next - x.now)) + '</small></div><button class="iconbtn" id="wb-x" aria-label="Close">&times;</button></div>' +
       '<div class="wbhero"><img src="' + SP.spriteURL('colossus', 3, 0) + '" alt=""><div>' +
-      '<p>A giant of void crystal has torn through the Nyx Rift beneath the Hold. Every delver fights the same monster: each assault you make chips at one shared health bar.</p>' +
-      '<div class="wbphase"><div class="wbph"><b>Phase ' + (ph.broken + 1) + '</b><span>' + pct + '%</span></div><div class="bar wbbar2"><i style="width:' + pct + '%"></i></div><small>' + ph.broken + (ph.broken === 1 ? ' phase' : ' phases') + ' broken so far · ' + (st ? st.n : 0) + (st && st.n === 1 ? ' delver has' : ' delvers have') + ' joined</small></div></div></div>' +
+      '<p>' + WB_BLURB[k] + ' Every delver fights the same monster: each assault you make chips at one shared health bar.</p>' +
+      (up ? '<div class="wbphase"><small>The assault opens Friday 00:00 UTC, in ' + wbDur(x.next - x.now) + '. The shared health bar starts fresh at phase 1.</small>' + was + '</div></div></div>' :
+      '<div class="wbphase"><div class="wbph"><b>Phase ' + (ph.broken + 1) + '</b><span>' + pct + '%</span></div><div class="bar wbbar2"><i style="width:' + pct + '%"></i></div><small>' + ph.broken + (ph.broken === 1 ? ' phase' : ' phases') + ' broken so far · ' + (st ? st.n : 0) + (st && st.n === 1 ? ' delver has' : ' delvers have') + ' joined</small></div></div></div>') +
       '<ul class="passfx">' + (old ? '<li><b>Assaults</b><span>Two minutes against the boss at the strength of your deepest floor. One every 15 minutes. Strike and use your abilities for more damage.</span></li>' :
         '<li><b>Assaults</b><span>Two minutes against the boss. One every 15 minutes. Every point of real damage you deal chips the shared health bar, so the stronger your party, the more you deal. Your best ' + L.WB_BEST + ' assaults count toward your rank, Sigils and Mythic roll. It hits hard and uses ' + esc(L.SPECIALS[tr.sp].name) + ': if your party falls, the assault ends.</span></li>' +
         '<li><b>' + esc(tr.trait) + '</b><span>' + esc(tr.line) + ' Weak to ' + cn(tr.weak) + ' (+' + Math.round(L.WB_WEAK * 100) + '% damage), resists ' + tr.resist.map(cn).join(' and ') + ' (−' + Math.round(L.WB_RESIST * 100) + '%).</span></li>' +
         '<li><b>Fight beside players</b><span>Hired and story companions deal half damage to the boss. Your hero and other players\' heroes in your party deal full damage.</span></li>') +
       '<li><b>Rewards</b><span>After the weekend: 3 Sigils for taking part, 1 more for every phase the server breaks (up to 5), and 5 more for the top three. Plus a big purse of gold.</span></li>' +
-      '<li><b>Mythic loot</b><span>' + (() => { const s2 = L.WB_SETS[L.wbBoss(x.w.id)]; return 'When the event ends, everyone who fought rolls their own chance at a Mythic piece of <b>' + esc(s2.name) + '</b>. Mythic gear is above Legendary and very rare: under 3% even for the strongest delvers, higher the more damage you dealt, and full odds only once the server breaks 3 phases. You also get ' + esc(s2.word) + ' shards and Rift tokens for your damage and the phases broken. Shards upgrade the set; ' + L.WB_TOKEN_COST + ' tokens buy a piece of any boss set from Warden Sable at the Rift Gate, just outside the Hold.'; })() + '</span></li>' +
+      '<li><b>Mythic loot</b><span>' + (() => { const s2 = L.WB_SETS[k]; return 'When the event ends, everyone who fought rolls their own chance at a Mythic piece of <b>' + esc(s2.name) + '</b>. Mythic gear is above Legendary and very rare: under 3% even for the strongest delvers, higher the more damage you dealt, and full odds only once the server breaks 3 phases. You also get ' + esc(s2.word) + ' shards and Rift tokens for your damage and the phases broken. Shards upgrade the set; ' + L.WB_TOKEN_COST + ' tokens buy a piece of any boss set from Warden Sable at the Rift Gate, just outside the Hold.'; })() + '</span></li>' +
       '<li><b>When</b><span>Every weekend, Friday to Sunday (all times UTC).' + (x.w.id === '2026-11-23' ? ' This first one is a preview and runs until Friday.' : '') + '</span></li></ul>' +
-      (top.length ? '<h3 class="sub">Top delvers</h3><ol class="wbtop">' + top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + esc(t.name) + (t.hc ? hcTag() : '') + '</span><b>' + wbNum(t.score, old) + '</b></li>').join('') + '</ol>' : '') +
-      (x.me && x.me.score > 0 ? '<p class="passstate">' + (old ? 'Your damage this event' : 'Your best ' + L.WB_BEST + ' assaults') + ': <b>' + wbNum(x.me.score, old) + '</b>' + (rank ? ', rank ' + rank : '') + '.</p>' : '') +
+      (top.length ? '<h3 class="sub">' + (up ? 'Last weekend’s top delvers' : 'Top delvers') + '</h3><ol class="wbtop">' + top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + esc(t.name) + (t.hc ? hcTag() : '') + '</span><b>' + wbNum(t.score, L.wbOld(x.w.id)) + '</b></li>').join('') + '</ol>' : '') +
+      (x.me && x.me.score > 0 ? '<p class="passstate">' + (L.wbOld(x.w.id) ? 'Your damage this event' : (up ? 'Last weekend, your best ' : 'Your best ') + L.WB_BEST + ' assaults') + ': <b>' + wbNum(x.me.score, L.wbOld(x.w.id)) + '</b>' + (rank ? ', rank ' + rank : '') + '.</p>' : '') +
       '<div class="row">' + (x.claim ? '<button class="btn" id="wb-claim">Claim your reward</button>' : !CL || !signedIn() ? '<button class="btn" id="wb-in">Sign in to fight</button>' : x.live ? (x.ready > 0 ? '<button class="btn" disabled>Next assault in ' + wbDur(x.ready) + '</button>' : '<button class="btn" id="wb-go">Join the assault</button>') : '') + '<button class="btn ghost" id="wb-no">Close</button></div>', md => {
       md.querySelector('#wb-x').onclick = closeModal; md.querySelector('#wb-no').onclick = closeModal;
       const go = md.querySelector('#wb-go'); if (go) go.onclick = () => { closeModal(); joinAssault(); };
@@ -10090,5 +10107,5 @@
   window.addEventListener('pagehide', save);
   // v144: the debug handle (the live game state) only exists on a local test server. On the live site it let anyone set
   // their gold or script strikes from the browser console.
-  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, openProfile: id => profileModal(id), boardProfile: g => boardProfile(g), openSupport, getSigils, chatLink: { tokenOf, render: renderText, preview: previewItem } };
+  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, openProfile: id => profileModal(id), boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
 })();

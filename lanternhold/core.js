@@ -1,4 +1,4 @@
-/* lh-build 202612012310 */
+/* lh-build 202612020055 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3748,8 +3748,10 @@
       if (run.o.k === 'nexus' && r() < 0.1) { const it = rollAllySet(s, Math.max(f, ASET_FROM), r); if (it) out.items.push(it); }
       for (const it of out.items) {
         // full pack: same rules as a monster drop (set pieces are kept or left behind, never sold); gold from a sale counts in out.gold
-        const g0 = s.gold, k = packFind(s, it, null, { q: false, f });
-        out.gold += s.gold - g0; if (k === 'sold' || k === 'scrap') it.sold = 1; else if (k === 'left') it.left = 1;
+        // auto-scrap is the player's own rule, not a full pack (John, 2 Dec 2026: "bag full, sold" with a Bag of Holding)
+        const g0 = s.gold, d0 = s.dust || 0, k = packFind(s, it, null, { q: false, f });
+        out.gold += s.gold - g0; out.dust += (s.dust || 0) - d0;
+        if (k === 'scrap') it.scrap = 1; else if (k === 'sold') it.sold = 1; else if (k === 'left') it.left = 1;
       }
       if (expDiff(run.o).rw >= 2.5 && (s.maxFloorEver || 0) > RIFT_FROM) { out.glass = 1 + (expDiff(run.o).rw >= 4 ? 1 : 0) + (expDiff(run.o).rw >= 7 ? 1 : 0); s.rglass = (s.rglass || 0) + out.glass; }
       for (const id of team) x.wins[id] = (x.wins[id] || 0) + 1;
