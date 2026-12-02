@@ -22,7 +22,8 @@ for sn in snaps:
     for x in (p.get('best') or []) + [p.get('lock') or {}]:
         if isinstance(x, dict) and x.get('t') == 1 and isinstance(x.get('v'), (int, float)) and x['v'] > 0 and x.get('d'):
             seed[x['d']] = max(seed.get(x['d'], 0), x['v'])
-cut = time.strftime('%Y-%m-%d', time.gmtime(time.time() - 6 * 86400))
+# Only days the v158 history could have held (it shipped 2 Dec), so her price matches what the Campfire cost her.
+cut = max(time.strftime('%Y-%m-%d', time.gmtime(time.time() - 6 * 86400)), os.environ.get('SINCE', '2026-12-01'))
 seed = {d: v for d, v in seed.items() if d >= cut}
 p = s.setdefault('pip', {}); best = [x for x in (p.get('best') or []) if isinstance(x, dict)]
 print('player', hero.get('name', {}).get('S'), 'np', s.get('np'), 'updated', item['updated']['N'], 'dv', item.get('dv', {}).get('S'))
