@@ -1,4 +1,4 @@
-/* lh-build 202612020307 */
+/* lh-build 202612021433 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -5303,14 +5303,17 @@
   // "chip can keep it but lets patch it"). A Rekindle drops income to almost nothing, and the 3 h average and the
   // next day's lock followed it down, so all 8 works could be bought for about a seventh of their price right after one.
   const PIP_BEST_DAYS = 7;
+  // v159 hotfix (2 Dec 2026): the week's best counts across NP+ tiers too. Starting a new tier drops income to floor-1
+  // levels, and with a per-tier history every Hold work cost about an hour of floor-1 gold right after an NP+ start.
   function pipKeep(p, d, t, v) {
-    const keep = (p.best || []).filter(x => x && x.d !== d && x.t === t && x.v > 0);
+    const d0 = pipDay(Date.parse(d) - (PIP_BEST_DAYS - 1) * 864e5);
+    const keep = (p.best || []).filter(x => x && !(x.d === d && x.t === t) && x.d >= d0 && x.v > 0);
     keep.push({ d, t, v }); keep.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
-    p.best = keep.slice(-PIP_BEST_DAYS);
+    p.best = keep.slice(-PIP_BEST_DAYS * 2);
   }
   function holdRate(s) {
-    const v = pipRate(s), p = pipOf(s), t = npTier(s), d0 = pipDay((s.clock || Date.now()) - (PIP_BEST_DAYS - 1) * 864e5);
-    let b = v; for (const x of p.best || []) if (x && x.t === t && x.d >= d0 && x.v > b) b = x.v;
+    const v = pipRate(s), p = pipOf(s), d0 = pipDay((s.clock || Date.now()) - (PIP_BEST_DAYS - 1) * 864e5);
+    let b = v; for (const x of p.best || []) if (x && x.d >= d0 && x.v > b) b = x.v;
     return b;
   }
   const incomeHour = s => Math.max(3600, pipRate(s) * 3600);
