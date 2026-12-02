@@ -1418,12 +1418,32 @@ button.stat.quests.done{color:var(--good);background:rgba(143,207,106,.08);borde
   .stage .arena{flex:1 1 0;min-height:200px;aspect-ratio:auto}
   .panel{position:static;max-height:none;height:100%}
   .tabbody{padding-bottom:64px}
+  /* v161: every ability stays on one row, so a 6th, 7th or 8th skill never pushes the battle window smaller.
+     From 6 skills the buttons get a fixed height (the 5-skill height) with room for a two-line name. */
+  .stage .skills,.stage .skills.more{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+  .stage .skills[data-n="6"] .skill,.stage .skills[data-n="7"] .skill,.stage .skills[data-n="8"] .skill{height:96px;min-height:0;padding:6px 3px;gap:2px}
+  .stage .skills[data-n="6"] .skill svg,.stage .skills[data-n="7"] .skill svg,.stage .skills[data-n="8"] .skill svg{width:22px;height:22px;padding:4px}
+  .stage .skills[data-n="6"] .skill b,.stage .skills[data-n="7"] .skill b,.stage .skills[data-n="8"] .skill b{font-size:12px;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;hyphens:auto;overflow-wrap:break-word}
+  .stage .skills[data-n="6"] .skill small,.stage .skills[data-n="7"] .skill small,.stage .skills[data-n="8"] .skill small{font-size:10.5px}
+  .stage .skills[data-n="6"] .skill kbd,.stage .skills[data-n="7"] .skill kbd,.stage .skills[data-n="8"] .skill kbd{top:3px;right:3px;font-size:10px;padding:0 4px;line-height:14px}
+}
+@media (min-width:901px) and (max-height:760px) and (min-height:620px){
+  .stage .skills[data-n="6"] .skill,.stage .skills[data-n="7"] .skill,.stage .skills[data-n="8"] .skill{height:80px}
+  .stage .skills[data-n="6"] .skill svg,.stage .skills[data-n="7"] .skill svg,.stage .skills[data-n="8"] .skill svg{width:20px;height:20px;padding:2px}
 }
 @media (min-width:901px) and (max-height:760px) and (min-height:620px){
   .stage .skill{min-height:70px;padding:7px 6px}
   .stage .skill svg{width:24px;height:24px;padding:4px}
   .floorbar .nav{width:34px;height:34px}
   .floorname b{font-size:22px}
+}
+/* v161 phone and narrow screens: 7 or 8 skills make two even rows of four instead of three uneven rows */
+@media (max-width:900px){
+  .stage .skills[data-n="7"],.stage .skills[data-n="8"]{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .stage .skills[data-n="7"] .skill,.stage .skills[data-n="8"] .skill{padding:9px 3px 8px;min-height:80px}
+  .stage .skills[data-n="7"] .skill b,.stage .skills[data-n="8"] .skill b{font-size:12.5px}
+  .stage .skills[data-n="7"] .skill small,.stage .skills[data-n="8"] .skill small{font-size:10.5px}
+  .stage .skills[data-n="7"] .skill kbd,.stage .skills[data-n="8"] .skill kbd{top:4px;right:4px;font-size:10px;padding:0 4px;line-height:14px}
 }
 /* Guild tab has room to breathe */
 #tab-guild .sub:first-child{margin-top:0}
