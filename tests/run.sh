@@ -3,7 +3,7 @@
 # Add --ui to also run the browser checks (Playwright, about 4 minutes).
 cd "$(dirname "$0")/.." || exit 1
 fail=0
-for t in tests/party.test.js tests/bag.test.js tests/curio.test.js tests/guardian.test.js tests/goblin.test.js tests/train.test.js; do node "$t" || fail=1; done
+for t in tests/party.test.js tests/bag.test.js tests/curio.test.js tests/guardian.test.js tests/goblin.test.js tests/train.test.js tests/holdprice.test.js; do node "$t" || fail=1; done
 for t in infra/test/*.test.js; do NODE_PATH=infra/test/mock node "$t" > /tmp/lh-infra-test.log 2>&1 && echo "ok   $t" || { echo "FAIL $t"; tail -5 /tmp/lh-infra-test.log; fail=1; }; done
 if [ "$1" = "--ui" ]; then for t in tests/ui/*.ui.js; do node "$t" || fail=1; done; fi
 [ $fail = 0 ] && echo "All edge-case checks passed." || echo "Some checks failed (see above)."

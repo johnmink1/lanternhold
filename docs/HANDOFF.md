@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v157 is live (2 Dec 2026). The next release is v158. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v158 is live (2 Dec 2026). The next release is v159. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -67,6 +67,11 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v158 (2 Dec 2026, hotfix, John: "chip can keep it but lets patch it"): Hold works price fix
+- Exploit: Hold works (renovations, decorations, Act Two buildings) cost hours of `pipRate` income. A Rekindle sets `maxFloor` to 1, the 3 h income average falls and the next UTC day's lock follows it, so Chipplin bought all 8 works for 12.6B against ~88.8B (server held-save "buy" flag, 2 Dec 01:04 UTC). He keeps them.
+- Fix: `pipRate` records each day's lock in `s.pip.best` (`pipKeep`, last `PIP_BEST_DAYS` = 7 days, per NP+ tier). `holdRate(s)` = max(today's rate, best of the last 7 days); `renoCost` and `holdCost` use `holdPriceH`. Crates, reforges, Press, Gulp and quests still use today's `pipRate`. Saves with no history price at today's rate until a lock is recorded. Client only.
+- Tests: `tests/holdprice.test.js` (in tests/run.sh), `tests/ui/holdprice.ui.js` (works window text + price, v158 What's new).
 
 ## v157 (shipped 2 Dec 2026, John: "go ahead and push the update"): world boss Details + expedition auto-scrap text
 
