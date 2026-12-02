@@ -1,4 +1,4 @@
-/* lh-build 202612020055 */
+/* lh-build 202612020307 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -7919,7 +7919,7 @@
       ['Rebuild the Hold', 'i:hammer', 'From Act Two, the Hold’s tents become buildings. Open the Hold view and press Rebuild the Hold.', [
         '<b>The Barracks</b> (Campfire): 2 more spots at the fire. <b>The Forge</b> (Armorer): +3% party health. <b>The Enchanter’s Tower</b>: 20% less Dust to enchant at the Enchanter.',
         '<b>The Expedition Gate</b>: one more expedition out at once. <b>The Map Room</b>: +5% expedition odds.',
-        'Each is a one-time gold buy, priced in hours of your usual income, and is kept through Rekindles and New Playthroughs.']],
+        'Each is a one-time gold buy, priced in hours of your best daily income from the last week, and is kept through Rekindles and New Playthroughs.']],
       ['Rift-glass', 'i:dust', 'A crafting material from Act Three that opens a tenth enchant tier.', [
         'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
         'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. Open the item and press <b>Rift-glass to X</b> on the enchant.',
@@ -8322,6 +8322,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 158, date: 'December 2026', title: 'Hold works price fix', items: [
+      'Hold works (renovations, decorations and Act Two buildings) are now priced off your best daily income from the last week, so they no longer get cheap right after a Rekindle. Anything already built stays yours.',
+    ] },
     { v: 157, date: 'December 2026', title: 'Clearer boss and expedition notes', items: [
       'World boss Details now shows the boss that is coming next, with last weekend’s result as a note. It used to show last weekend’s boss.',
       'Each world boss now has its own short intro.',
@@ -9301,10 +9304,10 @@
   // Hold renovations and decorations (NP+): one-time gold projects, opened from the Hold view.
   function openWorks() {
     const row = (x, perk) => { const has = S.reno && S.reno[x.id], cost = L.renoCost(S, x.id);
-      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>' + esc(x.line) + (perk ? ' · <b>' + esc(x.fx) + '</b>' : ' · looks only') + ' · ' + hrs(x.h) + ' of your income</small></div>' +
+      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>' + esc(x.line) + (perk ? ' · <b>' + esc(x.fx) + '</b>' : ' · looks only') + ' · ' + hrs(x.h) + ' of your best daily income</small></div>' +
         (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-reno="' + x.id + '"' + (S.gold < cost ? ' disabled title="Not enough gold"' : '') + '>' + icon('coin') + fmt(cost) + '</button>') + '</div>'; };
     const brow = x => { const has = L.holdHas(S, x.id), cost = L.holdCost(S, x.id);
-      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>The ' + esc(x.from) + ' rebuilt. ' + esc(x.line) + ' · <b>' + esc(x.fx) + '</b> · ' + hrs(x.h) + ' of your income</small></div>' +
+      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>The ' + esc(x.from) + ' rebuilt. ' + esc(x.line) + ' · <b>' + esc(x.fx) + '</b> · ' + hrs(x.h) + ' of your best daily income</small></div>' +
         (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-hold="' + x.id + '"' + (S.gold < cost ? ' disabled title="Not enough gold"' : '') + '>' + icon('coin') + fmt(cost) + '</button>') + '</div>'; };
     modal('<div class="maphead"><div><h2>' + (L.holdOpen(S) ? 'Rebuild the Hold' : 'Hold works') + '</h2><small>Built once, kept through Rekindles and every New Playthrough.</small></div><button class="iconbtn" id="wk-x" aria-label="Close">&times;</button></div>' +
       (L.holdOpen(S) ? '<h3 class="sub">Buildings</h3><p class="note small">Act Two is open: the tents can become real buildings.</p><div class="rglist">' + L.HOLD_BUILD.map(brow).join('') + '</div>' : '') +

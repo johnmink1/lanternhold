@@ -1,4 +1,4 @@
-/* lh-build 202612020055 */
+/* lh-build 202612020307 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -5295,11 +5295,27 @@
   function pipRate(s) {
     const p = pipOf(s), t = npTier(s), d = pipDay(s.clock), a = p.avg;
     if (p.lock && p.lock.k === 2 && p.lock.d === d && p.lock.t === t) return p.lock.v;
-    if (a && a.k === 2 && a.t === t && a.v > 0) { if (a.n >= PIP_READY) p.lock = { k: 2, d, t, v: a.v }; return a.v; }
+    if (a && a.k === 2 && a.t === t && a.v > 0) { if (a.n >= PIP_READY) { p.lock = { k: 2, d, t, v: a.v }; pipKeep(p, d, t, a.v); } return a.v; }
     return acctGoldPerSec(s);
+  }
+  // Hold works (renovations, decorations, Act Two buildings) are kept through Rekindles and New Playthroughs, so they
+  // are priced off the best daily income of the last week this playthrough, not today's (hotfix, John 2 Dec 2026:
+  // "chip can keep it but lets patch it"). A Rekindle drops income to almost nothing, and the 3 h average and the
+  // next day's lock followed it down, so all 8 works could be bought for about a seventh of their price right after one.
+  const PIP_BEST_DAYS = 7;
+  function pipKeep(p, d, t, v) {
+    const keep = (p.best || []).filter(x => x && x.d !== d && x.t === t && x.v > 0);
+    keep.push({ d, t, v }); keep.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
+    p.best = keep.slice(-PIP_BEST_DAYS);
+  }
+  function holdRate(s) {
+    const v = pipRate(s), p = pipOf(s), t = npTier(s), d0 = pipDay((s.clock || Date.now()) - (PIP_BEST_DAYS - 1) * 864e5);
+    let b = v; for (const x of p.best || []) if (x && x.t === t && x.d >= d0 && x.v > b) b = x.v;
+    return b;
   }
   const incomeHour = s => Math.max(3600, pipRate(s) * 3600);
   const priceH = (s, h) => Math.max(1, Math.round(incomeHour(s) * h));
+  const holdPriceH = (s, h) => Math.max(1, Math.round(Math.max(3600, holdRate(s) * 3600) * h));
   const sinkFloor = s => Math.max(1, s.maxFloor || s.floor || 1);
   // Pip the Dicer: three crates of gear (never Common) and a chance at a Curio. Gold only, never Sigils.
   const CRATES = [
@@ -5399,7 +5415,7 @@
     { id: 'fount', name: 'Coin fountain', h: 24, line: 'A fountain in the yard that splashes gold coins.' },
     { id: 'statue', name: 'Statue of your hero', h: 48, line: 'Your hero in polished stone, in the middle of the Hold.' },
   ];
-  const renoCost = (s, id) => { const x = RENOS.find(q => q.id === id) || DECOS.find(q => q.id === id); return x ? priceH(s, x.h) : Infinity; };
+  const renoCost = (s, id) => { const x = RENOS.find(q => q.id === id) || DECOS.find(q => q.id === id); return x ? holdPriceH(s, x.h) : Infinity; };
   const renoVal = (s, k) => { if (!s) return 0; let v = k === 'hp' && holdHas(s, 'forge') ? 0.03 : 0; if (!s.reno) return v; for (const x of RENOS) if (x.k === k && s.reno[x.id]) v += x.v; return v; };
   function buildReno(s, id) {
     if (!npPlus(s) || !s.hero) return false; s.reno = s.reno || {}; if (s.reno[id]) return false;
@@ -5420,7 +5436,7 @@
   ];
   const holdOpen = s => !!(s && s.hero && (s.maxFloorEver || 0) > ACT_ONE_END && actTwoOpen());
   const holdHas = (s, id) => !!(s && s.hold && s.hold[id]);
-  const holdCost = (s, id) => { const x = HOLD_BUILD.find(q => q.id === id); return x ? priceH(s, x.h) : Infinity; };
+  const holdCost = (s, id) => { const x = HOLD_BUILD.find(q => q.id === id); return x ? holdPriceH(s, x.h) : Infinity; };
   function buildHold(s, id, now) {
     if (!holdOpen(s) || !HOLD_BUILD.some(x => x.id === id) || holdHas(s, id)) return false;
     const c = holdCost(s, id); if (!(c <= s.gold)) return false;
@@ -5930,7 +5946,7 @@
   const api = {
     perkList, perkNum, perkTotals,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    npPlus, incomeHour, priceH, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
+    npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,
