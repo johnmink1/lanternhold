@@ -1,4 +1,4 @@
-/* lh-build 202612031335 */
+/* lh-build 202612032159 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -3215,3 +3215,44 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
   body:not(.incamp) .seat.bench.ccard{grid-template-columns:40px minmax(0,1fr);padding-right:46px}
   body:not(.incamp) .ccard .acts{position:absolute;top:10px;right:10px}
 }
+
+/* v162 Hatchery */
+.petwalk{position:absolute;left:1.5%;bottom:5%;width:calc(64px * var(--ps,1));height:auto;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));animation:pettrot 1.4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes pettrot{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (max-width:700px){.petwalk{width:calc(44px * var(--ps,1))}}
+.hxdot{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#131c2d;font-size:12px;font-weight:800;margin-left:4px}
+#hold-hatch svg{width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-right:4px;color:#f0c27a}
+.hatchery h3.sub small{color:var(--muted);font-weight:500;font-size:13px;margin-left:6px}
+.nests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nest{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.nest b{font-size:14px;color:var(--rc,var(--text))}.nest small{color:var(--muted);font-size:12.5px}
+.nest .qbar{width:100%}
+.nest.ready{border-color:var(--rc,var(--gold));box-shadow:0 0 14px color-mix(in srgb,var(--rc,#f5c242) 35%,transparent)}
+.nest.locked,.nest.empty{opacity:.7}
+.nbowl{position:relative;width:86px;height:78px;display:grid;place-items:end center;background:radial-gradient(ellipse 50% 22% at 50% 88%,#5a3e22 0 70%,transparent 72%),radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--rc,#f5a54a) 30%,transparent),transparent 65%)}
+.nbowl::after{content:'';position:absolute;left:8px;right:8px;bottom:4px;height:16px;border-radius:0 0 40px 40px;background:repeating-linear-gradient(100deg,#8a6236 0 4px,#6a4826 4px 7px);border:1.5px solid #0b0d14}
+.nbowl img{position:relative;width:46px;height:auto;margin-bottom:10px;z-index:1}
+.nbowl img.wob{animation:eggwob .9s ease-in-out infinite}
+@keyframes eggwob{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.nest .btn svg,.hatchery .btn svg{width:15px;height:15px;display:inline-block;vertical-align:-2px;margin-right:4px}
+.eggrow{display:flex;flex-wrap:wrap;gap:8px}
+.egg{display:flex;flex-direction:column;align-items:center;gap:2px;width:68px;padding:6px 4px;border-radius:12px;border:2px solid var(--rc,#2e3c55);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc) 28%,transparent),var(--bg2) 70%)}
+.egg img{width:36px;height:auto}.egg small{font-size:11px;color:var(--rc)}
+.pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.petcard{display:flex;gap:10px;background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--rc,#2e3c55);border-radius:12px;padding:10px;min-width:0}
+.petcard.walking{border-color:var(--rc);box-shadow:0 0 12px color-mix(in srgb,var(--rc) 25%,transparent)}
+.petcard .pimg{flex:none;width:84px;height:84px;display:grid;place-items:end center;border-radius:10px;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--rc) 22%,transparent),transparent 70%)}
+.petcard .pimg img{height:auto}
+.petcard .pbody{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.petcard b{color:var(--rc);font-size:15px}.petcard small{color:var(--muted);font-size:12.5px}.petcard .pfx{color:var(--text)}
+.petcard .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.petlog{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.plrow{display:flex;align-items:center;gap:6px}.plk{width:96px;font-size:13px;color:var(--muted);flex:none}
+.plc{width:40px;height:40px;border-radius:9px;border:2px solid var(--rc);display:grid;place-items:center;background:var(--bg2);opacity:.9}
+.plc img{width:32px;filter:brightness(0) opacity(.45)}.plc.have img{filter:grayscale(.6) opacity(.8)}.plc.grown img{filter:none}
+.plc:not(.have):not(.grown){border-color:var(--line2)}
+.eggkinds{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:6px}.eggkinds li{display:flex;gap:8px;align-items:center}.eggkinds img{width:40px;flex:none}.eggkinds small{display:block;color:var(--muted);font-size:12.5px}
+.hxpick{display:flex;gap:12px;align-items:center;margin:8px 0}.hxpick small{display:block;color:var(--muted)}
+.hxborn{text-align:center;padding:8px}.hxborn img{width:160px;animation:pettrot 1.4s ease-in-out infinite}.hxborn input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg2);color:var(--text);width:min(260px,100%);text-align:center}
+.hxborn .row{justify-content:center;margin-top:10px}
+@media (max-width:520px){.nbowl{width:72px;height:66px}.nbowl img{width:38px}.pets{grid-template-columns:1fr}.plc{width:34px;height:34px}.plc img{width:27px}.plk{width:78px;font-size:12px}}

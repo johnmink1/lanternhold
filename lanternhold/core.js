@@ -1,4 +1,4 @@
-/* lh-build 202612031335 */
+/* lh-build 202612032159 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1541,14 +1541,14 @@
   function maxHpOf(s, id) {
     const bp = cardOf(s, id); if (bp) return Math.max(1, bp.h * guestK(s, id, 'h'));
     const m = memberById(id);
-    return Math.max(1, CLASSES[m.cls].hp * scale(s, id) * (1 + relicVal(s, 'ward')) * (1 + masteryVal(s, 'hp')) * (1 + EMBER_HP * s.embers) * npBonus(s) * gearMult(s, id, 'hp') * sidePerk(s, 'hp') * (1 + campBonus(s, 'hp')) * (1 + sk(s, 'php') + (id === 'you' ? sk(s, 'hp') : 0)) * (1 + renoVal(s, 'hp') + (fxOnW(s, 'globe') ? 0.05 : 0) + (fxOnW(s, 'g2') ? 0.05 : 0)));
+    return Math.max(1, CLASSES[m.cls].hp * scale(s, id) * (1 + relicVal(s, 'ward')) * (1 + petVal(s, 'php')) * (1 + masteryVal(s, 'hp')) * (1 + EMBER_HP * s.embers) * npBonus(s) * gearMult(s, id, 'hp') * sidePerk(s, 'hp') * (1 + campBonus(s, 'hp')) * (1 + sk(s, 'php') + (id === 'you' ? sk(s, 'hp') : 0)) * (1 + renoVal(s, 'hp') + (fxOnW(s, 'globe') ? 0.05 : 0) + (fxOnW(s, 'g2') ? 0.05 : 0)));
   }
   // The Lantern Keeper (John, 2026-11-24): while the store owner's verified account is online, every hero gets
   // +KEEPER to damage, healing, gold, hero XP and gear finds. The page learns it from the server (s.keeper.until).
   const KEEPER = 0.25;
   const keeperOn = s => !!(s.keeper && s.keeper.until > (s.clock || Date.now()));
   const keeperMult = s => keeperOn(s) ? 1 + KEEPER : 1;
-  function partyMult(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0)); }
+  function partyMult(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + petVal(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0)); }
   // Your own hero hits harder as a tank or healer, so every class can carry a run at a similar pace.
   const HERO_DPS = { tank: 3, healer: 5, paladin: 2 };
   function memberDps(s, id, now) {
@@ -1612,7 +1612,7 @@
     if (!id || !lvl(s, id)) return 0;
     const bp = cardOf(s, id); if (bp) return CLASSES[memberById(id).cls].heal ? (bp.hl || 0) * guestK(s, id) : 0;
     const m = memberById(id), hb = m && CLASSES[m.cls].heal; if (!hb) return 0;
-    return (hb * scale(s, id) * gearMult(s, id, 'heal') * (1 + wearVal(s, id, 'heal')) * (1 + relicVal(s, 'censer')) * (1 + EMBER_HP * s.embers) * (1 + FEAT_PER * featCount(s)) * sidePerk(s, 'heal') * (1 + campBonus(s, 'heal')) * (1 + sk(s, 'pheal') + (id === 'you' ? sk(s, 'heal') : 0))) * keeperMult(s);
+    return (hb * scale(s, id) * gearMult(s, id, 'heal') * (1 + wearVal(s, id, 'heal')) * (1 + relicVal(s, 'censer')) * (1 + petVal(s, 'pheal')) * (1 + EMBER_HP * s.embers) * (1 + FEAT_PER * featCount(s)) * sidePerk(s, 'heal') * (1 + campBonus(s, 'heal')) * (1 + sk(s, 'pheal') + (id === 'you' ? sk(s, 'heal') : 0))) * keeperMult(s);
   }
   // Mana and stamina (John, 2026-11-24). Healers, mages and necromancers run on mana; rogues and tanks on stamina.
   // Every ability costs some. A healer also spends mana to heal: run dry and it stops healing and only attacks
@@ -1628,8 +1628,8 @@
   // What one tap hits for from the party's steady damage (no timed buffs), for the Training Grounds (v132).
   function steadyClick(s) { let d = 0; for (const id of s.party) d += steadyDps(s, id); return (1 + d * 0.05) * (1 + relicVal(s, 'whet')); }
   function goldMult(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'gold')) * (1 + gearGold(s)) * (1 + kup(s, 'purse')) * (1 + relicVal(s, 'locket')) * sidePerk(s, 'gold') * (1 + campBonus(s, 'gold')) * (1 + sk(s, 'gold')); }
-  function critChance(s) { return 0.04 + relicVal(s, 'dice') + sk(s, 'crit') + (fxOnW(s, 'die') ? 0.06 : 0) + (fxOnW(s, 'g1') ? 0.03 : 0); }
-  function lanternTime(s) { return BASE_LANTERN + kup(s, 'oil') + relicVal(s, 'lamp') + campBonus(s, 'lamp') + sk(s, 'lantern') + (fxOnW(s, 'glass') ? 10 : 0); }
+  function critChance(s) { return 0.04 + relicVal(s, 'dice') + petVal(s, 'crit') + sk(s, 'crit') + (fxOnW(s, 'die') ? 0.06 : 0) + (fxOnW(s, 'g1') ? 0.03 : 0); }
+  function lanternTime(s) { return BASE_LANTERN + kup(s, 'oil') + relicVal(s, 'lamp') + petVal(s, 'lamp') + campBonus(s, 'lamp') + sk(s, 'lantern') + (fxOnW(s, 'glass') ? 10 : 0); }
   // Capped (v124 fix): the Moth-wing Charm had no cap, so a hero who kept re-beating the Lampmother stacked it past
   // 97 levels and every fight became a Treasure Chest (Chipplin, 25 Nov 2026: +380M gold a second at floor 149/150).
   // v125 (John, 25 Nov 2026: "Chests should have a really low spawn rate... All events should have a low spawn rate.
@@ -1638,7 +1638,7 @@
   function chestChance(s) { return Math.min(CHEST_MAX, CHEST_BASE + Math.min(MOTH_MAX, relicVal(s, 'moth')) + sk(s, 'chest')); }
   // Daily caps on random events, per hero, reset at UTC midnight like the daily quests. Once a cap is hit that event
   // stops showing up until tomorrow (a normal foe takes its place). The Admin event spawner ignores the caps.
-  const EV_DAY = { chest: 40, pack: 60, lock: 20, goblin: 6, ghost: 12, merchant: 8, mercy: 6, relic: 5 };
+  const EV_DAY = { chest: 40, pack: 60, lock: 20, goblin: 6, ghost: 12, merchant: 8, mercy: 6, relic: 5, egg: 3 };
   function evDay(s, now) {
     const d = new Date(now || s.clock || Date.now()).toISOString().slice(0, 10);
     if (!s.evd || s.evd.d !== d) s.evd = { d, n: {} };
@@ -1650,13 +1650,147 @@
   // Today's limits (John, 27 Nov 2026: "is there a way I can see my allocation for that day so I'm not just grinding?").
   // What each daily cap has used so far, for the Quest book and the Dashboard. Every cap turns over at UTC midnight.
   const EV_NAME = { relic: ['Relics from repeat guardians', 'First clears of a guardian always roll and never count.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
-    pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''] };
+    pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'] };
   function dayLimits(s, now) {
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
-    const out = Object.keys(EV_NAME).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
+    const out = Object.keys(EV_NAME).filter(k => k !== 'egg' || hatchOpen(s)).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
     if (npPlus(s)) out.push({ k: 'press', name: 'Dust Press', note: 'Dust pressed at the Enchanter.', used: PRESS_DAY - Math.max(0, pressLeft(s, t)), max: PRESS_DAY });
     return { list: out, reset: Date.parse(d + 'T00:00:00Z') + 864e5 };
   }
+  // ---------- The Hatchery (v162, John 3 Dec 2026: "a hatchery where they can collect animal eggs and raise them...
+  // a bonus depending on the egg class") ----------
+  // Eggs drop from guardians, treasure chests, Hard+ expeditions, world boss weekends and festivals (EV_DAY.egg a day,
+  // festivals and the first egg aside). An egg warms in a nest on a real-time timer, hatches into a pet, and the pet
+  // grows (Hatchling, Young, Grown) from fighting time while it walks with the party, or from Dust treats (PET_TREAT_DAY
+  // a day). The walking pet gives its kind's bonus by rarity and stage; every different pet grown (kind + rarity) adds
+  // PET_COLL party damage. Pets stay through Rekindle and NP+ (NP_KEEP), never give gold, and do nothing in the Ember
+  // Ring (ui.js ringBuild sets them aside). Hardcore has its own Hatchery (its own save). Design + sim: Claude Doc
+  // "Lanternhold Hatchery design" (3 Dec 2026).
+  const PET_KINDS = [
+    { id: 'ember', egg: 'Ember egg', pet: 'Drakeling', k: 'pdps', u: '%', v: [0.02, 0.03, 0.05, 0.07, 0.10], what: 'party damage' },
+    { id: 'stone', egg: 'Stone egg', pet: 'Shellback', k: 'php', u: '%', v: [0.02, 0.03, 0.05, 0.07, 0.10], what: 'party health' },
+    { id: 'bloom', egg: 'Bloom egg', pet: 'Lantern-moth', k: 'pheal', u: '%', v: [0.03, 0.05, 0.07, 0.10, 0.14], what: 'party healing' },
+    { id: 'shade', egg: 'Shade egg', pet: 'Owlet', k: 'crit', u: '%', v: [0.005, 0.01, 0.015, 0.02, 0.03], what: 'critical chance' },
+    { id: 'gild', egg: 'Gilded egg', pet: 'Magpie', k: 'loot', u: '%', v: [0.03, 0.05, 0.07, 0.10, 0.14], what: 'gear finds' },
+    { id: 'glow', egg: 'Glow egg', pet: 'Glow-newt', k: 'lamp', u: 's', v: [1, 2, 3, 4, 6], what: 'lantern time on guardians' },
+  ];
+  // Festival pets: looks only, no bonus, not in the collection count. art = the sprite they share, hue = its tint.
+  const PET_LOOKS = { frost: { id: 'frost', egg: 'Frost egg', pet: 'Frost Owlet', art: 'shade', hue: 170, fest: 'night26' } };
+  const PET_RAR = [
+    { id: 'common', n: 'Common', h: 1, grow: 2 }, { id: 'fine', n: 'Uncommon', h: 3, grow: 6 }, { id: 'rare', n: 'Rare', h: 6, grow: 12 },
+    { id: 'epic', n: 'Epic', h: 12, grow: 24 }, { id: 'legend', n: 'Legendary', h: 24, grow: 72 },
+  ];
+  const PET_STAGE = [{ n: 'Hatchling', at: 0, k: 0.4 }, { n: 'Young', at: 0.35, k: 0.7 }, { n: 'Grown', at: 1, k: 1 }];
+  const PET_COLL = 0.003, PET_EGGS_MAX = 12, PET_TREAT_DAY = 6, PET_TREAT_S = 1800, PET_HLV = 10, PET_NEST2 = 151;
+  const PET_CH = { boss: 0.02, chest: 0.01, exp: 0.10 };
+  const petKind = id => PET_KINDS.find(k => k.id === id) || PET_LOOKS[id] || null;
+  const petRarI = r => Math.max(0, PET_RAR.findIndex(x => x.id === r));
+  const hatchOpen = s => !!s && (s.hero ? heroLv(s) >= PET_HLV : (s.maxFloorEver || 1) >= 20);
+  const petNests = s => 1 + ((s.maxFloorEver || 1) >= PET_NEST2 ? 1 : 0);
+  function petsOf(s) {
+    const p = s.pets = s.pets && typeof s.pets === 'object' ? s.pets : {};
+    if (!Array.isArray(p.eggs)) p.eggs = []; if (!Array.isArray(p.nest)) p.nest = []; if (!Array.isArray(p.list)) p.list = [];
+    if (!p.got || typeof p.got !== 'object') p.got = {}; p.n = p.n | 0;
+    return p;
+  }
+  const petStage = pt => { const r = PET_RAR[petRarI(pt.r)], f = Math.min(1, (pt.g || 0) / (r.grow * 3600)); return f >= 1 ? 2 : f >= PET_STAGE[1].at ? 1 : 0; };
+  const petGrowPct = pt => Math.min(1, (pt.g || 0) / (PET_RAR[petRarI(pt.r)].grow * 3600));
+  const petWalker = s => { const p = s.pets; if (!p || !p.walk || !Array.isArray(p.list)) return null; return p.list.find(x => x.id === p.walk) || null; };
+  // The walking pet's bonus for stat k (same keys as the Perks tab), plus the collection bonus on party damage.
+  function petVal(s, k) {
+    if (!s || !s.pets || s.pets.off) return 0;
+    let v = 0; const w = petWalker(s), kd = w && PET_KINDS.find(x => x.id === w.k);
+    if (kd && kd.k === k) v += kd.v[petRarI(w.r)] * PET_STAGE[petStage(w)].k;
+    if (k === 'pdps') v += PET_COLL * petCollCount(s);
+    return v;
+  }
+  const petCollCount = s => { const g = s.pets && s.pets.got; if (!g) return 0; let n = 0; for (const key in g) { const [k, r] = key.split('_'); if (PET_KINDS.some(x => x.id === k) && PET_RAR.some(x => x.id === r)) n++; } return Math.min(n, PET_KINDS.length * PET_RAR.length); };
+  // Rarity odds by depth: deeper floors roll better eggs. Legendary only from floor 231 (and the world boss).
+  function petRollRar(s, f, r, boost) {
+    const w = f > 230 ? [30, 30, 22, 13, 5] : f > 150 ? [40, 32, 18, 10, 0] : f > 100 ? [55, 30, 15, 0, 0] : f > 75 ? [65, 28, 7, 0, 0] : [78, 22, 0, 0, 0];
+    let t = w.reduce((a, b) => a + b, 0), x = r() * t; for (let i = 0; i < w.length; i++) { if ((x -= w[i]) < 0) return PET_RAR[i].id; }
+    return PET_RAR[0].id;
+  }
+  // Each region leans to one egg kind (60%); the rest are any kind.
+  function petRollKind(s, f, r) { return r() < 0.6 ? PET_KINDS[regionNo(f) % PET_KINDS.length].id : PET_KINDS[Math.floor(r() * PET_KINDS.length)].id; }
+  function addEgg(s, k, rar, src, events, now) {
+    const p = petsOf(s); if (p.eggs.length >= PET_EGGS_MAX) { events && events.push({ type: 'eggfull', k, r: rar }); return null; }
+    const e = { id: 'e' + (++p.n), k, r: rar, at: now || Date.now(), src: src || '' };
+    p.eggs.push(e); s.stats.eggs = (s.stats.eggs || 0) + 1;
+    events && events.push({ type: 'egg', egg: e });
+    return e;
+  }
+  // A random find: src is 'boss', 'chest' or 'exp'. Counts toward EV_DAY.egg.
+  function eggFind(s, src, f, rng, events, now) {
+    if (!hatchOpen(s) || s.mode === 'solo' && !s.hero) return null;
+    const r = rng || Math.random;
+    if (r() >= (PET_CH[src] || 0) || !evOk(s, 'egg', now)) return null;
+    if (petsOf(s).eggs.length >= PET_EGGS_MAX) return null;
+    evUse(s, 'egg', now); if (!evOk(s, 'egg', now)) events && events.push({ type: 'daycap', k: 'egg' });
+    return addEgg(s, petRollKind(s, f, r), petRollRar(s, f, r), src, events, now);
+  }
+  // The first egg, once, when the Hatchery opens.
+  function petFirstEgg(s, events, now) { const p = petsOf(s); if (p.first || !hatchOpen(s)) return null; p.first = now || Date.now(); return addEgg(s, 'ember', 'common', 'first', events, now); }
+  // World boss weekend: one egg per player who fought; rarity rises with phases broken (0..10). Outside the day cap.
+  function eggBoss(s, phases, rng, events, now) {
+    if (!hatchOpen(s)) return null; const r = rng || Math.random, ph = Math.max(0, Math.min(10, phases | 0));
+    const w = [Math.max(5, 50 - ph * 5), 30, 10 + ph * 2, 6 + ph * 2, 2 + ph], t = w.reduce((a, b) => a + b, 0); let x = r() * t, i = 0; for (; i < 4; i++) { if ((x -= w[i]) < 0) break; }
+    return addEgg(s, PET_KINDS[Math.floor(r() * PET_KINDS.length)].id, PET_RAR[i].id, 'wb', events, now);
+  }
+  function eggFest(s, fid, events, now) { const lk = Object.values(PET_LOOKS).find(x => x.fest === fid); return lk && hatchOpen(s) ? addEgg(s, lk.id, 'common', 'fest', events, now) : null; }
+  const hatchMs = e => (PET_LOOKS[e.k] ? 1 : PET_RAR[petRarI(e.r)].h) * 3600e3;
+  function nestEgg(s, eggId, now) {
+    const p = petsOf(s); if (p.nest.length >= petNests(s)) return { ok: false, why: 'Every nest is warming an egg' };
+    const i = p.eggs.findIndex(e => e.id === eggId); if (i < 0) return { ok: false, why: 'No such egg' };
+    const e = p.eggs.splice(i, 1)[0]; now = now || Date.now(); e.warm = now; e.done = now + hatchMs(e);
+    p.nest.push(e); return { ok: true, egg: e };
+  }
+  function unnestEgg(s, eggId) {
+    const p = petsOf(s), i = p.nest.findIndex(e => e.id === eggId); if (i < 0 || p.eggs.length >= PET_EGGS_MAX) return false;
+    const e = p.nest.splice(i, 1)[0]; delete e.warm; delete e.done; p.eggs.push(e); return true;
+  }
+  const PET_NAME_MAX = 16;
+  // Hatches a warm egg whose time is up. name: what the player called it (the UI runs the name filter).
+  function hatchEgg(s, eggId, name, now) {
+    const p = petsOf(s), i = p.nest.findIndex(e => e.id === eggId); now = now || Date.now();
+    if (i < 0 || p.nest[i].done > now) return null;
+    const e = p.nest.splice(i, 1)[0], kd = petKind(e.k);
+    const pt = { id: 'p' + (++p.n), k: e.k, r: e.r, name: String(name || '').replace(/[<>&"]/g, '').trim().slice(0, PET_NAME_MAX) || kd.pet, g: 0, at: now };
+    p.list.push(pt); s.stats.hatched = (s.stats.hatched || 0) + 1;
+    if (!p.walk) p.walk = pt.id;
+    return pt;
+  }
+  const scrapEggDust = e => 5 + 10 * petRarI(e.r);
+  function scrapEgg(s, eggId) { const p = petsOf(s), i = p.eggs.findIndex(e => e.id === eggId); if (i < 0) return 0; const e = p.eggs.splice(i, 1)[0], d = scrapEggDust(e); s.dust = (s.dust || 0) + d; return d; }
+  function petWalk(s, id) { const p = petsOf(s); if (id && !p.list.some(x => x.id === id)) return false; p.walk = id || null; return true; }
+  function petRename(s, id, name) { const pt = petsOf(s).list.find(x => x.id === id), n = String(name || '').replace(/[<>&"]/g, '').trim().slice(0, PET_NAME_MAX); if (!pt || !n) return false; pt.name = n; return true; }
+  // Growth: seconds of fighting while walking (tick), and Dust treats (half an hour each, PET_TREAT_DAY a day).
+  function petGrow(s, sec) {
+    const w = petWalker(s); if (!w || PET_LOOKS[w.k]) return null;
+    const need = PET_RAR[petRarI(w.r)].grow * 3600; if ((w.g || 0) >= need) return null;
+    const st0 = petStage(w); w.g = Math.min(need, (w.g || 0) + sec); const st1 = petStage(w);
+    if (st1 === 2) { const p = petsOf(s), key = w.k + '_' + w.r; if (!p.got[key]) p.got[key] = Date.now(); }
+    return st1 > st0 ? { pet: w, stage: st1 } : null;
+  }
+  const petTreatCost = s => Math.round(20 + Math.min(STORY_END, s.maxFloorEver || 1) * 1.5);
+  function petTreatsLeft(s, now) { const d = new Date(now || Date.now()).toISOString().slice(0, 10), t = petsOf(s).treat; return PET_TREAT_DAY - (t && t.d === d ? t.n : 0); }
+  function petTreat(s, id, now) {
+    const p = petsOf(s), pt = p.list.find(x => x.id === id); now = now || Date.now();
+    if (!pt || PET_LOOKS[pt.k]) return { ok: false, why: 'No such pet' };
+    if (petGrowPct(pt) >= 1) return { ok: false, why: 'Already grown' };
+    if (petTreatsLeft(s, now) <= 0) return { ok: false, why: 'No treats left today' };
+    const c = petTreatCost(s); if ((s.dust || 0) < c) return { ok: false, why: 'Not enough Dust' };
+    s.dust -= c; const d = new Date(now).toISOString().slice(0, 10); p.treat = p.treat && p.treat.d === d ? p.treat : { d, n: 0 }; p.treat.n++;
+    const w0 = p.walk; p.walk = id; const up = petGrow(s, PET_TREAT_S); p.walk = w0;
+    return { ok: true, cost: c, up };
+  }
+  // Every pet kind and rarity in the Pet Log, with whether this hero has found, hatched or grown it.
+  function petLog(s) {
+    const p = petsOf(s), out = [];
+    for (const k of PET_KINDS) for (const r of PET_RAR) { const key = k.id + '_' + r.id; out.push({ k: k.id, r: r.id, grown: !!p.got[key], have: p.list.some(x => x.k === k.id && x.r === r.id) || p.eggs.concat(p.nest).some(x => x.k === k.id && x.r === r.id) }); }
+    return out;
+  }
+  const petBonusText = (k, r, stage) => { const kd = PET_KINDS.find(x => x.id === k); if (!kd) return 'Looks only'; const v = kd.v[petRarI(r)] * (stage == null ? 1 : PET_STAGE[stage].k); return '+' + (kd.u === 's' ? (Math.round(v * 10) / 10) + 's ' : (Math.round(v * 1000) / 10) + '% ') + kd.what; };
   function abilityDuration(s, ab) { return ab.dur * (1 + relicVal(s, 'hourglass')); }
 
   // ---------- Skill trees ----------
@@ -2809,7 +2943,7 @@
   const SET_RANK = RARITY.findIndex(r => r.id === 'set');
   const setLike = it => it.rset != null || !!it.aset || !!it.jset || !!it.set || RARITY.findIndex(r => r.id === it.rar) >= SET_RANK;
   function dropGear(s, foe, rng, events) {
-    const r = rng || Math.random, f = s.floor, loot = 1 + campBonus(s, 'loot') + sk(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0);
+    const r = rng || Math.random, f = s.floor, loot = 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0);
     let it = null;
     const rk = foe.boss ? 'boss' : foe.chest ? 'chest' : foe.elite ? 'elite' : foe.pack ? 'pack' : 'foe';
     if (!foe.goblin && r() < RSET_DROP[rk] * loot) it = rollRegionSet(s, f, r);
@@ -3760,6 +3894,7 @@
         if (k === 'scrap') it.scrap = 1; else if (k === 'sold') it.sold = 1; else if (k === 'left') it.left = 1;
       }
       if (expDiff(run.o).rw >= 2.5 && (s.maxFloorEver || 0) > RIFT_FROM) { out.glass = 1 + (expDiff(run.o).rw >= 4 ? 1 : 0) + (expDiff(run.o).rw >= 7 ? 1 : 0); s.rglass = (s.rglass || 0) + out.glass; }
+      if (expDiff(run.o).rw >= 2.5) { const eg = eggFind(s, 'exp', f, r, events, now); if (eg) out.egg = eg; }
       for (const id of team) x.wins[id] = (x.wins[id] || 0) + 1;
       s.stats.expWon = (s.stats.expWon || 0) + 1; qEv(s, 'expwin');
       if (run.o.k === 'contract' || run.o.k === 'nexus') { const wk = Math.floor(now / 6048e5); x.ally = x.ally && x.ally.w === wk ? x.ally : { w: wk, n: 0 }; x.ally.n++; s.stats.allyJobs = (s.stats.allyJobs || 0) + 1; }
@@ -3999,7 +4134,8 @@
     const gold = foeGold(lootF(Math.max(1, s.maxFloorEver || 1)), true) * goldMult(s) * npGold(s) * 20, dust = Math.round(50 + (s.maxFloorEver || 1) * 2);
     s.gold += gold; s.stats.goldEarned += gold; s.dust = (s.dust || 0) + dust;
     s.feats[x.f.feat] = Date.now();
-    return { gold, dust, feat: x.f.feat };
+    const egg = eggFest(s, x.f.id, null, now);
+    return { gold, dust, feat: x.f.feat, egg };
   }
   // ---------- Warlords (roadmap Act III, built v146) ----------
   // Each week (UTC, from Thursday 00:00 like Date epoch weeks) three alliance champions hold one Act Three or Four
@@ -4345,6 +4481,7 @@
     if (foe.boss && f % 10 === 0 && f <= STORY_END) unlockLore(s, 'g' + (Math.floor((f - 1) / 10) % BIOMES.length), events);
     dropGear(s, foe, rng, events);
     dropSigils(s, foe, rng, events);
+    if ((foe.boss && !foe.world) || foe.chest) eggFind(s, foe.chest ? 'chest' : 'boss', f, rng, events, now);
     s.foe = null; s.foeSwing = 0; if (!foe.goblin) s.foeGap = (now || Date.now()) + FOE_GAP * 1000;
     if (foe.boss) {
       s.stats.bossKills++;
@@ -4898,6 +5035,7 @@
     uniqTick(s, dt, now, events);
     if (s.wb && (now >= s.wb.until || resting(s, now))) endAssault(s, events);
     if (s.unlocked.length && !(s.traits && s.unlocked.every(id => s.traits[id]))) for (const id of s.unlocked) traitsOf(s, id);
+    if (!(s.pets && s.pets.first) && s.hero && hatchOpen(s)) petFirstEgg(s, events, now);
     if (visiting(s)) return;
     if (s.hc) hcTick(s, now, events);
     if (resting(s, now)) {
@@ -4907,6 +5045,7 @@
       return;
     }
     if (s.foe && !atCamp(s, now)) samplePipIncome(s, now);
+    if (s.foe && s.pets && s.pets.walk && !atCamp(s, now)) { const up = petGrow(s, dt); if (up) events && events.push({ type: 'petgrow', pet: up.pet, stage: up.stage }); }
     // story recruits and revivals
     if (s.hc) { for (const id of s.party.slice()) if (id && s.down[id] && s.down[id] <= now) { hcDie(s, id, now, events); if (!s.party.includes('you') || s.floor <= CAMP_FLOOR) return; } }
     else for (const id of s.party) if (id && s.down[id] && s.down[id] <= now) { delete s.down[id]; s.hp[id] = maxHpOf(s, id) * 0.4; }
@@ -5125,7 +5264,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets'];
   // Applies the reset in place once the server has granted tier `tier` at time `at`. Returns false if not allowed.
   // force: the server says this account is already on `tier` (another device started it), so reset to it anyway.
   function startNP(s, tier, at, force) {
@@ -5965,6 +6104,10 @@
     const jobs = []; for (const j of JOBS) { const v = campBonus(s, j.stat); if (v > 1e-9 && !jobs.some(x => x.k === j.stat)) jobs.push(j.stat === 'lamp' ? { n: 'Lantern oil per guardian', d: j.name, k: 'lamp', v, u: 'n' } : st(j.stat, v, null, j.name)); }
     add('camp', 'Camp jobs', 'hammer', jobs);
     add('hold', 'Hold works', 'helm', RENOS.filter(x => s.reno && s.reno[x.id]).map(x => st(x.k, x.v, x.name, cap(PERK_KEY[PERK_STAT[x.k] || x.k] || x.k))).concat(holdHas(s, 'forge') ? [st('php', 0.03, 'The Forge', 'Party health')] : []));
+    { const w = petWalker(s), kd = w && PET_KINDS.find(x => x.id === w.k), cc = petCollCount(s), rows = [];
+      if (w && !s.pets.off) rows.push(kd ? { n: w.name + ' the ' + kd.pet, d: PET_RAR[petRarI(w.r)].n + ' · ' + PET_STAGE[petStage(w)].n, k: kd.k, v: kd.v[petRarI(w.r)] * PET_STAGE[petStage(w)].k, u: kd.u === 's' ? 's' : '%' } : { n: w.name, t: 'Looks only' });
+      if (cc) rows.push(st('pdps', PET_COLL * cc, 'Pet Log', cc + ' of ' + PET_KINDS.length * PET_RAR.length + ' grown'));
+      add('pets', 'Hatchery pets', 'egg', rows); }
     add('traits', 'Companion traits', 'users', keys.map(k => st(k, traitVal(s, k))));
     const en = s.gear && s.bag ? enchTotals(s) : {};
     add('ench', 'Enchants on worn gear', 'dust', Object.keys(en).filter(k => PERK_KEY[k]).map(k => st(k, en[k])));
@@ -5986,6 +6129,8 @@
     return [['pdps', 'Party damage', mul('pdps')], ['php', 'Party health', mul('php')], ['gold', 'Gold', mul('gold')], ['xp', 'Hero XP', xpBonus(s).total - 1], ['crit', 'Critical chance', critChance(s), 1], ['loot', 'Gear finds', mul('loot')]];
   }
   const api = {
+    PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
+    addEgg, eggFind, petFirstEgg, eggBoss, eggFest, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     perkList, perkNum, perkTotals,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,

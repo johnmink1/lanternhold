@@ -1,4 +1,4 @@
-/* lh-build 202612031335 */
+/* lh-build 202612032159 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1288,6 +1288,7 @@
       case 'bagfull': flog('loot', 'Your bag is full: left ' + esc(L.gearName(e.item)) + ' behind'); if (Date.now() - (window.__lhBagFull || 0) > 6e5) { window.__lhBagFull = Date.now(); toast('bag', 'Your bag is full', 'A set piece was left behind. Scrap or sell something to make room.', 'warn'); } break;
       case 'autosell': flog('loot', e.kept ? 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '') + ' to keep ' + esc(L.gearName(e.kept)) : 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '')); if (!S.boh && nudgeOk('bag')) nudgeToast('bag', 'Your pack is full', 'New finds are being sold. Lanternholder adds ' + L.PASS_BAG + ' slots; the Bag of Holding removes the limit. Tap to see.', 'bag'); break;
       case 'sigil': flog('loot', 'Found <b>' + e.n + ' Sigils</b>'); break;
+      case 'egg': flog('loot', 'Found an <b class="r-' + e.egg.r + '" style="color:var(--rc)">' + petRarN(e.egg.r) + ' ' + esc(L.petKind(e.egg.k).egg) + '</b>'); break;
       case 'relic': flog('loot', 'Relic: <b>' + esc(e.relic.name) + '</b>' + (e.level > 1 ? ' (level ' + e.level + ')' : '')); break;
       case 'goblinflee': flog('loot', '<b class="bad">The Loot Goblin escaped</b>' + (e.item ? ' with ' + esc(L.gearName(e.item)) : '')); break;
       case 'lock': flog('fight', e.rogue ? nm(e.rogue) + ' kneels at a <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> and starts picking the lock' : 'A <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> bars the way, but nobody in the party can pick it. Bring a Rogue.'); break;
@@ -1519,6 +1520,15 @@
       } else if (e.type === 'relic') {
         sfx.relic();
         toast('relic', e.level > 1 ? e.relic.name + ' grows stronger' : 'Relic found: ' + e.relic.name, e.relic.desc + (e.level > 1 ? ' (level ' + e.level + ')' : ''), 'relic');
+      } else if (e.type === 'daycap' && e.k === 'egg') {
+        toast('egg', 'Daily egg limit reached', 'No more eggs from guardians, chests or expeditions today. Quest book > Today\u2019s limits shows every daily limit.', 'relic');
+      } else if (e.type === 'egg') {
+        sfx.relic(); const kd = L.petKind(e.egg.k);
+        toast('egg', e.egg.src === 'first' ? 'The Hatchery is open!' : 'Egg found: ' + petRarN(e.egg.r) + ' ' + kd.egg, e.egg.src === 'first' ? 'A warm Ember egg waits for you in the Hold. Open the Hold and tap Hatchery to warm it in a nest.' : 'It hatches into a ' + kd.pet + '. Warm it in a nest at the Hatchery in the Hold.', 'feat');
+      } else if (e.type === 'eggfull') {
+        toast('egg', 'Egg basket full', 'An egg was left behind. Hatch or scrap eggs at the Hatchery to make room.', 'warn');
+      } else if (e.type === 'petgrow') {
+        sfx.relic(); toast('egg', esc(e.pet.name) + ' is ' + L.PET_STAGE[e.stage].n + ' now', L.petBonusText(e.pet.k, e.pet.r, e.stage) + (e.stage === 2 ? '. It counts in your Pet Log too.' : '.'), 'feat'); paintPetWalk(true);
       } else if (e.type === 'daycap') {
         toast('relic', 'Daily relic limit reached', 'Repeat guardian kills give no more relics today. First clears still can. Quest book > Today\u2019s limits shows every daily limit.', 'relic');
       } else if (e.type === 'retry') {
@@ -2297,7 +2307,7 @@
     for (const r of S.exp.runs) if (r.end <= Date.now() && !expTold.has(r.at)) { expTold.add(r.at); toast('map', 'An expedition is back', esc(L.expTitle(r.o)) + ': see how it went at the Guild Hall.', 'feat'); if (!$('tab-guild').hidden) paintBoard(); }
   }, 15000);
   function npcClick(t) {
-    if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (looks only).', 'feat'); paintBoard(); updatePanel(true); } return true; }
+    if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (looks only).' + (r.egg ? ' And a ' + L.petKind(r.egg.k).egg + ' for the Hatchery!' : ''), 'feat'); paintBoard(); updatePanel(true); } return true; }
     if (t.dataset.expgo) { expPick(t.dataset.expgo); return true; }
     if (t.dataset.expclaim != null) { expClaimUi(+t.dataset.expclaim); return true; }
     if (t.dataset.exprescue) { const r = L.expRescue(S, t.dataset.exprescue); if (!r.ok) toast('lock', 'Could not bring them home', r.why + '.', 'warn'); else { sfx.relic(); save(); toast('cross', 'Home again', 'The Mercy Corps carried them back to the Campfire.', 'feat'); updateSeats(true); paintBoard(); } return true; }
@@ -6024,7 +6034,7 @@
   const QGO = { ring: ['To the Ring', () => document.querySelector('.tabs [data-tab="ring"]').click()], guild: ['To the Guild', () => document.querySelector('.tabs [data-tab="guild"]').click()],
     market: ['To the Market', () => document.querySelector('.tabs [data-tab="market"]').click()], armor: ['Armorer', () => visitEnch('arm')], ench: ['Enchanter', () => visitEnch('ench')],
     store: ['Store', () => openStore()], pip: ['Pip\u2019s wagon', () => visitEnch('dicer')], gulp: ['Gulp', () => visitEnch('gulp')], rift: ['Rift Gate', () => visitEnch('portal')],
-    works: ['Hold works', () => openWorks()], dummy: ['Training', () => openTraining()] };
+    works: ['Hold works', () => openWorks()], dummy: ['Training', () => openTraining()], hatch: ['Hatchery', () => openHatchery()] };
   const qgoBtn = k => QGO[k] ? '<button class="btn small ghost" data-qgo="' + k + '">' + QGO[k][0] + '</button>' : '';
   const qCtx = () => { try { L.questCtx({ on: !!(CL && signedIn()), gob: !!(typeof gp !== 'undefined' && gp.st && gp.st.gob && Date.now() < gp.st.gob.until) }); } catch (e) {} };
   const bountyReady = () => { try { return L.bountyState(S, Date.now()).list.filter(b => b.have >= b.n && !b.got).length; } catch (e) { return 0; } };
@@ -7515,15 +7525,118 @@
   function openHold() {
     modal('<div class="maphead"><div><h2>The Hold</h2><small>Iron Covenant fortress above the tear. Tap a place to go there. Your dive on floor ' + S.floor + ' waits for you.</small></div><button class="iconbtn" id="hold-x" aria-label="Close">&times;</button></div>' +
       '<div class="holdview">' + holdStreet() + '<div class="holdtents' + (holdTents().length > 5 ? ' n7' : '') + '">' + holdTents().map(([id, n, , , sub]) => '<button data-hold="' + id + '"><b>' + holdName(id, n) + '</b><small>' + sub + '</small></button>').join('') + '</div></div>' +
-      '<div class="row"><button class="btn ghost" id="hold-map">&larr; Map of the Deep</button>' + (L.npPlus(S) || L.holdOpen(S) ? '<button class="btn ghost" id="hold-works">' + (L.holdOpen(S) ? 'Rebuild the Hold' : 'Hold works') + '</button>' : '') + '</div>', md => {
+      '<div class="row"><button class="btn ghost" id="hold-map">&larr; Map of the Deep</button>' + (L.hatchOpen(S) ? '<button class="btn ghost" id="hold-hatch">' + icon('egg') + 'Hatchery' + (hatchReady() ? ' <span class="hxdot">' + hatchReady() + '</span>' : '') + '</button>' : '') + (L.npPlus(S) || L.holdOpen(S) ? '<button class="btn ghost" id="hold-works">' + (L.holdOpen(S) ? 'Rebuild the Hold' : 'Hold works') + '</button>' : '') + '</div>', md => {
         md.classList.add('holdsheet');
-        md.querySelector('#hold-x').onclick = closeModal; md.querySelector('#hold-map').onclick = openMap; const wk = md.querySelector('#hold-works'); if (wk) wk.onclick = openWorks;
+        md.querySelector('#hold-x').onclick = closeModal; md.querySelector('#hold-map').onclick = openMap; const hh = md.querySelector('#hold-hatch'); if (hh) hh.onclick = openHatchery; const wk = md.querySelector('#hold-works'); if (wk) wk.onclick = openWorks;
         md.querySelectorAll('[data-hold]').forEach(b => b.onclick = () => {
           const k = b.dataset.hold; closeModal();
           if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); } else if (k === 'works') { if (L.holdHas(S, 'maproom')) { document.querySelector('.tabs [data-tab="guild"]').click(); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 120); } else openWorks(); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
         });
       });
   }
+  // ---------- The Hatchery (v162) ----------
+  // Eggs warm in nests, hatch into pets, and one pet walks with the party (core.js "The Hatchery").
+  const petArt = {};
+  const hatchReady = () => { try { const p = S.pets; return p && Array.isArray(p.nest) ? p.nest.filter(e => e.done <= Date.now()).length : 0; } catch (e) { return 0; } };
+  function petImg(name, hue) {
+    const k = name + '|' + (hue || 0); if (petArt[k]) return petArt[k];
+    let svg = null; try { svg = SP.svgOf && SP.svgOf(name, hue || 0); } catch (e) {}
+    return (petArt[k] = svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) : '');
+  }
+  const petSpr = k => { const lk = L.PET_LOOKS[k]; return lk ? ['pet_' + lk.art, lk.hue] : ['pet_' + k, 0]; };
+  const eggSpr = k => { const lk = L.PET_LOOKS[k]; return lk ? ['egg_' + lk.art, lk.hue] : ['egg_' + k, 0]; };
+  const petRarN = r => (L.PET_RAR[L.petRarI(r)] || L.PET_RAR[0]).n;
+  const petFull = pt => { const kd = L.petKind(pt.k); return esc(pt.name) + (kd && pt.name !== kd.pet ? ' the ' + kd.pet : ''); };
+  const PET_SIZE = [0.62, 0.8, 1];
+  const HX = { msg: '' };
+  function eggTile(e, act) {
+    const [sp, hue] = eggSpr(e.k), kd = L.petKind(e.k);
+    return '<button class="egg r-' + e.r + '" ' + act + ' title="' + esc(petRarN(e.r) + ' ' + kd.egg) + '"><img src="' + petImg(sp, hue) + '" alt=""><small>' + petRarN(e.r) + '</small></button>';
+  }
+  function hatcheryHtml() {
+    const p = L.petsOf(S), now = Date.now(), nests = L.petNests(S), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S);
+    if (!L.hatchOpen(S)) return '<p class="note">The Hatchery opens at hero level ' + L.PET_HLV + '. Your first egg is waiting for you there.</p>';
+    let nh = '';
+    for (let i = 0; i < nests; i++) {
+      const e = p.nest[i];
+      if (!e) { nh += '<div class="nest empty"><div class="nbowl"></div><b>Empty nest</b><small>' + (p.eggs.length ? 'Tap an egg below to warm it here.' : 'Find eggs on guardians, in chests and on expeditions.') + '</small></div>'; continue; }
+      const left = e.done - now, kd = L.petKind(e.k), [sp, hue] = eggSpr(e.k), pct = Math.max(0, Math.min(100, (1 - left / L.hatchMs(e)) * 100));
+      nh += '<div class="nest r-' + e.r + (left <= 0 ? ' ready' : '') + '"><div class="nbowl"><img class="' + (left <= 0 ? 'wob' : '') + '" src="' + petImg(sp, hue) + '" alt=""></div><b>' + petRarN(e.r) + ' ' + esc(kd.egg) + '</b>' +
+        (left <= 0 ? '<button class="btn small" data-hatch="' + e.id + '">' + icon('egg') + 'Hatch it</button>' : '<div class="qbar"><i style="width:' + pct.toFixed(1) + '%"></i></div><small>Hatches in ' + fmtTime(left / 1000) + ' · <a href="#" data-unnest="' + e.id + '">take out</a></small>') + '</div>';
+    }
+    if (nests < 2) nh += '<div class="nest locked"><div class="nbowl"></div><b>Second nest</b><small>Opens in Act Two (floor ' + L.PET_NEST2 + ').</small></div>';
+    const eggs = p.eggs.length ? '<div class="eggrow">' + p.eggs.map(e => eggTile(e, 'data-egg="' + e.id + '"')).join('') + '</div>' : '<p class="note small">No eggs waiting. Up to ' + L.EV_DAY.egg + ' a day turn up on guardians (2%), in treasure chests (1%) and on Hard, Deadly and Legendary expeditions (10%). Every world boss weekend you fought in also brings one.</p>';
+    const pets = p.list.map(pt => {
+      const kd = L.petKind(pt.k), st = L.petStage(pt), g = L.petGrowPct(pt), walk = p.walk === pt.id, [sp, hue] = petSpr(pt.k), look = !L.PET_KINDS.some(x => x.id === pt.k);
+      const needH = L.PET_RAR[L.petRarI(pt.r)].grow, leftH = needH * (1 - g);
+      return '<div class="petcard r-' + pt.r + (walk ? ' walking' : '') + '"><div class="pimg"><img src="' + petImg(sp, hue) + '" style="width:' + Math.round(PET_SIZE[st] * 100) + '%" alt=""></div><div class="pbody">' +
+        '<b>' + petFull(pt) + '</b><small>' + petRarN(pt.r) + ' · ' + (look ? 'Festival pet' : L.PET_STAGE[st].n) + (walk ? ' · <span class="good">Walking with you</span>' : '') + '</small>' +
+        '<small class="pfx">' + (look ? 'Looks only' : L.petBonusText(pt.k, pt.r, st) + (st < 2 ? ' now, ' + L.petBonusText(pt.k, pt.r, 2) + ' grown' : '')) + '</small>' +
+        (look || g >= 1 ? '' : '<div class="qbar"><i style="width:' + (g * 100).toFixed(1) + '%"></i></div><small>' + (g >= 1 ? 'Grown' : 'About ' + fmtTime(leftH * 3600) + ' of fighting to grow up' + (walk ? '' : ' (only while walking)')) + '</small>') +
+        '<div class="row">' + (walk ? '<button class="btn small ghost" data-petwalk="">Rest at the Hatchery</button>' : '<button class="btn small" data-petwalk="' + pt.id + '">Walk with me</button>') +
+        (look || g >= 1 ? '' : '<button class="btn small ghost" data-pettreat="' + pt.id + '"' + (tl <= 0 || (S.dust || 0) < tc ? ' disabled' : '') + '>' + icon('dust') + 'Treat · ' + fmt(tc) + ' Dust</button>') +
+        '<button class="btn small ghost" data-petname="' + pt.id + '">Rename</button></div></div></div>';
+    }).join('');
+    const log = L.petLog(S), cc = L.petCollCount(S);
+    const logHtml = '<div class="petlog">' + L.PET_KINDS.map(k => '<div class="plrow"><span class="plk">' + esc(k.pet) + '</span>' + L.PET_RAR.map(r => { const x = log.find(y => y.k === k.id && y.r === r.id), [sp] = petSpr(k.id);
+      return '<i class="plc r-' + r.id + (x.grown ? ' grown' : x.have ? ' have' : '') + '" title="' + esc(r.n + ' ' + k.pet + (x.grown ? ': grown' : x.have ? ': found' : ': not found yet')) + '"><img src="' + petImg(sp) + '" alt=""></i>'; }).join('') + '</div>').join('') + '</div>';
+    return (HX.msg ? '<div class="ewdone">' + icon('star') + '<span>' + HX.msg + '</span></div>' : '') +
+      '<h3 class="sub">Nests</h3><div class="nests">' + nh + '</div>' +
+      '<h3 class="sub">Eggs <small>' + p.eggs.length + ' / ' + L.PET_EGGS_MAX + '</small></h3>' + eggs +
+      '<h3 class="sub">Your pets</h3>' + (pets ? '<div class="pets">' + pets + '</div>' : '<p class="note small">Hatch an egg to raise your first pet.</p>') +
+      '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown. It grows while it fights beside you. Treats grow it half an hour each, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and New Playthrough, and do nothing in the Ember Ring.</p>' +
+      '<details class="fold"><summary>Pet Log · ' + cc + ' of ' + (L.PET_KINDS.length * L.PET_RAR.length) + ' grown · +' + (Math.round(cc * L.PET_COLL * 1000) / 10) + '% party damage</summary><p class="note small">Every different pet you raise to Grown (kind and rarity) adds +' + (L.PET_COLL * 100) + '% party damage, whichever pet walks with you.</p>' + logHtml + '</details>' +
+      '<details class="fold"><summary>Egg kinds</summary><ul class="eggkinds">' + L.PET_KINDS.map(k => '<li><img src="' + petImg('pet_' + k.id) + '" alt=""><div><b>' + esc(k.egg) + ' · ' + esc(k.pet) + '</b><small>' + L.PET_RAR.map(r => r.n + ' ' + L.petBonusText(k.id, r.id).replace(' ' + k.what, '')).join(' · ') + ' ' + esc(k.what) + '. Hatches in ' + L.PET_RAR.map(r => r.h + 'h').join('/') + '.</small></div></li>').join('') + '</ul></details>';
+  }
+  function openHatchery() {
+    HX.msg = '';
+    const paint = () => { const b = $('hatchbody'); if (b) { const st = b.scrollTop; b.innerHTML = hatcheryHtml(); b.scrollTop = st; } };
+    modal('<div class="maphead"><div><h2>The Hatchery</h2><small>A warm corner of the Hold where eggs from the Deep hatch into pets.</small></div><button class="iconbtn" id="hx-x" aria-label="Close">&times;</button></div><div class="hatchery" id="hatchbody">' + hatcheryHtml() + '</div>', md => {
+      md.classList.add('hatchsheet');
+      md.querySelector('#hx-x').onclick = () => { clearInterval(HX.t); closeModal(); };
+      clearInterval(HX.t); HX.t = setInterval(() => { if ($('modal').hidden || !$('hatchbody')) { clearInterval(HX.t); return; } if (!document.querySelector('.hatchery details[open]') && !document.querySelector('.hatchery input')) paint(); }, 5000);
+      md.addEventListener('click', e => {
+        const t = e.target.closest('[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-eggscrap],[data-eggnest],[data-hxname]'); if (!t) return; e.preventDefault();
+        const d = t.dataset; HX.msg = '';
+        if (d.egg) {
+          const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), full = L.petsOf(S).nest.length >= L.petNests(S);
+          $('hatchbody').innerHTML = '<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + '.' : 'A festival pet: looks only.') + '</small></div></div>' +
+            '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? 'Every nest is busy' : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>';
+          return;
+        }
+        if (d.hxname === 'back') { paint(); return; }
+        if (d.eggnest) { const r = L.nestEgg(S, d.eggnest, Date.now()); HX.msg = r.ok ? 'The egg is warming. It hatches in ' + fmtTime(L.hatchMs(r.egg) / 1000) + ', even while you are away.' : r.why; sfx.buy && sfx.buy(); }
+        else if (d.eggscrap) { const n = L.scrapEgg(S, d.eggscrap); if (n) HX.msg = 'Scrapped the egg for ' + n + ' Dust.'; }
+        else if (d.unnest) { if (L.unnestEgg(S, d.unnest)) HX.msg = 'The egg is back with the others. Its warming starts over next time.'; else HX.msg = 'Your egg basket is full.'; }
+        else if (d.hatch) {
+          const eg = L.petsOf(S).nest.find(x => x.id === d.hatch); if (!eg) return; const kd = L.petKind(eg.k), [sp, hue] = petSpr(eg.k);
+          $('hatchbody').innerHTML = '<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>A ' + petRarN(eg.r) + ' ' + esc(kd.pet) + ' hatched!</h3><p class="note">Give it a name. Only you see it.</p><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(kd.pet) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="' + eg.id + '">Welcome home</button></div></div>';
+          sfx.relic && sfx.relic(); setTimeout(() => { const i = $('hxname'); if (i) { i.focus(); i.select(); } }, 50);
+          return;
+        }
+        else if (d.hxname) { const nmv = ($('hxname') || {}).value || ''; const pt = L.hatchEgg(S, d.hxname, nmv, Date.now()); if (pt) { HX.msg = petFull(pt) + ' joined you' + (L.petsOf(S).walk === pt.id ? ' and walks with your party.' : '. Tap Walk with me to bring it along.'); updatePanel && updatePanel(true); } }
+        else if (d.petwalk != null) { L.petWalk(S, d.petwalk || null); paintPetWalk(true); updatePanel && updatePanel(true); }
+        else if (d.pettreat) { const r = L.petTreat(S, d.pettreat, Date.now()); HX.msg = r.ok ? 'Treat eaten! Half an hour of growing for ' + fmt(r.cost) + ' Dust.' + (r.up ? ' It is ' + L.PET_STAGE[r.up.stage].n + ' now!' : '') : r.why; if (r.ok) paintPetWalk(true); }
+        else if (d.petname) {
+          const pt = L.petsOf(S).list.find(x => x.id === d.petname); if (!pt) return;
+          $('hatchbody').innerHTML = '<div class="hxborn"><h3>Rename ' + petFull(pt) + '</h3><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(pt.name) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="r' + pt.id + '">Save</button><button class="btn ghost" data-hxname="back">Back</button></div></div>';
+          return;
+        }
+        if (d.hxname && d.hxname[0] === 'r' && d.hxname.length > 1 && d.hxname !== 'back') { L.petRename(S, d.hxname.slice(1), ($('hxname') || {}).value); }
+        save(); try { pushCloud(true); } catch (er) {} paint();
+      });
+    });
+  }
+  // The walking pet trots beside the party in the arena. Bigger as it grows; hidden while visiting a shop.
+  let petWalkKey = '';
+  function paintPetWalk(force) {
+    const el = $('petwalk'); if (!el) return;
+    const w = L.petWalker(S), k = w && !L.visiting(S) ? w.k + w.r + L.petStage(w) : '';
+    if (!force && k === petWalkKey) return; petWalkKey = k;
+    if (!k) { el.hidden = true; return; }
+    const [sp, hue] = petSpr(w.k); el.src = petImg(sp, hue); el.style.setProperty('--ps', PET_SIZE[L.petStage(w)]); el.title = w.name; el.hidden = false;
+  }
+  setInterval(() => paintPetWalk(false), 1000);
   function openMap() {
     const cyc = L.depthCycle(S.floor), base = 0; // the Crystal (floors past the story) has no map of its own
     const reached = S.maxFloor, cur = S.floor, n = L.BIOMES.length;
@@ -7931,8 +8044,16 @@
         'Like region sets, they are bound to your Hold.']],
       ['Festivals', 'i:star', 'Four week-long festivals through the year: the Longest Night (Dec 19 to 27), the Thaw (March), the Midsummer Ember Games (June) and the Harvest of the Bone Orchard (October).', [
         'While one runs, its three-step quest line sits at the top of the Guild tab. It counts from the first time you play during the festival.',
-        'Finish it for a purse of gold and Dust and a looks-only festival feat. During the Thaw, eels also drop spring gifts of Dust.',
+        'Finish it for a purse of gold and Dust and a looks-only festival feat (the Longest Night also gives a Frost egg, a looks-only Hatchery pet). During the Thaw, eels also drop spring gifts of Dust.',
         'On Nov 22, 2027, everyone who played in the first year gets the looks-only feat One Year in the Deep.']],
+      ['The Hatchery', 'i:egg', 'Warm eggs from the Deep, hatch them, and raise a pet that walks with your party (Hold, hero level 10).', [
+        'Your first egg is free. More turn up on guardians (2%), in treasure chests (1%) and on Hard, Deadly and Legendary expeditions (10%), up to 3 a day. Every world boss weekend you fight in brings one more.',
+        'Each region leans to one egg kind, and deeper floors roll rarer eggs. Legendary eggs show up from floor 231 and at world boss weekends.',
+        'Put an egg in a nest at the Hatchery (Hold &gt; Hatchery). It hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151.',
+        '<b>Drakeling</b> party damage · <b>Shellback</b> party health · <b>Lantern-moth</b> healing · <b>Owlet</b> critical chance · <b>Magpie</b> gear finds · <b>Glow-newt</b> lantern time on guardians.',
+        'One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it when Grown. It grows while it fights beside you; Dust treats add half an hour each, 6 a day.',
+        'The <b>Pet Log</b> counts every different pet you raise to Grown (kind and rarity): +0.3% party damage each, up to +9%.',
+        'Pets stay through Rekindle and New Playthrough, never give gold, and do nothing in the Ember Ring. Eggs and pets can\u2019t be traded. Hardcore heroes keep their own Hatchery.']],
       ['Warlords', 'i:crown', 'From Act Three, three alliance Warlords hold a region each, and move every week.', [
         'The Map of the Deep (Act III and IV tabs) shows where they stand this week. Each waits as the first foe on the 7th floor of its region.',
         'A Warlord is a much tougher elite with extra tricks. Beat it for a big purse of gold and a strong gear drop, once per Warlord per week.']],
@@ -8325,6 +8446,14 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 162, date: 'December 2026', title: 'The Hatchery', items: [
+      'The Hatchery opens in the Hold at hero level 10, with a free Ember egg to start.',
+      'Eggs turn up on guardians, in treasure chests and on Hard or harder expeditions (up to 3 a day), and one comes with every world boss weekend you fight in.',
+      'Warm an egg in a nest and it hatches into a pet, even while you are away. A second nest opens in Act Two.',
+      'Six pets: Drakeling (party damage), Shellback (party health), Lantern-moth (healing), Owlet (critical chance), Magpie (gear finds) and Glow-newt (lantern time).',
+      'One pet walks with your party and grows as it fights, from Hatchling to Young to Grown. Dust treats help it along.',
+      'Every different pet you grow adds a little party damage in the Pet Log. Pets stay through Rekindle and New Playthrough.',
+    ] },
     { v: 161, date: 'December 2026', title: 'Hold works for Embers, wage-free Quartermaster', items: [
       'Hold works (buildings, renovations and decorations) and Pip’s Gilded Casket now cost Embers, at a set price that never changes with your income.',
       'Every Ember you earn is also yours to spend. Spending never lowers your Ember bonus, and Embers to spend are kept through New Playthroughs.',
@@ -9184,9 +9313,11 @@
     sh[b] = (sh[b] || 0) + (r.sh || 0);
     let it = null; if (r.leg) { it = L.makeLegend(S, b); S.bag.push(it); S.stats.legends = (S.stats.legends || 0) + 1; }
     S.wbTok = (S.wbTok || 0) + (r.tok || 0); // before the cloud push, so the account copy has the tokens too
+    const wbEgg = L.eggBoss(S, Math.round((r.p || 0) / 0.12), Math.random, null, Date.now());
     save(); try { pushCloud(true); } catch (e) {} updateGear(true);
     const odds = Math.round((r.p || 0) * 1000) / 10, got = (r.sh ? shName(b, r.sh) : 'no shards') + (r.tok ? ' and ' + r.tok + ' Rift tokens (' + fmt(S.wbTok) + ' saved)' : '');
     if (it) { sfx.boss && sfx.boss(); toast('crown', 'MYTHIC: ' + L.gearName(it), 'Your ' + odds + '% roll for ' + set.name + ' came up! Plus ' + got + '.', 'feat'); }
+    if (wbEgg) toast('egg', 'World boss egg: ' + petRarN(wbEgg.r) + ' ' + L.petKind(wbEgg.k).egg, 'For fighting this weekend. Warm it at the Hatchery in the Hold.', 'feat');
     else toast('relic', set.word + ' loot', 'No Mythic this time (your roll was ' + odds + '%). You got ' + got + '. ' + L.WB_TOKEN_COST + ' tokens buy a piece in the Market.', '');
   }
   $('wbbar').addEventListener('click', () => {
@@ -9389,10 +9520,11 @@
   // A Ring build: the log of a member's own damage and health (the hero by default), with no tonics, abilities or knocked-out state.
   function ringBuild(id) {
     id = id || 'you';
-    const keep = { t: S.tonic, d: S.down, a: S.abil, f: S.fx };
+    const keep = { t: S.tonic, d: S.down, a: S.abil, f: S.fx, p: S.pets };
     let dps = 0, hp = 0;
-    try { S.tonic = {}; S.down = {}; S.abil = {}; S.fx = {}; dps = L.memberDps(S, id, Date.now()); hp = L.maxHpOf(S, id); }
-    catch (e) {} finally { S.tonic = keep.t; S.down = keep.d; S.abil = keep.a; S.fx = keep.f; }
+    // Hatchery pets do nothing in the Ember Ring (PvP stays apart from PvE).
+    try { S.tonic = {}; S.down = {}; S.abil = {}; S.fx = {}; S.pets = null; dps = L.memberDps(S, id, Date.now()); hp = L.maxHpOf(S, id); }
+    catch (e) {} finally { S.tonic = keep.t; S.down = keep.d; S.abil = keep.a; S.fx = keep.f; S.pets = keep.p; }
     const lg = x => Math.round(Math.log(1 + Math.max(0, x || 0)) * 10) / 10;
     return { m: lg(dps), v: lg(hp) };
   }

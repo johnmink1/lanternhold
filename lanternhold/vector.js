@@ -1,4 +1,4 @@
-/* lh-build 202612031335 */
+/* lh-build 202612032159 */
 /* Lanternhold illustrated sprites. Each sprite is drawn as layered SVG (outline, shading, rim light, detail),
    tinted per companion or biome, rendered once to an image and then drawn on the arena canvas. */
 (function (root) {
@@ -1423,6 +1423,231 @@
   } };
   // ---------------- build, load and draw ----------------
   // hue is a number, or 'hue~outfit' for a hero in an outfit; the lantern sprite takes '~style'.
+  // ---------------- Hatchery pets (v162): 100 x 100 on y = 96, facing right ----------------
+  const PF = draw => ({ w: 100, h: 100, draw });
+  const clipD = (c, d) => { const id = 'cp' + (++gid); c.defs.push('<clipPath id="' + id + '"><path d="' + d + '"/></clipPath>'); return 'url(#' + id + ')'; };
+  const inClip = (c, d, inner) => '<g clip-path="' + clipD(c, d) + '">' + inner + '</g>';
+  // Rows of overlapping scale arcs over a box, for clipping into a body.
+  const scaleRows = (x0, y0, x1, y1, st, col, w, op) => { let d = ''; for (let y = y0, row = 0; y < y1; y += st * 0.62, row++) for (let x = x0 + (row % 2 ? st / 2 : 0); x < x1; x += st) d += 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' q' + (st / 2) + ' ' + (st * 0.7) + ' ' + st + ' 0'; return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (w || 0.8) + '" opacity="' + (op || 0.5) + '"/>'; };
+  const featherRows = (x0, y0, x1, y1, st, fill, edge) => { let d = ''; for (let y = y0, row = 0; y < y1; y += st * 0.55, row++) for (let x = x0 + (row % 2 ? st / 2 : 0); x < x1; x += st) d += 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' q' + (st / 2) + ' ' + (st * 0.9) + ' ' + st + ' 0Z'; return '<path d="' + d + '" fill="' + fill + '" stroke="' + edge + '" stroke-width=".6"/>'; };
+  // Detailed eye: iris ring, pupil (slit or round), two catch-lights.
+  const petEye = (c, x, y, r, iris, slit) => [
+    Eo(x, y, r, r * 0.92, '#0c0a12', ' stroke-width="1.1"'),
+    E(x, y, r * 0.82, r * 0.76, c.rg([[lit(iris, 0.3), 1], [iris, 1], [lit(iris, -0.3), 1]], 0.45, 0.4, 0.6)),
+    slit ? E(x + r * 0.05, y, r * 0.18, r * 0.66, '#08060c') : C(x + r * 0.05, y + r * 0.04, r * 0.42, '#08060c'),
+    E(x - r * 0.34, y - r * 0.36, r * 0.3, r * 0.24, '#ffffff', ' opacity=".95"'), C(x + r * 0.34, y + r * 0.34, r * 0.12, '#ffffff', ' opacity=".8"'),
+  ].join('');
+  const rim = (d, col, w) => L_(d, col || '#ffffff', w || 1.2, ' opacity=".45"');
+  const occl = (c, d) => Pn(d, '#05060c', ' opacity=".28"');
+  const claw = (x, y, n, sp, col) => { let o = ''; for (let i = 0; i < n; i++) o += P('M' + (x + i * sp) + ' ' + y + ' q1.6 2.4 0.4 4.2 q-1 -1.6 -1.8 -3.6Z', col || '#efe6d2', ' stroke-width=".8"'); return o; };
+
+  ART.pet_ember = PF(c => {
+    const red = c.t('#d8482a'), sc = c.lg([lit(red, 0.14), red, lit(red, -0.24)], 0.2, 0, 0.8, 1), belly = c.lg(['#ffe3a8', '#f2b062', '#c9783a'], 0, 0, 0, 1);
+    const wing = c.lg([c.t('#ff9a52'), c.t('#c8401e'), c.t('#7a1e10')], 0, 0, 1, 1), bone = c.t('#8a2414'), horn = c.lg(['#fff6dc', '#d8c49a', '#8a7448'], 0, 0, 1, 1);
+    const body = 'M18 80 Q14 62 30 54 Q46 46 62 52 Q74 58 74 72 Q72 88 54 90 Q30 92 18 80Z';
+    const head = 'M58 54 Q54 40 62 32 Q70 24 82 26 Q92 28 96 36 Q99 42 96 46 Q90 50 82 50 Q76 56 68 58Z';
+    return [E(48, 96, 36, 3.6, '#000', ' opacity=".4"'),
+      // tail with flame tip
+      P('M22 76 Q8 76 6 64 Q5 56 10 50 Q12 58 18 62 Q22 66 26 66Z', sc), P('M3 52 Q2 42 9 36 Q9 42 14 44 Q12 48 13 54 Q8 56 3 52Z', c.rg([['#fffbd0', 1], ['#ffc040', 1], ['#e8501a', 1]], 0.6, 0.6, 0.7), ' stroke-width="1.4"'),
+      C(9, 46, 7, '#ffb040', ' opacity=".35" filter="' + c.glowF(3) + '"'),
+      // far wing
+      P('M44 52 Q40 30 30 18 Q24 26 22 34 Q16 32 12 36 Q20 44 28 48Z', c.lg([c.t('#b8401e'), c.t('#5a160c')], 0, 0, 1, 1), ' stroke-width="1.6"'),
+      // far legs
+      P('M58 84 Q62 92 60 96 H52 Q54 90 52 86Z', c.t('#9a2e1a'), ' stroke-width="1.6"'), P('M24 84 Q22 92 24 96 H16 Q16 90 18 84Z', c.t('#9a2e1a'), ' stroke-width="1.6"'),
+      // body + scales + belly plates
+      P(body, sc), inClip(c, body, scaleRows(14, 50, 76, 90, 5, lit(red, -0.35), 0.8, 0.55) + Pn('M18 84 Q40 92 74 74 L76 92 L16 92Z', '#3a0808', ' opacity=".28"')),
+      P('M34 88 Q30 72 42 64 Q54 58 64 66 Q68 76 62 86 Q50 92 34 88Z', belly, ' stroke-width="1.4"'),
+      L_('M36 70 Q50 64 62 70 M35 76 Q50 70 64 76 M36 82 Q50 77 63 82', '#b06a2a', 1, ' opacity=".7"'),
+      // back spines
+      ...[[26, 56], [34, 51], [42, 48], [50, 48]].map(([x, y]) => P('M' + x + ' ' + (y + 2) + ' L' + (x + 2) + ' ' + (y - 6) + ' L' + (x + 5) + ' ' + (y + 1) + 'Z', horn, ' stroke-width="1.1"')),
+      rim('M24 60 Q40 48 60 52', '#ffd0a0', 1.3),
+      // near wing: bones + membranes
+      P('M50 56 Q52 32 46 14 Q54 18 60 26 Q66 22 72 26 Q66 30 66 38 Q70 40 72 46 Q62 46 56 58Z', wing),
+      L_('M51 55 Q52 34 47 16 M52 50 Q60 36 70 27 M54 54 Q62 46 71 45', bone, 1.6), C(47, 15, 1.6, horn),
+      Pn('M52 30 Q56 22 60 26 Q56 30 54 36Z', '#ffd8a8', ' opacity=".35"'),
+      // near legs with claws
+      Eo(32, 78, 9, 8, sc), P('M28 82 Q27 90 29 94 H38 Q37 88 38 84Z', sc, ' stroke-width="1.8"'), claw(29.5, 93, 3, 3),
+      Eo(64, 76, 9, 9, sc), P('M62 82 Q66 88 66 94 H75 Q74 87 70 80Z', sc, ' stroke-width="1.8"'), claw(66.5, 93, 3, 3),
+      // neck + head
+      P('M56 64 Q54 50 62 44 L72 50 Q68 58 66 66Z', sc), inClip(c, 'M56 64 Q54 50 62 44 L72 50 Q68 58 66 66Z', scaleRows(52, 42, 74, 68, 4.4, lit(red, -0.35), 0.7, 0.5)),
+      P(head, sc), inClip(c, head, scaleRows(56, 24, 100, 58, 4, lit(red, -0.35), 0.6, 0.45) + Pn('M60 50 Q78 56 98 42 L100 60 L56 60Z', '#3a0808', ' opacity=".3"')),
+      P('M84 46 Q90 48 95 45', 'none', ' stroke-width="1.2"'), L_('M86 44 l1 3 M90 44 l1 3', '#fff6dc', 1.1),
+      E(93, 37, 1.3, 0.9, '#3a0808'),
+      P('M66 30 Q62 18 56 12 Q66 16 72 26Z', horn, ' stroke-width="1.3"'), P('M74 26 Q74 14 70 6 Q80 12 80 25Z', horn, ' stroke-width="1.3"'),
+      L_('M62 22 l3 -1 M60 17 l3 -1 M74 18 l3 0 M73 13 l3 0', '#8a7448', 0.8),
+      petEye(c, 78, 36, 4.6, '#ffc83a', true), L_('M72 31 Q78 28 84 31', '#5a1208', 1.6),
+      rim('M62 32 Q70 24 84 26', '#ffd0a0', 1.3),
+    ].join('');
+  });
+
+  ART.pet_stone = PF(c => {
+    const skin = c.lg([c.t('#9aba78'), c.t('#6a8a4a'), c.t('#3e5a2a')], 0, 0, 1, 1), sk2 = lit(c.t('#6a8a4a'), -0.25), rune = '#7ff0c8';
+    const shell = 'M10 82 Q8 52 34 40 Q58 32 74 50 Q82 62 80 82Z';
+    const scute = (d, k) => P(d, c.lg([c.t(lit('#a8b2a0', 0.12 - k)), c.t(lit('#6a7466', -k)), c.t(lit('#3a4238', -k))], 0.2, 0, 0.8, 1), ' stroke="#1e241c" stroke-width="1.4"');
+    return [E(46, 96, 40, 3.6, '#000', ' opacity=".4"'),
+      // far legs
+      P('M22 84 Q18 92 20 96 H30 Q30 90 30 84Z', lit(c.t('#6a8a4a'), -0.15), ' stroke-width="1.6"'), P('M62 84 Q60 92 62 96 H72 Q72 90 70 84Z', lit(c.t('#6a8a4a'), -0.15), ' stroke-width="1.6"'),
+      // head + neck
+      P('M72 74 Q74 60 84 56 Q96 54 99 64 Q100 72 92 76 Q82 80 72 74Z', skin),
+      inClip(c, 'M72 74 Q74 60 84 56 Q96 54 99 64 Q100 72 92 76 Q82 80 72 74Z', scaleRows(70, 54, 100, 80, 3.6, sk2, 0.7, 0.55)),
+      P('M92 68 Q97 68 99 64 Q99 70 94 72Z', '#c9b98a', ' stroke-width="1"'), L_('M88 70 Q93 72 98 68', '#1e241c', 1.2),
+      petEye(c, 88, 62, 3.6, '#c88a3a'), L_('M84 58 Q88 56 92 58', '#2a3a1a', 1.2),
+      // shell
+      P(shell, c.mat('#7a8472')),
+      inClip(c, shell, [
+        scute('M30 52 L44 44 L58 50 L56 64 L42 68 L30 62Z', 0),
+        scute('M10 70 Q12 56 22 48 L30 52 L30 62 L22 72Z', 0.06), scute('M58 50 L68 46 Q76 54 78 64 L68 70 L56 64Z', 0.06),
+        scute('M22 72 L30 62 L42 68 L40 84 L18 84Z', 0.1), scute('M42 68 L56 64 L68 70 L66 84 L40 84Z', 0.1), scute('M68 70 L78 64 Q82 74 80 84 L66 84Z', 0.14),
+        scute('M22 48 Q30 40 44 38 L44 44 L30 52Z', 0.02), scute('M44 38 Q58 36 68 46 L58 50 L44 44Z', 0.02),
+        L_('M34 55 L44 49 L54 53 L53 62 L43 65 L34 60Z M37 57 L44 53 L51 56 L50 60 L43 62 L37 59Z', '#2a3226', 0.7, ' opacity=".6"'),
+        L_('M14 70 Q16 60 24 52 M24 74 L30 66 M46 72 L56 68 M70 72 L76 68', '#2a3226', 0.7, ' opacity=".5"'),
+        Pn('M8 76 Q40 90 82 72 L84 90 L6 90Z', '#000', ' opacity=".28"'),
+      ].join('')),
+      // glowing crystal growth + rune
+      L_('M38 58 L44 53 L50 58 L46 63', rune, 2.6, ' filter="' + c.glowF(1.4) + '"'), L_('M38 58 L44 53 L50 58 L46 63', '#effffa', 0.9),
+      P('M60 46 L62 34 L66 44Z', c.lg(['#e8fff6', rune, '#2a9a7a']), ' stroke-width="1.1"'), P('M64 46 L68 38 L69 47Z', c.lg(['#e8fff6', rune, '#2a9a7a']), ' stroke-width="1"'),
+      C(64, 40, 6, rune, ' opacity=".25" filter="' + c.glowF(3) + '"'),
+      // moss
+      Pn('M18 50 Q24 42 34 42 Q30 46 32 48 Q24 48 20 54Z', c.t('#5f9a3a'), ' stroke="#2a4a1a" stroke-width=".8"'), C(26, 44, 1.6, '#f4a0c0'), C(31, 43, 1.2, '#fff0a0'),
+      P('M10 82 H80 Q80 88 74 88 H16 Q10 88 10 82Z', c.lg(['#d8c99a', '#a8946a']), ' stroke-width="1.6"'), L_('M20 85 H70', '#7a6a48', 0.7, ' opacity=".6"'),
+      // near legs
+      P('M13 82 Q9 90 11 95 Q18 98 24 95 Q26 88 25 82Z', skin), inClip(c, 'M13 82 Q9 90 11 95 Q18 98 24 95 Q26 88 25 82Z', scaleRows(8, 82, 26, 98, 3, sk2, 0.6, 0.6)), claw(13, 95, 3, 3.4, '#e8dcc0'),
+      P('M51 82 Q49 90 51 95 Q58 98 64 95 Q65 88 63 82Z', skin), inClip(c, 'M51 82 Q49 90 51 95 Q58 98 64 95 Q65 88 63 82Z', scaleRows(48, 82, 66, 98, 3, sk2, 0.6, 0.6)), claw(53, 95, 3, 3.4, '#e8dcc0'),
+      rim('M16 58 Q30 42 52 40', '#e8f0e0', 1.2),
+    ].join('');
+  });
+
+  ART.pet_bloom = PF(c => {
+    const pink = c.t('#e86aa8'), green = c.t('#5ab86a');
+    const fw = c.lg([lit(pink, 0.3), pink, lit(pink, -0.25)], 0.2, 0, 0.9, 1), hw = c.lg([lit(green, 0.25), green, lit(green, -0.25)], 0, 0, 1, 1), fur = c.lg(['#fff4dc', '#e8cfa0', '#b8935a'], 0, 0, 1, 1);
+    const wingF = s => 'M' + (50 + s * 4) + ' 50 Q' + (50 + s * 22) + ' 14 ' + (50 + s * 44) + ' 18 Q' + (50 + s * 50) + ' 26 ' + (50 + s * 46) + ' 40 Q' + (50 + s * 38) + ' 54 ' + (50 + s * 6) + ' 58Z';
+    const wingH = s => 'M' + (50 + s * 5) + ' 60 Q' + (50 + s * 30) + ' 60 ' + (50 + s * 36) + ' 76 Q' + (50 + s * 30) + ' 88 ' + (50 + s * 18) + ' 84 Q' + (50 + s * 8) + ' 76 ' + (50 + s * 4) + ' 64Z';
+    const veins = s => L_('M' + (50 + s * 6) + ' 52 Q' + (50 + s * 24) + ' 30 ' + (50 + s * 42) + ' 22 M' + (50 + s * 6) + ' 54 Q' + (50 + s * 28) + ' 42 ' + (50 + s * 46) + ' 36 M' + (50 + s * 6) + ' 56 Q' + (50 + s * 26) + ' 54 ' + (50 + s * 40) + ' 48', lit(pink, -0.35), 0.8, ' opacity=".7"');
+    const wings = s => [P(wingH(s), hw), L_('M' + (50 + s * 6) + ' 62 Q' + (50 + s * 22) + ' 66 ' + (50 + s * 32) + ' 78', lit(green, -0.35), 0.8, ' opacity=".7"'),
+      P(wingF(s), fw), veins(s),
+      Pn('M' + (50 + s * 44) + ' 18 Q' + (50 + s * 50) + ' 26 ' + (50 + s * 46) + ' 40 Q' + (50 + s * 44) + ' 30 ' + (50 + s * 38) + ' 22Z', lit(pink, -0.3), ' opacity=".6"'),
+      Eo(50 + s * 30, 32, 6.4, 6, '#fff3d0', ' stroke-width="1.2"'), C(50 + s * 30, 32, 3.8, c.rg([['#ffe07a', 1], [lit(pink, -0.2), 1]])), C(50 + s * 30, 32, 1.6, '#2a0a1a'), C(50 + s * 29, 31, 0.8, '#ffffff'),
+      C(50 + s * 22, 74, 2.6, '#fff3d0', ' stroke="#2a3a1a" stroke-width=".8"')].join('');
+    return [E(50, 96, 22, 3, '#000', ' opacity=".35"'),
+      E(50, 56, 40, 34, '#ffe9a8', ' opacity=".28" filter="' + c.glowF(7) + '"'),
+      wings(-1), wings(1),
+      // abdomen with glowing lantern tip
+      C(50, 88, 7, '#ffe27a', ' opacity=".55" filter="' + c.glowF(3) + '"'),
+      Eo(50, 72, 7.5, 16, fur), inClip(c, 'M42.5 72 a7.5 16 0 1 0 15 0 a7.5 16 0 1 0 -15 0Z', [64, 69, 74, 79, 84].map(y => L_('M42 ' + y + ' Q50 ' + (y + 3) + ' 58 ' + y, '#a8844a', 1)).join('') + Pn('M50 56 Q58 70 54 88 L58 90 L58 56Z', '#000', ' opacity=".18"')),
+      Eo(50, 86, 4.4, 3.6, c.rg([['#fffbe0', 1], ['#ffd84a', 1]]), ' stroke-width="1"'),
+      // fuzzy thorax + head
+      Eo(50, 52, 10, 9, fur), L_('M42 50 l-2 -2 M44 46 l-1 -3 M48 44 l0 -3 M53 44 l1 -3 M57 47 l2 -2 M58 52 l2 0 M42 55 l-2 1', '#fff8e8', 1.2),
+      Eo(50, 40, 8, 7, fur),
+      L_('M46 35 Q40 22 30 18 M54 35 Q60 22 70 18', '#3a2a1a', 1.3),
+      ...[-1, 1].map(s => L_([0, 1, 2, 3, 4, 5].map(i => { const t = i / 6, x = 50 + s * (6 + 18 * t), y = 33 - 14 * t; return 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' l' + (s * -2.4) + ' -2.4'; }).join(' '), '#3a2a1a', 0.9)),
+      petEye(c, 45.6, 40, 3.2, '#5a8ad8'), petEye(c, 54.4, 40, 3.2, '#5a8ad8'),
+      L_('M48 46 Q50 47.4 52 46', '#5a3a1a', 1),
+      C(24, 80, 1.4, '#fff6a0', ' opacity=".9"'), C(78, 70, 1.2, '#fff6a0', ' opacity=".9"'), C(66, 90, 1.1, '#fff6a0', ' opacity=".8"'), C(32, 12, 1, '#fff6a0', ' opacity=".8"'),
+    ].join('');
+  });
+
+  ART.pet_shade = PF(c => {
+    const blue = c.t('#4a56a8'), body = c.rg([[lit(blue, 0.18), 1], [blue, 1], [lit(blue, -0.28), 1]], 0.42, 0.35, 0.75);
+    const chestF = c.lg([c.t('#dfe4fa'), c.t('#a6b0e4')], 0, 0, 0, 1), disc = c.rg([[c.t('#c8cff2'), 1], [c.t('#8a96d8'), 1], [lit(blue, -0.1), 1]], 0.5, 0.5, 0.6);
+    const bodyD = 'M26 88 Q16 62 26 40 Q38 22 50 22 Q62 22 74 40 Q84 62 74 88 Q50 96 26 88Z';
+    return [E(50, 96, 28, 3.4, '#000', ' opacity=".4"'),
+      // branch
+      P('M4 92 Q30 88 60 90 Q84 92 98 88 L98 94 Q70 98 40 96 Q18 96 4 98Z', c.lg(['#7a5a3a', '#4a321c'], 0, 0, 0, 1), ' stroke-width="1.6"'), L_('M12 94 Q30 92 46 94 M60 93 Q74 94 90 92', '#2e1e10', 0.8, ' opacity=".6"'),
+      Pn('M84 90 Q90 82 98 82 Q92 86 90 90Z', c.t('#5a9a4a'), ' stroke="#2a4a1a" stroke-width=".8"'),
+      P(bodyD, body),
+      inClip(c, bodyD, featherRows(20, 30, 84, 92, 6, lit(blue, -0.06), lit(blue, -0.35)) + Pn('M20 70 Q50 98 82 70 L86 96 L16 96Z', '#05061a', ' opacity=".3"')),
+      // chest feathers
+      P('M34 86 Q30 66 50 58 Q70 66 66 86 Q50 92 34 86Z', chestF, ' stroke-width="1.4"'),
+      inClip(c, 'M34 86 Q30 66 50 58 Q70 66 66 86 Q50 92 34 86Z', [[40, 66], [50, 64], [60, 66], [36, 72], [45, 71], [55, 71], [64, 72], [40, 78], [50, 77], [60, 78], [45, 84], [55, 84]].map(([x, y]) => L_('M' + (x - 2.4) + ' ' + y + ' l2.4 2.8 l2.4 -2.8', lit(blue, 0.05), 1)).join('')),
+      // ear tufts
+      P('M28 36 L20 12 Q30 18 36 28Z', body), L_('M26 30 L22 16 M30 30 L26 18', lit(blue, -0.35), 0.8), P('M72 36 L80 12 Q70 18 64 28Z', body), L_('M74 30 L78 16 M70 30 L74 18', lit(blue, -0.35), 0.8),
+      // wings
+      P('M24 50 Q10 66 18 86 Q26 82 32 66Z', c.lg([lit(blue, -0.05), lit(blue, -0.32)], 0, 0, 1, 1), ' stroke-width="1.8"'), L_('M20 60 Q18 72 20 82 M24 58 Q22 70 24 80 M28 56 Q26 66 28 74', lit(blue, -0.45), 0.9),
+      P('M76 50 Q90 66 82 86 Q74 82 68 66Z', c.lg([lit(blue, -0.05), lit(blue, -0.32)], 1, 0, 0, 1), ' stroke-width="1.8"'), L_('M80 60 Q82 72 80 82 M76 58 Q78 70 76 80 M72 56 Q74 66 72 74', lit(blue, -0.45), 0.9),
+      // facial disc + eyes
+      Eo(39, 42, 13, 12, disc, ' stroke-width="1.4"'), Eo(61, 42, 13, 12, disc, ' stroke-width="1.4"'),
+      L_('M30 36 Q39 30 48 36 M52 36 Q61 30 70 36', '#f2f4ff', 1.1, ' opacity=".6"'),
+      petEye(c, 39, 43, 7.4, '#ffb22a'), petEye(c, 61, 43, 7.4, '#ffb22a'),
+      P('M46 50 Q50 47 54 50 L50 59Z', c.lg(['#ffe08a', '#c8861a']), ' stroke-width="1.3"'),
+      // talons
+      ...[40, 56].map(x => P('M' + x + ' 88 l1 4 M' + (x + 3) + ' 88 l1 4 M' + (x + 6) + ' 88 l1 4', 'none', ' stroke="#d89a2a" stroke-width="2.4"') + claw(x, 91, 3, 3, '#2a1e10')),
+      rim('M32 30 Q50 18 68 30', '#c8d0ff', 1.3),
+      C(14, 12, 1.4, '#e8e8ff', ' opacity=".85"'), C(88, 22, 1.2, '#e8e8ff', ' opacity=".85"'), C(92, 8, 0.9, '#e8e8ff', ' opacity=".7"'),
+    ].join('');
+  });
+
+  ART.pet_gild = PF(c => {
+    const ink = c.lg(['#2e3048', '#16172a', '#0a0b14'], 0, 0, 1, 1), sheen = c.lg([c.t('#3ad0c0'), c.t('#3a5ad8'), c.t('#7a3ad0')], 0, 0, 1, 1);
+    const gold = c.rg([['#fffbe0', 1], ['#f6cc4a', 1], ['#a8701a', 1]], 0.4, 0.35, 0.7), white = c.lg(['#ffffff', '#dfe2ee', '#a8acc0'], 0, 0, 0, 1);
+    const bodyD = 'M28 70 Q24 50 42 42 Q62 36 72 50 Q78 64 66 76 Q48 84 28 70Z';
+    return [E(50, 96, 26, 3.2, '#000', ' opacity=".4"'),
+      // long tail
+      P('M32 66 Q14 70 2 86 Q6 90 12 88 Q22 80 36 74Z', ink), L_('M30 70 Q16 76 6 86 M32 72 Q20 80 10 88', sheen, 1.4, ' opacity=".8"'), L_('M8 84 l4 2 M14 80 l4 2 M20 76 l4 2', '#000', 0.7, ' opacity=".6"'),
+      // legs
+      L_('M48 78 L46 94 M58 78 L60 94', '#3a3a48', 2.6), L_('M42 95 h8 M47 95 l-1 -2 M56 95 h8 M61 95 l1 -2', '#3a3a48', 1.8),
+      // body
+      P(bodyD, ink), inClip(c, bodyD, featherRows(24, 42, 80, 82, 5, '#20223a', '#0a0b14')),
+      P('M46 72 Q52 60 68 60 Q76 66 70 76 Q60 82 46 72Z', white, ' stroke-width="1.4"'), inClip(c, 'M46 72 Q52 60 68 60 Q76 66 70 76 Q60 82 46 72Z', featherRows(44, 60, 76, 80, 4, 'none', '#b8bcd0')),
+      // wing: layered feathers with sheen
+      P('M30 54 Q44 44 60 50 Q64 60 56 66 Q40 70 30 62Z', sheen, ' stroke-width="1.6"'),
+      P('M30 60 Q44 64 56 64 Q50 70 40 72 Q30 70 26 66Z', '#f4f4fa', ' stroke-width="1.2"'),
+      ...[0, 1, 2, 3, 4].map(i => P('M' + (26 - i * 3) + ' ' + (62 + i * 1.2) + ' Q' + (34 - i * 2) + ' ' + (70 + i) + ' ' + (44 - i * 1) + ' ' + (68 + i * 0.6) + ' Q' + (34 - i * 2) + ' ' + (66 + i) + ' ' + (26 - i * 3) + ' ' + (62 + i * 1.2) + 'Z', c.lg([c.t('#3a5ad8'), '#14152a']), ' stroke-width=".8"')),
+      L_('M34 54 Q46 48 58 52', '#bff4ff', 1.1, ' opacity=".6"'),
+      // head
+      P('M62 50 Q60 30 76 28 Q92 28 92 42 Q90 52 78 54 Q68 56 62 50Z', ink), inClip(c, 'M62 50 Q60 30 76 28 Q92 28 92 42 Q90 52 78 54 Q68 56 62 50Z', Pn('M64 32 Q80 24 92 36 L92 30 L62 28Z', sheen, ' opacity=".35"')),
+      petEye(c, 80, 38, 3.4, '#2a2a3a'), C(80, 38, 4.6, 'none', ' stroke="#3ad0c0" stroke-width=".6" opacity=".7"'),
+      P('M89 38 L99 41 Q96 44 89 44Z', c.lg(['#4a4a58', '#14141c']), ' stroke-width="1.2"'),
+      // coin in beak
+      Eo(95, 50, 6.6, 6.6, gold, ' stroke-width="1.4"'), C(95, 50, 4.4, 'none', ' stroke="#a8701a" stroke-width=".8"'), L_('M93 47 Q95 46 97 48', '#fffbe0', 1),
+      C(95, 50, 10, '#ffd84a', ' opacity=".25" filter="' + c.glowF(3) + '"'),
+      C(86, 62, 1.3, '#fff6b0'), C(99, 60, 1, '#fff6b0'), C(88, 22, 1, '#fff6b0', ' opacity=".7"'),
+    ].join('').replace(/^/, '<g transform="translate(2 5.6) scale(0.94)">') + '</g>';
+  });
+
+  ART.pet_glow = PF(c => {
+    const teal = c.t('#2fa59a'), skin = c.lg([lit(teal, 0.16), teal, lit(teal, -0.26)], 0.2, 0, 0.8, 1), belly = c.lg(['#fff2b8', '#f0c45a'], 0, 0, 0, 1), spot = '#ffe45a';
+    const bodyD = 'M14 76 Q16 62 34 60 Q56 58 70 64 Q80 70 76 80 Q60 88 36 86 Q18 86 14 76Z';
+    const spotG = (x, y, r) => C(x, y, r * 2.2, spot, ' opacity=".35" filter="' + c.glowF(1.6) + '"') + C(x, y, r, c.rg([['#fffbe0', 1], [spot, 1], ['#e0a020', 1]], 0.4, 0.4, 0.7), ' stroke="#0c1a18" stroke-width=".8"');
+    return [E(48, 96, 40, 3.4, '#000', ' opacity=".4"'),
+      // tail curling up to a glowing bulb
+      P('M18 74 Q6 72 4 60 Q3 50 10 44 Q10 54 14 60 Q18 66 24 66Z', skin),
+      C(9, 41, 9, '#fff3a0', ' opacity=".5" filter="' + c.glowF(4) + '"'), Eo(9, 41, 5, 5.6, c.rg([['#ffffff', 1], ['#fff0a0', 1], ['#ffc83a', 1]], 0.45, 0.4, 0.7), ' stroke-width="1.3"'),
+      // far legs
+      P('M30 82 Q26 90 22 94 H32 Q34 88 36 84Z', lit(teal, -0.2), ' stroke-width="1.5"'), P('M66 80 Q72 88 74 94 H82 Q78 86 74 78Z', lit(teal, -0.2), ' stroke-width="1.5"'),
+      // body + speckles
+      P(bodyD, skin),
+      inClip(c, bodyD, [[24, 66], [30, 72], [42, 64], [50, 70], [62, 66], [70, 72], [36, 78], [56, 78], [20, 74], [46, 82]].map(([x, y]) => C(x, y, 0.8, lit(teal, -0.4), ' opacity=".6"')).join('') + Pn('M12 80 Q44 92 78 76 L80 92 L10 92Z', '#03100e', ' opacity=".3"')),
+      P('M24 84 Q40 80 60 82 Q70 82 74 80 Q64 90 40 89 Q28 89 24 84Z', belly, ' stroke-width="1.2"'),
+      ...[[26, 66, 2.6], [37, 63, 2], [48, 65, 2.8], [60, 64, 2.2], [69, 69, 2], [32, 74, 1.8], [54, 74, 1.6]].map(([x, y, r]) => spotG(x, y, r)),
+      rim('M20 64 Q40 58 66 62', '#b8fff0', 1.3),
+      // near legs, splayed toes
+      P('M22 82 Q16 88 12 94 H22 Q26 88 30 84Z', skin), L_('M12 95 l-2 1 M15 95 l-1 2 M18 95 l0 2 M21 95 l1 2', lit(teal, -0.3), 1.4),
+      P('M58 82 Q62 90 60 94 H70 Q68 88 66 80Z', skin), L_('M60 95 l-2 1 M63 95 l-1 2 M66 95 l0 2 M69 95 l1 2', lit(teal, -0.3), 1.4),
+      // head with frilly gills
+      ...[[-1, 0], [0, 1], [1, 2]].map(([i]) => P('M' + (72 + i * 1) + ' ' + (52 + i * 4) + ' Q' + (66 + i * 2) + ' ' + (44 + i * 4) + ' ' + (62 + i * 3) + ' ' + (46 + i * 6) + ' Q' + (66 + i * 2) + ' ' + (52 + i * 4) + ' ' + (70 + i * 1) + ' ' + (56 + i * 4) + 'Z', c.lg(['#ff9ac0', '#d8508a']), ' stroke-width="1"')),
+      P('M68 66 Q66 48 82 46 Q98 46 99 58 Q99 70 86 72 Q74 74 68 66Z', skin),
+      inClip(c, 'M68 66 Q66 48 82 46 Q98 46 99 58 Q99 70 86 72 Q74 74 68 66Z', Pn('M68 66 Q84 76 99 62 L100 76 L66 76Z', '#03100e', ' opacity=".3"') + C(78, 52, 0.8, lit(teal, -0.4)) + C(92, 52, 0.7, lit(teal, -0.4))),
+      spotG(76, 50, 1.6), spotG(90, 49, 1.3),
+      petEye(c, 86, 57, 4.2, '#ffd84a'), L_('M88 67 Q93 68 97 64', '#0c1a18', 1.2), E(80, 64, 2.6, 1.6, '#ff9ab0', ' opacity=".45"'),
+      rim('M72 52 Q82 46 94 48', '#b8fff0', 1.2),
+    ].join('');
+  });
+
+  // Eggs: 70 x 90, one look per kind. Rarity shows as the ring and glow the UI draws around it.
+  const EGG = (base, deco) => ({ w: 70, h: 90, draw(c) {
+    const shellD = 'M35 6 Q60 8 62 52 Q62 84 35 84 Q8 84 8 52 Q10 8 35 6Z';
+    const sh = c.rg([[lit(c.t(base), 0.24), 1], [c.t(base), 1], [lit(c.t(base), -0.28), 1]], 0.36, 0.28, 0.85);
+    return [E(35, 86, 22, 3.5, '#000', ' opacity=".4"'), P(shellD, sh),
+      inClip(c, shellD, deco(c) + [[20, 64], [30, 70], [46, 60], [40, 40], [24, 36], [50, 74]].map(([x, y]) => C(x, y, 0.7, '#000', ' opacity=".25"')).join('') + Pn('M6 60 Q30 92 64 58 L66 90 L4 90Z', '#000', ' opacity=".22"')),
+      Pn('M18 28 Q24 12 36 11 Q26 18 21 36Z', '#ffffff', ' opacity=".5"'), C(46, 20, 1.6, '#ffffff', ' opacity=".55"')].join('');
+  } });
+  ART.egg_ember = EGG('#d8482a', c => scaleRows(4, 4, 68, 90, 7, lit(c.t('#d8482a'), -0.35), 0.9, 0.55) + P('M2 52 Q14 42 24 52 Q35 40 46 52 Q56 42 68 52 L68 64 Q50 56 35 64 Q20 56 2 64Z', c.lg(['#ffd060', '#ff8a2a']), ' stroke-width="1.2"'));
+  ART.egg_stone = EGG('#7d8a76', c => L_('M14 34 L26 42 L24 58 L36 66 L34 84 M44 22 L48 36 L60 40 M26 42 L40 36 M48 36 L44 50 L56 60', '#1e241c', 1.3) + L_('M26 42 L40 36 L44 50', '#7ff0c8', 2.2, ' filter="' + c.glowF(1.2) + '"') + L_('M26 42 L40 36 L44 50', '#effffa', 0.7) + Pn('M8 70 Q18 64 28 72 Q20 74 10 78Z', c.t('#5f9a3a'), ' stroke="#2a4a1a" stroke-width=".7"'));
+  ART.egg_bloom = EGG('#f6d0e2', c => [[20, 36], [44, 26], [36, 56], [54, 58], [16, 64], [48, 76]].map(([x, y]) => [0, 72, 144, 216, 288].map(a => E(x + Math.cos(a * Math.PI / 180) * 3, y + Math.sin(a * Math.PI / 180) * 3, 2.6, 1.6, c.t('#e86aa8'), ' transform="rotate(' + a + ' ' + (x + Math.cos(a * Math.PI / 180) * 3) + ' ' + (y + Math.sin(a * Math.PI / 180) * 3) + ')"')).join('') + C(x, y, 1.6, '#ffe07a')).join('') + L_('M10 46 Q30 40 60 48', c.t('#5ab86a'), 1.2, ' opacity=".7"'));
+  ART.egg_shade = EGG('#3a4488', c => [[22, 28, 1.5], [44, 22, 1.1], [52, 46, 1.7], [18, 54, 1.2], [40, 70, 1.5], [30, 44, 0.9], [56, 66, 1], [26, 76, 0.8]].map(([x, y, r]) => C(x, y, r * 2.6, '#e8e8ff', ' opacity=".3"') + C(x, y, r, '#ffffff')).join('') + P('M38 54 Q46 50 45 42 Q52 50 46 58 Q38 62 38 54Z', '#ffe8a0', ' stroke-width=".9"') + L_('M22 28 L30 44 L52 46 M18 54 L30 44', '#c8d0ff', 0.5, ' opacity=".5"'));
+  ART.egg_gild = EGG('#25263a', c => featherRows(4, 6, 68, 90, 8, 'none', '#3a3c58') + L_('M4 44 Q35 58 66 44', '#f0c040', 3.6) + L_('M6 62 Q35 76 64 62', '#f0c040', 2.6) + Eo(35, 30, 5.4, 5.4, c.rg([['#fffbe0', 1], ['#f6cc4a', 1], ['#a8701a', 1]]), ' stroke-width="1.1"') + C(35, 30, 3.4, 'none', ' stroke="#a8701a" stroke-width=".7"'));
+  ART.egg_glow = EGG('#2fa59a', c => [[22, 32, 3.6], [42, 24, 2.8], [48, 50, 4.2], [22, 58, 3.2], [38, 72, 2.8], [56, 70, 2]].map(([x, y, r]) => C(x, y, r * 2.2, '#ffe45a', ' opacity=".35" filter="' + c.glowF(1.6) + '"') + C(x, y, r, c.rg([['#fffbe0', 1], ['#ffe45a', 1], ['#e0a020', 1]]), ' stroke="#0c1a18" stroke-width=".8"')).join(''));
+
   function svgOf(name, hue) {
     const a = ART[name]; if (!a) return null;
     const sp = String(hue || 0).split('~'), o = OUTFITS[sp[1]];
