@@ -1,4 +1,4 @@
-/* lh-build 202612022219 */
+/* lh-build 202612031335 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2161,7 +2161,7 @@
   function rarTag(id) {
     const r = L.npcRarOf(S, id); if (!r) return '';
     const R = L.npcRar(r), h = (S.hires || {})[id], w = h ? L.wagePerHour(S, id) : 0;
-    const tip = R.name + ' hire. ' + (h && h.kind === 'short' ? 'Short contract: ' + fmtTime(Math.max(0, (h.until - Date.now()) / 1000)) + ' left, already paid.' : 'Wage ' + fmt(w) + ' gold an hour, half that while you are away (' + L.npcWageParts(S, id).map(p => p[0] + ' ' + fmt(p[1])).join(', ') + ').');
+    const tip = R.name + ' hire. ' + (h && h.kind === 'short' ? 'Short contract: ' + fmtTime(Math.max(0, (h.until - Date.now()) / 1000)) + ' left, already paid.' : L.quarterFree(S, id) ? 'No wage while they work the Quartermaster job.' : 'Wage ' + fmt(w) + ' gold an hour, half that while you are away (' + L.npcWageParts(S, id).map(p => p[0] + ' ' + fmt(p[1])).join(', ') + ').');
     return '<span class="rartag" style="--rc:' + R.color + '" data-tip="' + esc(tip) + '" tabindex="0">' + R.name + (h && h.kind === 'short' ? ' · ' + fmtTime(Math.max(0, (h.until - Date.now()) / 1000)) : '') + '</span>';
   }
   function npcCard(o, bench) {
@@ -2202,7 +2202,7 @@
     const h = L.hallState(S), now = Date.now(), wph = L.wagesPerHour(S), away = L.offlineEarnPerSec(S) * 3600;
     const next = Math.max(0, (h.at + L.NPC_ROTATE - now) / 1000), rr = L.npcRerollCost(S), full = L.companions(S).length >= L.rosterCap(S);
     let x = '<h3 class="sub" id="npcg">NPC Guild</h3><div class="growcard npcg">' +
-      '<p>Hire companions for gold or Dust. They draw a wage every hour, even while you are away.</p><details class="howto"><summary>How hiring works</summary><p>Rarer hires fight harder and work camp jobs better, but cost more and draw a bigger wage. Legendaries are the lore companions of the story and a few unique wanderers. A wage never passes a share of your income, and full region masteries, Charisma and a Quartermaster at camp bring it down. If your gold runs dry, unpaid hires walk off to the bench here, and their gear stays in your bag.</p></details>' +
+      '<p>Hire companions for gold or Dust. They draw a wage every hour, even while you are away.</p><details class="howto"><summary>How hiring works</summary><p>Rarer hires fight harder and work camp jobs better, but cost more and draw a bigger wage. Legendaries are the lore companions of the story and a few unique wanderers. A wage never passes a share of your income, and full region masteries, Charisma and a Quartermaster at camp bring it down. A hire working the Quartermaster job draws no wage. If your gold runs dry, unpaid hires walk off to the bench here, and their gear stays in your bag.</p></details>' +
       '<div class="npcstat"><span data-tip="Half that while you are away.">Wages <b>' + fmt(wph) + ' gold/h</b></span>' + (() => { const rl = L.wageRelief(S); return '<span data-tip="' + esc('Takes a share off every hire\u2019s wage, up to ' + Math.round(L.WAGE_RELIEF_MAX * 100) + '%. ' + (rl.parts.length ? rl.parts.map(p => p[0] + ' ' + Math.round(p[1] * 100) + '%').join(', ') + '. ' : '') + 'Earn more with all three mastery stars in a region (' + Math.round(L.WAGE_RELIEF_MAST * 100) + '% each), Charisma and a Quartermaster at camp.') + '">Wage relief <b>' + Math.round(rl.total * 100) + '%</b></span>'; })() + '<span data-tip="What your party brings home each hour while you are away. You earn more while you play.">Away income <b>' + fmt(away) + ' gold/h</b></span>' + ((S.owed || 0) >= 1 ? '<span class="warn">Owed <b>' + fmt(S.owed) + '</b></span>' : '') + '<span>New faces in <b>' + fmtTime(next) + '</b></span>' +
       '<button class="btn small ghost" data-npcreroll' + ((S.dust || 0) >= rr ? '' : ' disabled') + '>New faces now · ' + fmt(rr) + ' Dust</button></div>' +
       (full ? '<p class="note">Every companion spot is taken. Let someone go from the Campfire, or take a 2 hour contract.</p>' : '') +
@@ -2472,6 +2472,7 @@
     if (force || key !== abilKey) {
       abilKey = key;
       box.classList.toggle('more', specs.length > 0);
+      box.dataset.n = S.party.length + specs.length; // v161: the bar sizes its buttons to fit every skill on one row (desktop)
       const hc = specs.length && L.memberById('you').cls;
       box.innerHTML = S.party.map((id, i) => {
         if (!id) return '<div class="skill locked"><svg viewBox="0 0 24 24"><use href="#i-user"/></svg><div><b>Empty seat</b><small>&nbsp;</small></div><kbd>' + (i + 1) + '</kbd></div>';
@@ -2496,7 +2497,7 @@
       b.classList.toggle('active', !!active); b.classList.toggle('ready', !cd && !down && !lack); b.classList.toggle('lack', lack); b.disabled = down;
       const sm = b.querySelector('small'), ov = b.querySelector('.cd');
       b.classList.toggle('stun', !!cc); if (cc) b.classList.remove('ready');
-      sm.textContent = down ? m.name + ' has fallen' : cc ? (cc.k === 'stun' ? 'Stunned ' : 'Disarmed ') + fmtTime((cc.until - now) / 1000) : active ? 'Active ' + fmtTime((st.until - now) / 1000) : cd ? 'Ready in ' + fmtTime(cd) : lack ? (L.oom(S, id) ? 'Out of mana' : 'Needs ' + L.AB_COST + ' ' + rn) : m.name + ' · Ready';
+      sm.textContent = down ? m.name + ' has fallen' : cc ? (cc.k === 'stun' ? 'Stunned ' : 'Disarmed ') + fmtTime((cc.until - now) / 1000) : active ? 'Active ' + fmtTime((st.until - now) / 1000) : cd ? 'Ready in ' + fmtTime(cd) : lack ? (L.oom(S, id) ? 'Out of mana' : 'Needs ' + L.AB_COST + ' ' + rn) : +box.dataset.n >= 6 ? 'Ready' : m.name + ' · Ready'; // v161: narrow buttons keep the word that matters
       ov.style.transform = 'scaleX(' + (cd && !active ? cd / ab.cd : 0) + ')';
     });
   }
@@ -3441,7 +3442,7 @@
       if (me) stats.push(['Critical hits', (L.critChance(S) * 100).toFixed(1) + '%']);
       stats.push(['Power', m.player ? 'Full (player hero)' : m.rar ? Math.round(m.pow * 100) + '% (' + L.npcRar(m.rar).name + ' hire)' : L.LEGENDS.includes(id) ? (L.UNIQ[id] ? 'Unique Legendary companion' : 'Legendary companion') : Math.round(L.NPC_POWER * 100) + '% (story companion)']);
       if (L.UNIQ[id]) stats.push(['Camp bonus', L.UNIQ[id].perk + ' as ' + uqPostName(id) + ': ' + L.UNIQ[id].text]);
-      if ((S.hires || {})[id]) stats.push(['Contract', L.shortHire(S, id) ? fmtTime(Math.max(0, (S.hires[id].until - Date.now()) / 1000)) + ' left, paid' : fmt(L.wagePerHour(S, id)) + ' gold an hour']);
+      if ((S.hires || {})[id]) stats.push(['Contract', L.shortHire(S, id) ? fmtTime(Math.max(0, (S.hires[id].until - Date.now()) / 1000)) + ' left, paid' : L.quarterFree(S, id) ? 'No wage while Quartermaster' : fmt(L.wagePerHour(S, id)) + ' gold an hour']);
       const sec = (title, body, open) => '<details class="psec"' + (open ? ' open' : '') + '><summary>' + title + '</summary>' + body + '</details>';
       const bio = me ? 'You took the lantern from Old Thessaly and carried it down the stair' + (sd ? ', under the banner of the ' + sd.name : '') + '.'
         : guest ? 'Lent to your party by its owner. It fights with their build. You cannot change its gear or train it.' : (m.bio || m.line);
@@ -3742,7 +3743,7 @@
       ['Critical chance', Math.round(L.critChance(S) * 100) + '%'], ['Lantern oil per guardian', Math.round(L.lanternTime(S)) + 's'],
       ['Foes defeated', fmt(st.kills)], ['Guardians defeated', fmt(st.bossKills)], ['Chests opened', fmt(st.chests)],
       ['Strikes', fmt(st.clicks)], ['Critical strikes', fmt(st.crits)], ['Gold earned', fmt(st.goldEarned)],
-      ['Embers', fmt(S.embers) + ' (+' + fmt(S.embers * 4) + '%)'], ['Times rekindled', st.rekindles], ['Time played', fmtTime(st.playTime)],
+      ['Embers', fmt(S.embers) + ' (+' + fmt(S.embers * 4) + '%)'], ['Embers to spend', fmt(L.emberLeft(S))], ['Times rekindled', st.rekindles], ['Time played', fmtTime(st.playTime)],
     ];
     $('ledger').innerHTML = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   }
@@ -4050,7 +4051,7 @@
     { const tt = $('taptip'); if (tt) { const now = Date.now(), d = L.clickDamage(S, now), w = L.relicVal ? L.relicVal(S, 'whet') : 0, c = L.critChance(S);
       const t = 'Tap damage: ' + fmt(d) + ' per tap (' + fmt(d * 5) + ' on a critical hit). Each tap hits for 1 + 5% of your party damage per second' + (w ? ', plus ' + Math.round(w * 100) + '% from the Grim Whetstone' : '') + '. ' + Math.round(c * 1000) / 10 + '% of taps are critical hits for 5x damage.';
       if (tt.dataset.tip !== t) tt.dataset.tip = t; } }
-    $('embers').textContent = fmt(S.embers); { const d = $('dust'); if (d) d.textContent = fmt(S.dust || 0); } { const hp = S.hero ? L.heroPoints(S) : 0; $('kindcount').textContent = S.kindling ? S.kindling : hp > 0 ? '+' + hp : ''; }
+    $('embers').textContent = fmt(S.embers); { const es = $('embstat'), v = L.emberLeft(S); if (es && es.dataset.ev !== String(v)) { es.dataset.ev = v; es.dataset.tip = 'Embers. Each one adds 4% damage and gold for good. Earned by rekindling. You also have ' + fmt(v) + ' Embers to spend on Hold works and Gilded Caskets; spending never lowers the bonus.'; } } { const d = $('dust'); if (d) d.textContent = fmt(S.dust || 0); } { const hp = S.hero ? L.heroPoints(S) : 0; $('kindcount').textContent = S.kindling ? S.kindling : hp > 0 ? '+' + hp : ''; }
     if (tab === 'party' || tab === 'camp') updateSeats(force);
     if (tab === 'market' && force) showMarketView();
     if (tab === 'guild' && force) { if (!boardList && CL && signedIn() && !boardMsg) findHeroes(); else paintBoard(); }
@@ -4827,7 +4828,7 @@
   // have not built, say so; tapping the note opens the works.
   function worksCheck() {
     if (!S.hero || !L.npPlus(S) || !L.RENOS) return;
-    const ready = L.RENOS.find(x => !(S.reno && S.reno[x.id]) && S.gold >= L.renoCost(S, x.id));
+    const ready = L.RENOS.find(x => !(S.reno && S.reno[x.id]) && L.canSpendEmbers(S, L.renoCost(S, x.id)));
     if (!ready) return;
     const day = new Date().toISOString().slice(0, 10); if (S.worksNote === day) return; S.worksNote = day;
     nudgeToast('star', 'A Hold renovation is ready', ready.name + ' can be built now. Tap to open the Hold works.', 'works', openWorks);
@@ -7920,7 +7921,7 @@
       ['Rebuild the Hold', 'i:hammer', 'From Act Two, the Hold’s tents become buildings. Open the Hold view and press Rebuild the Hold.', [
         '<b>The Barracks</b> (Campfire): 2 more spots at the fire. <b>The Forge</b> (Armorer): +3% party health. <b>The Enchanter’s Tower</b>: 20% less Dust to enchant at the Enchanter.',
         '<b>The Expedition Gate</b>: one more expedition out at once. <b>The Map Room</b>: +5% expedition odds.',
-        'Each is a one-time gold buy, priced in hours of your best daily income from the last week, and is kept through Rekindles and New Playthroughs.']],
+        'Each is a one-time buy with Embers to spend (' + L.HOLD_BUILD.map(x => L.emberPrice(x.h)).sort((a, b) => a - b).filter((v, i, a) => i === 0 || i === a.length - 1).join(' to ') + ' Embers), and is kept through Rekindles and New Playthroughs.']],
       ['Rift-glass', 'i:dust', 'A crafting material from Act Three that opens a tenth enchant tier.', [
         'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
         'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. Open the item and press <b>Rift-glass to X</b> on the enchant.',
@@ -8115,7 +8116,7 @@
         'Up to 3 more spots can be added for ' + L.ROSTER_COST + ' Sigils each. They are yours for good.']],
       ['Camp jobs', 'i:hammer', 'Opens at hero level ' + L.JOB_SLOT_LV[0] + ' with one job slot; one more slot at hero levels ' + L.JOB_SLOT_LV.slice(1).join(', ') + '.', [
         '<b>Forager</b>: gear drops. <b>Runesmith</b>: damage. <b>Herbalist</b>: healing.',
-        '<b>Armorer</b>: health. <b>Prospector</b>: gold. <b>Lamplighter</b>: lantern oil. <b>Quartermaster</b>: lower NPC wages.',
+        '<b>Armorer</b>: health. <b>Prospector</b>: gold. <b>Lamplighter</b>: lantern oil. <b>Quartermaster</b>: lower NPC wages, and a hire on this job draws no wage.',
         'Grows with level; <b>+50%</b> when the job suits their class. A <i>Hard worker</i> trait adds more.']],
       ['The Store and tonics', 'i:cup', 'Tonics are small boosts for 10 or 15 minutes. Open <b>Store</b> on the camp bar.', [
         'Combat: <b>+15% damage</b>, <b>+15% health</b>, <b>+20% healing</b>, <b>+5% crit</b> (gold only).',
@@ -8135,6 +8136,7 @@
         'Reset the tree free at camp. Change class at camp for ' + L.CLASS_CHANGE_COST + ' Kindling.']],
       ['Rekindling', 'i:lantern', 'At hero level ' + L.unlockOf('rekindle').lv + ', from floor ' + L.REKINDLE_FLOOR + ' or deeper, start again from floor 1 for permanent Embers.', [
         'Each <b>Ember</b> adds 4% damage and gold forever.',
+        'Every Ember you earn is also yours to <b>spend</b> on Hold works and Pip’s Gilded Casket. Spending never lowers the bonus, and Embers to spend are kept through New Playthroughs. Finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more.',
         'Companions, gear, relics and your character stay; power levels reset.',
         'Embers count from floor 60, so a deeper descent pays far more. Your hero keeps their level.',
         'Rekindle when progress slows down.']],
@@ -8150,10 +8152,10 @@
         'Each tier is a real climb: monsters get tougher the deeper you go, foes drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
         'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.']],
       ['NP+ gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
-        '<b>Pip the Dicer</b> sells Lucky Crates for gold (30 minutes, 3 hours or 12 hours of your income). Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one.',
+        '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one.',
         '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
         'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards.',
-        '<b>Reforge</b> (Armorer), the <b>Dust Press</b> (Enchanter) and <b>Hold works</b> (Hold view) also take gold. The NP+ market keeps a 5% fee on sales.']],
+        '<b>Reforge</b> (Armorer) and the <b>Dust Press</b> (Enchanter) also take gold. <b>Hold works</b> (Hold view) cost Embers to spend. The NP+ market keeps a 5% fee on sales.']],
       ['The Bestiary', 's:beetle,moth,crab', L.CREATURES.length + ' creatures, ' + L.ROSTERS[0].length + ' to a region. Each one spawns most in its home region.', [
         'Open it in the <b>Codex</b>, Journal. Creatures are listed by home region; ones you have not met show as silhouettes. Rare and very rare ones glow.',
         'Tap <b>Details</b> on a creature you have met: picture, home, spawn odds and size. Its strength and special attack are revealed after a few defeats, and its field notes after more.',
@@ -8323,6 +8325,14 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 161, date: 'December 2026', title: 'Hold works for Embers, wage-free Quartermaster', items: [
+      'Hold works (buildings, renovations and decorations) and Pip’s Gilded Casket now cost Embers, at a set price that never changes with your income.',
+      'Every Ember you earn is also yours to spend. Spending never lowers your Ember bonus, and Embers to spend are kept through New Playthroughs.',
+      'You start with Embers to spend equal to your Embers now, and finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more each day.',
+      'Everything you already built stays yours.',
+      'A hire working the Quartermaster job now draws no wage, so leveling your Quartermaster always saves gold.',
+      'Unlocking more skills no longer shrinks the battle window: every ability stays on one row on desktop.',
+    ] },
     { v: 160, date: 'December 2026', title: 'Farming fix and enchant search', items: [
       'Descend automatically now stays off after a failed guardian or a defeat while you farm a floor. Your party rests and goes back to the floor you were farming.',
       'Gear search now finds enchants too, like Piercing or Might.',
@@ -9195,10 +9205,11 @@
   const hrs = h => h < 1 ? Math.round(h * 60) + ' minutes' : h + (h === 1 ? ' hour' : ' hours');
   const rarName = r => r === 'rset' ? 'Region set' : (L.RARITY.find(x => x.id === r) || { name: r }).name;
   function dicerPanelHtml() {
-    const gold = '<span class="epdust">' + icon('coin') + '<b>' + fmt(S.gold) + '</b> gold</span>', own = L.curiosOf(S), n = L.curioCount(S), pip = S.pip || { n: 0 };
+    const gold = '<span class="epdust">' + icon('coin') + '<b>' + fmt(S.gold) + '</b> gold · ' + icon('flame') + '<b>' + fmt(L.emberLeft(S)) + '</b> Embers</span>', own = L.curiosOf(S), n = L.curioCount(S), pip = S.pip || { n: 0 };
     const head = '<div class="ephead"><b>Pip’s Lucky Crates</b>' + gold + '</div>' + (DW.done ? '<div class="ewdone">' + icon('star') + '<span>' + DW.done + '</span></div>' : '');
-    const crate = c => { const cost = L.crateCost(S, c.id), odds = c.odds.map(([k, p]) => rarName(k) + ' ' + Math.round(p * 1000) / 10 + '%').join(' · ');
-      return '<div class="rgrow"><div><b>' + c.name + '</b><small>' + hrs(c.h) + ' of your income · ' + odds + (c.cu ? ' · Curio ' + Math.round(c.cu * 1000) / 10 + '%' : '') + '</small></div><button class="btn small" data-crate="' + c.id + '"' + (S.gold < cost ? ' disabled title="Not enough gold"' : '') + '>' + icon('coin') + fmt(cost) + '</button></div>'; };
+    const crate = c => { const cost = L.crateCost(S, c.id), em = L.crateEmbers(c.id), odds = c.odds.map(([k, p]) => rarName(k) + ' ' + Math.round(p * 1000) / 10 + '%').join(' · ');
+      const no = em ? !L.canSpendEmbers(S, cost) : S.gold < cost;
+      return '<div class="rgrow"><div><b>' + c.name + '</b><small>' + (em ? 'Paid in Embers · ' : hrs(c.h) + ' of your income · ') + odds + (c.cu ? ' · Curio ' + Math.round(c.cu * 1000) / 10 + '%' : '') + '</small></div><button class="btn small" data-crate="' + c.id + '"' + (no ? ' disabled title="Not enough ' + (em ? 'Embers to spend' : 'gold') + '"' : '') + '>' + icon(em ? 'flame' : 'coin') + fmt(cost) + '</button></div>'; };
     const shelf = L.CURIOS.map(q => { const has = own[q.id], held = has && L.curioHeld(S, q.id);
       return '<div class="cuitem' + (has ? ' own' : '') + '"><b>' + (has ? esc(q.name) : '???') + '</b><small>' + (has ? esc(q.fx) : 'Not found yet') + '</small>' + (has && !held ? '<button class="btn ghost small" data-curetake="' + q.id + '">Take it again</button>' : '') + '</div>'; }).join('');
     return head + '<h3 class="ewq">“Fortune favours the bold, friend. Pick a crate.”</h3>' +
@@ -9206,18 +9217,18 @@
       '<div class="rglist">' + L.CRATES.map(crate).join('') + '</div>' +
       '<h3 class="sub">The Curio shelf (' + n + ' of ' + L.CURIOS.length + ')</h3><p class="note small">Each Curio you own adds +' + Math.round(L.CURIO_PER * 100) + '% party damage, +' + Math.round((L.CURIOS.length * L.CURIO_PER + L.CURIO_ALL) * 100) + '% with all ' + L.CURIOS.length + '. You never find one you already own, and a Gilded Casket brings one at least every ' + L.CURIO_PITY + ' (' + (pip.n || 0) + ' since your last). Curios stay yours through New Playthroughs: take them again here for free.</p>' +
       '<div class="cushelf">' + shelf + '</div>' +
-      '<p class="note small">Crates cost gold only, never Sigils. Prices follow your usual income in the deep and are set once a day.</p>';
+      '<p class="note small">Crates never cost Sigils. The Pouch and Coffer cost gold, priced off your usual income in the deep and set once a day. The Gilded Casket costs Embers to spend, the same every day.</p>';
   }
   $('enchpanel') && $('enchpanel').addEventListener('click', e => {
     if (shopKind() !== 'dicer') return;
     const t = e.target.closest('[data-crate],[data-curetake]'); if (!t || t.disabled) return;
     if (t.dataset.curetake) { const it = L.retakeCurio(S, t.dataset.curetake); if (it) { save(); updateGear(true); shopBurst(); DW.done = esc(L.gearName(it)) + ' is back in your bag.'; paintEnchPanel(true); } return; }
-    const was = S.gold, r = L.openCrate(S, t.dataset.crate); if (!r) return;
+    const r = L.openCrate(S, t.dataset.crate); if (!r) return;
     save(); try { pushCloud(true); } catch (x) {} updateGear(true); shopBurst();
     const c = L.crateById(t.dataset.crate);
-    craftLog('coin', 'Opened a ' + c.name + ' at Pip’s wagon', L.gearName(r.item) + (r.curio ? ' and the Curio ' + L.gearName(r.curio) : '') + '.', [craftItem(r.item)].concat(r.curio ? [craftItem(r.curio)] : []), [craftCost(r.cost, 'gold')]);
+    craftLog('coin', 'Opened a ' + c.name + ' at Pip’s wagon', L.gearName(r.item) + (r.curio ? ' and the Curio ' + L.gearName(r.curio) : '') + '.', [craftItem(r.item)].concat(r.curio ? [craftItem(r.curio)] : []), [craftCost(r.cost, r.em ? 'Embers' : 'gold')]);
     if (r.curio) { sfx.boss && sfx.boss(); toast('crown', 'CURIO: ' + L.gearName(r.curio), L.curioById(r.curio.cu).fx + '. It’s in your bag.', 'feat'); } else sfx.relic();
-    DW.done = 'The ' + c.name + ' held <b>' + esc(L.gearName(r.item)) + '</b> (' + rarName(r.item.rset != null ? 'rset' : r.item.rar) + ')' + (r.curio ? ' and the Curio <b>' + esc(L.gearName(r.curio)) + '</b>!' : '.') + ' -' + fmt(was - S.gold) + ' gold.';
+    DW.done = 'The ' + c.name + ' held <b>' + esc(L.gearName(r.item)) + '</b> (' + rarName(r.item.rset != null ? 'rset' : r.item.rar) + ')' + (r.curio ? ' and the Curio <b>' + esc(L.gearName(r.curio)) + '</b>!' : '.') + ' -' + fmt(r.cost) + (r.em ? ' Embers.' : ' gold.');
     paintEnchPanel(true);
   });
   // Gulp's state from the server: { fed, m, mood, top, mine: { m, today }, gob, stir, prev }.
@@ -9313,21 +9324,22 @@
   // Hold renovations and decorations (NP+): one-time gold projects, opened from the Hold view.
   function openWorks() {
     const row = (x, perk) => { const has = S.reno && S.reno[x.id], cost = L.renoCost(S, x.id);
-      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>' + esc(x.line) + (perk ? ' · <b>' + esc(x.fx) + '</b>' : ' · looks only') + ' · ' + hrs(x.h) + ' of your best daily income</small></div>' +
-        (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-reno="' + x.id + '"' + (S.gold < cost ? ' disabled title="Not enough gold"' : '') + '>' + icon('coin') + fmt(cost) + '</button>') + '</div>'; };
+      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>' + esc(x.line) + (perk ? ' · <b>' + esc(x.fx) + '</b>' : ' · looks only') + '</small></div>' +
+        (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-reno="' + x.id + '"' + (!L.canSpendEmbers(S, cost) ? ' disabled title="Not enough Embers to spend"' : '') + '>' + icon('flame') + fmt(cost) + '</button>') + '</div>'; };
     const brow = x => { const has = L.holdHas(S, x.id), cost = L.holdCost(S, x.id);
-      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>The ' + esc(x.from) + ' rebuilt. ' + esc(x.line) + ' · <b>' + esc(x.fx) + '</b> · ' + hrs(x.h) + ' of your best daily income</small></div>' +
-        (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-hold="' + x.id + '"' + (S.gold < cost ? ' disabled title="Not enough gold"' : '') + '>' + icon('coin') + fmt(cost) + '</button>') + '</div>'; };
-    modal('<div class="maphead"><div><h2>' + (L.holdOpen(S) ? 'Rebuild the Hold' : 'Hold works') + '</h2><small>Built once, kept through Rekindles and every New Playthrough.</small></div><button class="iconbtn" id="wk-x" aria-label="Close">&times;</button></div>' +
+      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>The ' + esc(x.from) + ' rebuilt. ' + esc(x.line) + ' · <b>' + esc(x.fx) + '</b></small></div>' +
+        (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-hold="' + x.id + '"' + (!L.canSpendEmbers(S, cost) ? ' disabled title="Not enough Embers to spend"' : '') + '>' + icon('flame') + fmt(cost) + '</button>') + '</div>'; };
+    modal('<div class="maphead"><div><h2>' + (L.holdOpen(S) ? 'Rebuild the Hold' : 'Hold works') + '</h2><small>Built once with Embers, kept through Rekindles and every New Playthrough.</small></div><button class="iconbtn" id="wk-x" aria-label="Close">&times;</button></div>' +
+      '<p class="note small"><span class="epdust">' + icon('flame') + '<b>' + fmt(L.emberLeft(S)) + '</b> Embers to spend</span></p>' +
       (L.holdOpen(S) ? '<h3 class="sub">Buildings</h3><p class="note small">Act Two is open: the tents can become real buildings.</p><div class="rglist">' + L.HOLD_BUILD.map(brow).join('') + '</div>' : '') +
       (L.npPlus(S) ? '<h3 class="sub">Renovations</h3><div class="rglist">' + L.RENOS.map(x => row(x, true)).join('') + '</div>' +
       '<h3 class="sub">Decorations</h3><div class="rglist">' + L.DECOS.map(x => row(x, false)).join('') + '</div>' : '<p class="note small">Renovations and decorations open with a New Playthrough.</p>') +
-      '<p class="note small">Prices follow your usual income in the deep and are set once a day.</p><div class="row"><button class="btn ghost" id="wk-hold">&larr; The Hold</button></div>', md => {
+      '<p class="note small">Every Ember you earn by rekindling is also yours to spend, and finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more. Spending them never lowers your Ember bonus, and Embers to spend are kept through New Playthroughs.</p><div class="row"><button class="btn ghost" id="wk-hold">&larr; The Hold</button></div>', md => {
         md.querySelector('#wk-x').onclick = closeModal; md.querySelector('#wk-hold').onclick = openHold;
         md.querySelectorAll('[data-hold]').forEach(b => b.onclick = () => { const x = L.HOLD_BUILD.find(q => q.id === b.dataset.hold), c = L.buildHold(S, x.id); if (!c) return;
-          save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('star', x.name + ' is built', x.fx + '. -' + fmt(c) + ' gold.', 'feat'); updatePanel(true); updateSeats(true); openWorks(); });
+          save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('star', x.name + ' is built', x.fx + '. -' + fmt(c) + ' Embers.', 'feat'); updatePanel(true); updateSeats(true); openWorks(); });
         md.querySelectorAll('[data-reno]').forEach(b => b.onclick = () => { const id = b.dataset.reno, x = L.RENOS.find(q => q.id === id) || L.DECOS.find(q => q.id === id), c = L.buildReno(S, id); if (!c) return;
-          save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('star', x.name + ' is built', (x.fx ? x.fx + '. ' : '') + '-' + fmt(c) + ' gold.', 'feat'); updatePanel(true); openWorks(); });
+          save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('star', x.name + ' is built', (x.fx ? x.fx + '. ' : '') + '-' + fmt(c) + ' Embers.', 'feat'); updatePanel(true); openWorks(); });
       });
   }
   // ---------- The Ember Ring (PvP) ----------

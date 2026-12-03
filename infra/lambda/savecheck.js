@@ -28,7 +28,13 @@ const R = {
   BAG_PAD: 150, BAG_S: 10,             // bag: 150 + 1 per 10 s (honest max seen: 66)
   TK_PAD: 25, TK_MIN: 60,              // Rift tokens: 25 + 1 a minute (a whole world boss gives about 15)
   BUY_SLACK: 0.25,                     // a new renovation or Curio must have cost at least a quarter of its price
+  EMB_DAY: 10, EMB_PAD: 2,             // v161: Embers to spend may grow by the Embers earned + 10 a day (daily quests) + 2
 };
+// v161 (John, 2 Dec 2026): Hold works and the Gilded Casket cost Embers to spend (core.js emberPrice = 10 per hour of the
+// old gold price). A save from the v161 game carries emberSpend (to spend) and emberSpent (spent so far, never goes down).
+const EMBER_H = 10, HOLD_H = { barracks: 12, forge: 18, tower: 24, gate: 24, maproom: 36 }, CASKET_H = 12, COFFER_H = 3;
+// Most Embers one Rekindle can pay (core.js embersFor at floor 400, Ember Heart +5% a level).
+const emberMax = heart => Math.floor(Math.pow(400 - 60, 1.25) / 10 * (1 + 0.05 * Math.max(0, heart || 0)));
 // core.js foeGold for the normal foes of floor f (GOLD_SOFT_FLOOR 100, GOLD_SOFT_RATE 1.06), as log10, so the server
 // needs no copy of the game rules. Floors 1-100 from the table, then +log10(1.06) a floor.
 const FG = [0.0969, 0.0969, 0.104, 0.1116, 0.1197, 0.1283, 0.1374, 0.147, 0.1572, 0.168, 0.1794, 0.1914, 0.204, 0.2173, 0.2312, 0.2458, 0.2611, 0.2771, 0.2937, 0.311, 0.329, 0.3477, 0.3671, 0.3871, 0.4078, 0.4292, 0.4512, 0.4738, 0.4971, 0.5209, 0.5453, 0.5703, 0.5958, 0.6219, 0.6484, 0.6754, 0.7029, 0.7308, 0.7591, 0.7879, 0.817, 0.8464, 0.8762, 0.9063, 0.9367, 0.9674, 0.9984, 1.0296, 1.061, 1.0926, 1.1245, 1.1565, 1.1888, 1.2211, 1.2537, 1.2864, 1.3192, 1.3521, 1.3852, 1.4184, 1.4517, 1.49, 1.5284, 1.567, 1.6057, 1.6444, 1.6832, 1.7221, 1.7611, 1.8001, 1.8392, 1.8783, 1.9175, 1.9567, 1.9959, 2.0352, 2.0746, 2.1139, 2.1533, 2.1927, 2.2322, 2.2716, 2.3111, 2.3506, 2.3901, 2.4296, 2.4692, 2.5087, 2.5483, 2.5878, 2.6274, 2.667, 2.7066, 2.7462, 2.7858, 2.8254, 2.8651, 2.9047, 2.9443, 2.984, 3.0236];
@@ -47,7 +53,8 @@ function point(s, at, dv) {
   const t = (s && s.stats) || {};
   return { at, dv: String(dv || '').slice(0, 12), g: num(s.gold), ge: num(t.goldEarned), x: num(s.hxp), f: num(s.maxFloorEver), pt: num(t.playTime),
     b: Array.isArray(s.bag) ? s.bag.length : 0, tk: num(s.wbTok), cr: num(s.created), np: num(s.np),
-    rn: keys(s.reno), cu: keys(s.curios) };
+    rn: keys(s.reno), cu: keys(s.curios),
+    ...(s.emberSpend != null ? { e: num(s.embers), es: num(s.emberSpend), ex: num(s.emberSpent), rk: num(t.rekindles), hd: keys(s.hold), ht: num((s.relics || {}).heart) } : {}) };
 }
 const p90 = h => { if (!h.length) return 0; const a = h.slice().sort((p, q) => p - q); return a[Math.min(a.length - 1, Math.floor(a.length * 0.9))]; };
 const median = h => { if (!h.length) return 0; const a = h.slice().sort((p, q) => p - q); return a[a.length >> 1]; };
@@ -95,7 +102,32 @@ function check(ck, s, now, ctx) {
     // player had plus what they earned since. Price = hours of income; income an hour is estimated from the player's
     // median multiple (the game prices from a slow average of its own away income, so only a quarter is required).
     // rn/cu are null on points seeded from the activity log, which does not record them.
-    if (ref.rn && ref.cu) {
+    // v161: a save from the Ember-priced game (both points carry es) is checked in Embers instead of gold.
+    const emb = ref.es != null && cur.es != null;
+    if (emb) {
+      if (cur.ex < ref.ex) bad('ember', 'Embers spent went down: ' + big(ref.ex) + ' to ' + big(cur.ex) + '.');
+      // Embers earned since: the bonus can only grow by what the Rekindles in between could pay. A new NP+ tier resets
+      // the bonus, so it counts from zero plus one Rekindle the old tier made just before the start.
+      const drk = Math.max(0, cur.rk - ref.rk), mx = emberMax(Math.max(cur.ht, ref.ht));
+      const earned = newTier ? cur.e + mx : Math.max(0, cur.e - ref.e);
+      if (!newTier && earned > drk * mx + R.EMB_PAD) bad('ember', 'Gained ' + big(earned) + ' Embers from ' + drk + ' Rekindles (at most ' + big(drk * mx) + ').');
+      const days = Math.floor(now / 864e5) - Math.floor(ref.at / 864e5) + 1, grow = (cur.es + cur.ex) - (ref.es + ref.ex);
+      if (grow > earned + R.EMB_DAY * days + R.EMB_PAD) bad('ember', 'Embers to spend grew by ' + big(grow) + '; at most ' + big(earned + R.EMB_DAY * days) + ' was earned.');
+      // New works must have been paid for in Embers. A new Curio came from a Gilded Casket (Embers) or a Coffer (gold).
+      if (ref.rn && ref.hd) {
+        const nrn = cur.rn.filter(k => !ref.rn.includes(k)), nhd = cur.hd.filter(k => !ref.hd.includes(k));
+        const need = EMBER_H * (nrn.reduce((a, k) => a + (RENO_H[k] || 24), 0) + nhd.reduce((a, k) => a + (HOLD_H[k] || 24), 0)), paid = cur.ex - ref.ex;
+        if (need > 0 && paid < need) bad('buy', 'New ' + nrn.concat(nhd).join(', ') + ' (' + big(need) + ' Embers) but only ' + big(Math.max(0, paid)) + ' Embers were spent.');
+        if (ref.cu) {
+          const ncu = cur.cu.filter(k => !ref.cu.includes(k)), left = Math.max(0, paid - need);
+          if (ncu.length && left < EMBER_H * CASKET_H * ncu.length) {
+            const ih = (hist.length >= R.HIST ? median(hist) : 0) * norm(ref.f, ref.np) * 3600, spent = ref.g + Math.max(0, dge) + Math.max(0, ctx.crd || 0) - cur.g, gneed = R.BUY_SLACK * COFFER_H * ih * ncu.length;
+            if (ih > 0 && gneed > R.GMIN && spent < gneed) bad('buy', 'New ' + ncu.join(', ') + ' with no Gilded Casket (Embers) or Coffer (gold) paid for.');
+          }
+        }
+      }
+    }
+    if (!emb && cur.es == null && ref.rn && ref.cu) { // the first v161 save has no Ember point to compare yet
       const nrn = cur.rn.filter(k => !ref.rn.includes(k)), ncu = cur.cu.filter(k => !ref.cu.includes(k));
       if (nrn.length || ncu.length) {
         const ih = (hist.length >= R.HIST ? median(hist) : 0) * norm(ref.f, ref.np) * 3600;
@@ -144,4 +176,4 @@ function seed(rows) {
   if (ck) { for (const p of ck.pts) p.rn = p.cu = null; if (ck.hw) ck.hw.rn = ck.hw.cu = null; }
   return ck;
 }
-module.exports = { R, check, trustedGold, seed, point, foeGold, heroLv, big, span };
+module.exports = { R, emberMax, check, trustedGold, seed, point, foeGold, heroLv, big, span };

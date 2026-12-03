@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- lh-build 202612022219 -->
+<!-- lh-build 202612031335 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -60,11 +60,11 @@ for(var i=0;i<M.length&&!r;i++)if(M[i][0].test(h))r=M[i][1];
 if(!r)r=("web-"+h.replace(/[^a-z0-9]+/g,"-")).slice(0,24).replace(/-+$/,"")}
 ls.setItem("lh_ref",r.toLowerCase())})()}catch(e){}</script>
 <script>/* Inside Discord (Activity frame), or localhost with ?discord=mock: load the Discord SDK and the Activity glue (discord/boot.js). */
-if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202612022219"><\/script><script src="discord/boot.js?v=202612022219"><\/script>');</script>
+if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202612031335"><\/script><script src="discord/boot.js?v=202612031335"><\/script>');</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612022219">
+<link rel="stylesheet" href="style.css?v=202612031335">
 </head>
 <body>
 <div id="app">
@@ -77,7 +77,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
     <div class="purse">
       <div class="stat gold" data-tip="Gold. Every monster drops some. Spend it on training, upgrades and the Store."><svg viewBox="0 0 24 24"><use href="#i-coin"/></svg><span id="gold">0</span></div>
       <div class="stat dps" data-tip="Party damage per second, with every bonus counted."><svg viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="dps">0</span><small>/s</small></div>
-      <div class="stat ember" data-tip="Embers. Each one adds 4% damage and gold for good. Earned by rekindling."><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg><span id="embers">0</span></div>
+      <div class="stat ember" id="embstat" data-tip="Embers. Each one adds 4% damage and gold for good. Earned by rekindling. Every Ember earned is also yours to spend on Hold works and Gilded Caskets; spending never lowers the bonus."><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg><span id="embers">0</span></div>
       <div class="stat dust" data-tip="Dust. Scrap gear to get it, more from rarer and deeper pieces. Enchanting and disenchanting cost Dust."><svg viewBox="0 0 24 24"><use href="#i-dust"/></svg><span id="dust">0</span></div>
       <button class="stat sigils" id="sigils" data-tip="Sigils. Tap to open the Sigil shop: Lanternholder, looks, Bag of Holding and packs." hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg><span id="sigilct">0</span></button>
     </div>
@@ -323,14 +323,14 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
   window.LH_CLOUD = { region: "us-east-1", clientId: "191dppk0cud8d3bdgh3lbmgjr2", api: "https://nyu3u8gc73.execute-api.us-east-1.amazonaws.com" };
 </script>
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<script>window.LH_BUILD = "202612022219";</script>
+<script>window.LH_BUILD = "202612031335";</script>
 <script>window.LH_SUPPORT_URL = "https://buymeacoffee.com/born2gamellc"; /* Buy Me a Coffee page; the button stays hidden while this is empty */</script>
-<script src="music.js?v=202612022219"></script>
-<script src="core.js?v=202612022219"></script>
-<script src="sprites.js?v=202612022219"></script>
-<script src="vector.js?v=202612022219"></script>
-<script src="holdart.js?v=202612022219"></script>
-<script src="ui.js?v=202612022219"></script>
-<script src="intro.js?v=202612022219"></script>
+<script src="music.js?v=202612031335"></script>
+<script src="core.js?v=202612031335"></script>
+<script src="sprites.js?v=202612031335"></script>
+<script src="vector.js?v=202612031335"></script>
+<script src="holdart.js?v=202612031335"></script>
+<script src="ui.js?v=202612031335"></script>
+<script src="intro.js?v=202612031335"></script>
 </body>
 </html>
