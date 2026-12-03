@@ -77,7 +77,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
     <div class="purse">
       <div class="stat gold" data-tip="Gold. Every monster drops some. Spend it on training, upgrades and the Store."><svg viewBox="0 0 24 24"><use href="#i-coin"/></svg><span id="gold">0</span></div>
       <div class="stat dps" data-tip="Party damage per second, with every bonus counted."><svg viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="dps">0</span><small>/s</small></div>
-      <div class="stat ember" data-tip="Embers. Each one adds 4% damage and gold for good. Earned by rekindling."><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg><span id="embers">0</span></div>
+      <div class="stat ember" id="embstat" data-tip="Embers. Each one adds 4% damage and gold for good. Earned by rekindling. Every Ember earned is also yours to spend on Hold works and Gilded Caskets; spending never lowers the bonus."><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg><span id="embers">0</span></div>
       <div class="stat dust" data-tip="Dust. Scrap gear to get it, more from rarer and deeper pieces. Enchanting and disenchanting cost Dust."><svg viewBox="0 0 24 24"><use href="#i-dust"/></svg><span id="dust">0</span></div>
       <button class="stat sigils" id="sigils" data-tip="Sigils. Tap to open the Sigil shop: Lanternholder, looks, Bag of Holding and packs." hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg><span id="sigilct">0</span></button>
     </div>

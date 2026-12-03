@@ -17,7 +17,7 @@ const reno1 = L.renoCost(s, 'tower'), crate1 = L.crateCost(s, 'pouch');
 // The day after a Rekindle: the steady average has fallen to a seventh.
 T.ok(at(d0 + DAY, LOW) === LOW, 'day 2: today’s locked income follows the Rekindle down');
 T.ok(L.renoCost(s, 'tower') === reno1, `day 2: a renovation still costs the day-1 price (${L.renoCost(s, 'tower')} vs ${reno1})`);
-T.ok(L.holdCost(s, 'forge') === L.holdPriceH(s, 18) && L.holdPriceH(s, 18) === Math.round(HIGH * 3600 * 18), 'day 2: Act Two buildings use the same best income');
+T.ok(L.holdCost(s, 'forge') === L.emberPrice(18) && L.emberPrice(18) === 180, 'day 2: Act Two buildings cost a flat 180 Embers (v161)');
 T.ok(L.crateCost(s, 'pouch') < crate1 / 5, 'day 2: Pip crates still follow today’s income');
 // A week later the old best has aged out.
 T.ok(at(d0 + 7 * DAY, LOW) === LOW && L.holdRate(s) === LOW, 'day 8: the day-1 best has aged out of the week');
@@ -27,7 +27,7 @@ at(d0 + 8 * DAY, 3 * LOW); at(d0 + 9 * DAY, LOW);
 T.ok(L.holdRate(s) === 3 * LOW, 'the best day of the week sets the price');
 s.np = 2; const t2 = L.npTier(s); s.pip.avg = { k: 2, t: t2, v: LOW / 2, at: s.clock, n: 3600e3 }; s.pip.lock = null;
 T.ok(L.holdRate(s) === 3 * LOW, 'a new NP+ tier still pays the week’s best from the last tier (NP+ start exploit, 2 Dec)');
-T.ok(L.renoCost(s, 'tower') === L.holdPriceH(s, 24) && L.renoCost(s, 'tower') >= Math.round(3 * LOW * 3600 * 24), 'a renovation right after an NP+ start is not floor-1 cheap');
+T.ok(L.renoCost(s, 'tower') === 240 && L.renoCost(s, 'tower') === reno1, 'a renovation right after an NP+ start costs the same 240 Embers (v161)');
 T.ok(L.crateCost(s, 'pouch') === Math.round(Math.max(3600, LOW / 2 * 3600) * 0.5), 'Pip crates still follow the new tier’s income');
 const at2 = (ms, v) => { s.clock = ms; s.pip.avg = { k: 2, t: t2, v, at: ms, n: 3600e3 }; s.pip.lock = null; return L.pipRate(s); };
 at2(d0 + 10 * DAY, LOW / 2); T.ok(s.pip.best.some(x => x.t === t) && s.pip.best.some(x => x.t === t2), 'history keeps both tiers inside the week');

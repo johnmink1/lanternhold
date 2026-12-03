@@ -1397,7 +1397,7 @@
       unlocked: [], levels: {}, party: [null, null, null, null, null],
       hp: {}, down: {}, abil: {}, minions: [], items: { draught: 1, oil: 0 }, campUntil: 0, jobs: {},
       skills: {}, kindling: 0, bagUps: 0, autoScrap: { on: false, r: ['common'], up: false }, unlocks: {}, kup: {}, autoTrain: {},
-      relics: {}, embers: 0, feats: {},
+      relics: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {},
       bag: [], gear: {}, lore: { hold: 1 },
       story: { seen: {}, queue: [] },
       autoAdvance: true, autoCast: true, retryAt: 0, formation: 1, formationManual: false,
@@ -4885,6 +4885,7 @@
   }
   function tick(s, dt, now, rng, events) {
     s.stats.playTime += dt; s.clock = now;
+    if (s.daily && !s.daily.e && Array.isArray(s.daily.q)) questEmbers(s);
     if (s.shuf && (now >= s.shuf.until || !s.foe || !s.foe.shOn)) shufRestore(s, events); // the line snaps back
     nxTick(s, dt, now, events);
     payWages(s, dt, now, events);
@@ -5089,7 +5090,7 @@
     const e = embersFor(s);
     if (e <= 0 || !canUse(s, 'rekindle')) return 0;
     s.kindling = (s.kindling || 0) + skillPointsFor(s);
-    s.embers += e; s.stats.rekindles++; qEv(s, 'rekindle');
+    s.embers += e; s.emberSpend = (s.emberSpend || 0) + e; s.stats.rekindles++; qEv(s, 'rekindle');
     s.gold = 0; s.floor = 1; s.foeIdx = 0; s.maxFloor = 1; s.foe = null; s.lantern = 0; s.campReturn = 0; s.campUntil = 0;
     for (const id of s.unlocked) s.levels[id] = 1;
     if (s.hero) s.levels.you = 1;
@@ -5118,7 +5119,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad'];
   // Applies the reset in place once the server has granted tier `tier` at time `at`. Returns false if not allowed.
   // force: the server says this account is already on `tier` (another device started it), so reset to it anyway.
   function startNP(s, tier, at, force) {
@@ -5248,6 +5249,8 @@
     }
     Object.assign(s, o);
     s.stats = Object.assign(newState().stats, o.stats || {});
+    // v161 Embers to spend (John, 2 Dec 2026): saves from before start with their current Embers to spend.
+    if (!(o.emberSpend >= 0)) s.emberSpend = Math.max(0, Math.floor(o.embers || 0)); if (!(o.emberSpent >= 0)) s.emberSpent = 0;
     if ((o.econ || 1) < 2) { const L = (o.levels && o.levels.you) || 0; s.gold = regold(o.gold || 0, L); s.stats.goldEarned = regold(s.stats.goldEarned || 0, L); s.econ = 2; }
     s.settings = Object.assign(newState().settings, o.settings || {});
     s.story = Object.assign({ seen: {}, queue: [] }, o.story || {});
@@ -5337,7 +5340,7 @@
   const CRATES = [
     { id: 'pouch', name: 'Cloth Pouch', h: 0.5, odds: [['fine', 0.6], ['rare', 0.3], ['epic', 0.09], ['set', 0.01]], cu: 0 },
     { id: 'coffer', name: 'Iron Coffer', h: 3, odds: [['rare', 0.55], ['epic', 0.35], ['set', 0.08], ['rset', 0.02]], cu: 0.005 },
-    { id: 'casket', name: 'Gilded Casket', h: 12, odds: [['epic', 0.63], ['set', 0.25], ['rset', 0.12]], cu: 0.09 },
+    { id: 'casket', name: 'Gilded Casket', h: 12, em: 1, odds: [['epic', 0.63], ['set', 0.25], ['rset', 0.12]], cu: 0.09 },
   ];
   const CURIO_PITY = 10, CURIO_PER = 0.01, CURIO_ALL = 0.02;
   const CURIOS = [
@@ -5352,7 +5355,9 @@
   ];
   const curioById = id => CURIOS.find(c => c.id === id);
   const crateById = id => CRATES.find(c => c.id === id);
-  const crateCost = (s, id) => priceH(s, crateById(id).h);
+  // v161: the Gilded Casket (the Curio crate) costs Embers; the Pouch and Coffer stay gold.
+  const crateEmbers = id => { const c = crateById(id); return !!(c && c.em); };
+  const crateCost = (s, id) => crateEmbers(id) ? emberPrice(crateById(id).h) : priceH(s, crateById(id).h);
   const curiosOf = s => s.curios || (s.curios = {});
   const curioCount = s => CURIOS.filter(c => curiosOf(s)[c.id]).length;
   const curioColl = s => { const n = curioCount(s); return n * CURIO_PER + (n >= CURIOS.length ? CURIO_ALL : 0); };
@@ -5381,8 +5386,9 @@
   // Opens one crate: gear always, a Curio sometimes (one you don't own yet; caskets guarantee one every CURIO_PITY).
   function openCrate(s, id, rng) {
     const r = rng || Math.random, c = crateById(id); if (!c || !npPlus(s) || !s.hero) return null;
-    const cost = crateCost(s, id); if (s.gold < cost) return null;
-    s.gold -= cost; const pip = s.pip || (s.pip = { n: 0, spent: 0, opened: 0 }); pip.spent += cost; pip.opened++;
+    const cost = crateCost(s, id), em = crateEmbers(id); if (em ? !canSpendEmbers(s, cost) : s.gold < cost) return null;
+    if (em) spendEmbers(s, cost); else s.gold -= cost;
+    const pip = s.pip || (s.pip = { n: 0, spent: 0, opened: 0 }); if (em) pip.emb = (pip.emb || 0) + cost; else pip.spent += cost; pip.opened++;
     let x = r(), rar = c.odds[c.odds.length - 1][0]; for (const [k, p] of c.odds) { if (x < p) { rar = k; break; } x -= p; }
     const item = crateGear(s, rar, r); s.bag.push(item); if (item.set) s.lore['set_' + item.set] = Date.now();
     let curio = null; const missing = CURIOS.filter(q => !curiosOf(s)[q.id]);
@@ -5392,8 +5398,8 @@
         const q = missing[Math.floor(r() * missing.length)]; curio = makeCurio(s, q.id, r); s.bag.push(curio); curiosOf(s)[q.id] = Date.now(); pip.n = 0;
       }
     }
-    s.stats.goldSunk = (s.stats.goldSunk || 0) + cost; qEv(s, 'crate', { id }); qSpend(s, 'pip', cost);
-    return { cost, item, curio };
+    if (!em) { s.stats.goldSunk = (s.stats.goldSunk || 0) + cost; qSpend(s, 'pip', cost); } qEv(s, 'crate', { id });
+    return { cost, em, item, curio };
   }
   // A Curio you own but no longer carry (sold, or left behind by a new NP+ tier) can be taken again from Pip for free.
   const curioHeld = (s, id) => s.bag.some(it => it.cu === id);
@@ -5431,17 +5437,31 @@
     { id: 'fount', name: 'Coin fountain', h: 24, line: 'A fountain in the yard that splashes gold coins.' },
     { id: 'statue', name: 'Statue of your hero', h: 48, line: 'Your hero in polished stone, in the middle of the Hold.' },
   ];
-  const renoCost = (s, id) => { const x = RENOS.find(q => q.id === id) || DECOS.find(q => q.id === id); return x ? holdPriceH(s, x.h) : Infinity; };
+  // v161 (John, 2 Dec 2026, picked "10 Embers per hour"): everything kept forever (Hold works and the Gilded Casket, which
+  // holds the Curios) costs a flat number of Embers, EMBER_H per hour of income it used to cost. The price no longer
+  // follows income, so a Rekindle or an NP+ start can't make it cheap (the v158/v159 exploits). Embers are spent from
+  // s.emberSpend, which every Ember earned also adds to; the Ember power bonus (s.embers) never goes down.
+  const EMBER_H = 10, QUEST_EMBERS = 10;
+  const emberPrice = h => Math.max(1, Math.round(h * EMBER_H));
+  const emberLeft = s => Math.max(0, Math.floor((s && s.emberSpend) || 0));
+  const canSpendEmbers = (s, n) => n > 0 && isFinite(n) && emberLeft(s) >= n;
+  function spendEmbers(s, n) { if (!canSpendEmbers(s, n)) return false; s.emberSpend = emberLeft(s) - n; s.emberSpent = (s.emberSpent || 0) + n; return true; }
+  // Finishing all three daily quests adds QUEST_EMBERS to spend, once a day (never to the power bonus).
+  function questEmbers(s) {
+    const d = s && s.daily; if (!d || !Array.isArray(d.q) || d.e || d.day !== questDay() || d.q.length < 3 || !d.q.every(q => q.have >= q.n)) return 0;
+    d.e = 1; s.emberSpend = emberLeft(s) + QUEST_EMBERS; return QUEST_EMBERS;
+  }
+  const renoCost = (s, id) => { const x = RENOS.find(q => q.id === id) || DECOS.find(q => q.id === id); return x ? emberPrice(x.h) : Infinity; };
   const renoVal = (s, k) => { if (!s) return 0; let v = k === 'hp' && holdHas(s, 'forge') ? 0.03 : 0; if (!s.reno) return v; for (const x of RENOS) if (x.k === k && s.reno[x.id]) v += x.v; return v; };
   function buildReno(s, id) {
     if (!npPlus(s) || !s.hero) return false; s.reno = s.reno || {}; if (s.reno[id]) return false;
-    const cost = renoCost(s, id); if (!(cost <= s.gold)) return false;
-    s.gold -= cost; s.reno[id] = Date.now(); s.stats.goldSunk = (s.stats.goldSunk || 0) + cost; qEv(s, RENOS.some(x => x.id === id) ? 'reno' : 'deco'); return cost;
+    const cost = renoCost(s, id); if (!spendEmbers(s, cost)) return false;
+    s.reno[id] = Date.now(); qEv(s, RENOS.some(x => x.id === id) ? 'reno' : 'deco'); return cost;
   }
 
 
   // ---------- Rebuild the Hold (roadmap Act II, built v146) ----------
-  // Once a hero reaches Act Two the Hold's tents can be rebuilt as buildings, each a one-time gold buy (hours of income,
+  // Once a hero reaches Act Two the Hold's tents can be rebuilt as buildings, each a one-time buy (v161: Embers to spend,
   // like renovations) with a lasting perk. They are kept through Rekindles and New Playthroughs.
   const HOLD_BUILD = [
     { id: 'barracks', name: 'The Barracks', from: 'Campfire', h: 12, fx: '+2 spots at the fire', line: 'Bunks, a long table and a roof over the Campfire. Room for two more companions.' },
@@ -5452,11 +5472,11 @@
   ];
   const holdOpen = s => !!(s && s.hero && (s.maxFloorEver || 0) > ACT_ONE_END && actTwoOpen());
   const holdHas = (s, id) => !!(s && s.hold && s.hold[id]);
-  const holdCost = (s, id) => { const x = HOLD_BUILD.find(q => q.id === id); return x ? holdPriceH(s, x.h) : Infinity; };
+  const holdCost = (s, id) => { const x = HOLD_BUILD.find(q => q.id === id); return x ? emberPrice(x.h) : Infinity; };
   function buildHold(s, id, now) {
     if (!holdOpen(s) || !HOLD_BUILD.some(x => x.id === id) || holdHas(s, id)) return false;
-    const c = holdCost(s, id); if (!(c <= s.gold)) return false;
-    s.gold -= c; s.hold = s.hold || {}; s.hold[id] = now || Date.now(); s.stats.goldSunk = (s.stats.goldSunk || 0) + c; qEv(s, 'reno');
+    const c = holdCost(s, id); if (!spendEmbers(s, c)) return false;
+    s.hold = s.hold || {}; s.hold[id] = now || Date.now(); qEv(s, 'reno');
     return c;
   }
   // The Enchanter's Dust Press: gold into Dust at a poor rate, capped each day.
@@ -5962,7 +5982,7 @@
   const api = {
     perkList, perkNum, perkTotals,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
+    npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,
