@@ -2472,6 +2472,7 @@
     if (force || key !== abilKey) {
       abilKey = key;
       box.classList.toggle('more', specs.length > 0);
+      box.dataset.n = S.party.length + specs.length; // v161: the bar sizes its buttons to fit every skill on one row (desktop)
       const hc = specs.length && L.memberById('you').cls;
       box.innerHTML = S.party.map((id, i) => {
         if (!id) return '<div class="skill locked"><svg viewBox="0 0 24 24"><use href="#i-user"/></svg><div><b>Empty seat</b><small>&nbsp;</small></div><kbd>' + (i + 1) + '</kbd></div>';
@@ -2496,7 +2497,7 @@
       b.classList.toggle('active', !!active); b.classList.toggle('ready', !cd && !down && !lack); b.classList.toggle('lack', lack); b.disabled = down;
       const sm = b.querySelector('small'), ov = b.querySelector('.cd');
       b.classList.toggle('stun', !!cc); if (cc) b.classList.remove('ready');
-      sm.textContent = down ? m.name + ' has fallen' : cc ? (cc.k === 'stun' ? 'Stunned ' : 'Disarmed ') + fmtTime((cc.until - now) / 1000) : active ? 'Active ' + fmtTime((st.until - now) / 1000) : cd ? 'Ready in ' + fmtTime(cd) : lack ? (L.oom(S, id) ? 'Out of mana' : 'Needs ' + L.AB_COST + ' ' + rn) : m.name + ' · Ready';
+      sm.textContent = down ? m.name + ' has fallen' : cc ? (cc.k === 'stun' ? 'Stunned ' : 'Disarmed ') + fmtTime((cc.until - now) / 1000) : active ? 'Active ' + fmtTime((st.until - now) / 1000) : cd ? 'Ready in ' + fmtTime(cd) : lack ? (L.oom(S, id) ? 'Out of mana' : 'Needs ' + L.AB_COST + ' ' + rn) : +box.dataset.n >= 6 ? 'Ready' : m.name + ' · Ready'; // v161: narrow buttons keep the word that matters
       ov.style.transform = 'scaleX(' + (cd && !active ? cd / ab.cd : 0) + ')';
     });
   }
