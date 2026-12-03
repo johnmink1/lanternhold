@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v159 is live (2 Dec 2026). The next release is v160. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v160 is live (2 Dec 2026). The next release is v161. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -67,6 +67,10 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v160 (2 Dec 2026, John: "sure and push the patch for it"): Descend fix + enchant search
+- Bug (Kyvia, Discord 2 Dec 2026, floor 20 NP+2): Descend automatically switched itself back on every few minutes while farming. Cause: a failed guardian or a wipe armed the 75 s retry (`retryAt`), which always set `autoAdvance = true`, and manual travel did not cancel it. Fix: `retryLater` keeps the farmed floor in `s.retryF` when Descend was off; after resting the party returns there and Descend stays off. `stopRetry` is called by Next, Previous, map travel, Farm, camp, Descend from camp and the toggle. Coming back from camp still turns Descend on (intended). Test: `tests/descend.test.js`. Baseline (1 h farming floor 20, Descend off): self-switch-ons 19/1/1 at power level 15/25/40 before, 0 after.
+- Gear search matches enchants (Kyvia, Discord 2 Dec 2026: "Adding Enchants to the gear search would be nice, especially with things like Piercing"). `invText` in ui.js adds each enchant's name and effect text (`L.enchList` + `L.enchText`) plus the word "enchant"; placeholder now "Search gear: name, set, enchant, class...". Display only. Test: `tests/ui/enchsearch.ui.js`. Patch line: "Gear search now finds enchants too, like Piercing or Might."
 
 ## v159 (2 Dec 2026, hotfix + PR #155): Hold works after an NP+ start
 - Exploit: v158 kept `s.pip.best` per NP+ tier, so right after starting a new tier (income back to floor 1) every Hold work cost about an hour of floor-1 gold. Found in the log sweep: Kyvia started NP+2 at 12:59 UTC 2 Dec (she had paid the full 10.9T for the Campfire a minute before).

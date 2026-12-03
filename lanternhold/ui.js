@@ -1,4 +1,4 @@
-/* lh-build 202612021433 */
+/* lh-build 202612022219 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1522,7 +1522,7 @@
       } else if (e.type === 'daycap') {
         toast('relic', 'Daily relic limit reached', 'Repeat guardian kills give no more relics today. First clears still can. Quest book > Today\u2019s limits shows every daily limit.', 'relic');
       } else if (e.type === 'retry') {
-        toast('sword', 'Back to the stair', 'Your party has rested and heads back down.', 'feat');
+        toast('sword', 'Back to the stair', e.farm ? 'Your party has rested and is back on floor ' + e.farm + '. Descend automatically stays off, so they keep farming here.' : 'Your party has rested and heads back down.', 'feat');
       } else if (e.type === 'hcdie') {
         sfx.fail(); toast('skull', esc(e.name) + ' died', 'Hardcore: they are gone for good. Return to camp while anyone stands and their gear comes home.', 'warn');
       } else if (e.type === 'hcherofall' || e.type === 'hcwipe') {
@@ -1537,7 +1537,7 @@
         $('auto').checked = false;
       } else if (e.type === 'bossfail') {
         sfx.fail();
-        toast('lock', 'The lantern guttered out', e.name + ' held the stairs. Your party fell back a floor and will try again soon.', 'warn');
+        toast('lock', 'The lantern guttered out', e.name + ' held the stairs. Your party fell back a floor and will try again soon.' + (S.retryF ? ' Descend automatically stays off.' : ''), 'warn');
         $('auto').checked = false;
       }
     }
@@ -1829,13 +1829,13 @@
   const downLabel = () => backTo() > 1 ? 'Descend to floor ' + backTo() : 'Start fighting';
   function goCamp() {
     S.campReturn = Math.max(S.campReturn || 0, S.floor);
-    L.gotoFloor(S, L.CAMP_FLOOR); S.autoAdvance = false; $('auto').checked = false;
+    L.gotoFloor(S, L.CAMP_FLOOR); S.autoAdvance = false; L.stopRetry(S); $('auto').checked = false;
     closeModal(); save(); updateStage(); updatePanel(true); sfx.buy();
     toast('flame', 'Back at the main camp', 'Swap companions, recruit, train and gear up. Descend takes you to floor ' + backTo() + ', the top of the region you left.', 'feat');
   }
   function descend() {
     const f = backTo();
-    L.gotoFloor(S, f); S.autoAdvance = true; $('auto').checked = true; S.campReturn = 0;
+    L.gotoFloor(S, f); S.autoAdvance = true; L.stopRetry(S); $('auto').checked = true; S.campReturn = 0;
     save(); updateStage(); updatePanel(true);
     toast('map', 'Down to floor ' + f, L.biomeOf(f).name + '. The party fights its way back down from here.', '');
   }
@@ -2534,7 +2534,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-farm]'); if (!b) return;
     const f = +b.dataset.farm; if (!(f > 0) || f > S.maxFloor) return;
-    L.gotoFloor(S, f); S.autoAdvance = false; S.campReturn = 0; $('auto').checked = false; updateStage();
+    L.gotoFloor(S, f); S.autoAdvance = false; L.stopRetry(S); S.campReturn = 0; $('auto').checked = false; updateStage();
     toast('map', 'Farming floor ' + f, 'Descend automatically is off, so the party stays on floor ' + f + ' and fights it again and again. Turn it back on to keep going down.', '');
     document.querySelectorAll('[data-farm]').forEach(x => { x.textContent = +x.dataset.farm === f ? 'Farming here' : 'Farm floor ' + x.dataset.farm; });
   });
@@ -2548,9 +2548,10 @@
   try { Object.assign(INV, JSON.parse(localStorage.getItem('lh_inv') || '{}')); } catch (e) {}
   INV.q = '';
   const invSave = () => { try { localStorage.setItem('lh_inv', JSON.stringify(Object.assign({}, INV, { q: '' }))); } catch (e) {} };
-  // Everything a search can match: name, rarity, type, effect, set and job set names, who can use it and who wears it.
+  // Everything a search can match: name, rarity, type, effect, enchants (name and what they do, Kyvia 2 Dec 2026), set and
+  // job set names, who can use it and who wears it.
   const invText = it => { const w = L.wearer(S, it.uid), set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
-    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), set && set.name, rs && rs.name, it.jset && 'job set', it.aff && 'job bonus',
+    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.jset && 'job set', it.aff && 'job bonus',
       (L.usersOf(it) || L.HERO_CLASSES).map(c => L.CLASSES[c].name).join(' '), w ? 'worn ' + L.memberById(w).name : 'pack', it.lk && 'locked', it.up && '+' + it.up].filter(Boolean).join(' ').replace(/<[^>]*>/g, '').toLowerCase(); };
   const invMatch = (it, q) => !q || q.toLowerCase().split(/\s+/).filter(Boolean).every(w => invText(it).includes(w));
   const invKind = it => it.slot === 'main' ? 'weapon' : it.slot === 'off' ? 'off' : it.slot === 'ring' || it.slot === 'neck' ? 'jewel' : 'armor';
@@ -2743,7 +2744,7 @@
     const packN = L.packCount(S), wornN = S.bag.length - packN;
     const pack = S.bag.filter(it => INV.show === 'all' || (INV.show === 'worn') === !!L.wearer(S, it.uid));
     const list = invList(pack, m);
-    let bh = '<div class="invbar"><div class="invfind"><input type="search" id="invq" data-invq placeholder="Search gear: name, set, effect, class..." aria-label="Search gear" value="' + esc(INV.q) + '" autocomplete="off" enterkeyhint="search">' + (INV.q ? '<button class="invx" data-invclear aria-label="Clear search">&times;</button>' : '') + '</div>' +
+    let bh = '<div class="invbar"><div class="invfind"><input type="search" id="invq" data-invq placeholder="Search gear: name, set, enchant, class..." aria-label="Search gear" value="' + esc(INV.q) + '" autocomplete="off" enterkeyhint="search">' + (INV.q ? '<button class="invx" data-invclear aria-label="Clear search">&times;</button>' : '') + '</div>' +
       '<div class="invshow" role="tablist">' + INV_SHOWS.map(([k, n]) => '<button class="' + (INV.show === k ? 'on' : '') + '" data-invw="' + k + '">' + n + ' <em>' + (k === 'pack' ? packN : k === 'worn' ? wornN : S.bag.length) + '</em></button>').join('') + '</div>' +
       '<div class="invkinds" role="tablist">' + INV_KINDS.map(([k, n]) => { const c = k === 'all' ? pack.length : pack.filter(it => invKind(it) === k).length; return '<button class="' + (INV.kind === k ? 'on' : '') + '" data-invk="' + k + '">' + n + ' <em>' + c + '</em></button>'; }).join('') + '</div>' +
       '<div class="invsel"><label><span>Sort</span><select data-invs="sort">' + INV_SORTS.map(([k, n]) => '<option value="' + k + '"' + (INV.sort === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
@@ -4181,10 +4182,10 @@
     $('lanternbar').style.width = (calm * 100) + '%';
     $('lanterntext').textContent = calm < 0.05 ? 'Ease your strikes and it will withdraw' : 'The Guardian loses interest…';
   }
-  $('auto').addEventListener('change', e => { S.autoAdvance = e.target.checked; S.retryAt = 0; });
+  $('auto').addEventListener('change', e => { S.autoAdvance = e.target.checked; L.stopRetry(S); });
   $('autocast').addEventListener('change', e => { S.autoCast = e.target.checked; });
-  $('prev').addEventListener('click', () => { L.gotoFloor(S, S.floor - 1); S.autoAdvance = false; updateStage(); });
-  $('next').addEventListener('click', () => { L.gotoFloor(S, S.floor + 1); updateStage(); });
+  $('prev').addEventListener('click', () => { L.gotoFloor(S, S.floor - 1); S.autoAdvance = false; L.stopRetry(S); updateStage(); });
+  $('next').addEventListener('click', () => { L.gotoFloor(S, S.floor + 1); L.stopRetry(S); updateStage(); });
 
   let strikesThisSession = 0;
   function doStrike(ev) {
@@ -7559,7 +7560,7 @@
           const art = stage.querySelector('.rvart'); art.innerHTML = regionSvg(r, base, reached, cur, art.clientHeight / Math.max(1, art.clientWidth));
           dos.innerHTML = dossier(r, base, reached); dos.scrollTop = 0;
         };
-        const travel = f => { if (f !== S.floor && !gateUse('map')) return; closeMap(); if (f !== S.floor) { L.gotoFloor(S, f); S.autoAdvance = f >= S.maxFloor; updateStage(); toast('map', 'Travelled to floor ' + f, L.biomeOf(f).name + (f < S.maxFloor ? '. Descend automatically is off so you stay here. Turn it back on to push deeper.' : '.'), ''); } };
+        const travel = f => { if (f !== S.floor && !gateUse('map')) return; closeMap(); if (f !== S.floor) { L.gotoFloor(S, f); S.autoAdvance = f >= S.maxFloor; L.stopRetry(S); updateStage(); toast('map', 'Travelled to floor ' + f, L.biomeOf(f).name + (f < S.maxFloor ? '. Descend automatically is off so you stay here. Turn it back on to push deeper.' : '.'), ''); } };
         const scene = id => { const b = L.STORY.find(q => q.id === id); closeMap(); if (b) playScene(b, true); };
         md.querySelector('#map-x').onclick = closeMap;
         $('map-sub').onclick = e => { const a = e.target.closest('[data-act]'); if (a) { mapAct = +a.dataset.act; showWorld(); } };
@@ -8322,6 +8323,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 160, date: 'December 2026', title: 'Farming fix and enchant search', items: [
+      'Descend automatically now stays off after a failed guardian or a defeat while you farm a floor. Your party rests and goes back to the floor you were farming.',
+      'Gear search now finds enchants too, like Piercing or Might.',
+    ] },
     { v: 159, date: 'December 2026', title: 'Hold works after a New Playthrough', items: [
       'Hold works now remember your best daily income from the last week across New Playthrough tiers too, so they no longer get cheap right after starting a new tier.',
       'The Armorer’s job set helmet is now the Armorer’s Work Cap, so it fits every class.',
