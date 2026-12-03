@@ -10,8 +10,10 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
   ['oduya', 'moss', 'kestrel', 'vael'].forEach((id, i) => { if (!s.unlocked.includes(id)) s.unlocked.push(id); s.levels[id] = 600; s.party[i + 1] = id; }); return s; };
 (async () => {
   const { srv, url } = await serve(); const br = await chromium.launch();
-  for (const size of ['desktop', 'phone']) {
-    const { ctx, pg, errs } = await boot(br, url, size, mk); await pg.waitForTimeout(1000); await clear(pg);
+  // 'short' = John's 1500x739 desktop window (3 Dec 2026: guardian floor, Codex open, 8 skills wrapped and the arena hit its 200px floor)
+  for (const size of ['desktop', 'short', 'phone']) {
+    const { ctx, pg, errs } = await boot(br, url, size === 'short' ? 'desktop' : size, mk);
+    if (size === 'short') { await pg.setViewportSize({ width: 1500, height: 739 }); await pg.evaluate(() => { const L = window.LH, S = window.LHDebug.S; L.gotoFloor(S, 60); S.autoAdvance = false; }); } await pg.waitForTimeout(1000); await clear(pg);
     const arenaH = {};
     for (const n of [0, 1, 2, 3]) {
       // unlock n specializations: the 4th node of n mage branches
@@ -24,7 +26,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
         const clip = bs.filter(b => { const t = b.querySelector('b'); return t && (t.scrollWidth > t.clientWidth + 1 || t.getBoundingClientRect().bottom > b.getBoundingClientRect().bottom); }).map(b => b.querySelector('b').textContent);
         return { n: bs.length, rows: tops.size, clip, arena: Math.round(document.getElementById('arena').getBoundingClientRect().height), pageW: document.documentElement.scrollWidth, vw: innerWidth, boxW: document.getElementById('abilities').scrollWidth - document.getElementById('abilities').clientWidth }; });
       arenaH[m.n] = m.arena;
-      if (size === 'desktop') T.ok(m.rows === 1, `${size}: ${m.n} skills sit on one row (${m.rows} rows)`);
+      if (size !== 'phone') T.ok(m.rows === 1, `${size}: ${m.n} skills sit on one row (${m.rows} rows)`);
       T.ok(!m.clip.length, `${size}: ${m.n} skills, no clipped names (${m.clip.join(', ')})`);
       T.ok(m.pageW <= m.vw && m.boxW <= 0, `${size}: ${m.n} skills, no sideways scroll (${m.pageW}/${m.vw}, bar ${m.boxW})`);
       if (process.env.SHOTS && size === 'phone') await pg.evaluate(() => document.getElementById('abilities').scrollIntoView({ block: 'center' }));
@@ -32,7 +34,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
       T.ok(got === n, `${size}: ${n} specializations unlocked (${got})`);
     }
     const hs = Object.values(arenaH);
-    if (size === 'desktop') T.ok(Math.max(...hs) - Math.min(...hs) <= 2, `${size}: battle window keeps its size with 5 to 8 skills (${JSON.stringify(arenaH)})`);
+    if (size !== 'phone') T.ok(Math.max(...hs) - Math.min(...hs) <= 2, `${size}: battle window keeps its size with 5 to 8 skills (${JSON.stringify(arenaH)})`);
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
   }
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);
