@@ -1,5 +1,5 @@
 // node tests/ui/embers.ui.js   (SHOTS=dir to save screenshots)
-// v161 Hold works for Embers (John, 2 Dec 2026): the Hold works window and Pip's Gilded Casket show flat Ember prices and
+// v161 Hold works for Embers, wage-free Quartermaster (John, 2 Dec 2026): the Hold works window and Pip's Gilded Casket show flat Ember prices and
 // the Embers to spend; buying a work takes Embers, not gold; the top bar Ember tip gives Embers to spend (no extra text: the phone bar is full); the v161 What's new
 // opens once for a player on v160. (Replaces the v158 holdprice check: works no longer follow income.)
 const { chromium, serve, boot, clear } = require('./lib');
@@ -37,7 +37,7 @@ const np = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Test
     await pg.reload(); await pg.waitForFunction(() => window.LHDebug && window.LHDebug.S && window.LHDebug.S.hero, null, { timeout: 15000 });
     await pg.waitForTimeout(6000);
     const w = await pg.evaluate(() => ({ open: !document.getElementById('modal').hidden, txt: document.getElementById('modal').textContent }));
-    T.ok(w.open && /Hold works for Embers/.test(w.txt), `${size}: v161 What's new opens (${w.open}, ${w.txt.slice(0, 60)})`);
+    T.ok(w.open && /Hold works for Embers, wage-free Quartermaster/.test(w.txt), `${size}: v161 What's new opens (${w.open}, ${w.txt.slice(0, 60)})`);
     if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/v161-whats-new-' + size + '.png' });
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
   }

@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v160 is live (2 Dec 2026). The next release is v161. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v161 is live (3 Dec 2026). The next release is v162. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -68,13 +68,19 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
-## v161 bundle (open, held): Hold works and Gilded Caskets for Embers (John, 2 Dec 2026: picked "Yes, 10 Embers per hour")
+## v161 (3 Dec 2026, John: "Ship v161 now"): Hold works and Gilded Caskets for Embers (John, 2 Dec 2026: picked "Yes, 10 Embers per hour")
 - Why: Kyvia said gold-per-hour pricing feels bad and kept being exploitable (Pip cheap-price trick 26 Nov, Rekindle v158, NP+ start v159). Design doc "Paying for Hold works with Embers" (Claude Doc, https://claude.ai/artifact/8fG1Y2HBBYqfdnFamw16DL); sim scripts in project files `embers-pricing/`.
 - Embers stay a power bonus (`s.embers`, resets on NP+). New `s.emberSpend` (Embers to spend) gets every Ember a Rekindle pays plus `QUEST_EMBERS` (10) once a UTC day when all three daily quests are done (`questEmbers`, run from `tick`, signed-out players too). `s.emberSpent` counts what was spent and never goes down. Both are in `NP_KEEP`. Old saves start with `emberSpend` = their current Embers (`migrate`); no refunds, owned works stay.
 - Prices: `emberPrice(h)` = h x `EMBER_H` (10). `renoCost`/`holdCost` (all 13 works, 3,840 total) and the Gilded Casket (`CRATES` `em: 1`, 120) cost Embers via `spendEmbers`; Pouch, Coffer, Reforge, Press, Gulp, NPC Guild and the Market quest stay on gold income. `holdRate`/`pip.best` still exist but price nothing now.
 - UI: Hold works window and Pip show Ember prices and "Embers to spend" (pill); Stats row; top bar Ember tip (no extra top-bar text: the phone bar is full). Guide (Rekindling, NP+ gold sinks, Act Two buildings), wiki and PATCH_NOTES v161.
 - Server: `savecheck.js` checks v161 saves in Embers (to spend + spent may grow only by Embers earned from Rekindles, at most `emberMax` = 145 x Heart bonus each, + 10 a day; spent never goes down; new works need their Embers spent; a Curio needs a Casket's Embers or a Coffer's gold). Old-client saves are checked as before. Deploy `infra/deploy/v161/embers.sh` (save Lambda only, md5-pinned, backup + undo) RUN 3 Dec 2026 13:16 UTC on John's "ok go" via Browser 2 (Windows PC Chrome) CloudShell; backup ~/lhbak/lanternhold-save-202612031316.zip, log ~/lhbak/v161-embers-run.log. Old-client saves are checked as before until the v161 game ships.
 - Tests: `tests/embers.test.js` (in run.sh), `infra/test/v161.test.js`, `tests/ui/embers.ui.js` (replaces holdprice.ui.js). Re-check Fri 11 Dec: Embers an hour by depth from the activity log (`e`, `rk`), works and Caskets bought per day, top Ember Heart levels.
+
+## v161 also: ability bar one row on desktop (PR #160, John 2 Dec 2026: a 7th skill wrapped and shrank the battle window). `#abilities[data-n]` in ui.js updateAbilities; phone 7-8 skills = 2 rows of 4. Test `tests/ui/abilbar.ui.js`.
+
+## v161 also: wage-free Quartermaster (John, 3 Dec 2026)
+- John: raising the Quartermaster's power level raised the % off wages, but their own wage cancelled it. Confirmed: the job's relief grows with sqrt(power level) (`jobValue`), a wage compounds 2.74% per power level (`npcWageAt`). Baseline, 4 Rare hires at power level 100 (5.4k gold/h) + Rare Tank Quartermaster: net +345/h at power level 25, +413 at 50, -84 at 100, -2.8k at 150. After: +505, +715, +1.0k, +1.2k (the Quartermaster's wage is gone).
+- Fix (John picked "Quartermaster works wage-free"): `quarterFree(s, id)` in core.js; `wagePerHour` is 0 for whoever holds the Quartermaster job while resting at camp (in the party or on an expedition they pay again). Wage tooltip and companion card say so. `payWages` skips wage-free hires when someone walks off for debt. Client only; the server does not check wages. Test: `tests/quarter.test.js`. Patch line: "A hire working the Quartermaster job now draws no wage, so leveling your Quartermaster always saves gold."
 
 ## v160 (2 Dec 2026, John: "sure and push the patch for it"): Descend fix + enchant search
 - Bug (Kyvia, Discord 2 Dec 2026, floor 20 NP+2): Descend automatically switched itself back on every few minutes while farming. Cause: a failed guardian or a wipe armed the 75 s retry (`retryAt`), which always set `autoAdvance = true`, and manual travel did not cancel it. Fix: `retryLater` keeps the farmed floor in `s.retryF` when Descend was off; after resting the party returns there and Descend stays off. `stopRetry` is called by Next, Previous, map travel, Farm, camp, Descend from camp and the toggle. Coming back from camp still turns Descend on (intended). Test: `tests/descend.test.js`. Baseline (1 h farming floor 20, Descend off): self-switch-ons 19/1/1 at power level 15/25/40 before, 0 after.

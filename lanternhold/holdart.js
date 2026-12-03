@@ -1,4 +1,4 @@
-/* lh-build 202612022219 */
+/* lh-build 202612031335 */
 /* Lanternhold: the Hold, drawn as one lit street inside the walls (v154, John chose "Lantern Street" 1 Dec 2026).
    LHHold.svg(st) returns the whole scene as an SVG string; ui.js turns it into an image and lays tap targets
    (LHHold.LOTS, in scene units 1200 x 420) over it. st = { np, holdOpen, hold: {barracks, forge, tower, gate, maproom},
