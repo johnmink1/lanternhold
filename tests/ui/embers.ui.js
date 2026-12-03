@@ -1,5 +1,5 @@
 // node tests/ui/embers.ui.js   (SHOTS=dir to save screenshots)
-// v161 Hold works for Embers, wage-free Quartermaster (John, 2 Dec 2026): the Hold works window and Pip's Gilded Casket show flat Ember prices and
+// v161 Hold works for Embers (John, 2 Dec 2026): the Hold works window and Pip's Gilded Casket show flat Ember prices and
 // the Embers to spend; buying a work takes Embers, not gold; the top bar Ember tip gives Embers to spend (no extra text: the phone bar is full); the v161 What's new
 // opens once for a player on v160. (Replaces the v158 holdprice check: works no longer follow income.)
 const { chromium, serve, boot, clear } = require('./lib');
