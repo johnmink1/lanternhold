@@ -3,12 +3,12 @@
 # game are checked exactly as before. Saves from v161 are checked in Embers: Embers to spend can only grow by Embers
 # earned from Rekindles + 10 a day, Embers spent never goes down, and new Hold works need their Embers spent.
 # Like every save check, with SAVECHECK=log it only flags (Admin held list); with SAVECHECK=on a flagged save is refused.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live function must be exactly the
+# Code comes from GitHub at commit f8a0d1d5ea71f2d6ce5f6905ec312ac13a8400b9 and is checked by md5. The live function must be exactly the
 # v156 version (or already this one) BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv161 && cd ~/lhv161
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v161/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/f8a0d1d5ea71f2d6ce5f6905ec312ac13a8400b9/infra/deploy/v161/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "20de413af5cdd026e8092ba3d5e537b8" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
 echo "2/3 checking the live code"
