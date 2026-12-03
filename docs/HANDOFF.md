@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v161 is live (3 Dec 2026). The next release is v162. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v162 is live (3 Dec 2026). The next release is v163. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -67,6 +67,16 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v162 (3 Dec 2026, John: "can we roll it out with the opening of act 2?"): the Hatchery
+John asked (3 Dec 2026) for "a hatchery where they can collect animal eggs and raise them... a bonus depending on the egg class". Design + sim: Claude Doc "Lanternhold Hatchery design" (https://claude.ai/artifact/EUDVByEZtsrApYSrNY825Y). John approved the redrawn art and said "no trading eggs yet".
+- Core (`core.js` "The Hatchery"): `PET_KINDS` ember/stone/bloom/shade/gild/glow give pdps/php/pheal/crit/loot/lamp by rarity (`PET_RAR` common..legend, hatch 1/3/6/12/24 h, grow 2/6/12/24/72 h of fighting). `PET_STAGE` Hatchling 40% / Young 70% / Grown 100%. `petVal(s, k)` feeds partyMult, maxHpOf, healing, critChance, lanternTime and dropGear; no gold ever. `PET_COLL` +0.3% party damage per different Grown pet (`s.pets.got`, capped at 30).
+- Eggs: first Ember egg at hero level 10 (`petFirstEgg` in tick), guardians 2%, chests 1%, Hard+ expeditions 10%, all under `EV_DAY.egg` = 3 (Today's limits row). World boss weekend: one egg per claim (`eggBoss`, ui.js lootBoss, rarity by phases). Festival: Longest Night gives a looks-only Frost egg (`PET_LOOKS`). Region leans to `PET_KINDS[regionNo % 6]`.
+- State `s.pets` {eggs, nest, list, walk, got, treat, first, n}; kept by Rekindle and in `NP_KEEP`. Hardcore has its own (its own save). Bound: no Market/Mail/gift (John: "no trading eggs yet"). Second nest from floor 151. Dust treats `petTreatCost`, 6 a day, half an hour each.
+- Ember Ring: `ringBuild` sets `S.pets` aside, so pets never touch PvP.
+- UI: Hold > Hatchery button (ready count), `openHatchery()` (nests, eggs, pets, Pet Log, egg kinds), the walking pet trots in the arena (`#petwalk`), Perks tab card "Hatchery pets", Guide topic, toasts. Art: `vector.js` ART.pet_* (100x100) and ART.egg_* (70x90).
+- Not built: egg trading, pet looks in the Sigil shop, pets on public profiles, a server save check for pets (edited saves are capped at Legendary Grown + 30 log entries in `petVal`).
+- Sim (3 Dec, v161 core + flat bonus): fresh Mage to floor 75 11.5 h baseline, +3% 11.3 h, +5% 9.5 h (4 seeds). Tests: `tests/pets.test.js`, `tests/ui/hatchery.ui.js`.
 
 ## v161 (3 Dec 2026, John: "Ship v161 now"): Hold works and Gilded Caskets for Embers (John, 2 Dec 2026: picked "Yes, 10 Embers per hour")
 - Why: Kyvia said gold-per-hour pricing feels bad and kept being exploitable (Pip cheap-price trick 26 Nov, Rekindle v158, NP+ start v159). Design doc "Paying for Hold works with Embers" (Claude Doc, https://claude.ai/artifact/8fG1Y2HBBYqfdnFamw16DL); sim scripts in project files `embers-pricing/`.
