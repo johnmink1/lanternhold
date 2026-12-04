@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v162 is live (3 Dec 2026). The next release is v163. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v163 is live (4 Dec 2026). The next release is v164. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -67,6 +67,11 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v163 (4 Dec 2026, John: "update and roll out 1 & 2"): quest and Piercing fixes (Kyvia, Discord)
+- Ambush packs count every monster for all monster quests (`add: packN` on specials, mod_*, npmark, sneak; sneak now counts packs). Test `tests/questpack.test.js`.
+- Skeletons use their Necromancer's Piercing against Ironclad (`minionHitDps`, per skeleton owner `by`); before, they always dealt 10%. Ironclad text notes 90% Piercing lets 91% through. Test `tests/pierce.test.js`.
+- Known: `infra/test/hardcore.test.js` and `infra/test/v143.test.js` fail on main since before v163; `tests/bag.test.js` expedition auto-scrap check fails now and then at random.
 
 ## v162 (3 Dec 2026, John: "can we roll it out with the opening of act 2?"): the Hatchery
 John asked (3 Dec 2026) for "a hatchery where they can collect animal eggs and raise them... a bonus depending on the egg class". Design + sim: Claude Doc "Lanternhold Hatchery design" (https://claude.ai/artifact/EUDVByEZtsrApYSrNY825Y). John approved the redrawn art and said "no trading eggs yet".
