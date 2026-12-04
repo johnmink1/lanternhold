@@ -5732,7 +5732,7 @@
   const qSide = s => s.hero && s.hero.side && SIDES[s.hero.side] && s.hero.side !== 'unsworn' && s.hero.side !== 'mercy';
   const regSpan = (s, rn) => [rn * 10 + 1, Math.min(qTop(s), rn * 10 + 10)];
   const pickReg = (s, r) => { const t = regionNo(qTop(s)); return Math.max(0, t - Math.floor(r() * Math.min(3, t + 1))); };
-  // Every 'kill' near your deepest floor; packs count each monster.
+  // Every 'kill' near your deepest floor; packs count each monster (add: packN on every monster quest, Kyvia 4 Dec 2026).
   const qKill = test => (d, s) => qFoe(d) && qDeep(s, d.f) && test(d.foe, s, d);
   const qInR = (d, q) => d.f >= q.a && d.f <= q.b;
   // def: { id, c: category, ev, n, w: bounty minutes of steady income, g: gate, t: text, m: match(d, s, q),
@@ -5764,7 +5764,7 @@
   Q({ id: 'gold', c: 'deep', ev: 'gold', n: 0, gm: 40, w: 5, g: qAt(3), m: (d, s) => qDeep(s, d.f), t: q => 'Earn ' + fmtQ(q.n) + ' gold from monsters near your deepest floor' });
   Q({ id: 'packs', c: 'deep', ev: 'kill', n: 4, w: 5, g: qAt(PACK_FLOOR + 2), m: qKill(f => f.pack > 0), t: q => 'Fight off ' + q.n + ' ambushes' });
   Q({ id: 'bigpack', c: 'deep', ev: 'kill', n: 2, w: 6, g: qAt(12), m: qKill(f => f.pack >= 4), t: q => 'Beat ' + q.n + ' ambushes of four monsters' });
-  Q({ id: 'specials', c: 'deep', ev: 'kill', n: 25, w: 5, g: qAt(SPECIAL_FLOOR + 3), m: qKill(f => !!f.sp && !f.boss), t: q => 'Defeat ' + q.n + ' monsters that wind up special attacks' });
+  Q({ id: 'specials', c: 'deep', ev: 'kill', n: 25, w: 5, g: qAt(SPECIAL_FLOOR + 3), add: packN, m: qKill(f => !!f.sp && !f.boss), t: q => 'Defeat ' + q.n + ' monsters that wind up special attacks' });
   Q({ id: 'tonicfight', c: 'deep', ev: 'kill', n: 120, w: 5, g: qAt(5), add: packN, m: qKill((f, s, d) => TONICS.some(t => (s.tonic || {})[t.id] > (s.clock || 0))), t: q => 'Defeat ' + q.n + ' monsters while a tonic is working', go: 'store' });
   Q({ id: 'drops', c: 'deep', ev: 'loot', n: 5, w: 5, g: qAt(8), m: (d, s) => qRare(d.it) && qDeep(s, d.f), t: q => 'Find ' + q.n + ' Rare or better gear drops in the deep' });
   Q({ id: 'epicdrop', c: 'deep', ev: 'loot', n: 1, w: 6, g: qAt(20), m: (d, s) => d.it && RAR_I(d.it.rar) >= RAR_I('epic') && qDeep(s, d.f), t: () => 'Find an Epic or better gear drop in the deep' });
@@ -5774,7 +5774,7 @@
 
   // -- Monster tricks: modifiers and special attacks --
   const MODQ = { enrage: ['Enraging', 13], ward: ['Warded', 8], regen: ['Regenerating', 10], venom: ['Venomous', 11], cleave: ['Cleaving', 9], swift: ['Swift', 12] };
-  for (const k in MODQ) Q({ id: 'mod_' + k, c: 'tricks', ev: 'kill', n: 8, w: 5, g: qAt(45), m: qKill(f => (f.mods || []).includes(k)), t: q => 'Defeat ' + q.n + ' ' + MODQ[k][0] + ' foes' });
+  for (const k in MODQ) Q({ id: 'mod_' + k, c: 'tricks', ev: 'kill', n: 8, w: 5, g: qAt(45), add: packN, m: qKill(f => (f.mods || []).includes(k)), t: q => 'Defeat ' + q.n + ' ' + MODQ[k][0] + ' foes' });
   Q({ id: 'shieldkill', c: 'tricks', ev: 'kill', n: 8, w: 5, g: qAt(SHIELD_FLOOR + 3), m: qKill(f => (f.mods || []).includes('shield')), t: q => 'Defeat ' + q.n + ' shielded foes' });
   Q({ id: 'shields', c: 'tricks', ev: 'shield', n: 4, w: 4, g: qAt(SHIELD_FLOOR + 3), t: q => 'Break ' + q.n + ' monster shields with your strikes' });
   const SPQ = { acid: ['Acid Spits', 'Gloop'], dive: ['Dives', 'Flitterwing'], wail: ['Wails', 'Wisp'], mark: ['Death Marks', 'Watcher'], spores: ['Choking Spores', 'Capling'], venombite: ['Venom Bites', 'Gnawer'] };
@@ -5924,7 +5924,7 @@
   Q({ id: 'cc', c: 'tactics', ev: 'cc', n: 10, w: 4, g: qAt(SPECIAL_FLOOR + 6), t: q => 'Fight on through ' + q.n + ' stuns or disarms' });
   Q({ id: 'dots', c: 'tactics', ev: 'dot', n: 15, w: 4, g: qAt(SPECIAL_FLOOR + 6), t: q => 'Fight on through ' + q.n + ' burns or poisonings' });
   Q({ id: 'cleanse', c: 'tactics', ev: 'cleanse', n: 4, w: 4, g: s => qTop(s) >= SPECIAL_FLOOR + 6 && qHas(s, 'healer'), t: q => 'Wash away burns and poison with Lantern Hymn ' + q.n + ' times' });
-  Q({ id: 'sneak', c: 'tactics', ev: 'kill', n: 10, w: 4, g: qAt(8), m: qKill(f => f.ambush > 0 && !f.pack), t: q => 'Defeat ' + q.n + ' monsters that sneak up on your back line' });
+  Q({ id: 'sneak', c: 'tactics', ev: 'kill', n: 10, w: 4, g: qAt(8), add: packN, m: qKill(f => f.ambush > 0), t: q => 'Defeat ' + q.n + ' monsters that sneak up on your back line' });
   Q({ id: 'storm', c: 'tactics', ev: 'kill', n: 30, w: 5, g: s => qTop(s) >= 6 && qHas(s, 'mage'), add: packN, m: qKill((f, s) => !f.chest && s.party.some(id => id && memberById(id).cls === 'mage' && abilityActive(s, id, s.clock))), t: q => 'Defeat ' + q.n + ' monsters while Ember Storm burns' });
   Q({ id: 'bones', c: 'tactics', ev: 'kill', n: 30, w: 5, g: s => qTop(s) >= 6 && qHas(s, 'necro'), add: packN, m: qKill((f, s) => !f.chest && s.minions.some(x => x.hp > 0)), t: q => 'Defeat ' + q.n + ' monsters while skeletons fight beside you' });
   // -- More from the deep and the war --
@@ -5934,7 +5934,7 @@
   Q({ id: 'elitepack', c: 'war', ev: 'kill', n: 1, w: 6, g: qAt(20), m: qKill(f => f.pack > 0 && f.elite), t: () => 'Beat an ambush led by an alliance elite' });
   Q({ id: 'oldguard', c: 'guard', ev: 'kill', n: 3, w: 5, g: qAt(41), m: (d, s) => qFoe(d) && d.foe.boss && d.f <= qTop(s) - 30, t: q => 'Defeat ' + q.n + ' guardians at least 30 floors above your deepest' });
   Q({ id: 'guestwin', c: 'guild', ev: 'kill', n: 3, w: 5, g: qOn('guild'), m: qKill((f, s) => f.boss && s.party.some(id => id && isGuest(s, id))), t: q => 'Defeat ' + q.n + ' guardians with another player’s hero in your party', go: 'guild' });
-  Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry NP+ marks' });
+  Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, add: packN, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry NP+ marks' });
   Q({ id: 'ringtop', c: 'ring', ev: 'duel', n: 1, w: 5, g: qOn('ring'), m: d => d.top10, t: () => 'Duel a hero from the top ten of the Ring standings', go: 'ring' });
   Q({ id: 'bagup', c: 'skill', ev: 'bag', n: 1, w: 5, g: s => (s.bagUps || 0) < BAG_UPS_MAX && (s.kindling || 0) >= bagUpCost(s), t: () => 'Spend Kindling to make your pack bigger' });
   Q({ id: 'dustspend', c: 'ench', ev: 'dustspend', n: 0, ds: 1, w: 5, g: qAt(10), add: d => d.n, t: q => 'Spend ' + fmtQ(q.n) + ' Dust moving enchants', go: 'ench' });
