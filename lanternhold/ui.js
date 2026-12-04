@@ -1,4 +1,4 @@
-/* lh-build 202612032159 */
+/* lh-build 202612041237 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8446,6 +8446,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 163, date: 'December 2026', title: 'Quest and Piercing fixes', items: [
+      'Every monster in an ambush now counts for monster quests.',
+      'Skeletons now use their Necromancer’s Piercing against Ironclad foes. 90% Piercing lets 91% of the damage through.',
+    ] },
     { v: 162, date: 'December 2026', title: 'The Hatchery', items: [
       'The Hatchery opens in the Hold at hero level 10, with a free Ember egg to start.',
       'Eggs turn up on guardians, in treasure chests and on Hard or harder expeditions (up to 3 a day), and one comes with every world boss weekend you fight in.',
