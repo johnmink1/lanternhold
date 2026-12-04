@@ -254,7 +254,7 @@
     stone:  { name: 'Stoneskin',   desc: 'Hide like rock: Tanks and Rogues deal 60% less damage to it (NP+)' },
     runed:  { name: 'Spellproof',  desc: 'Runes drink magic: Mages, Necromancers and Healers deal 60% less damage to it (NP+)' },
     plague: { name: 'Plague Aura', desc: 'Its rot cuts all healing and life steal on your party by 60% (NP+)' },
-    iron:   { name: 'Ironclad',    desc: 'Heavy plate: takes only 10% damage from a hero without Piercing. Piercing gear and Rogues break through (NP+)' },
+    iron:   { name: 'Ironclad',    desc: 'Heavy plate: takes only 10% damage from a hero without Piercing. Piercing gear and Rogues break through (90% Piercing lets 91% through), and skeletons use their Necromancer’s Piercing (NP+)' },
   };
   Object.assign(MODS, NP_MODS);
   const NP_MOD_KEYS = Object.keys(NP_MODS), NP_MARK_TIER = 2, NP_RESIST = 0.6, NP_PLAGUE = 0.6, NP_IRON = 0.1, ROGUE_PIERCE = 0.25;
@@ -1567,9 +1567,20 @@
     const live = s.minions.filter(x => x.until > now && x.hp > 0);
     return live.reduce((a, x) => a + x.dps, 0);
   }
+  // Skeletons break Ironclad with their Necromancer's Piercing (Kyvia, Discord 4 Dec 2026: they used none, so a
+  // 90% Piercing Necro still lost most skeleton damage to Ironclad foes).
+  function minionHitDps(s, now) {
+    let d = 0; const mult = {};
+    for (const x of s.minions) if (x.until > now && x.hp > 0) {
+      const k = x.by || '';
+      if (!(k in mult)) mult[k] = npMarkCls(s, 'necro', x.by && memberById(x.by) ? pierceOf(s, x.by) : 0);
+      d += x.dps * mult[k];
+    }
+    return d;
+  }
   function totalDps(s, now) {
     let d = 0; for (const id of s.party) d += memberDps(s, id, now);
-    return d + minionDps(s, now) * npMarkCls(s, 'necro', 0);
+    return d + minionHitDps(s, now);
   }
   // Damage meter (Kyvia, Discord 26 Nov 2026): who really deals the damage, counting abilities, skeletons and taps.
   // Display only: a fading 30 s average of damage that landed, kept off the save and never read by the game rules.
@@ -5135,7 +5146,7 @@
     // Same sum as totalDps, split by who dealt it for the damage meter.
     const parts = {}; let tot = 0;
     for (const id of s.party) { const d = memberDps(s, id, now); if (d > 0) { parts[id] = (parts[id] || 0) + d; tot += d; } }
-    const skd = minionDps(s, now) * npMarkCls(s, 'necro', 0); if (skd > 0) { parts.skel = skd; tot += skd; }
+    const skd = minionHitDps(s, now); if (skd > 0) { parts.skel = skd; tot += skd; }
     if (tot > 0) for (const k in parts) parts[k] /= tot;
     damageFoe(s, tot * dt, now, rng, events, tot > 0 ? parts : null);
   }
