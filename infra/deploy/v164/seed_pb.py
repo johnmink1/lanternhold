@@ -1,4 +1,4 @@
-"""One-time seed for the v164 world boss personal best (run by boss-pb.sh in CloudShell, table name as argument).
+"""One-time seed for the v164 world boss personal best (run by server.sh in CloudShell, table name as argument).
 Each hero's best single assault from past weekend bosses goes on row w='pb' s=<pid>, only where it beats what is
 there. The preview event (2026-11-23, monsters'-worth scores) is left out. On 2026-11-27 the server switched to
 best-12 lists 2 hours in (v137): the one row that had fought by then (135.1B) had its earlier assaults merged into one

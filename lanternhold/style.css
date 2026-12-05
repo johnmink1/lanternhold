@@ -1027,6 +1027,8 @@ body.resting .arena{cursor:default}
 .lboard .lbn small,.lboard .lbf small{display:block;color:var(--muted);font-size:12px}
 .lboard .lbf{text-align:right}
 .lbseg{margin:0 0 10px;width:max-content;max-width:100%}
+.lbseg button{white-space:nowrap}
+@media (max-width:480px){.lbseg button{padding:4px 5px;font-size:12px}}
 .hof{display:flex;flex-direction:column;gap:5px;margin-top:6px}
 .hofd{background:var(--bg2);border:1px solid var(--line);border-radius:10px}
 .hofd.me{border-color:var(--accent)}

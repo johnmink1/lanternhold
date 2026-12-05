@@ -6591,6 +6591,7 @@
     if (!force && Date.now() - lbAt < 60000) return; lbAt = Date.now();
     if (!box.innerHTML) box.innerHTML = '<p class="note">Loading the deepest delvers…</p>';
     try {
+      if (lbView === 'embers') return await loadEmbers(box);
       const etv = lbView === 'eternal', hcv = lbView === 'hc' || (etv && HCS);
       const r = await fetch(CL.api.replace(/\/$/, '') + '/leaderboard' + (hcv ? '?hc=1' : '')); if (!r.ok) throw 0;
       const top = (await r.json()).top || [], me = S.hero && S.hero.name;
@@ -6605,6 +6606,19 @@
       box.innerHTML = (hcv ? '<p class="note hcnote">' + icon('flame') + 'Hardcore heroes only, by deepest floor. Updates every minute.</p>' : '<p class="note">The deepest delvers across the Reach. Sign in to put your hero on the board. Updates every minute.</p>') +
         (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + esc(p.name) + '</b> ' + classTag(p.cls) + (hcv ? hcTag() : '') + (hcv && p.hx ? '<small>' + fmt(p.hx.n || 0) + ' lost &middot; ' + fmt(p.hx.w || 0) + ' wipes &middot; this run: floor ' + fmt(p.hx.run || 0) + '</small>' : L.SIDES[p.side] ? '<small>' + esc(L.SIDES[p.side].name) + '</small>' : '') + '</span><span class="lbf"><b>Floor ' + p.floor + '</b><small>power level ' + p.level + '</small></span></li>').join('') + '</ol>' : '<p class="note">' + (hcv ? 'No Hardcore heroes yet. Brave enough to be first?' : 'Nobody is on the board yet. Be the first.') + '</p>');
     } catch (e) { box.innerHTML = '<p class="note">The leaderboard could not load right now. Try again in a minute.</p>'; lbAt = 0; }
+  }
+  // v164 Embers board (John, 5 Dec 2026: "add in a leaderboard for top embers"): top 10 by Embers earned, all time
+  // (Embers to spend + Embers spent, from GET /hof `embers`). Both carry through NP+ and spending never lowers it; the
+  // power bonus resets on each NP+ start, so it is not what we rank. A Hardcore slot sees the Hardcore board.
+  async function loadEmbers(box) {
+    const r = await fetch(CL.api.replace(/\/$/, '') + '/hof'); if (!r.ok) throw r.status;
+    const j0 = await r.json(), top = ((HCS ? j0.hc : j0) || {}).embers, me = S.hero && S.hero.name;
+    if (!top) { box.innerHTML = '<p class="note">The Embers board opens soon.</p>'; return; }
+    const mine = Math.floor((S.emberSpend || 0) + (S.emberSpent || 0));
+    box.innerHTML = '<p class="note">' + (HCS ? '<b class="hcred">Hardcore heroes only.</b> ' : '') + 'Most Embers earned, all time. Spending Embers and starting a New Playthrough never lower it. Updates every few minutes.</p>' +
+      (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + esc(p.name) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf"><b>' + fmt(p.v) + ' Embers</b></span></li>').join('') + '</ol>'
+        : '<p class="note">Nobody has earned Embers yet. Rekindle to be the first.</p>') +
+      (S.hero ? '<p class="note small">You: ' + fmt(mine) + ' Embers earned.</p>' : '');
   }
   // v131 Hall of Fame (John, 26 Nov 2026): records across the Reach from GET /hof (infra/lambda/hof.js). Hidden feats
   // never count, and nothing here says who was first to NP+1.
@@ -8355,7 +8369,8 @@
         '<b>Public profile</b> lets you choose what other players see, with a live preview. Name, class, power level and looks always show.',
         '<b>Customize profile</b>: frame, title, color, banner, emblems and a bio.']],
       ['Hall of Fame', 'i:crown', 'Records from across the Reach.', [
-        'Open <b>Codex</b>, Leaderboard, Hall of Fame: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more.']],
+        'Open <b>Codex</b>, Leaderboard, Hall of Fame: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more.',
+        'The <b>Embers</b> tab ranks the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.']],
       ['The Wardrobe', 'i:star', 'Outfits, lanterns and war banners, looks only.', [
         'Open it from the <b>Wardrobe</b> button in the Gear tab, from your portrait, or from the Quartermaster.',
         'Outfits recolor a hero from helm to boots; the rarest add an aura. Buy one once and dress any hero in your company in it.',
@@ -8453,7 +8468,8 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 164, date: 'December 2026', title: 'Personal bests and pet release', items: [
+    { v: 164, date: 'December 2026', title: 'Embers board, personal bests and pet release', items: [
+      'New Embers board under Codex > Leaderboard: the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.',
       'The world boss board now shows each delver’s personal best (their best single assault ever), so moving up an NP+ tier never wipes your record. Rank and rewards still use this weekend’s assaults.',
       'Hatched pets can be released at the Hatchery for the same Dust as scrapping their egg. Your Pet Log keeps the record and any Grown bonus.',
     ] },

@@ -65,7 +65,10 @@ function gearRating(s) {
 function hof(s) {
   const t = s.stats || {}, l = [].concat(s.npLog || []).find(x => x.t === 1);
   return { g: n(s.gold), ge: n(t.goldEarned), bk: n(t.bossKills), ki: n(t.kills), pt: n(t.playTime), gr: gearRating(s),
-    ft: Object.keys(s.feats || {}).filter(k => k !== 'dawn').length, n1: l ? n(l.at) : 0, cr: n(s.created) };
+    ft: Object.keys(s.feats || {}).filter(k => k !== 'dawn').length, n1: l ? n(l.at) : 0, cr: n(s.created),
+    // v164 Embers board (John, 5 Dec 2026): Embers earned, all time = left to spend + already spent. Both carry through
+    // NP+ and spending never lowers it (the power bonus s.embers resets on each NP+ start, so it is not ranked).
+    em: Math.floor(n(s.emberSpend) + n(s.emberSpent)) };
 }
 async function putHof(sub, s) {
   // Only a named, unbanned hero row gets records (a player with no public hero fails the condition, which is fine).
