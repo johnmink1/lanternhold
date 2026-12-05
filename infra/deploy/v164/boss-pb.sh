@@ -6,12 +6,12 @@
 #   GET /boss adds pb to each top-10 row and to "me"; POST /boss/hit adds pb when the assault set a new record
 #   rank, Sigils, loot and the shared health bar are unchanged (still this weekend's best 12 assaults)
 # Then a one-time seed: each hero's best single assault from past weekend bosses (the preview event is left out).
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live function must be the v143 or
+# Code comes from GitHub at commit 369fb74bc3568108c559d65302f721ceb39214f3 and is checked by md5. The live function must be the v143 or
 # v144 version (or already this one) BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv164 && cd ~/lhv164
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v164/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/369fb74bc3568108c559d65302f721ceb39214f3/infra/deploy/v164/
 F=lanternhold-worldboss
 echo "1/4 fetching the new code"
 curl -sf -o $F.js "${RAW}dist/$F.js" && [ "$(md5sum < $F.js | cut -c1-32)" = "e61992228dc7ca23e3046a7333715a61" ] || { echo "$F: download failed or changed. Stopping; nothing changed."; exit 1; }
