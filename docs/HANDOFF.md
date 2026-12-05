@@ -73,6 +73,11 @@ House rules:
 - Codex > Leaderboard has an **Embers** tab (`lbView === 'embers'`, `loadEmbers` in ui.js): top 10 by Embers earned, all time = `emberSpend + emberSpent`. Chosen over the power bonus `s.embers`, which resets on every NP+ start, and over "to spend", which drops when you buy Hold works. Saves from before v161 started "to spend" at their Embers then, so older NP+ tiers' Embers are not counted. A Hardcore slot sees the Hardcore list. Phone: the five-tab switch uses `.lbseg button` 5px padding, 12px text, nowrap.
 - Server: `save.js` `hof()` adds `em` to the hero row's `hf`; `hof.js` adds `embers` (top 10; `top()` takes a count) to the main list and `hc`. Admins, banned and 60-day-idle heroes left out like the rest of the Hall of Fame. Same `infra/deploy/v164/server.sh` as the boss personal best. Until it runs the tab says "The Embers board opens soon." Tests `infra/test/embersboard.test.js` (NODE_PATH=infra/test/mock) + `tests/ui/embersboard.ui.js`.
 
+## v165 held: board ties go to who got there first (Kyvia, Discord 5 Dec 2026)
+
+- Hall of Fame Feats: ties used to go to whoever started their hero first (`hof.js` sorted ties by `c0`). `save.js` now copies `hf.fa` (newest non-hidden feat time, capped at now) and `hof.js` `top(..., at)` breaks feat ties by it. Rows not yet re-synced fall back to `c0` until the hero's next sync. Server only. Test `infra/test/lbties.test.js`.
+- Deploy: `infra/deploy/v165/server.sh` does everything `v164/server.sh` does plus this, and accepts the pre-v164 or v164 live code, so John runs it instead of (or after) the v164 one. Needs John's go.
+
 ## v164 held: world boss personal best (John, 5 Dec 2026: "I like that roll it into the next update", Kyvia's Discord idea)
 
 - Each hero's best single assault ever is kept on row `w='pb'`, `s=<pid>` in `lanternhold-worldboss` (`pb, at, ev, nm, c, hc`), set in `POST /boss/hit` with `pb < :v` so it only goes up (uses the capped, Nexus-checked score). `GET /boss` adds `pb` to each top-10 row and `me.pb` (one BatchGet); `/boss/hit` returns `pb` when the assault set a record. Rank, Sigils, loot and the shared bar are unchanged (this weekend's best 12). `reset.js` already deletes the row (scan on `s`).
