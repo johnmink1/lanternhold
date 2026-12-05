@@ -3428,10 +3428,12 @@
     const guest = L.isGuest(S, id), lv = L.lvl(S, id) || 1, inParty = S.party.includes(id), g0 = guest && (S.guests || []).find(x => x.id === id);
     const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small>' + esc(guest ? 'Another player’s hero' : m.title) + '</small><div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
     const seg = tabs ? '<div class="seg ptabs" role="tablist"><button data-ptab="me" class="' + (profTab === 'me' ? 'on' : '') + '" role="tab">My hero</button><button data-ptab="perks" class="' + (profTab === 'perks' ? 'on' : '') + '" role="tab">Perks</button>' + (pubOk ? '<button data-ptab="pub" class="' + (profTab === 'pub' ? 'on' : '') + '" role="tab">Public profile</button>' : '') + '</div>' : '';
+    // v165 (Kyvia, Discord 5 Dec 2026): Legendary companions showed "Power 70%" though they grow far stronger per level
+    // than story companions; the tile now says Legendary, like the stats list below.
     const sheet = () => {
       const dmg = (L.steadyDps(S, id) || L.memberDps(S, id, now) || 0), hp = L.maxHpOf(S, id), heal = m.cls === 'healer' ? L.healPerSec(S, id) : 0;
       const kpi = '<div class="pkpi">' + ptile('Power level', lv) + ptile('Damage', fmt(dmg) + '/s') + ptile('Health', fmt(hp)) +
-        (me ? ptile('Deepest floor', S.maxFloorEver || 1) : heal ? ptile('Healing', fmt(heal) + '/s') : ptile('Power', m.player ? 'Full' : m.rar ? Math.round(m.pow * 100) + '%' : Math.round(L.NPC_POWER * 100) + '%')) + '</div>';
+        (me ? ptile('Deepest floor', S.maxFloorEver || 1) : heal ? ptile('Healing', fmt(heal) + '/s') : ptile('Power', m.player ? 'Full' : m.rar ? Math.round(m.pow * 100) + '%' : L.LEGENDS.includes(id) ? 'Legendary' : Math.round(L.NPC_POWER * 100) + '%')) + '</div>';
       let xpbar = '';
       if (me) {
         const hl = L.heroLevel(S), pc = Math.floor(hl.xp / hl.need * 100), pts = L.heroPoints(S);
