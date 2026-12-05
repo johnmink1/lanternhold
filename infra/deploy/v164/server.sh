@@ -6,12 +6,12 @@
 #   2. Embers board (John: "add in a leaderboard for top embers"): each synced save copies Embers earned, all time
 #      (to spend + spent) into the hero's Hall of Fame numbers; GET /hof adds the top 10 (Normal and Hardcore apart,
 #      admins left out like the rest of the Hall of Fame). A hero shows up after their next sync.
-# No new tables, routes or permissions. Code comes from GitHub at commit COMMIT and is
+# No new tables, routes or permissions. Code comes from GitHub at commit b802b8ddff36046179cb25ce0e7f0c65c22addca and is
 # checked by md5. Each live function must be the version this script expects (or already this one) BEFORE anything
 # changes; all are backed up to ~/lhbak. Safe to run twice. Prints the undo commands at the end.
 set -e
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv164 && cd ~/lhv164
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v164/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/b802b8ddff36046179cb25ce0e7f0c65c22addca/infra/deploy/v164/
 echo "1/4 fetching the new code"
 curl -sf -o lanternhold-worldboss.js "${RAW}dist/lanternhold-worldboss.js" && [ "$(md5sum < lanternhold-worldboss.js | cut -c1-32)" = "e61992228dc7ca23e3046a7333715a61" ] || { echo "lanternhold-worldboss: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-save.js "${RAW}dist/lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "0e6ca67666191e6a3325d24ce018def2" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
