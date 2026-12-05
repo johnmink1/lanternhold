@@ -7575,7 +7575,7 @@
         (look || g >= 1 ? '' : '<div class="qbar"><i style="width:' + (g * 100).toFixed(1) + '%"></i></div><small>' + (g >= 1 ? 'Grown' : 'About ' + fmtTime(leftH * 3600) + ' of fighting to grow up' + (walk ? '' : ' (only while walking)')) + '</small>') +
         '<div class="row">' + (walk ? '<button class="btn small ghost" data-petwalk="">Rest at the Hatchery</button>' : '<button class="btn small" data-petwalk="' + pt.id + '">Walk with me</button>') +
         (look || g >= 1 ? '' : '<button class="btn small ghost" data-pettreat="' + pt.id + '"' + (tl <= 0 || (S.dust || 0) < tc ? ' disabled' : '') + '>' + icon('dust') + 'Treat · ' + fmt(tc) + ' Dust</button>') +
-        '<button class="btn small ghost" data-petname="' + pt.id + '">Rename</button></div></div></div>';
+        '<button class="btn small ghost" data-petname="' + pt.id + '">Rename</button><button class="btn small ghost" data-petfree="' + pt.id + '">Release</button></div></div></div>';
     }).join('');
     const log = L.petLog(S), cc = L.petCollCount(S);
     const logHtml = '<div class="petlog">' + L.PET_KINDS.map(k => '<div class="plrow"><span class="plk">' + esc(k.pet) + '</span>' + L.PET_RAR.map(r => { const x = log.find(y => y.k === k.id && y.r === r.id), [sp] = petSpr(k.id);
@@ -7596,7 +7596,7 @@
       md.querySelector('#hx-x').onclick = () => { clearInterval(HX.t); closeModal(); };
       clearInterval(HX.t); HX.t = setInterval(() => { if ($('modal').hidden || !$('hatchbody')) { clearInterval(HX.t); return; } if (!document.querySelector('.hatchery details[open]') && !document.querySelector('.hatchery input')) paint(); }, 5000);
       md.addEventListener('click', e => {
-        const t = e.target.closest('[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-eggscrap],[data-eggnest],[data-hxname]'); if (!t) return; e.preventDefault();
+        const t = e.target.closest('[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-petfree],[data-petgo],[data-eggscrap],[data-eggnest],[data-hxname]'); if (!t) return; e.preventDefault();
         const d = t.dataset; HX.msg = '';
         if (d.egg) {
           const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), full = L.petsOf(S).nest.length >= L.petNests(S);
@@ -7617,6 +7617,13 @@
         else if (d.hxname) { const nmv = ($('hxname') || {}).value || ''; const pt = L.hatchEgg(S, d.hxname, nmv, Date.now()); if (pt) { HX.msg = petFull(pt) + ' joined you' + (L.petsOf(S).walk === pt.id ? ' and walks with your party.' : '. Tap Walk with me to bring it along.'); updatePanel && updatePanel(true); } }
         else if (d.petwalk != null) { L.petWalk(S, d.petwalk || null); paintPetWalk(true); updatePanel && updatePanel(true); }
         else if (d.pettreat) { const r = L.petTreat(S, d.pettreat, Date.now()); HX.msg = r.ok ? 'Treat eaten! Half an hour of growing for ' + fmt(r.cost) + ' Dust.' + (r.up ? ' It is ' + L.PET_STAGE[r.up.stage].n + ' now!' : '') : r.why; if (r.ok) paintPetWalk(true); }
+        else if (d.petfree) {
+          // Asks once: releasing cannot be undone.
+          const pt = L.petsOf(S).list.find(x => x.id === d.petfree); if (!pt) return; const [sp, hue] = petSpr(pt.k);
+          $('hatchbody').innerHTML = '<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>Release ' + petFull(pt) + '?</h3><p class="note">It leaves for good and you get ' + L.scrapEggDust(pt) + ' Dust, the same as scrapping its egg. Your Pet Log keeps it' + (L.petsOf(S).got[pt.k + '_' + pt.r] ? ', and its Grown bonus stays' : '') + '.</p><div class="row"><button class="btn" data-petgo="' + pt.id + '">Release for ' + L.scrapEggDust(pt) + ' Dust</button><button class="btn ghost" data-hxname="back">Keep it</button></div></div>';
+          return;
+        }
+        else if (d.petgo) { const pt = L.petsOf(S).list.find(x => x.id === d.petgo), nm = pt ? petFull(pt) : ''; const n = L.releasePet(S, d.petgo); if (n) { HX.msg = nm + ' wandered off into the Deep. +' + n + ' Dust.'; paintPetWalk(true); updatePanel && updatePanel(true); } }
         else if (d.petname) {
           const pt = L.petsOf(S).list.find(x => x.id === d.petname); if (!pt) return;
           $('hatchbody').innerHTML = '<div class="hxborn"><h3>Rename ' + petFull(pt) + '</h3><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(pt.name) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="r' + pt.id + '">Save</button><button class="btn ghost" data-hxname="back">Back</button></div></div>';
@@ -8446,6 +8453,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 164, date: 'December 2026', title: 'Personal bests and pet release', items: [
+      'The world boss board now shows each delver’s personal best (their best single assault ever), so moving up an NP+ tier never wipes your record. Rank and rewards still use this weekend’s assaults.',
+      'Hatched pets can be released at the Hatchery for the same Dust as scrapping their egg. Your Pet Log keeps the record and any Grown bonus.',
+    ] },
     { v: 163, date: 'December 2026', title: 'Quest and Piercing fixes', items: [
       'Every monster in an ambush now counts for monster quests.',
       'Skeletons now use their Necromancer’s Piercing against Ironclad foes. 90% Piercing lets 91% of the damage through.',

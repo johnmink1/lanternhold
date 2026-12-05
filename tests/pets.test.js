@@ -46,4 +46,15 @@ const t0 = Date.UTC(2026, 11, 5, 12);
 { const s = mk(), ev = []; s.pets = { first: 1, eggs: [], nest: [], list: [{ id: 'p1', k: 'glow', r: 'common', name: 'N', g: 0 }], walk: 'p1', n: 1, got: {} };
   const r = rng(3); let now = t0; for (let i = 0; i < 2 * 3600 * 2 + 200; i++) { now += 500; L.tick(s, 0.5, now, r, ev); }
   T.ok(ev.some(e => e.type === 'petgrow' && e.stage === 2) || s.pets.list[0].g > 0, 'fighting grows the walking pet (' + Math.round(s.pets.list[0].g) + 's)'); }
+// v164 release for Dust (John, 5 Dec 2026): same Dust as the egg, Grown bonus and Pet Log find kept, no double pay.
+{ const s = mk(); const p = L.petsOf(s);
+  p.list.push({ id: 'p1', k: 'ember', r: 'epic', name: 'A', g: 1e9, at: t0 }, { id: 'p2', k: 'stone', r: 'fine', name: 'B', g: 0, at: t0 }); p.got.ember_epic = t0; p.walk = 'p1';
+  const cc0 = L.petCollCount(s), d0 = s.dust || 0;
+  const n = L.releasePet(s, 'p1');
+  T.ok(n === L.scrapEggDust({ r: 'epic' }) && s.dust === d0 + n, 'release pays the egg scrap Dust (' + n + ')');
+  T.ok(p.walk === null && !p.list.some(x => x.id === 'p1'), 'released walking pet is gone and stops walking');
+  T.ok(L.petCollCount(s) === cc0, 'Grown collection bonus stays');
+  T.ok(L.petLog(s).find(x => x.k === 'ember' && x.r === 'epic').have, 'Pet Log keeps the find');
+  T.ok(L.releasePet(s, 'p1') === 0 && s.dust === d0 + n, 'releasing twice pays nothing');
+  L.releasePet(s, 'p2'); T.ok(L.petLog(s).find(x => x.k === 'stone' && x.r === 'fine').have && !L.petLog(s).find(x => x.k === 'stone' && x.r === 'fine').grown, 'an ungrown release is found but not grown'); }
 process.exit(T.done() ? 1 : 0);

@@ -74,6 +74,10 @@ House rules:
 - Client `openBoss`: "Personal best X" under each board name that has one, and a "Your personal best" line; the assault toast says "New personal best!" when beaten. Tests `infra/test/wbpb.test.js` (mock gained BatchGetItem) + `tests/ui/worldboss.ui.js`.
 - Server: `infra/deploy/v164/boss-pb.sh` (built by `build.py`, md5-pinned; live code must be the v143 or v144 bundle), then `seed_pb.py` seeds records from past weekends (skips the preview and Kyvia's merged pre-v137 135.1B entry). Needs John's go. Safe before or after the game ships.
 
+## v164 held: release hatched pets for Dust (John, 5 Dec 2026: picked "Release for Dust" for Kyvia's repeat-pet post)
+
+- `L.releasePet(s, id)` pays `scrapEggDust` (same as scrapping that egg), stops a walking pet, and marks `pets.seen[k_r]` so the Pet Log keeps the find; `pets.got` (Grown, collection bonus) is untouched. Hatchery pet cards get a Release button that asks once (`data-petfree` -> `data-petgo`). Client only (Dust is not server-checked). PATCH_NOTES v164 entry holds both v164 lines. Tests in `tests/pets.test.js` + `tests/ui/hatchery.ui.js`.
+
 ## v163 (4 Dec 2026, John: "update and roll out 1 & 2"): quest and Piercing fixes (Kyvia, Discord)
 - Ambush packs count every monster for all monster quests (`add: packN` on specials, mod_*, npmark, sneak; sneak now counts packs). Test `tests/questpack.test.js`.
 - Skeletons use their Necromancer's Piercing against Ironclad (`minionHitDps`, per skeleton owner `by`); before, they always dealt 10%. Ironclad text notes 90% Piercing lets 91% through. Test `tests/pierce.test.js`.
