@@ -8,12 +8,12 @@
 #      admins left out like the rest of the Hall of Fame). A hero shows up after their next sync.
 #   3. Board ties (Kyvia, 5 Dec 2026): two heroes with the same feat count now rank by who reached it first (each synced
 #      save copies its newest feat's time, hf.fa). Before, ties went to whoever started their hero first.
-# No new tables, routes or permissions. Code comes from GitHub at commit COMMIT and is
+# No new tables, routes or permissions. Code comes from GitHub at commit b406d0f1cbb1f30005c45e88e787d7e302bc75ce and is
 # checked by md5. Each live function must be the version this script expects (or already this one) BEFORE anything
 # changes; all are backed up to ~/lhbak. Safe to run twice. Prints the undo commands at the end.
 set -e
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv165 && cd ~/lhv165
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v165/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/b406d0f1cbb1f30005c45e88e787d7e302bc75ce/infra/deploy/v165/
 echo "1/4 fetching the new code"
 curl -sf -o lanternhold-worldboss.js "${RAW}dist/lanternhold-worldboss.js" && [ "$(md5sum < lanternhold-worldboss.js | cut -c1-32)" = "e61992228dc7ca23e3046a7333715a61" ] || { echo "lanternhold-worldboss: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-save.js "${RAW}dist/lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "fa21c75f8449bea5191d59b242c8ba33" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
