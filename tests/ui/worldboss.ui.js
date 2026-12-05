@@ -38,6 +38,14 @@ const T = suite('world boss panel');
     const live = Object.assign({}, last, { w: { id: '2026-12-04', start: Date.parse('2026-12-04T00:00:00Z'), end: Date.parse('2026-12-07T00:00:00Z'), live: true }, total: 5e8, n: 2, me: { score: 0, last: 0, cl: false }, prev: { id: '2026-11-27', score: 1e9, last: 0, cl: true } });
     r = await run(Date.parse('2026-12-05T12:00:00Z'), live, { '2026-11-27': 1 });
     T.ok(r.title === 'Maw of the Nyx' && r.bar && /Phase 1/.test(r.text) && /Top delvers/.test(r.text) && !/Last weekend/.test(r.text), `${size}: live weekend shows the live boss and bar`);
+    // v164 personal best (John, 5 Dec 2026): each board row shows its best single assault ever, and your own record
+    // shows even when this weekend's assaults are weaker (moved up an NP+ tier) or you have not fought yet.
+    const pbst = Object.assign({}, live, { top: [{ name: 'Kyv', cls: 'rogue', score: 5e9, pb: 9e10 }, { name: 'Bob', cls: 'mage', score: 1e9 }], me: { score: 1e9, last: 0, cl: false, pb: 9e10 } });
+    r = await run(Date.parse('2026-12-05T12:00:00Z'), pbst, { '2026-11-27': 1 });
+    T.ok(/Kyv[\s\S]*Personal best 90(\.0)?B/.test(r.text) && (r.text.match(/Personal best/g) || []).length === 1, `${size}: board row shows Personal best only where there is one (${(r.text.match(/Personal best[^A-Z]*/g) || []).join(' | ')})`);
+    T.ok(/Your personal best: 90(\.0)?B in one assault/.test(r.text) && /Your best 12 assaults: 1(\.0+)?B/.test(r.text), `${size}: own record shown beside this weekend's score`);
+    r = await run(Date.parse('2026-12-05T12:00:00Z'), Object.assign({}, live, { me: { score: 0, last: 0, cl: false, pb: 0 } }), { '2026-11-27': 1 });
+    T.ok(!/personal best/i.test(r.text), `${size}: no personal best line for a hero who never fought`);
     T.ok(!errs.length, `${size}: no page errors (${errs.slice(0, 2).join(' | ')})`);
     await ctx.close();
   }

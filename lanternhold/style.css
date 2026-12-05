@@ -1504,6 +1504,7 @@ button.stat.quests.done{color:var(--good);background:rgba(143,207,106,.08);borde
 .wbtop{margin:4px 0 12px;padding:0 0 0 22px;display:grid;gap:4px}
 .wbtop li{padding:4px 8px;border-radius:8px;background:var(--panel)}
 .wbtop li{display:list-item}.wbtop li span{font-weight:700}.wbtop li b{float:right;color:var(--gold)}
+.wbtop li .wbpb{display:block;clear:both;font-size:.78em;color:var(--muted)}
 @media (max-width:560px){.wbhero{grid-template-columns:72px 1fr}.wbhero img{width:72px;height:72px}}
 /* Item lock */
 .tile .lkb{top:3px;left:50%;transform:translateX(-50%);background:#0b1019e6;color:var(--gold);padding:2px 3px;border:1px solid #c9a24a66}

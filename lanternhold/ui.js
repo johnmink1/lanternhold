@@ -9209,8 +9209,11 @@
       '<li><b>Rewards</b><span>After the weekend: 3 Sigils for taking part, 1 more for every phase the server breaks (up to 5), and 5 more for the top three. Plus a big purse of gold.</span></li>' +
       '<li><b>Mythic loot</b><span>' + (() => { const s2 = L.WB_SETS[k]; return 'When the event ends, everyone who fought rolls their own chance at a Mythic piece of <b>' + esc(s2.name) + '</b>. Mythic gear is above Legendary and very rare: under 3% even for the strongest delvers, higher the more damage you dealt, and full odds only once the server breaks 3 phases. You also get ' + esc(s2.word) + ' shards and Rift tokens for your damage and the phases broken. Shards upgrade the set; ' + L.WB_TOKEN_COST + ' tokens buy a piece of any boss set from Warden Sable at the Rift Gate, just outside the Hold.'; })() + '</span></li>' +
       '<li><b>When</b><span>Every weekend, Friday to Sunday (all times UTC).' + (x.w.id === '2026-11-23' ? ' This first one is a preview and runs until Friday.' : '') + '</span></li></ul>' +
-      (top.length ? '<h3 class="sub">' + (up ? 'Last weekend’s top delvers' : 'Top delvers') + '</h3><ol class="wbtop">' + top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + esc(t.name) + (t.hc ? hcTag() : '') + '</span><b>' + wbNum(t.score, L.wbOld(x.w.id)) + '</b></li>').join('') + '</ol>' : '') +
+      (top.length ? '<h3 class="sub">' + (up ? 'Last weekend’s top delvers' : 'Top delvers') + '</h3><ol class="wbtop">' + top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + esc(t.name) + (t.hc ? hcTag() : '') + '</span><b>' + wbNum(t.score, L.wbOld(x.w.id)) + '</b>' + (t.pb > 0 ? '<small class="wbpb" title="Their best single assault ever, on any boss">Personal best ' + wbNum(t.pb) + '</small>' : '') + '</li>').join('') + '</ol>' : '') +
       (x.me && x.me.score > 0 ? '<p class="passstate">' + (L.wbOld(x.w.id) ? 'Your damage this event' : (up ? 'Last weekend, your best ' : 'Your best ') + L.WB_BEST + ' assaults') + ': <b>' + wbNum(x.me.score, L.wbOld(x.w.id)) + '</b>' + (rank ? ', rank ' + rank : '') + '.</p>' : '') +
+      // v164 (John, 5 Dec 2026, Kyvia's idea): your best single assault ever stays on show, so moving up an NP+ tier
+      // never wipes it. Rank, Sigils and loot still come from this weekend's best assaults.
+      (st && st.me && st.me.pb > 0 ? '<p class="passstate wbpbme">Your personal best: <b>' + wbNum(st.me.pb) + '</b> in one assault. It stays when you move up an NP+ tier; rank and rewards still use this weekend’s assaults.</p>' : '') +
       '<div class="row">' + (x.claim ? '<button class="btn" id="wb-claim">Claim your reward</button>' : !CL || !signedIn() ? '<button class="btn" id="wb-in">Sign in to fight</button>' : x.live ? (x.ready > 0 ? '<button class="btn" disabled>Next assault in ' + wbDur(x.ready) + '</button>' : '<button class="btn" id="wb-go">Join the assault</button>') : '') + '<button class="btn ghost" id="wb-no">Close</button></div>', md => {
       md.querySelector('#wb-x').onclick = closeModal; md.querySelector('#wb-no').onclick = closeModal;
       const go = md.querySelector('#wb-go'); if (go) go.onclick = () => { closeModal(); joinAssault(); };
@@ -9291,8 +9294,10 @@
     if (!(score > 0)) { toast('skull', 'Assault over', fell ? 'Your party fell before landing a blow.' : 'No damage this time.', ''); return; }
     try {
       const r = await api('POST', { score, ck: ck || 0, iv: iv || [] }, '/boss/hit');
-      if (wb.st && r) { wb.st.total = r.total; wb.st.me.score = r.score != null ? r.score : wb.st.me.score + r.add; wb.st.me.last = Date.now(); }
-      toast('skull', fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + wbNum(score, wbOld()) + ' damage to ' + wbState().name + '. Every assault counts toward the next phase; your best ' + L.WB_BEST + ' count toward your rank.', 'feat');
+      // v164: the server says pb when this assault beat the hero's best single assault ever (first assault included).
+      const was = wb.st && wb.st.me ? wb.st.me.pb || 0 : 0, rec = r && r.pb > 0 && was > 0;
+      if (wb.st && r) { wb.st.total = r.total; wb.st.me.score = r.score != null ? r.score : wb.st.me.score + r.add; wb.st.me.last = Date.now(); if (r.pb > 0) wb.st.me.pb = r.pb; }
+      toast('skull', rec ? 'New personal best!' : fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + wbNum(score, wbOld()) + ' damage to ' + wbState().name + '.' + (rec ? ' Your best assault ever (was ' + wbNum(was) + ').' : '') + ' Every assault counts toward the next phase; your best ' + L.WB_BEST + ' count toward your rank.', 'feat');
     } catch (e) { toast('lock', 'The assault did not count', 'The server could not record it. Try again in a moment.', 'warn'); }
     loadBoss().then(paintBoss);
   }
