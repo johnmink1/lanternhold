@@ -3,9 +3,9 @@ const T = global.__DDB = global.__DDB || {};
 const keyOf = (t, k) => JSON.stringify(Object.keys(k).sort().map(n => [n, k[n]]));
 const tab = n => T[n] || (T[n] = new Map());
 class Cmd { constructor(i) { this.input = i; } }
-const names = ['GetItemCommand', 'PutItemCommand', 'UpdateItemCommand', 'DeleteItemCommand', 'QueryCommand', 'ScanCommand', 'TransactWriteItemsCommand', 'BatchWriteItemCommand'];
+const names = ['GetItemCommand', 'PutItemCommand', 'UpdateItemCommand', 'DeleteItemCommand', 'QueryCommand', 'ScanCommand', 'TransactWriteItemsCommand', 'BatchWriteItemCommand', 'BatchGetItemCommand'];
 const E = {}; for (const n of names) E[n] = class extends Cmd {}; E.GetItemCommand.prototype.op = 'get'; E.PutItemCommand.prototype.op = 'put'; E.UpdateItemCommand.prototype.op = 'update';
-E.DeleteItemCommand.prototype.op = 'del'; E.QueryCommand.prototype.op = 'query'; E.ScanCommand.prototype.op = 'scan'; E.TransactWriteItemsCommand.prototype.op = 'tx';
+E.DeleteItemCommand.prototype.op = 'del'; E.QueryCommand.prototype.op = 'query'; E.ScanCommand.prototype.op = 'scan'; E.TransactWriteItemsCommand.prototype.op = 'tx'; E.BatchGetItemCommand.prototype.op = 'bget';
 const val = (v, vals) => v.startsWith(':') ? vals[v] : null;
 const nm = (n, names) => (n.startsWith('#') ? names[n] : n);
 function cond(expr, item, vals, names) {
@@ -60,6 +60,7 @@ class DynamoDBClient {
       if (i.ScanIndexForward === false) it.reverse(); if (i.Limit) it = it.slice(0, i.Limit); return { Items: JSON.parse(JSON.stringify(it)), Count: it.length }; }
     if (c.op === 'scan') return { Items: [...t.values()] };
     if (c.op === 'tx') { for (const x of i.TransactItems) { const [k, v] = Object.entries(x)[0]; await this.send(k === 'Put' ? new E.PutItemCommand(v) : k === 'Delete' ? new E.DeleteItemCommand(v) : new E.UpdateItemCommand(v)); } return {}; }
+    if (c.op === 'bget') { const out = {}; for (const [tn, q] of Object.entries(i.RequestItems)) out[tn] = q.Keys.map(k => tab(tn).get(keyOf(tn, k))).filter(Boolean).map(x => JSON.parse(JSON.stringify(x))); return { Responses: out }; }
     throw new Error('mock op ' + c.op);
   }
 }

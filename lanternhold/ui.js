@@ -1,4 +1,4 @@
-/* lh-build 202612041237 */
+/* lh-build 202612051534 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6591,6 +6591,7 @@
     if (!force && Date.now() - lbAt < 60000) return; lbAt = Date.now();
     if (!box.innerHTML) box.innerHTML = '<p class="note">Loading the deepest delvers…</p>';
     try {
+      if (lbView === 'embers') return await loadEmbers(box);
       const etv = lbView === 'eternal', hcv = lbView === 'hc' || (etv && HCS);
       const r = await fetch(CL.api.replace(/\/$/, '') + '/leaderboard' + (hcv ? '?hc=1' : '')); if (!r.ok) throw 0;
       const top = (await r.json()).top || [], me = S.hero && S.hero.name;
@@ -6605,6 +6606,19 @@
       box.innerHTML = (hcv ? '<p class="note hcnote">' + icon('flame') + 'Hardcore heroes only, by deepest floor. Updates every minute.</p>' : '<p class="note">The deepest delvers across the Reach. Sign in to put your hero on the board. Updates every minute.</p>') +
         (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + esc(p.name) + '</b> ' + classTag(p.cls) + (hcv ? hcTag() : '') + (hcv && p.hx ? '<small>' + fmt(p.hx.n || 0) + ' lost &middot; ' + fmt(p.hx.w || 0) + ' wipes &middot; this run: floor ' + fmt(p.hx.run || 0) + '</small>' : L.SIDES[p.side] ? '<small>' + esc(L.SIDES[p.side].name) + '</small>' : '') + '</span><span class="lbf"><b>Floor ' + p.floor + '</b><small>power level ' + p.level + '</small></span></li>').join('') + '</ol>' : '<p class="note">' + (hcv ? 'No Hardcore heroes yet. Brave enough to be first?' : 'Nobody is on the board yet. Be the first.') + '</p>');
     } catch (e) { box.innerHTML = '<p class="note">The leaderboard could not load right now. Try again in a minute.</p>'; lbAt = 0; }
+  }
+  // v164 Embers board (John, 5 Dec 2026: "add in a leaderboard for top embers"): top 10 by Embers earned, all time
+  // (Embers to spend + Embers spent, from GET /hof `embers`). Both carry through NP+ and spending never lowers it; the
+  // power bonus resets on each NP+ start, so it is not what we rank. A Hardcore slot sees the Hardcore board.
+  async function loadEmbers(box) {
+    const r = await fetch(CL.api.replace(/\/$/, '') + '/hof'); if (!r.ok) throw r.status;
+    const j0 = await r.json(), top = ((HCS ? j0.hc : j0) || {}).embers, me = S.hero && S.hero.name;
+    if (!top) { box.innerHTML = '<p class="note">The Embers board opens soon.</p>'; return; }
+    const mine = Math.floor((S.emberSpend || 0) + (S.emberSpent || 0));
+    box.innerHTML = '<p class="note">' + (HCS ? '<b class="hcred">Hardcore heroes only.</b> ' : '') + 'Most Embers earned, all time. Spending Embers and starting a New Playthrough never lower it. Updates every few minutes.</p>' +
+      (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + esc(p.name) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf"><b>' + fmt(p.v) + ' Embers</b></span></li>').join('') + '</ol>'
+        : '<p class="note">Nobody has earned Embers yet. Rekindle to be the first.</p>') +
+      (S.hero ? '<p class="note small">You: ' + fmt(mine) + ' Embers earned.</p>' : '');
   }
   // v131 Hall of Fame (John, 26 Nov 2026): records across the Reach from GET /hof (infra/lambda/hof.js). Hidden feats
   // never count, and nothing here says who was first to NP+1.
@@ -7575,7 +7589,7 @@
         (look || g >= 1 ? '' : '<div class="qbar"><i style="width:' + (g * 100).toFixed(1) + '%"></i></div><small>' + (g >= 1 ? 'Grown' : 'About ' + fmtTime(leftH * 3600) + ' of fighting to grow up' + (walk ? '' : ' (only while walking)')) + '</small>') +
         '<div class="row">' + (walk ? '<button class="btn small ghost" data-petwalk="">Rest at the Hatchery</button>' : '<button class="btn small" data-petwalk="' + pt.id + '">Walk with me</button>') +
         (look || g >= 1 ? '' : '<button class="btn small ghost" data-pettreat="' + pt.id + '"' + (tl <= 0 || (S.dust || 0) < tc ? ' disabled' : '') + '>' + icon('dust') + 'Treat · ' + fmt(tc) + ' Dust</button>') +
-        '<button class="btn small ghost" data-petname="' + pt.id + '">Rename</button></div></div></div>';
+        '<button class="btn small ghost" data-petname="' + pt.id + '">Rename</button><button class="btn small ghost" data-petfree="' + pt.id + '">Release</button></div></div></div>';
     }).join('');
     const log = L.petLog(S), cc = L.petCollCount(S);
     const logHtml = '<div class="petlog">' + L.PET_KINDS.map(k => '<div class="plrow"><span class="plk">' + esc(k.pet) + '</span>' + L.PET_RAR.map(r => { const x = log.find(y => y.k === k.id && y.r === r.id), [sp] = petSpr(k.id);
@@ -7596,7 +7610,7 @@
       md.querySelector('#hx-x').onclick = () => { clearInterval(HX.t); closeModal(); };
       clearInterval(HX.t); HX.t = setInterval(() => { if ($('modal').hidden || !$('hatchbody')) { clearInterval(HX.t); return; } if (!document.querySelector('.hatchery details[open]') && !document.querySelector('.hatchery input')) paint(); }, 5000);
       md.addEventListener('click', e => {
-        const t = e.target.closest('[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-eggscrap],[data-eggnest],[data-hxname]'); if (!t) return; e.preventDefault();
+        const t = e.target.closest('[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-petfree],[data-petgo],[data-eggscrap],[data-eggnest],[data-hxname]'); if (!t) return; e.preventDefault();
         const d = t.dataset; HX.msg = '';
         if (d.egg) {
           const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), full = L.petsOf(S).nest.length >= L.petNests(S);
@@ -7617,6 +7631,13 @@
         else if (d.hxname) { const nmv = ($('hxname') || {}).value || ''; const pt = L.hatchEgg(S, d.hxname, nmv, Date.now()); if (pt) { HX.msg = petFull(pt) + ' joined you' + (L.petsOf(S).walk === pt.id ? ' and walks with your party.' : '. Tap Walk with me to bring it along.'); updatePanel && updatePanel(true); } }
         else if (d.petwalk != null) { L.petWalk(S, d.petwalk || null); paintPetWalk(true); updatePanel && updatePanel(true); }
         else if (d.pettreat) { const r = L.petTreat(S, d.pettreat, Date.now()); HX.msg = r.ok ? 'Treat eaten! Half an hour of growing for ' + fmt(r.cost) + ' Dust.' + (r.up ? ' It is ' + L.PET_STAGE[r.up.stage].n + ' now!' : '') : r.why; if (r.ok) paintPetWalk(true); }
+        else if (d.petfree) {
+          // Asks once: releasing cannot be undone.
+          const pt = L.petsOf(S).list.find(x => x.id === d.petfree); if (!pt) return; const [sp, hue] = petSpr(pt.k);
+          $('hatchbody').innerHTML = '<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>Release ' + petFull(pt) + '?</h3><p class="note">It leaves for good and you get ' + L.scrapEggDust(pt) + ' Dust, the same as scrapping its egg. Your Pet Log keeps it' + (L.petsOf(S).got[pt.k + '_' + pt.r] ? ', and its Grown bonus stays' : '') + '.</p><div class="row"><button class="btn" data-petgo="' + pt.id + '">Release for ' + L.scrapEggDust(pt) + ' Dust</button><button class="btn ghost" data-hxname="back">Keep it</button></div></div>';
+          return;
+        }
+        else if (d.petgo) { const pt = L.petsOf(S).list.find(x => x.id === d.petgo), nm = pt ? petFull(pt) : ''; const n = L.releasePet(S, d.petgo); if (n) { HX.msg = nm + ' wandered off into the Deep. +' + n + ' Dust.'; paintPetWalk(true); updatePanel && updatePanel(true); } }
         else if (d.petname) {
           const pt = L.petsOf(S).list.find(x => x.id === d.petname); if (!pt) return;
           $('hatchbody').innerHTML = '<div class="hxborn"><h3>Rename ' + petFull(pt) + '</h3><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(pt.name) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="r' + pt.id + '">Save</button><button class="btn ghost" data-hxname="back">Back</button></div></div>';
@@ -8348,7 +8369,8 @@
         '<b>Public profile</b> lets you choose what other players see, with a live preview. Name, class, power level and looks always show.',
         '<b>Customize profile</b>: frame, title, color, banner, emblems and a bio.']],
       ['Hall of Fame', 'i:crown', 'Records from across the Reach.', [
-        'Open <b>Codex</b>, Leaderboard, Hall of Fame: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more.']],
+        'Open <b>Codex</b>, Leaderboard, Hall of Fame: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more.',
+        'The <b>Embers</b> tab ranks the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.']],
       ['The Wardrobe', 'i:star', 'Outfits, lanterns and war banners, looks only.', [
         'Open it from the <b>Wardrobe</b> button in the Gear tab, from your portrait, or from the Quartermaster.',
         'Outfits recolor a hero from helm to boots; the rarest add an aura. Buy one once and dress any hero in your company in it.',
@@ -8446,6 +8468,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 164, date: 'December 2026', title: 'Embers board, personal bests and pet release', items: [
+      'New Embers board under Codex > Leaderboard: the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.',
+      'The world boss board now shows each delver’s personal best (their best single assault ever), so moving up an NP+ tier never wipes your record. Rank and rewards still use this weekend’s assaults.',
+      'Hatched pets can be released at the Hatchery for the same Dust as scrapping their egg. Your Pet Log keeps the record and any Grown bonus.',
+    ] },
     { v: 163, date: 'December 2026', title: 'Quest and Piercing fixes', items: [
       'Every monster in an ambush now counts for monster quests.',
       'Skeletons now use their Necromancer’s Piercing against Ironclad foes. 90% Piercing lets 91% of the damage through.',
@@ -9209,8 +9236,11 @@
       '<li><b>Rewards</b><span>After the weekend: 3 Sigils for taking part, 1 more for every phase the server breaks (up to 5), and 5 more for the top three. Plus a big purse of gold.</span></li>' +
       '<li><b>Mythic loot</b><span>' + (() => { const s2 = L.WB_SETS[k]; return 'When the event ends, everyone who fought rolls their own chance at a Mythic piece of <b>' + esc(s2.name) + '</b>. Mythic gear is above Legendary and very rare: under 3% even for the strongest delvers, higher the more damage you dealt, and full odds only once the server breaks 3 phases. You also get ' + esc(s2.word) + ' shards and Rift tokens for your damage and the phases broken. Shards upgrade the set; ' + L.WB_TOKEN_COST + ' tokens buy a piece of any boss set from Warden Sable at the Rift Gate, just outside the Hold.'; })() + '</span></li>' +
       '<li><b>When</b><span>Every weekend, Friday to Sunday (all times UTC).' + (x.w.id === '2026-11-23' ? ' This first one is a preview and runs until Friday.' : '') + '</span></li></ul>' +
-      (top.length ? '<h3 class="sub">' + (up ? 'Last weekend’s top delvers' : 'Top delvers') + '</h3><ol class="wbtop">' + top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + esc(t.name) + (t.hc ? hcTag() : '') + '</span><b>' + wbNum(t.score, L.wbOld(x.w.id)) + '</b></li>').join('') + '</ol>' : '') +
+      (top.length ? '<h3 class="sub">' + (up ? 'Last weekend’s top delvers' : 'Top delvers') + '</h3><ol class="wbtop">' + top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + esc(t.name) + (t.hc ? hcTag() : '') + '</span><b>' + wbNum(t.score, L.wbOld(x.w.id)) + '</b>' + (t.pb > 0 ? '<small class="wbpb" title="Their best single assault ever, on any boss">Personal best ' + wbNum(t.pb) + '</small>' : '') + '</li>').join('') + '</ol>' : '') +
       (x.me && x.me.score > 0 ? '<p class="passstate">' + (L.wbOld(x.w.id) ? 'Your damage this event' : (up ? 'Last weekend, your best ' : 'Your best ') + L.WB_BEST + ' assaults') + ': <b>' + wbNum(x.me.score, L.wbOld(x.w.id)) + '</b>' + (rank ? ', rank ' + rank : '') + '.</p>' : '') +
+      // v164 (John, 5 Dec 2026, Kyvia's idea): your best single assault ever stays on show, so moving up an NP+ tier
+      // never wipes it. Rank, Sigils and loot still come from this weekend's best assaults.
+      (st && st.me && st.me.pb > 0 ? '<p class="passstate wbpbme">Your personal best: <b>' + wbNum(st.me.pb) + '</b> in one assault. It stays when you move up an NP+ tier; rank and rewards still use this weekend’s assaults.</p>' : '') +
       '<div class="row">' + (x.claim ? '<button class="btn" id="wb-claim">Claim your reward</button>' : !CL || !signedIn() ? '<button class="btn" id="wb-in">Sign in to fight</button>' : x.live ? (x.ready > 0 ? '<button class="btn" disabled>Next assault in ' + wbDur(x.ready) + '</button>' : '<button class="btn" id="wb-go">Join the assault</button>') : '') + '<button class="btn ghost" id="wb-no">Close</button></div>', md => {
       md.querySelector('#wb-x').onclick = closeModal; md.querySelector('#wb-no').onclick = closeModal;
       const go = md.querySelector('#wb-go'); if (go) go.onclick = () => { closeModal(); joinAssault(); };
@@ -9291,8 +9321,10 @@
     if (!(score > 0)) { toast('skull', 'Assault over', fell ? 'Your party fell before landing a blow.' : 'No damage this time.', ''); return; }
     try {
       const r = await api('POST', { score, ck: ck || 0, iv: iv || [] }, '/boss/hit');
-      if (wb.st && r) { wb.st.total = r.total; wb.st.me.score = r.score != null ? r.score : wb.st.me.score + r.add; wb.st.me.last = Date.now(); }
-      toast('skull', fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + wbNum(score, wbOld()) + ' damage to ' + wbState().name + '. Every assault counts toward the next phase; your best ' + L.WB_BEST + ' count toward your rank.', 'feat');
+      // v164: the server says pb when this assault beat the hero's best single assault ever (first assault included).
+      const was = wb.st && wb.st.me ? wb.st.me.pb || 0 : 0, rec = r && r.pb > 0 && was > 0;
+      if (wb.st && r) { wb.st.total = r.total; wb.st.me.score = r.score != null ? r.score : wb.st.me.score + r.add; wb.st.me.last = Date.now(); if (r.pb > 0) wb.st.me.pb = r.pb; }
+      toast('skull', rec ? 'New personal best!' : fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + wbNum(score, wbOld()) + ' damage to ' + wbState().name + '.' + (rec ? ' Your best assault ever (was ' + wbNum(was) + ').' : '') + ' Every assault counts toward the next phase; your best ' + L.WB_BEST + ' count toward your rank.', 'feat');
     } catch (e) { toast('lock', 'The assault did not count', 'The server could not record it. Try again in a moment.', 'warn'); }
     loadBoss().then(paintBoss);
   }

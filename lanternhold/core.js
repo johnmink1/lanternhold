@@ -1,4 +1,4 @@
-/* lh-build 202612041237 */
+/* lh-build 202612051534 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1773,6 +1773,16 @@
   }
   const scrapEggDust = e => 5 + 10 * petRarI(e.r);
   function scrapEgg(s, eggId) { const p = petsOf(s), i = p.eggs.findIndex(e => e.id === eggId); if (i < 0) return 0; const e = p.eggs.splice(i, 1)[0], d = scrapEggDust(e); s.dust = (s.dust || 0) + d; return d; }
+  // v164 release (John, 5 Dec 2026, picked "Release for Dust" for Kyvia's repeat-pet post): a hatched pet can be
+  // released for the same Dust as scrapping its egg, so a hatch never pays more than a scrap. The Pet Log keeps the
+  // find (p.seen) and the Grown mark (p.got), so the collection bonus never drops. A walking pet stops walking.
+  function releasePet(s, id) {
+    const p = petsOf(s), i = p.list.findIndex(x => x.id === id); if (i < 0) return 0;
+    const pt = p.list.splice(i, 1)[0], d = scrapEggDust(pt);
+    if (!p.seen || typeof p.seen !== 'object') p.seen = {}; p.seen[pt.k + '_' + pt.r] = 1;
+    if (p.walk === id) p.walk = null;
+    s.dust = (s.dust || 0) + d; s.stats.released = (s.stats.released || 0) + 1; return d;
+  }
   function petWalk(s, id) { const p = petsOf(s); if (id && !p.list.some(x => x.id === id)) return false; p.walk = id || null; return true; }
   function petRename(s, id, name) { const pt = petsOf(s).list.find(x => x.id === id), n = String(name || '').replace(/[<>&"]/g, '').trim().slice(0, PET_NAME_MAX); if (!pt || !n) return false; pt.name = n; return true; }
   // Growth: seconds of fighting while walking (tick), and Dust treats (half an hour each, PET_TREAT_DAY a day).
@@ -1798,7 +1808,7 @@
   // Every pet kind and rarity in the Pet Log, with whether this hero has found, hatched or grown it.
   function petLog(s) {
     const p = petsOf(s), out = [];
-    for (const k of PET_KINDS) for (const r of PET_RAR) { const key = k.id + '_' + r.id; out.push({ k: k.id, r: r.id, grown: !!p.got[key], have: p.list.some(x => x.k === k.id && x.r === r.id) || p.eggs.concat(p.nest).some(x => x.k === k.id && x.r === r.id) }); }
+    for (const k of PET_KINDS) for (const r of PET_RAR) { const key = k.id + '_' + r.id; out.push({ k: k.id, r: r.id, grown: !!p.got[key], have: !!(p.seen && p.seen[key]) || p.list.some(x => x.k === k.id && x.r === r.id) || p.eggs.concat(p.nest).some(x => x.k === k.id && x.r === r.id) }); }
     return out;
   }
   const petBonusText = (k, r, stage) => { const kd = PET_KINDS.find(x => x.id === k); if (!kd) return 'Looks only'; const v = kd.v[petRarI(r)] * (stage == null ? 1 : PET_STAGE[stage].k); return '+' + (kd.u === 's' ? (Math.round(v * 10) / 10) + 's ' : (Math.round(v * 1000) / 10) + '% ') + kd.what; };
@@ -6141,7 +6151,7 @@
   }
   const api = {
     PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
-    addEgg, eggFind, petFirstEgg, eggBoss, eggFest, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
+    addEgg, eggFind, petFirstEgg, eggBoss, eggFest, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     perkList, perkNum, perkTotals,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,

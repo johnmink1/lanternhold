@@ -68,6 +68,21 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## v164 Embers board (John, 5 Dec 2026: "add in a leaderboard for top embers")
+
+- Codex > Leaderboard has an **Embers** tab (`lbView === 'embers'`, `loadEmbers` in ui.js): top 10 by Embers earned, all time = `emberSpend + emberSpent`. Chosen over the power bonus `s.embers`, which resets on every NP+ start, and over "to spend", which drops when you buy Hold works. Saves from before v161 started "to spend" at their Embers then, so older NP+ tiers' Embers are not counted. A Hardcore slot sees the Hardcore list. Phone: the five-tab switch uses `.lbseg button` 5px padding, 12px text, nowrap.
+- Server: `save.js` `hof()` adds `em` to the hero row's `hf`; `hof.js` adds `embers` (top 10; `top()` takes a count) to the main list and `hc`. Admins, banned and 60-day-idle heroes left out like the rest of the Hall of Fame. Same `infra/deploy/v164/server.sh` as the boss personal best. Until it runs the tab says "The Embers board opens soon." Tests `infra/test/embersboard.test.js` (NODE_PATH=infra/test/mock) + `tests/ui/embersboard.ui.js`.
+
+## v164 held: world boss personal best (John, 5 Dec 2026: "I like that roll it into the next update", Kyvia's Discord idea)
+
+- Each hero's best single assault ever is kept on row `w='pb'`, `s=<pid>` in `lanternhold-worldboss` (`pb, at, ev, nm, c, hc`), set in `POST /boss/hit` with `pb < :v` so it only goes up (uses the capped, Nexus-checked score). `GET /boss` adds `pb` to each top-10 row and `me.pb` (one BatchGet); `/boss/hit` returns `pb` when the assault set a record. Rank, Sigils, loot and the shared bar are unchanged (this weekend's best 12). `reset.js` already deletes the row (scan on `s`).
+- Client `openBoss`: "Personal best X" under each board name that has one, and a "Your personal best" line; the assault toast says "New personal best!" when beaten. Tests `infra/test/wbpb.test.js` (mock gained BatchGetItem) + `tests/ui/worldboss.ui.js`.
+- Server: part of `infra/deploy/v164/server.sh` (built by `build.py`, md5-pinned; live worldboss must be the v143 or v144 bundle), then `seed_pb.py` seeds records from past weekends (skips the preview and Kyvia's merged pre-v137 135.1B entry). Needs John's go. Safe before or after the game ships.
+
+## v164 held: release hatched pets for Dust (John, 5 Dec 2026: picked "Release for Dust" for Kyvia's repeat-pet post)
+
+- `L.releasePet(s, id)` pays `scrapEggDust` (same as scrapping that egg), stops a walking pet, and marks `pets.seen[k_r]` so the Pet Log keeps the find; `pets.got` (Grown, collection bonus) is untouched. Hatchery pet cards get a Release button that asks once (`data-petfree` -> `data-petgo`). Client only (Dust is not server-checked). PATCH_NOTES v164 entry holds both v164 lines. Tests in `tests/pets.test.js` + `tests/ui/hatchery.ui.js`.
+
 ## v163 (4 Dec 2026, John: "update and roll out 1 & 2"): quest and Piercing fixes (Kyvia, Discord)
 - Ambush packs count every monster for all monster quests (`add: packN` on specials, mod_*, npmark, sneak; sneak now counts packs). Test `tests/questpack.test.js`.
 - Skeletons use their Necromancer's Piercing against Ironclad (`minionHitDps`, per skeleton owner `by`); before, they always dealt 10%. Ironclad text notes 90% Piercing lets 91% through. Test `tests/pierce.test.js`.
