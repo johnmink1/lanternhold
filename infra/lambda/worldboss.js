@@ -14,6 +14,9 @@
 // rhythm.js boss() looks for assaults always started the moment the cooldown ends, a fixed beat, no sleep, machine-even
 // strikes and scores over the ceiling the game itself can reach. Flags go to the Admin Watch list (TRADE, pk flagidx).
 // Flag only: the assault still counts as before.
+// v164 personal best (John, 5 Dec 2026, Kyvia's idea): each hero's best single assault ever, on row w='pb' s=<pid>
+// { pb, at, ev, nm, c, hc }. Shown beside the weekly board (GET /boss: top[].pb, me.pb) so moving up an NP+ tier never
+// wipes a record. It never counts toward the shared bar, rank, Sigils or loot: those stay on this weekend's best 12.
 const D = require('@aws-sdk/client-dynamodb');
 const crypto = require('crypto');
 const RH = require('./rhythm');
@@ -37,6 +40,10 @@ const all = async id => (await db.send(new D.QueryCommand({ TableName: T, KeyCon
 const ranks = async id => { const rows = await all(id); return { g: rows.find(i => i.s.S === '#'), ps: rows.filter(i => i.s.S !== '#' && i.score).sort((x, y) => y.score.N - x.score.N) }; };
 const row = async (id, s) => (await db.send(new D.GetItemCommand({ TableName: T, Key: { w: S(id), s: S(s) } }))).Item;
 const mine = i => i ? { score: +i.score.N, last: +i.last?.N || 0, cl: !!i.cl } : { score: 0, last: 0, cl: false };
+// Personal bests for these pids (at most 100 per BatchGet; the board asks for 11). Best effort: {} on any error.
+const pbs = async ids => { try { const k = [...new Set(ids)].slice(0, 100); if (!k.length) return {};
+  const r = await db.send(new D.BatchGetItemCommand({ RequestItems: { [T]: { Keys: k.map(s => ({ w: S('pb'), s: S(s) })), ProjectionExpression: 's, pb' } } }));
+  const o = {}; for (const i of (r.Responses || {})[T] || []) o[i.s.S] = +i.pb.N; return o; } catch (x) { console.log('pb', x.name || x); return {}; } };
 exports.handler = async (e) => {
   const cl = e.requestContext.authorizer?.jwt?.claims;
   if (!cl?.sub) return res(401, { error: 1 });
@@ -44,10 +51,10 @@ exports.handler = async (e) => {
   let b = {}; try { b = JSON.parse(e.isBase64Encoded ? Buffer.from(e.body || '', 'base64').toString() : e.body || '{}'); } catch (x) { return res(400, { error: 1 }); }
   if (e.routeKey === 'GET /boss') {
     const { g, ps } = await ranks(w.id);
-    const pr = await row(pw.id, me);
+    const pr = await row(pw.id, me), t10 = ps.slice(0, 10), pb = await pbs(t10.map(i => i.s.S).concat([me]));
     return res(200, { w: { ...w, live, next: live ? 0 : w.start + 7 * DAY }, total: g ? +g.total.N : 0, n: ps.length,
-      top: ps.slice(0, 10).map(i => Object.assign({ name: i.nm.S, cls: i.c.S, score: +i.score.N }, i.hc ? { hc: 1 } : {})),
-      me: mine(ps.find(i => i.s.S === me)), prev: { id: pw.id, ...mine(pr) } });
+      top: t10.map(i => Object.assign({ name: i.nm.S, cls: i.c.S, score: +i.score.N }, i.hc ? { hc: 1 } : {}, pb[i.s.S] ? { pb: pb[i.s.S] } : {})),
+      me: { ...mine(ps.find(i => i.s.S === me)), pb: pb[me] || 0 }, prev: { id: pw.id, ...mine(pr) } });
   }
   if (e.routeKey === 'POST /boss/hit') {
     if (!live) return res(409, { error: 1 });
@@ -77,8 +84,16 @@ exports.handler = async (e) => {
       if (fl.length) await db.send(new D.PutItemCommand({ TableName: TRADE, Item: { pk: S('flagidx'), sk: S(me + '#b'), at: N(now), n: N(ts.length), ev: S(w.id),
         flags: S(JSON.stringify(fl).slice(0, 3000)), ttl: N(Math.floor(now / 1000) + 30 * 86400) } }));
     } catch (x) { console.log('rhythm', x.name || x); }
+    // Personal best: only ever goes up (the condition makes a lower assault a no-op).
+    let up = 0;
+    if (sc > 0) try {
+      await db.send(new D.UpdateItemCommand({ TableName: T, Key: { w: S('pb'), s: S(me) }, UpdateExpression: 'SET pb=:v, #a=:t, ev=:e, nm=:n, c=:c' + (hc ? ', hc=:h' : ''),
+        ConditionExpression: 'attribute_not_exists(pb) OR pb < :v', ExpressionAttributeNames: { '#a': 'at' },
+        ExpressionAttributeValues: { ':v': N(sc), ':t': N(now), ':e': S(w.id), ':n': h.name, ':c': h.cls, ...(hc ? { ':h': N(1) } : {}) } }));
+      up = 1;
+    } catch (x) { if (x.name !== CF) console.log('pb', x.name || x); }
     const g = await db.send(new D.UpdateItemCommand({ TableName: T, Key: { w: S(w.id), s: S('#') }, UpdateExpression: 'ADD #t :s', ExpressionAttributeNames: { '#t': 'total' }, ExpressionAttributeValues: { ':s': N(sc) }, ReturnValues: 'ALL_NEW' }));
-    return res(200, { ok: true, add: sc, score: tot, total: +g.Attributes.total.N });
+    return res(200, { ok: true, add: sc, score: tot, total: +g.Attributes.total.N, ...(up ? { pb: sc } : {}) });
   }
   if (e.routeKey === 'POST /boss/claim') {
     const id = String(b.id || ''), cw = [w, pw].find(x => x.id === id);

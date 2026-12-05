@@ -68,6 +68,12 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## v164 held: world boss personal best (John, 5 Dec 2026: "I like that roll it into the next update", Kyvia's Discord idea)
+
+- Each hero's best single assault ever is kept on row `w='pb'`, `s=<pid>` in `lanternhold-worldboss` (`pb, at, ev, nm, c, hc`), set in `POST /boss/hit` with `pb < :v` so it only goes up (uses the capped, Nexus-checked score). `GET /boss` adds `pb` to each top-10 row and `me.pb` (one BatchGet); `/boss/hit` returns `pb` when the assault set a record. Rank, Sigils, loot and the shared bar are unchanged (this weekend's best 12). `reset.js` already deletes the row (scan on `s`).
+- Client `openBoss`: "Personal best X" under each board name that has one, and a "Your personal best" line; the assault toast says "New personal best!" when beaten. Tests `infra/test/wbpb.test.js` (mock gained BatchGetItem) + `tests/ui/worldboss.ui.js`.
+- Server: `infra/deploy/v164/boss-pb.sh` (built by `build.py`, md5-pinned; live code must be the v143 or v144 bundle), then `seed_pb.py` seeds records from past weekends (skips the preview and Kyvia's merged pre-v137 135.1B entry). Needs John's go. Safe before or after the game ships.
+
 ## v163 (4 Dec 2026, John: "update and roll out 1 & 2"): quest and Piercing fixes (Kyvia, Discord)
 - Ambush packs count every monster for all monster quests (`add: packN` on specials, mod_*, npmark, sneak; sneak now counts packs). Test `tests/questpack.test.js`.
 - Skeletons use their Necromancer's Piercing against Ironclad (`minionHitDps`, per skeleton owner `by`); before, they always dealt 10%. Ironclad text notes 90% Piercing lets 91% through. Test `tests/pierce.test.js`.
