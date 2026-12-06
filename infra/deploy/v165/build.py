@@ -13,14 +13,18 @@ FN = {
   'lanternhold-save':      ('lambda/save.js',      ['20de413af5cdd026e8092ba3d5e537b8', '0e6ca67666191e6a3325d24ce018def2']),  # v161 / v164
   'lanternhold-hof':       ('lambda/hof.js',       ['3c7a16f16ae066401728bce54bfad7db', '918e17ee0ca45b3ba3efd58ce3bb5b6a']),  # v143 / v164
 }
+KEEP = ('lanternhold-worldboss', 'lanternhold-hof')  # v166: only save.js (savecheck.js) changed
 os.makedirs(os.path.join(here, 'dist'), exist_ok=True)
 rows = []
 for fn, (src, live) in FN.items():
-    code = subprocess.check_output(esb + [os.path.join(infra, src), '--bundle', '--minify', '--platform=node', '--format=cjs', '--external:@aws-sdk/*', '--log-level=warning'])
-    open(os.path.join(here, 'dist', fn + '.js'), 'wb').write(code)
+    keep = os.path.join(here, 'dist', fn + '.js')
+    if fn in KEEP and os.path.exists(keep): code = open(keep, 'rb').read()  # source unchanged since b406d0f: keep those exact bytes
+    else:
+        code = subprocess.check_output(esb + [os.path.join(infra, src), '--bundle', '--minify', '--platform=node', '--format=cjs', '--external:@aws-sdk/*', '--log-level=warning'])
+        open(keep, 'wb').write(code)
     rows.append((fn, hashlib.md5(code).hexdigest(), live, len(code)))
 raw = 'https://raw.githubusercontent.com/johnmink1/lanternhold/' + commit + '/infra/deploy/v165/'
-out = ['''# Lanternhold v164 + v165 server (John, 5 Dec 2026). Paste into AWS CloudShell (us-east-1). Needs John's go.
+out = ['''# Lanternhold v164 + v165 + v166 server (John, 5-6 Dec 2026). Paste into AWS CloudShell (us-east-1). Needs John's go.
 # Run this INSTEAD of infra/deploy/v164/server.sh (or after it: it accepts either). Server only; no game change needed.
 #   1. World boss personal best (Kyvia's idea, John: "roll it into the next update"): every assault also keeps the
 #      hero's best single assault ever (row w='pb'); GET /boss shows it. Rank, Sigils, loot and the bar are unchanged.
@@ -30,6 +34,8 @@ out = ['''# Lanternhold v164 + v165 server (John, 5 Dec 2026). Paste into AWS Cl
 #      admins left out like the rest of the Hall of Fame). A hero shows up after their next sync.
 #   3. Board ties (Kyvia, 5 Dec 2026): two heroes with the same feat count now rank by who reached it first (each synced
 #      save copies its newest feat's time, hf.fa). Before, ties went to whoever started their hero first.
+#   4. v166 Ascension save check: a save whose hero is Epic or Legendary must have reached the floor and spent the Embers
+#      Ascending costs (200, then 800 more); otherwise it is held like any other edited save.
 # No new tables, routes or permissions. Code comes from GitHub at commit ''' + commit + ''' and is
 # checked by md5. Each live function must be the version this script expects (or already this one) BEFORE anything
 # changes; all are backed up to ~/lhbak. Safe to run twice. Prints the undo commands at the end.
