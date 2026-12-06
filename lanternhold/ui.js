@@ -1,4 +1,4 @@
-/* lh-build 202612061502 */
+/* lh-build 202612062223 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3393,7 +3393,7 @@
     const x = pubOff, pf = Object.assign({}, prof && prof.pf), ps = myShowcase();
     if (x('b')) pf.b = ''; if (x('e')) pf.e = [];
     if (x('st')) delete ps.s; if (x('gr')) delete ps.g; if (x('rc')) delete ps.r; if (x('pa')) delete ps.pa;
-    return { name: S.hero.name, cls: S.hero.cls, level: L.lvl(S, 'you'), floor: x('fl') ? 0 : S.maxFloorEver, np: x('np') ? 0 : L.npTier(S), on: !x('on'), wd: S.wd, pf, w: !x('w') && prof && prof.wv ? prof.wl : '', ps };
+    return { name: S.hero.name, cls: S.hero.cls, level: L.wearLv(S, 'you'), floor: x('fl') ? 0 : S.maxFloorEver, np: x('np') ? 0 : L.npTier(S), on: !x('on'), wd: S.wd, pf, w: !x('w') && prof && prof.wv ? prof.wl : '', ps };
   }
   // The public profile: the looks card plus whatever the player chose to show.
   function publicProfile(o) {
@@ -3420,7 +3420,9 @@
       if (st()) st().textContent = msg;
     }, 700);
   }
+  let ascAsk = false, ascOpen = false;
   function profileModal(id, tab) {
+    ascAsk = false; ascOpen = false;
     const m = L.memberById(id); if (!m) return;
     const me = id === 'you', tabs = me, pubOk = me && CL;
     profTab = tabs ? (tab || profTab) : 'me'; if (profTab === 'pub' && !pubOk) profTab = 'me';
@@ -3432,8 +3434,8 @@
     // than story companions; the tile now says Legendary, like the stats list below.
     const sheet = () => {
       const dmg = (L.steadyDps(S, id) || L.memberDps(S, id, now) || 0), hp = L.maxHpOf(S, id), heal = m.cls === 'healer' ? L.healPerSec(S, id) : 0;
-      const kpi = '<div class="pkpi">' + ptile('Power level', lv) + ptile('Damage', fmt(dmg) + '/s') + ptile('Health', fmt(hp)) +
-        (me ? ptile('Deepest floor', S.maxFloorEver || 1) : heal ? ptile('Healing', fmt(heal) + '/s') : ptile('Power', m.player ? 'Full' : m.rar ? Math.round(m.pow * 100) + '%' : L.LEGENDS.includes(id) ? 'Legendary' : Math.round(L.NPC_POWER * 100) + '%')) + '</div>';
+      const kpi = '<div class="pkpi">' + ptile('Power level', L.lvl(S, id) || 1) + ptile('Damage', fmt(dmg) + '/s') + ptile('Health', fmt(hp)) +
+        (me ? ptile('Deepest floor', S.maxFloorEver || 1) : heal ? ptile('Healing', fmt(heal) + '/s') : ptile('Rarity', m.rar ? L.npcRar(m.rar).name : L.LEGENDS.includes(id) ? 'Legendary' : m.player ? 'Player hero' : 'Story, ' + Math.round(L.NPC_POWER * 100) + '%')) + '</div>';
       let xpbar = '';
       if (me) {
         const hl = L.heroLevel(S), pc = Math.floor(hl.xp / hl.need * 100), pts = L.heroPoints(S);
@@ -3452,7 +3454,7 @@
       if (wv('def')) stats.push(['Defense', (wv('def') * 100).toFixed(1) + '% less damage']);
       const pc = L.pierceOf(S, id); if (pc) stats.push(['Piercing', Math.round(pc * 100) + '%']);
       if (me) stats.push(['Critical hits', (L.critChance(S) * 100).toFixed(1) + '%']);
-      stats.push(['Power', m.player ? 'Full (player hero)' : m.rar ? Math.round(m.pow * 100) + '% (' + L.npcRar(m.rar).name + ' hire)' : L.LEGENDS.includes(id) ? (L.UNIQ[id] ? 'Unique Legendary companion' : 'Legendary companion') : Math.round(L.NPC_POWER * 100) + '% (story companion)']);
+      stats.push(['Rarity', me ? L.npcRar(L.heroRar(S)).name + ' hero' : m.player ? 'Player hero' : m.rar ? L.npcRar(m.rar).name + ' hire' : L.LEGENDS.includes(id) ? (L.UNIQ[id] ? 'Unique Legendary companion' : 'Legendary companion') : Math.round(L.NPC_POWER * 100) + '% power (story companion)']);
       if (L.UNIQ[id]) stats.push(['Camp bonus', L.UNIQ[id].perk + ' as ' + uqPostName(id) + ': ' + L.UNIQ[id].text]);
       if ((S.hires || {})[id]) stats.push(['Contract', L.shortHire(S, id) ? fmtTime(Math.max(0, (S.hires[id].until - Date.now()) / 1000)) + ' left, paid' : L.quarterFree(S, id) ? 'No wage while Quartermaster' : fmt(L.wagePerHour(S, id)) + ' gold an hour']);
       const sec = (title, body, open) => '<details class="psec"' + (open ? ' open' : '') + '><summary>' + title + '</summary>' + body + '</details>';
@@ -3462,6 +3464,13 @@
       h += sec('Combat', '<div class="pstats">' + stats.map(([k, v]) => ptile(k, v)).join('') + '</div>', true);
       h += sec(c.name + ' ability', '<div class="ability"><b>' + c.ability.name + '</b> <span>every ' + c.ability.cd + 's</span><small>' + esc(c.ability.desc) + '</small></div><p class="note">' + esc(CLASS_BLURB[m.cls]) + '</p>', !me);
       if (me) {
+        // v166 Ascension (John, 6 Dec 2026): your hero climbs Rare -> Epic -> Legendary, like the hires.
+        const an = L.ascendNext(S), aw = L.ascendWhy(S), rn = L.npcRar(L.heroRar(S));
+        const ab = !an ? '<p class="note">Your hero is Legendary, the highest rarity.</p>'
+          : '<p class="note">Ascend to ' + L.npcRar(an.to).name + ': beat floor ' + an.floor + ', spend ' + an.embers + ' Embers. Much stronger for the same gold. The power level number drops, but gear and training stay. Lasts through Rekindles and NP+.</p>' +
+            (ascAsk && aw === '' ? '<div class="row"><button class="btn" id="p-ascgo">Ascend for ' + an.embers + ' Embers</button><button class="btn ghost" id="p-ascno">Not now</button></div>'
+              : '<div class="row"><button class="btn small"' + (aw === '' ? '' : ' disabled') + ' id="p-asc">Ascend to ' + L.npcRar(an.to).name + '</button>' + (aw ? '<small>' + esc(aw) + '</small>' : '') + '</div>');
+        h += sec('<span>Rarity: <b style="color:' + rn.color + '">' + rn.name + '</b></span>', ab, ascOpen);
         const st = S.stats || {}, lore = Object.keys(S.lore).filter(k => L.LORE.find(l => l.id === k)).length;
         h += sec('Journey', '<div class="pstats">' + ptile('Floor now', S.floor || 1) + ptile('Deepest floor', S.maxFloorEver || 1) + (L.npTier(S) ? ptile('New Playthrough', 'NP+' + L.npTier(S)) : '') + ptile('Rekindles', fmt(st.rekindles || 0)) +
           ptile('Monsters', fmt(st.kills || 0)) + ptile('Guardians', fmt(st.bossKills || 0)) + ptile('Chests', fmt(st.chests || 0)) + ptile('Gold earned', fmt(st.goldEarned || 0)) +
@@ -3518,6 +3527,9 @@
           savePublic(md); return;
         }
         if (t.closest('[data-pclose]')) { closeModal(); return; }
+        if (t.closest('#p-asc')) { ascAsk = ascOpen = true; paint(); return; }
+        if (t.closest('#p-ascno')) { ascAsk = false; paint(); return; }
+        if (t.closest('#p-ascgo')) { ascAsk = false; const to = (L.ascendNext(S) || {}).to; if (L.ascend(S)) { save(); toast('crown', 'Your hero Ascended', 'Your hero is now ' + L.npcRar(to).name + '.', 'feat'); updatePanel(true); } paint(); return; }
         if (t.closest('#p-gear')) { closeModal(); gearWho = id; switchTab('gear'); return; }
         if (t.closest('#p-seat')) { closeModal(); if (campGate(true)) pickSeat(id); return; }
         if (t.closest('#p-looks')) { openProfileEditor(); return; }
@@ -5020,7 +5032,7 @@
   async function publishHero() {
     try {
       let ref = ''; try { ref = localStorage.getItem('lh_ref') || ''; } catch (e) {}
-      const r = await api('PUT', { name: S.hero.name, cls: S.hero.cls, side: S.hero.side, level: L.lvl(S, 'you'), floor: S.maxFloorEver, ref, bp: L.buildCard(S), ps: myShowcase(), hx: S.hc ? { n: S.hc.n, hf: S.hc.hf, w: S.hc.w, run: S.hc.run, best: S.hc.best } : undefined }, '/hero');
+      const r = await api('PUT', { name: S.hero.name, cls: S.hero.cls, side: S.hero.side, level: L.wearLv(S, 'you'), floor: S.maxFloorEver, ref, bp: L.buildCard(S), ps: myShowcase(), hx: S.hc ? { n: S.hc.n, hf: S.hc.hf, w: S.hc.w, run: S.hc.run, best: S.hc.best } : undefined }, '/hero');
       nameAsk = false; if (!prof) loadProfile(); if (isAdmin() && !L.keeperOn(S)) loadOnline();
       const n = r && r.recruits;
       if (n > 0) {
@@ -5043,7 +5055,7 @@
       md.querySelector('#nn-go').onclick = async () => {
         const name = nm.value.trim().replace(/\s+/g, ' ');
         if (!/^[A-Za-z][A-Za-z '\-]{1,15}$/.test(name)) { err.textContent = 'Use 2 to 16 letters. Spaces, hyphens and apostrophes are fine.'; return; }
-        try { await api('PUT', { name, cls: S.hero.cls, side: S.hero.side, level: L.lvl(S, 'you'), floor: S.maxFloorEver, ref: '', bp: L.buildCard(S) }, '/hero'); }
+        try { await api('PUT', { name, cls: S.hero.cls, side: S.hero.side, level: L.wearLv(S, 'you'), floor: S.maxFloorEver, ref: '', bp: L.buildCard(S) }, '/hero'); }
         catch (e) { err.textContent = e && e.message === 'cloud 409' ? 'Someone has that one too. Try another.' : e && e.message === 'cloud 400' ? 'That name is not allowed. Try another.' : 'Could not reach the server. Try again.'; return; }
         S.hero.name = name; L.registerHero(S); save(); nameAsk = false;
         delete $('modal').dataset.lock; closeModal(); updateSeats(true); updatePanel(true);
@@ -5562,7 +5574,7 @@
   }
   const owns = (k, id, price) => !price || prof.own.includes(k + '.' + id);
   function paintEditor() {
-    const me = { name: S.hero ? S.hero.name : 'You', cls: S.hero ? S.hero.cls : 'tank', level: L.lvl(S, 'you'), floor: S.maxFloorEver, np: L.npTier(S), pf: draft, wd: S.wd, w: prof.wv ? prof.wl : '' };
+    const me = { name: S.hero ? S.hero.name : 'You', cls: S.hero ? S.hero.cls : 'tank', level: L.wearLv(S, 'you'), floor: S.maxFloorEver, np: L.npTier(S), pf: draft, wd: S.wd, w: prof.wv ? prof.wl : '' };
     const tabs = Object.keys(COSMETICS).map(k => '<button class="' + (edTab === k ? 'on' : '') + '" data-et="' + k + '">' + COSMETICS[k].label + '</button>').join('') +
       '<button class="' + (edTab === 'b' ? 'on' : '') + '" data-et="b">Bio</button><button class="' + (edTab === 'w' ? 'on' : '') + '" data-et="w">Grand War</button>';
     let body = '';
@@ -8041,6 +8053,7 @@
       ['NPC Guild', 'i:crown', 'Hire more companions at the Guild Hall for gold or Dust, and pay them by the hour.', [
         'Open the <b>Guild</b> tab. Six hires are on offer, and new faces arrive every <b>4 hours</b>. <b>New faces now</b> rerolls them for Dust.',
         'Rarity: <b>Common, Uncommon, Rare, Epic, Legendary</b>. Rarer hires fight harder, work camp jobs better, cost more and draw a bigger wage. Legendaries are the lore companions of the story.',
+        'Each rarity has its own power, growth and training price. For the same gold an Epic is about 5x a Rare, a Legendary 13x or more. Your own hero starts Rare and can <b>Ascend</b> to Epic (beat floor 100, 200 Embers) and Legendary (beat floor 200, 800 Embers) from its profile.',
         '<b>Unique Legendaries</b>: eight one-of-a-kind companions, each with an extra bonus on their own camp job. Some turn up at the Guild Hall now and then, some finish a side quest or join on the adventure, and one is caged by a monster somewhere past floor ' + L.CAGE_FLOOR + '.',
         'Some need a hero level, a floor reached or your banner. Costs follow your gold income, so they stay fair at any depth.',
         '<b>Sign on</b> takes a companion spot and pays a wage every hour, even while you are away. <b>2 h</b> is a short contract: paid up front, no wage, no free spot needed (up to 2 at once).',
@@ -8470,6 +8483,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 166, date: 'December 2026', title: 'Hero rarity and Ascension', items: [
+      'Every rarity now has its own power, growth and training price. Epic hires are about 5x a Rare for the same gold (they were 1.2x). Epic hires you have keep the gold you put in and come out about 4x stronger.',
+      'Your hero can Ascend from Rare to Epic (beat floor 100, 200 Embers), then to Legendary (beat floor 200, 800 Embers). Open your hero’s profile. Ascension lasts through Rekindles and New Playthroughs.',
+      'After Ascending, power levels cost more, so the number goes down, but your hero gets much stronger and keeps all its gear.',
+      'Common and Uncommon hires grow a little less at each power level milestone.',
+    ] },
     { v: 165, date: 'December 2026', title: 'Quest and companion fixes', items: [
       'Gear quests (merge, upgrade, smelt, salvage) now say the item level or floor a piece needs to count.',
       'Legendary companions’ Power tile now says Legendary instead of 70%.',
@@ -9578,7 +9597,7 @@
     rg.busy = true; rg.err = '';
     try {
       // The hero board row must exist first (it holds the name); publishing is quick and harmless.
-      if (Date.now() - rg.sent > 5 * 6e4) { try { await api('PUT', { name: S.hero.name, cls: S.hero.cls, side: S.hero.side, level: L.lvl(S, 'you'), floor: S.maxFloorEver, ref: '', bp: L.buildCard(S) }, '/hero'); } catch (e) {} const t = rg.st ? teamLine() : null; await api('PUT', Object.assign(ringBuild(), t && t.length === 3 ? { tl: teamBody(t) } : {}), '/arena'); rg.sent = Date.now(); }
+      if (Date.now() - rg.sent > 5 * 6e4) { try { await api('PUT', { name: S.hero.name, cls: S.hero.cls, side: S.hero.side, level: L.wearLv(S, 'you'), floor: S.maxFloorEver, ref: '', bp: L.buildCard(S) }, '/hero'); } catch (e) {} const t = rg.st ? teamLine() : null; await api('PUT', Object.assign(ringBuild(), t && t.length === 3 ? { tl: teamBody(t) } : {}), '/arena'); rg.sent = Date.now(); }
       const st = await api('GET', null, '/arena'); if (!st) throw 0; rg.st = st; rg.at = Date.now();
       fetchLooks((st.foes || []).map(f => f.id).concat((st.top || []).map(t => t.id))).then(n => { if (n) paintRing(); });
       ringDefenseNews();
