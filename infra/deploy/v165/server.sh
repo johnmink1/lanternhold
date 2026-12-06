@@ -7,19 +7,20 @@
 #      (to spend + spent) into the hero's Hall of Fame numbers; GET /hof adds the top 10 (Normal and Hardcore apart,
 #      admins left out like the rest of the Hall of Fame). A hero shows up after their next sync.
 #   3. Board ties (Kyvia, 5 Dec 2026): two heroes with the same feat count now rank by who reached it first (each synced
-#      save copies its newest feat's time, hf.fa). Before, ties went to whoever started their hero first.
+#      save copies its newest feat's time, hf.fa; from then on the server stamps its own time, fas). Before, ties went
+#      to whoever started their hero first.
 #   4. v166 Ascension save check: a save whose hero is Epic or Legendary must have reached the floor and spent the Embers
 #      Ascending costs (200, then 800 more); otherwise it is held like any other edited save.
-# No new tables, routes or permissions. Code comes from GitHub at commit 15737fc1929fb7cd03774e0d916c62c2e57623ef and is
+# No new tables, routes or permissions. Code comes from GitHub at commit COMMIT and is
 # checked by md5. Each live function must be the version this script expects (or already this one) BEFORE anything
 # changes; all are backed up to ~/lhbak. Safe to run twice. Prints the undo commands at the end.
 set -e
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv165 && cd ~/lhv165
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/15737fc1929fb7cd03774e0d916c62c2e57623ef/infra/deploy/v165/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v165/
 echo "1/4 fetching the new code"
 curl -sf -o lanternhold-worldboss.js "${RAW}dist/lanternhold-worldboss.js" && [ "$(md5sum < lanternhold-worldboss.js | cut -c1-32)" = "e61992228dc7ca23e3046a7333715a61" ] || { echo "lanternhold-worldboss: download failed or changed. Stopping; nothing changed."; exit 1; }
-curl -sf -o lanternhold-save.js "${RAW}dist/lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "ee684545446bf2c0cbc76eafec77d6b5" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
-curl -sf -o lanternhold-hof.js "${RAW}dist/lanternhold-hof.js" && [ "$(md5sum < lanternhold-hof.js | cut -c1-32)" = "291d5da618981b7139c4b4ec7ef18b3d" ] || { echo "lanternhold-hof: download failed or changed. Stopping; nothing changed."; exit 1; }
+curl -sf -o lanternhold-save.js "${RAW}dist/lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "c9ea97426725fde5720aabcdee1182e9" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
+curl -sf -o lanternhold-hof.js "${RAW}dist/lanternhold-hof.js" && [ "$(md5sum < lanternhold-hof.js | cut -c1-32)" = "2a088b465ae31090c1959073afabc6cf" ] || { echo "lanternhold-hof: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o seed.py "${RAW}seed_pb.py" || { echo "seed: download failed. Stopping; nothing changed."; exit 1; }
 echo "2/4 checking the live code"
 DO=""
@@ -38,8 +39,8 @@ curl -s -o ~/lhbak/$F-$TS.zip "$(aws lambda get-function --function-name $F --qu
 rm -rf live-$F && mkdir live-$F && unzip -q -o ~/lhbak/$F-$TS.zip -d live-$F
 L=$(md5sum < live-$F/index.js | cut -c1-32)
 case "$L" in
-  ee684545446bf2c0cbc76eafec77d6b5) echo "$F: already up to date";;
-  20de413af5cdd026e8092ba3d5e537b8|0e6ca67666191e6a3325d24ce018def2|fa21c75f8449bea5191d59b242c8ba33) DO="$DO $F";;
+  c9ea97426725fde5720aabcdee1182e9) echo "$F: already up to date";;
+  20de413af5cdd026e8092ba3d5e537b8|0e6ca67666191e6a3325d24ce018def2|fa21c75f8449bea5191d59b242c8ba33|ee684545446bf2c0cbc76eafec77d6b5) DO="$DO $F";;
   *) echo "$F: live code is not the version this script expects ($L). Stopping; nothing changed. Ask Claude."; exit 1;;
 esac
 F=lanternhold-hof
@@ -47,8 +48,8 @@ curl -s -o ~/lhbak/$F-$TS.zip "$(aws lambda get-function --function-name $F --qu
 rm -rf live-$F && mkdir live-$F && unzip -q -o ~/lhbak/$F-$TS.zip -d live-$F
 L=$(md5sum < live-$F/index.js | cut -c1-32)
 case "$L" in
-  291d5da618981b7139c4b4ec7ef18b3d) echo "$F: already up to date";;
-  3c7a16f16ae066401728bce54bfad7db|918e17ee0ca45b3ba3efd58ce3bb5b6a) DO="$DO $F";;
+  2a088b465ae31090c1959073afabc6cf) echo "$F: already up to date";;
+  3c7a16f16ae066401728bce54bfad7db|918e17ee0ca45b3ba3efd58ce3bb5b6a|291d5da618981b7139c4b4ec7ef18b3d) DO="$DO $F";;
   *) echo "$F: live code is not the version this script expects ($L). Stopping; nothing changed. Ask Claude."; exit 1;;
 esac
 echo "3/4 updating code"

@@ -26,7 +26,7 @@ exports.handler = async () => {
       if (!i.name || i.ban || (i.u && adm.has(i.u.S)) || !i.hf || !i.seen || +i.seen.N < cut) continue;
       let h; try { h = JSON.parse(i.hf.S); } catch (e) { continue; }
       const c0 = i.c0 ? +i.c0.N : 0, np = i.np ? +i.np.N : 0;
-      (i.hc ? hrows : rows).push({ name: i.name.S, cls: i.cls ? i.cls.S : '', lv: i.lv ? +i.lv.N : 0, np, ts: c0 || Date.now(), h,
+      (i.hc ? hrows : rows).push({ name: i.name.S, cls: i.cls ? i.cls.S : '', lv: i.lv ? +i.lv.N : 0, np, ts: c0 || Date.now(), h, fas: i.fas ? +i.fas.N : 0,
         fast: np >= 1 && h.n1 > c0 && c0 > 0 ? h.n1 - c0 : 0 });
     }
     const hall = rows => {
@@ -38,7 +38,7 @@ exports.handler = async () => {
       np: rows.filter(r => r.np > 0).sort((a, b) => b.np - a.np || b.lv - a.lv).slice(0, 3).map(r => ({ name: r.name, cls: r.cls, v: r.np })),
       kills: top(rows, r => r.h.ki),
       earned: top(rows, r => r.h.ge),
-      feats: top(rows, r => r.h.ft, false, 3, r => r.h.fa),
+      feats: top(rows, r => r.h.ft, false, 3, r => r.fas || r.h.fa), // v166: server-stamped time (save.js fas) first
       time: top(rows, r => r.h.pt),
       // v164 (John, 5 Dec 2026: "a leaderboard for top embers"): top 10 by Embers earned, all time (save.js hf.em).
       embers: top(rows, r => r.h.em, false, 10),
