@@ -10,10 +10,10 @@ esb = shlex.split(os.environ.get('ESBUILD', 'esbuild')); commit = os.environ.get
 # function: (source, md5s of the live code this script may replace)
 FN = {
   'lanternhold-worldboss': ('lambda/worldboss.js', ['5a21129c83ff42e54365653ebe98cd02', '905ddfdaf905820df1781a0d902c7c0d']),  # v143 / v144 (v164 = this)
-  'lanternhold-save':      ('lambda/save.js',      ['20de413af5cdd026e8092ba3d5e537b8', '0e6ca67666191e6a3325d24ce018def2', 'fa21c75f8449bea5191d59b242c8ba33']),  # v161 / v164 / v165 (first pin)
-  'lanternhold-hof':       ('lambda/hof.js',       ['3c7a16f16ae066401728bce54bfad7db', '918e17ee0ca45b3ba3efd58ce3bb5b6a']),  # v143 / v164
+  'lanternhold-save':      ('lambda/save.js',      ['20de413af5cdd026e8092ba3d5e537b8', '0e6ca67666191e6a3325d24ce018def2', 'fa21c75f8449bea5191d59b242c8ba33', 'ee684545446bf2c0cbc76eafec77d6b5']),  # v161 / v164 / v165 (first pin)
+  'lanternhold-hof':       ('lambda/hof.js',       ['3c7a16f16ae066401728bce54bfad7db', '918e17ee0ca45b3ba3efd58ce3bb5b6a', '291d5da618981b7139c4b4ec7ef18b3d']),  # v143 / v164
 }
-KEEP = ('lanternhold-worldboss', 'lanternhold-hof')  # v166: only save.js (savecheck.js) changed
+KEEP = ('lanternhold-worldboss',)  # v166: save.js (Ascension check, fas) and hof.js (fas ties) changed
 os.makedirs(os.path.join(here, 'dist'), exist_ok=True)
 rows = []
 for fn, (src, live) in FN.items():
@@ -33,7 +33,8 @@ out = ['''# Lanternhold v164 + v165 + v166 server (John, 5-6 Dec 2026). Paste in
 #      (to spend + spent) into the hero's Hall of Fame numbers; GET /hof adds the top 10 (Normal and Hardcore apart,
 #      admins left out like the rest of the Hall of Fame). A hero shows up after their next sync.
 #   3. Board ties (Kyvia, 5 Dec 2026): two heroes with the same feat count now rank by who reached it first (each synced
-#      save copies its newest feat's time, hf.fa). Before, ties went to whoever started their hero first.
+#      save copies its newest feat's time, hf.fa; from then on the server stamps its own time, fas). Before, ties went
+#      to whoever started their hero first.
 #   4. v166 Ascension save check: a save whose hero is Epic or Legendary must have reached the floor and spent the Embers
 #      Ascending costs (200, then 800 more); otherwise it is held like any other edited save.
 # No new tables, routes or permissions. Code comes from GitHub at commit ''' + commit + ''' and is

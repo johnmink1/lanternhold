@@ -79,6 +79,14 @@ async function putHof(sub, s) {
   await db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: 'SET hf=:h, c0=if_not_exists(c0,:c)',
     ConditionExpression: 'attribute_exists(#n) AND attribute_not_exists(ban)', ExpressionAttributeNames: { '#n': 'name' },
     ExpressionAttributeValues: { ':h': { S: JSON.stringify(h) }, ':c': { N: String(h.cr || Date.now()) } } }));
+  // v166 (review of v165): hf.fa comes from the save, so an edited feat date could win a tie. The server keeps its own
+  // time instead: fas = when it first saw the hero's current feat count (ftc). Only the first sight ever (no ftc yet)
+  // takes the save's time, capped at now; every later rise is stamped with the server clock.
+  const up = (expr, cond, vals) => db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: expr,
+    ConditionExpression: cond, ExpressionAttributeNames: { '#n': 'name' }, ExpressionAttributeValues: vals })).catch(e => { if (e.name !== 'ConditionalCheckFailedException') throw e; });
+  const f = { N: String(h.ft) };
+  await up('SET ftc=:f, fas=:a', 'attribute_exists(#n) AND attribute_not_exists(ftc)', { ':f': f, ':a': { N: String(Math.min(Date.now(), h.fa || Date.now())) } });
+  await up('SET ftc=:f, fas=:t', 'attribute_exists(#n) AND ftc < :f', { ':f': f, ':t': { N: String(Date.now()) } });
 }
 async function logSave(sub, now, sv, b, flags, rf) {
   const sn = snap(sv); if (!sn) return;

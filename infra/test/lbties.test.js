@@ -24,7 +24,17 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('ok  ' + m);
   await put(Object.assign({}, base, { feats: {} })); hf = JSON.parse(T.heroes.get(key(pid)).hf.S);
   ok(hf.fa === 0 && hf.ft === 0, 'no feats: fa 0');
 
+  // 1b. v166 (review): the board uses the server's own time (fas), so an edited feat date cannot win a tie.
+  T.heroes.set(key(pid), { pid: { S: pid }, u: { S: sub }, name: { S: 'Kyv' }, cls: { S: 'rogue' }, seen: { N: String(now) } });
+  await put(Object.assign({}, base, { feats: { a: now - 5000, b: now - 9000 } }));
+  let row = T.heroes.get(key(pid)); ok(+row.ftc.N === 2 && +row.fas.N === now - 5000, 'first sight takes the save time once: ftc 2, fas = newest feat');
+  await put(Object.assign({}, base, { feats: { a: 1000, b: 1000 } })); row = T.heroes.get(key(pid));
+  ok(+row.fas.N === now - 5000, 'editing the feat dates back does not move fas');
+  const t1 = Date.now(); await put(Object.assign({}, base, { feats: { a: 1000, b: 1000, c: 1000 } })); row = T.heroes.get(key(pid));
+  ok(+row.ftc.N === 3 && +row.fas.N >= t1, 'a new feat is stamped with the server clock, not the forged date');
+
   // 2. GET /hof: equal feat counts rank by who reached it first, not who started first.
+  // (2b below: a server-stamped fas wins over the save's fa.)
   T.heroes = new Map();
   const add = (i, ft, c0, fa) => T.heroes.set(key('p' + i), { pid: { S: 'p' + i }, u: { S: 'u' + i }, name: { S: 'Hero' + i }, cls: { S: 'tank' }, seen: { N: String(now) },
     c0: { N: String(c0) }, hf: { S: JSON.stringify(Object.assign({ g: 1, ge: 1, bk: 1, ki: 1, pt: 1, gr: 1, ft }, fa ? { fa } : {})) } });
@@ -38,5 +48,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('ok  ' + m);
   hof = JSON.parse((await Lm('hof.js').handler()).body);
   ok(hof.feats[0].name === 'Hero1' && hof.feats[1].name === 'Hero2' && hof.feats[2].v === 27, 'Kyvia stays first when someone ties her later');
   ok(hof.rich.length === 3, 'other records unchanged');
+  T.heroes.get(key('p2')).fas = { N: String(now - 864e5 * 5) }; // server saw Hero2 reach 28 five days ago, whatever hf.fa says
+  hof = JSON.parse((await Lm('hof.js').handler()).body);
+  ok(hof.feats[0].name === 'Hero2', 'the server-stamped time (fas) wins over the save time: ' + hof.feats.map(x => x.name).join());
   console.log(n + ' passed');
 })().catch(e => { console.error(e); process.exit(1); });
