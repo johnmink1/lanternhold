@@ -81,7 +81,8 @@ House rules:
 - `eqLv(L, from, to)` = the power level the same gold buys at another price. Old saves' Epic hires and bench entries are rebased once (`ladV`), new Epic hires join at the gold-equal level, and `npcWageAt` multiplies by `cm` so Epic wages stay where they were.
 - Hero Ascension: `s.heroRar` (`HERO_T` rare/epic/legendary), `ASCEND` gates (Epic: floor 100 + 200 Embers; Legendary: floor 200 + 800 Embers, from `emberSpend`), `ascend()` rebases `levels.you` at equal gold. Kept through Rekindle and NP+ (`NP_KEEP`). Hero profile > Rarity section has the button and a confirm step.
 - Gear: `wearLv` (power level at the Rare price, >= `lvl`) decides `canWear` and Mythic item levels, so Ascending never takes gear off. The published hero level (Players Guild, leaderboard) is `wearLv` too; borrowed copies fight with the real build card.
-- Not built yet: the guardian trial (the gate is the floor), and no server save check on `heroRar`. Tests `tests/ascend.test.js`, `tests/ui/ascend.ui.js`, `tests/ui/powertile.ui.js` (tile is now Rarity).
+- Save check (`savecheck.js`, point `hr`): an Epic/Legendary hero needs at least 200/1,000 Embers ever spent; rising since the reference needs the floor (same NP+ tier) and that step's Embers spent in between; the rank going down is held. Ships in `infra/deploy/v165/server.sh` (save bundle rebuilt, pinned 15737fc; keep branch claude/ascend-savecheck). Test `infra/test/v166.test.js`.
+- Not built yet: the guardian trial (the gate is the floor). Tests `tests/ascend.test.js`, `tests/ui/ascend.ui.js`, `tests/ui/powertile.ui.js` (tile is now Rarity).
 
 ## v165: quest item level text, Legendary Power tile (client, live 6 Dec 2026); board ties server part still held (Kyvia, Discord 5 Dec 2026)
 
