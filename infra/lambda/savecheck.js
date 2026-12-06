@@ -32,6 +32,12 @@ const R = {
 };
 // v161 (John, 2 Dec 2026): Hold works and the Gilded Casket cost Embers to spend (core.js emberPrice = 10 per hour of the
 // old gold price). A save from the v161 game carries emberSpend (to spend) and emberSpent (spent so far, never goes down).
+// v166 hero Ascension (core.js ASCEND): Rare -> Epic needs the deepest floor 100 and 200 Embers spent, Epic -> Legendary
+// floor 200 and 800 more. hr = rank (0 Rare, 1 Epic, 2 Legendary). emberSpent never goes down and carries through NP+, so a
+// rank needs at least the Embers all its steps cost; a rank that rose since the reference needs the floor and the Embers
+// spent in between.
+const ASC = [{ f: 100, e: 200 }, { f: 200, e: 800 }], HR = { epic: 1, legendary: 2 };
+const ascCost = (a, b) => ASC.slice(a, b).reduce((t, x) => t + x.e, 0);
 const EMBER_H = 10, HOLD_H = { barracks: 12, forge: 18, tower: 24, gate: 24, maproom: 36 }, CASKET_H = 12, COFFER_H = 3;
 // Most Embers one Rekindle can pay (core.js embersFor at floor 400, Ember Heart +5% a level).
 const emberMax = heart => Math.floor(Math.pow(400 - 60, 1.25) / 10 * (1 + 0.05 * Math.max(0, heart || 0)));
@@ -54,7 +60,7 @@ function point(s, at, dv) {
   return { at, dv: String(dv || '').slice(0, 12), g: num(s.gold), ge: num(t.goldEarned), x: num(s.hxp), f: num(s.maxFloorEver), pt: num(t.playTime),
     b: Array.isArray(s.bag) ? s.bag.length : 0, tk: num(s.wbTok), cr: num(s.created), np: num(s.np),
     rn: keys(s.reno), cu: keys(s.curios),
-    ...(s.emberSpend != null ? { e: num(s.embers), es: num(s.emberSpend), ex: num(s.emberSpent), rk: num(t.rekindles), hd: keys(s.hold), ht: num((s.relics || {}).heart) } : {}) };
+    ...(s.emberSpend != null ? { e: num(s.embers), es: num(s.emberSpend), ex: num(s.emberSpent), rk: num(t.rekindles), hd: keys(s.hold), ht: num((s.relics || {}).heart), hr: HR[s.heroRar] || 0 } : {}) };
 }
 const p90 = h => { if (!h.length) return 0; const a = h.slice().sort((p, q) => p - q); return a[Math.min(a.length - 1, Math.floor(a.length * 0.9))]; };
 const median = h => { if (!h.length) return 0; const a = h.slice().sort((p, q) => p - q); return a[a.length >> 1]; };
@@ -82,6 +88,7 @@ function check(ck, s, now, ctx) {
     ref = (same.length ? same : c).sort((p, q) => q.pt - p.pt || q.at - p.at)[0] || null;
     if (!ref) { fresh = true; ref = { at: now - R.W * 1000, g: 0, ge: 0, x: 0, f: 1, pt: 0, b: 0, tk: 0, cr: cur.cr, np: cur.np, rn: null, cu: null }; }
   }
+  if (cur.hr > 0 && cur.ex < ascCost(0, cur.hr)) bad('ascend', (cur.hr > 1 ? 'Legendary' : 'Epic') + ' hero with only ' + big(cur.ex) + ' Embers ever spent (Ascending costs ' + ascCost(0, cur.hr) + ').');
   if (ctx.np != null && cur.np > ctx.np) bad('np', 'NP+' + cur.np + ' in the save, but the server granted NP+' + ctx.np + '.');
   if (ref) {
     const dt = Math.max(0, (now - ref.at) / 1000), newTier = cur.np !== ref.np;
@@ -113,6 +120,13 @@ function check(ck, s, now, ctx) {
       if (!newTier && earned > drk * mx + R.EMB_PAD) bad('ember', 'Gained ' + big(earned) + ' Embers from ' + drk + ' Rekindles (at most ' + big(drk * mx) + ').');
       const days = Math.floor(now / 864e5) - Math.floor(ref.at / 864e5) + 1, grow = (cur.es + cur.ex) - (ref.es + ref.ex);
       if (grow > earned + R.EMB_DAY * days + R.EMB_PAD) bad('ember', 'Embers to spend grew by ' + big(grow) + '; at most ' + big(earned + R.EMB_DAY * days) + ' was earned.');
+      // v166: Ascending since the reference needs the floor (same NP+ tier) and its Embers spent in between.
+      if (ref.hr != null && cur.hr > ref.hr) {
+        const st = ASC[cur.hr - 1];
+        if (!newTier && Math.max(cur.f, ref.f) < st.f) bad('ascend', 'Ascended to ' + (cur.hr > 1 ? 'Legendary' : 'Epic') + ' with the deepest floor ' + cur.f + ' (needs ' + st.f + ').');
+        if (cur.ex - ref.ex < ascCost(ref.hr, cur.hr)) bad('ascend', 'Ascended with only ' + big(Math.max(0, cur.ex - ref.ex)) + ' Embers spent (needs ' + ascCost(ref.hr, cur.hr) + ').');
+      }
+      if (ref.hr != null && cur.hr < ref.hr) bad('ascend', 'Hero rarity went down.');
       // New works must have been paid for in Embers. A new Curio came from a Gilded Casket (Embers) or a Coffer (gold).
       if (ref.rn && ref.hd) {
         const nrn = cur.rn.filter(k => !ref.rn.includes(k)), nhd = cur.hd.filter(k => !ref.hd.includes(k));
