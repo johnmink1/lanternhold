@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v163 is live (4 Dec 2026). The next release is v164. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v165 is live (6 Dec 2026). The next release is v166. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -9,6 +9,8 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 ## Release rule (John, 24 Nov 2026)
 
 Do not ship changes one at a time. Collect everything John asks for into one numbered release, build and test it all together, then ship it once with a single summary of what changed. Only an urgent fix to something broken goes out on its own.
+
+Bug fixes (John, 6 Dec 2026: "dont wait for my ok... just respond if you can fix bugs quickly and deploy"): a player bug that can be fixed quickly ships as soon as it is tested, and the Discord reply about it goes out without waiting for John. Game-mechanic and balance changes, and AWS deploys, still go to John first.
 
 ## Feature freeze (John, 27 Nov 2026; lifted 30 Nov for Acts Two to Four)
 
@@ -73,12 +75,12 @@ House rules:
 - Codex > Leaderboard has an **Embers** tab (`lbView === 'embers'`, `loadEmbers` in ui.js): top 10 by Embers earned, all time = `emberSpend + emberSpent`. Chosen over the power bonus `s.embers`, which resets on every NP+ start, and over "to spend", which drops when you buy Hold works. Saves from before v161 started "to spend" at their Embers then, so older NP+ tiers' Embers are not counted. A Hardcore slot sees the Hardcore list. Phone: the five-tab switch uses `.lbseg button` 5px padding, 12px text, nowrap.
 - Server: `save.js` `hof()` adds `em` to the hero row's `hf`; `hof.js` adds `embers` (top 10; `top()` takes a count) to the main list and `hc`. Admins, banned and 60-day-idle heroes left out like the rest of the Hall of Fame. Same `infra/deploy/v164/server.sh` as the boss personal best. Until it runs the tab says "The Embers board opens soon." Tests `infra/test/embersboard.test.js` (NODE_PATH=infra/test/mock) + `tests/ui/embersboard.ui.js`.
 
-## v165 held: board ties go to who got there first (Kyvia, Discord 5 Dec 2026)
+## v165: quest item level text, Legendary Power tile (client, live 6 Dec 2026); board ties server part still held (Kyvia, Discord 5 Dec 2026)
 
 - Hall of Fame Feats: ties used to go to whoever started their hero first (`hof.js` sorted ties by `c0`). `save.js` now copies `hf.fa` (newest non-hidden feat time, capped at now) and `hof.js` `top(..., at)` breaks feat ties by it. Rows not yet re-synced fall back to `c0` until the hero's next sync. Server only. Test `infra/test/lbties.test.js`.
 - Deploy: `infra/deploy/v165/server.sh` does everything `v164/server.sh` does plus this, and accepts the pre-v164 or v164 live code, so John runs it instead of (or after) the v164 one. Needs John's go.
 
-## v164 held: world boss personal best (John, 5 Dec 2026: "I like that roll it into the next update", Kyvia's Discord idea)
+## v164: world boss personal best (John, 5 Dec 2026: "I like that roll it into the next update", Kyvia's Discord idea)
 
 - Each hero's best single assault ever is kept on row `w='pb'`, `s=<pid>` in `lanternhold-worldboss` (`pb, at, ev, nm, c, hc`), set in `POST /boss/hit` with `pb < :v` so it only goes up (uses the capped, Nexus-checked score). `GET /boss` adds `pb` to each top-10 row and `me.pb` (one BatchGet); `/boss/hit` returns `pb` when the assault set a record. Rank, Sigils, loot and the shared bar are unchanged (this weekend's best 12). `reset.js` already deletes the row (scan on `s`).
 - Client `openBoss`: "Personal best X" under each board name that has one, and a "Your personal best" line; the assault toast says "New personal best!" when beaten. Tests `infra/test/wbpb.test.js` (mock gained BatchGetItem) + `tests/ui/worldboss.ui.js`.

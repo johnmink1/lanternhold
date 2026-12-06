@@ -1,4 +1,4 @@
-/* lh-build 202612051534 */
+/* lh-build 202612061502 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8470,6 +8470,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 165, date: 'December 2026', title: 'Quest and companion fixes', items: [
+      'Gear quests (merge, upgrade, smelt, salvage) now say the item level or floor a piece needs to count.',
+      'Legendary companions’ Power tile now says Legendary instead of 70%.',
+    ] },
     { v: 164, date: 'December 2026', title: 'Embers board, personal bests and pet release', items: [
       'New Embers board under Codex > Leaderboard: the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.',
       'The world boss board now shows each delver’s personal best (their best single assault ever), so moving up an NP+ tier never wipes your record. Rank and rewards still use this weekend’s assaults.',
