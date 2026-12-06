@@ -11,12 +11,12 @@
 #      to whoever started their hero first.
 #   4. v166 Ascension save check: a save whose hero is Epic or Legendary must have reached the floor and spent the Embers
 #      Ascending costs (200, then 800 more); otherwise it is held like any other edited save.
-# No new tables, routes or permissions. Code comes from GitHub at commit COMMIT and is
+# No new tables, routes or permissions. Code comes from GitHub at commit 8e08731a02c0251d0fddd71aaa80dc1241222e4c and is
 # checked by md5. Each live function must be the version this script expects (or already this one) BEFORE anything
 # changes; all are backed up to ~/lhbak. Safe to run twice. Prints the undo commands at the end.
 set -e
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv165 && cd ~/lhv165
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v165/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/8e08731a02c0251d0fddd71aaa80dc1241222e4c/infra/deploy/v165/
 echo "1/4 fetching the new code"
 curl -sf -o lanternhold-worldboss.js "${RAW}dist/lanternhold-worldboss.js" && [ "$(md5sum < lanternhold-worldboss.js | cut -c1-32)" = "e61992228dc7ca23e3046a7333715a61" ] || { echo "lanternhold-worldboss: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-save.js "${RAW}dist/lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "c9ea97426725fde5720aabcdee1182e9" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
