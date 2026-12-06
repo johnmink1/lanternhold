@@ -1,4 +1,4 @@
-/* lh-build 202612061502 */
+/* lh-build 202612062146 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1397,7 +1397,7 @@
       unlocked: [], levels: {}, party: [null, null, null, null, null],
       hp: {}, down: {}, abil: {}, minions: [], items: { draught: 1, oil: 0 }, campUntil: 0, jobs: {},
       skills: {}, kindling: 0, bagUps: 0, autoScrap: { on: false, r: ['common'], up: false }, unlocks: {}, kup: {}, autoTrain: {},
-      relics: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {},
+      relics: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {}, heroRar: 'rare', ladV: 1,
       bag: [], gear: {}, lore: { hold: 1 },
       story: { seen: {}, queue: [] },
       autoAdvance: true, autoCast: true, retryAt: 0, formation: 1, formationManual: false,
@@ -1457,7 +1457,7 @@
   const FOE_SWING = 1.6;
 
   function relicVal(s, id) { const r = RELICS.find(x => x.id === id); return (s.relics[id] || 0) * r.per; }
-  function milestoneMult(lvl) { let m = 1; for (const t of MILESTONES) if (lvl >= t) m *= (t >= 200 ? 3 : 2); return m; }
+  function milestoneMult(lvl, g) { const a = g ? g[0] : 2, b = g ? g[1] : 3; let m = 1; for (const t of MILESTONES) if (lvl >= t) m *= (t >= 200 ? b : a); return m; }
   function nextMilestone(lvl) { return MILESTONES.find(t => t > lvl) || null; }
 
   const lvl = (s, id) => { if (isGuest(s, id)) { const g = s.guests.find(x => x.id === id); return g ? g.level : 0; } return s.levels[id] || 0; };
@@ -1485,7 +1485,7 @@
   const friendsSeated = s => Math.min(FRIEND_MAX, (s.party || []).filter(id => id && isGuest(s, id)).length);
   const friendMult = s => 1 + FRIEND_PER * friendsSeated(s);
   function costDiscount(s) { return Math.min(0.25, relicVal(s, 'ledger')) + Math.min(0.15, campTrait(s, 'train')); }
-  function memberBaseCost(m) { return m.id === 'you' ? 8 : TIER[m.tier].cost * (1 + CLASS_ORDER.indexOf(m.cls) * 0.6); }
+  function memberBaseCost(m, s) { return m.id === 'you' ? 8 * HERO_T[heroRar(s)].cm : TIER[m.tier].cost * (m.rar ? npcRar(m.rar).cm : 1) * (1 + CLASS_ORDER.indexOf(m.cls) * 0.6); }
   // NP+ training (John, 26 Nov 2026): gold costs x(1 + NP_TRAIN x tier). From NP+NP_TDUST_TIER, Healers, Necromancers
   // and Mages also pay Dust for every power level past NP_TDUST_LV: NP_TDUST x (tier - 1) x level / 100 each.
   const NP_TRAIN = 0.5, NP_TDUST = 5, NP_TDUST_TIER = 2, NP_TDUST_LV = 100, CASTER_CLS = { mage: 1, healer: 1, necro: 1 };
@@ -1497,11 +1497,11 @@
   }
   function trainCost(s, id, n) {
     const m = memberById(id), L = lvl(s, id), r = COST_GROWTH;
-    return memberBaseCost(m) * Math.pow(r, L) * (Math.pow(r, n) - 1) / (r - 1) * (1 - costDiscount(s)) * npTrainMult(s);
+    return memberBaseCost(m, s) * Math.pow(r, L) * (Math.pow(r, n) - 1) / (r - 1) * (1 - costDiscount(s)) * npTrainMult(s);
   }
   function maxAffordable(s, id) {
     const m = memberById(id), L = lvl(s, id), r = COST_GROWTH;
-    const unit = memberBaseCost(m) * Math.pow(r, L) * (1 - costDiscount(s)) * npTrainMult(s);
+    const unit = memberBaseCost(m, s) * Math.pow(r, L) * (1 - costDiscount(s)) * npTrainMult(s);
     if (s.gold < unit) return 0;
     let n = Math.max(0, Math.floor(Math.log(s.gold * (r - 1) / unit + 1) / Math.log(r)));
     if (n && trainDust(s, id, n) > (s.dust || 0)) { let lo = 0, hi = n; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (trainDust(s, id, md) <= (s.dust || 0)) lo = md; else hi = md - 1; } n = lo; }
@@ -1536,7 +1536,7 @@
   // Gear from an earlier tier can't be worn (no stashing gear on an alt before starting over).
   function npOld(s, it) { return !!it && ((it.t | 0) < npTier(s)); }
   function abilityActive(s, id, now) { const a = s.abil[id]; return !!(a && a.until > now); }
-  const scale = (s, id) => { const m = memberById(id), L = lvl(s, id); return Math.pow(L * milestoneMult(L) * TIER[m.tier].stat * (m.player ? 1 : (m.pow || NPC_POWER)), POW); };
+  const scale = (s, id) => { const m = memberById(id), L = lvl(s, id); return Math.pow(L * milestoneMult(L, m.rar ? npcRar(m.rar).g : null) * TIER[m.tier].stat * (id === 'you' ? HERO_T[heroRar(s)].st : m.player ? 1 : (m.pow || NPC_POWER)), POW); };
 
   function maxHpOf(s, id) {
     const bp = cardOf(s, id); if (bp) return Math.max(1, bp.h * guestK(s, id, 'h'));
@@ -2022,13 +2022,36 @@
   // Wages come out of gold every second, offline too; when the gold runs out the priciest hire walks off to the
   // Hall bench (gear stays in your bag) and can be hired back for half price within 3 days.
   const NPC_RAR = [
-    { id: 'common',    name: 'Common',    pow: 0.5, job: 0,    hireMin: 10,  wage: 0.02, dust: 0,   dustAlt: 0,   lvF: 0.6,  w: 40, color: '#d8cfb8' },
-    { id: 'uncommon',  name: 'Uncommon',  pow: 0.7, job: 0.1,  hireMin: 30,  wage: 0.04, dust: 0,   dustAlt: 0,   lvF: 0.75, w: 30, color: '#8fcf6a' },
-    { id: 'rare',      name: 'Rare',      pow: 1.0, job: 0.25, hireMin: 90,  wage: 0.07, dust: 0,   dustAlt: 120, lvF: 0.9,  w: 18, color: '#6cc4e8' },
-    { id: 'epic',      name: 'Epic',      pow: 1.5, job: 0.5,  hireMin: 240, wage: 0.11, dust: 150, dustAlt: 0,   lvF: 1,    w: 9,  color: '#c78bff' },
-    { id: 'legendary', name: 'Legendary', pow: 0,   job: 0,    hireMin: 720, wage: 0.18, dust: 600, dustAlt: 0,   lvF: 1,    w: 3,  color: '#ff8a3d' },
+    { id: 'common',    name: 'Common',    pow: 0.5, cm: 1,    g: [1.8, 2.5],  job: 0,    hireMin: 10,  wage: 0.02, dust: 0,   dustAlt: 0,   lvF: 0.6,  w: 40, color: '#d8cfb8' },
+    { id: 'uncommon',  name: 'Uncommon',  pow: 0.7, cm: 1,    g: [1.9, 2.75], job: 0.1,  hireMin: 30,  wage: 0.04, dust: 0,   dustAlt: 0,   lvF: 0.75, w: 30, color: '#8fcf6a' },
+    { id: 'rare',      name: 'Rare',      pow: 1.0, cm: 1,    g: [2, 3],      job: 0.25, hireMin: 90,  wage: 0.07, dust: 0,   dustAlt: 120, lvF: 0.9,  w: 18, color: '#6cc4e8' },
+    { id: 'epic',      name: 'Epic',      pow: 200, cm: 11.5, g: [2, 3],      job: 0.5,  hireMin: 240, wage: 0.11, dust: 150, dustAlt: 0,   lvF: 1,    w: 9,  color: '#c78bff' },
+    { id: 'legendary', name: 'Legendary', pow: 0,   cm: 1,    g: [2, 3],      job: 0,    hireMin: 720, wage: 0.18, dust: 600, dustAlt: 0,   lvF: 1,    w: 3,  color: '#ff8a3d' },
   ];
   const npcRar = id => NPC_RAR.find(r => r.id === id) || NPC_RAR[0];
+  // v166 rarity ladder (John, 6 Dec 2026: "for heros we should have common, uncommon, rare, legendary and epic. each with
+  // its own power ratings, growth, abilities and cost"; Kyvia, Discord: Legendary hires out-scale your own hero ~5.5x).
+  // Each hire rarity has its own power (pow, on top of TIER 0), training cost (cm x TIER 0 cost) and milestone growth (g:
+  // x per milestone below / from power level 200). For the same gold: Common 0.75x, Uncommon 0.85x, Rare 1x, Epic ~5x
+  // (was 1.2x), Legendary 13-22x (unchanged). Epic levels are rebased once at equal gold (eqLv) so no one loses power.
+  // Your own hero starts Rare and can Ascend (ASCEND) to Epic, then Legendary: same gold-equal rebase of its power level.
+  const eqLv = (L, from, to) => { const r = COST_GROWTH; if (!(L > 0) || from === to) return L || 0; return Math.max(1, Math.floor(Math.log((Math.pow(r, L) - 1) * from / to + 1) / Math.log(r))); };
+  const HERO_T = { rare: { st: 1, cm: 1 }, epic: { st: 200, cm: 11.5 }, legendary: { st: 2.6e4 * 0.7, cm: 132 } };
+  const ASCEND = [{ from: 'rare', to: 'epic', floor: 100, embers: 200 }, { from: 'epic', to: 'legendary', floor: 200, embers: 800 }];
+  const heroRar = s => (s && HERO_T[s.heroRar]) ? s.heroRar : 'rare';
+  const ascendNext = s => ASCEND.find(a => a.from === heroRar(s)) || null;
+  // Why the next Ascension is not open yet ('' when it is), or null when your hero is already Legendary.
+  function ascendWhy(s) {
+    const a = ascendNext(s); if (!a) return null;
+    if ((s.maxFloorEver || 0) < a.floor) return 'Beat floor ' + a.floor + ' first';
+    if (emberLeft(s) < a.embers) return 'Needs ' + a.embers + ' Embers to spend (you have ' + emberLeft(s) + ')';
+    return '';
+  }
+  function ascend(s) {
+    const a = ascendNext(s); if (!a || ascendWhy(s) !== '' || !spendEmbers(s, a.embers)) return false;
+    const L = s.levels.you || 1; s.levels.you = eqLv(L, HERO_T[a.from].cm, HERO_T[a.to].cm); s.heroRar = a.to;
+    s.stats.ascends = (s.stats.ascends || 0) + 1; qEv(s, 'ascend'); return true;
+  }
   const LORE_LEGENDS = ['ashe', 'oracle', 'varga', 'brann', 'hollow'];
   // ---------- unique Legendaries (John, 26 Nov 2026) ----------
   // Eight one-of-a-kind Legendary companions, each with a small extra while they work their own camp post (Thistle:
@@ -2238,8 +2261,9 @@
   //                   x (1 + a quarter of their gear damage bonus) x (1 + a quarter of their gear health bonus)
   // Your income and your other companions play no part. Train or gear a hire and their wage goes up with them.
   const NPC_FEE = { common: 15, uncommon: 40, rare: 90, epic: 225, legendary: 600 }, NPC_GEAR_W = 0.25;
+  // v166: Epic levels are rebased at equal gold (x cm per level), so the wage scales by cm too and stays where it was.
   function npcWageAt(rar, lv, dpsPct, hpPct) {
-    return (NPC_FEE[rar] || NPC_FEE.common) * Math.pow(COST_GROWTH, Math.max(1, lv)) * (1 + NPC_GEAR_W * Math.max(0, dpsPct || 0)) * (1 + NPC_GEAR_W * Math.max(0, hpPct || 0));
+    return (NPC_FEE[rar] || NPC_FEE.common) * npcRar(rar).cm * Math.pow(COST_GROWTH, Math.max(1, lv)) * (1 + NPC_GEAR_W * Math.max(0, dpsPct || 0)) * (1 + NPC_GEAR_W * Math.max(0, hpPct || 0));
   }
   // The parts of a hire's wage, for the tooltip: [label, gold an hour].
   function npcWageParts(s, id) {
@@ -2254,7 +2278,7 @@
   }
   // An offer's wage once hired: the power level they would join at, with no gear yet.
   function npcOfferWage(s, o) {
-    const lv = o.lv || s.levels[o.id] || (LEGENDS.includes(o.id) ? 1 : 0) || Math.max(1, Math.round(Math.max(1, ...s.unlocked.filter(x => x !== 'you' && !LEGENDS.includes(x)).map(x => lvl(s, x))) * npcRar(o.rar).lvF));
+    const lv = o.lv || s.levels[o.id] || (LEGENDS.includes(o.id) ? 1 : 0) || eqLv(Math.max(1, Math.round(Math.max(1, ...s.unlocked.filter(x => x !== 'you' && !LEGENDS.includes(x) && !(s.hires && s.hires[x] && npcRar(s.hires[x].rar).cm > 1)).map(x => lvl(s, x))) * npcRar(o.rar).lvF)), 1, npcRar(o.rar).cm);
     return wageOf(s, o.rar, lv, 0, 0).wage * (npcKin(s, o) ? 1 - NPC_SIDE_WAGE : 1);
   }
   // v125 (John, 25 Nov 2026): a hire's wage never passes WAGE_CAP of your steady income an hour (the NPC Guild's
@@ -2358,7 +2382,7 @@
     if (bench && bench.kind === 'short') s.hires[o.id].until = now + NPC_SHORT_MS;
     if (!legend) dyn[o.id] = npcMember(s.hires[o.id].m);
     let lv = bench ? bench.lv : 1;
-    if (!bench && !legend) { const best = Math.max(1, ...s.unlocked.filter(x => x !== 'you' && !LEGENDS.includes(x)).map(x => lvl(s, x))); lv = Math.max(1, Math.round(best * npcRar(o.rar).lvF)); }
+    if (!bench && !legend) { const best = Math.max(1, ...s.unlocked.filter(x => x !== 'you' && !LEGENDS.includes(x) && !(s.hires && s.hires[x] && npcRar(s.hires[x].rar).cm > 1)).map(x => lvl(s, x))); lv = eqLv(Math.max(1, Math.round(best * npcRar(o.rar).lvF)), 1, npcRar(o.rar).cm); }
     if (!bench && legend && (o.lv || s.levels[o.id])) lv = o.lv || s.levels[o.id];
     s.levels[o.id] = lv;
     if (bench && bench.traits) { s.traits = s.traits || {}; s.traits[o.id] = bench.traits; }
@@ -3105,7 +3129,10 @@
   function wearer(s, uid) { const w = wornAt(s, uid); return w ? w[0] : null; }
   const wornPos = (s, uid) => { const w = wornAt(s, uid); return w ? w[1] : null; };
   const reqLevel = it => Math.max(1, Math.floor(it.ilvl * 1.5));
-  const canWear = (s, id, it) => lvl(s, id) >= reqLevel(it) && !npOld(s, it);
+  // v166: an Ascended hero or an Epic hire has fewer, pricier power levels for the same gold, so gear checks use the power
+  // level that gold would buy at the Rare price (wearLv >= lvl). Nobody loses gear they could wear before.
+  const wearLv = (s, id) => { const L = lvl(s, id), m = id === 'you' ? null : memberById(id), cm = id === 'you' ? HERO_T[heroRar(s)].cm : m && m.rar ? npcRar(m.rar).cm : 1; return cm > 1 && L > 0 ? eqLv(L, cm, 1) : L; };
+  const canWear = (s, id, it) => wearLv(s, id) >= reqLevel(it) && !npOld(s, it);
   // Kindling unlocks, per character.
   const unlocksOf = (s, id) => (s.unlocks && s.unlocks[id]) || { rings: 0, neck2: 0 };
   function openPos(s, id) {
@@ -3430,7 +3457,7 @@
   // The winner can always wear it: item level follows their deepest floor, capped by the hero's level.
   function makeLegend(s, b, rng) {
     const r = rng || Math.random, cls = heroCls(s) || 'tank', slot = WB_SLOTS[Math.floor(r() * WB_SLOTS.length)];
-    return rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls, slot: slot === 'chest' && CLOTH[cls] ? 'robe' : slot, rar: 'mythic', wb: b, lk: 1, ilvl: Math.max(1, Math.min(s.maxFloorEver || s.floor || 1, Math.floor(lvl(s, 'you') / 1.5))), up: 0, t: npT(s) }, r);
+    return rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls, slot: slot === 'chest' && CLOTH[cls] ? 'robe' : slot, rar: 'mythic', wb: b, lk: 1, ilvl: Math.max(1, Math.min(s.maxFloorEver || s.floor || 1, Math.floor(wearLv(s, 'you') / 1.5))), up: 0, t: npT(s) }, r);
   }
   // Rift tokens (v120, John): every world boss pays tokens for your damage (loot.js); WB_TOKEN_COST buys a Legendary
   // piece of any boss set, so every delver gets there in the end and stronger parties get there sooner.
@@ -5284,7 +5311,7 @@
   // subscription, tonics and draughts), journal lore, feats, Rift tokens, settings, lifetime stats and account flags.
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
   // hires, story) starts fresh.
-  const NP_KEEP = ['hero', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
+  const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
     'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets'];
   // Applies the reset in place once the server has granted tier `tier` at time `at`. Returns false if not allowed.
   // force: the server says this account is already on `tier` (another device started it), so reset to it anyway.
@@ -5442,6 +5469,13 @@
     s.pace = o.pace || 0; s.grand = o.grand || {}; s.mast = o.mast || {}; s.mastE = o.mastE || {}; s.gone = o.gone || {}; s.rosterUps = o.rosterUps || 0;
     paceMigrate(s); trialMigrate(s);
     npcMigrate(s); registerHero(s);
+    // v166 ladder: Epic hires now train at 11.5x the gold per level for far more power; rebase their power level once so
+    // the gold already spent buys the same share of the new curve (they come out ~4x stronger, never weaker).
+    if (!(o.ladV >= 1)) {
+      for (const id in s.hires || {}) if (s.hires[id].rar === 'epic' && s.levels[id] > 0) s.levels[id] = eqLv(s.levels[id], 1, npcRar('epic').cm);
+      for (const b of (s.hall && s.hall.bench) || []) if (b.rar === 'epic' && b.lv > 0) b.lv = eqLv(b.lv, 1, npcRar('epic').cm);
+    }
+    s.ladV = 1; if (!HERO_T[s.heroRar]) s.heroRar = 'rare';
     for (const id of s.party) if (id && (s.hp[id] == null || s.hp[id] <= 0)) s.hp[id] = maxHpOf(s, id);
     return s;
   }
@@ -5690,7 +5724,7 @@
   // A Gilded ring from the goblin (one you don't own yet when the server says you won one).
   function makeGilded(s, gr, rng) {
     const r = rng || Math.random, cls = heroCls(s) || 'tank';
-    return rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls, slot: 'ring', rar: 'mythic', wb: GG, gr, lk: 1, ilvl: Math.max(1, Math.min(s.maxFloorEver || s.floor || 1, Math.floor(lvl(s, 'you') / 1.5))), up: 0, t: npT(s) }, r);
+    return rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls, slot: 'ring', rar: 'mythic', wb: GG, gr, lk: 1, ilvl: Math.max(1, Math.min(s.maxFloorEver || s.floor || 1, Math.floor(wearLv(s, 'you') / 1.5))), up: 0, t: npT(s) }, r);
   }
   const ggOwned = s => { const o = {}; for (const it of s.bag) if (it.wb === GG && it.gr != null) o[it.gr] = 1; return o; };
   // Pays out a goblin claim from the server: { ring: true|false, sh: shards }. Duplicates after the full set become shards.
@@ -6162,9 +6196,9 @@
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
-    NPC_RAR, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
+    NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,
-    reqLevel, canWear, JOBS, jobValue, jobFree, campBonus, jobOf, assignJob, jobText,
+    reqLevel, wearLv, canWear, JOBS, jobValue, jobFree, campBonus, jobOf, assignJob, jobText,
     CAMP_FLOOR, atCamp, atMainCamp, regionTop, campLeft, SHOP, shopPrice, buyShop, useDraught, useOil, TONICS, TONIC_CAP, ITEM_SIGILS, TRAIT_FX, CAMP_TRAITS, traitsOf, traitState, traitVal, traitText, campTrait, tonicById, tonicLeft, tonicVal, drinkTonic,
     STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
     VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
