@@ -81,11 +81,12 @@ House rules:
 - `eqLv(L, from, to)` = the power level the same gold buys at another price. Old saves' Epic hires and bench entries are rebased once (`ladV`), new Epic hires join at the gold-equal level, and `npcWageAt` multiplies by `cm` so Epic wages stay where they were.
 - Hero Ascension: `s.heroRar` (`HERO_T` rare/epic/legendary), `ASCEND` gates (Epic: floor 100 + 200 Embers; Legendary: floor 200 + 800 Embers, from `emberSpend`), `ascend()` rebases `levels.you` at equal gold. Kept through Rekindle and NP+ (`NP_KEEP`). Hero profile > Rarity section has the button and a confirm step.
 - Gear: `wearLv` (power level at the Rare price, >= `lvl`) decides `canWear` and Mythic item levels, so Ascending never takes gear off. The published hero level (Players Guild, leaderboard) is `wearLv` too; borrowed copies fight with the real build card.
-- Save check (`savecheck.js`, point `hr`): an Epic/Legendary hero needs at least 200/1,000 Embers ever spent; rising since the reference needs the floor (same NP+ tier) and that step's Embers spent in between; the rank going down is held. Ships in `infra/deploy/v165/server.sh` (save bundle rebuilt, pinned 15737fc; keep branch claude/ascend-savecheck). Test `infra/test/v166.test.js`.
+- Save check (`savecheck.js`, point `hr`): an Epic/Legendary hero needs at least 200/1,000 Embers ever spent; rising since the reference needs the floor (same NP+ tier) and that step's Embers spent in between; the rank going down is held. Ships in `infra/deploy/v165/server.sh` (now pinned 8e08731 / script fcc2854; keep branch claude/ties-servertime). Test `infra/test/v166.test.js`.
 - Not built yet: the guardian trial (the gate is the floor). Tests `tests/ascend.test.js`, `tests/ui/ascend.ui.js`, `tests/ui/powertile.ui.js` (tile is now Rarity).
 
 ## v165: quest item level text, Legendary Power tile (client, live 6 Dec 2026); board ties server part still held (Kyvia, Discord 5 Dec 2026)
 
+- v166 (Codex review): `hf.fa` comes from the save, so the hero row also keeps the server's own time: `ftc` (feat count) and `fas` (when the server first saw it; only the first sight ever takes the save time). `hof.js` ties use `fas || hf.fa`.
 - Hall of Fame Feats: ties used to go to whoever started their hero first (`hof.js` sorted ties by `c0`). `save.js` now copies `hf.fa` (newest non-hidden feat time, capped at now) and `hof.js` `top(..., at)` breaks feat ties by it. Rows not yet re-synced fall back to `c0` until the hero's next sync. Server only. Test `infra/test/lbties.test.js`.
 - Deploy: `infra/deploy/v165/server.sh` does everything `v164/server.sh` does plus this, and accepts the pre-v164 or v164 live code, so John runs it instead of (or after) the v164 one. Needs John's go.
 
