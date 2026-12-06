@@ -1,4 +1,4 @@
-/* lh-build 202612051534 */
+/* lh-build 202612061502 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3428,10 +3428,12 @@
     const guest = L.isGuest(S, id), lv = L.lvl(S, id) || 1, inParty = S.party.includes(id), g0 = guest && (S.guests || []).find(x => x.id === id);
     const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small>' + esc(guest ? 'Another player’s hero' : m.title) + '</small><div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
     const seg = tabs ? '<div class="seg ptabs" role="tablist"><button data-ptab="me" class="' + (profTab === 'me' ? 'on' : '') + '" role="tab">My hero</button><button data-ptab="perks" class="' + (profTab === 'perks' ? 'on' : '') + '" role="tab">Perks</button>' + (pubOk ? '<button data-ptab="pub" class="' + (profTab === 'pub' ? 'on' : '') + '" role="tab">Public profile</button>' : '') + '</div>' : '';
+    // v165 (Kyvia, Discord 5 Dec 2026): Legendary companions showed "Power 70%" though they grow far stronger per level
+    // than story companions; the tile now says Legendary, like the stats list below.
     const sheet = () => {
       const dmg = (L.steadyDps(S, id) || L.memberDps(S, id, now) || 0), hp = L.maxHpOf(S, id), heal = m.cls === 'healer' ? L.healPerSec(S, id) : 0;
       const kpi = '<div class="pkpi">' + ptile('Power level', lv) + ptile('Damage', fmt(dmg) + '/s') + ptile('Health', fmt(hp)) +
-        (me ? ptile('Deepest floor', S.maxFloorEver || 1) : heal ? ptile('Healing', fmt(heal) + '/s') : ptile('Power', m.player ? 'Full' : m.rar ? Math.round(m.pow * 100) + '%' : Math.round(L.NPC_POWER * 100) + '%')) + '</div>';
+        (me ? ptile('Deepest floor', S.maxFloorEver || 1) : heal ? ptile('Healing', fmt(heal) + '/s') : ptile('Power', m.player ? 'Full' : m.rar ? Math.round(m.pow * 100) + '%' : L.LEGENDS.includes(id) ? 'Legendary' : Math.round(L.NPC_POWER * 100) + '%')) + '</div>';
       let xpbar = '';
       if (me) {
         const hl = L.heroLevel(S), pc = Math.floor(hl.xp / hl.need * 100), pts = L.heroPoints(S);
@@ -6051,7 +6053,7 @@
     if (st.paid && st.paid.length) { const g = st.paid.reduce((a, x) => a + x.gold, 0), d = st.paid.reduce((a, x) => a + x.dust, 0); toast('star', 'Bounties paid out', 'Finished bounties from the last board: +' + fmt(g) + ' gold, +' + fmt(d) + ' Dust.', 'loot'); delete st.paid; save(); }
     const rows = st.list.map((b, i) => {
       const rw = L.bountyReward(S, b), done = b.have >= b.n, go = b.a && !b.got && !done ? Math.min(S.maxFloor, b.a === b.b ? b.a : Math.max(b.a, Math.min(b.b, S.floor >= b.a && S.floor <= b.b ? S.floor : b.a))) : 0;
-      return '<li class="quest bounty' + (b.got ? ' got' : done ? ' done' : '') + '"><div><b>' + esc(L.bountyText(b)) + '</b><div class="qbar"><i style="width:' + Math.round(b.have / b.n * 100) + '%"></i></div><small>' + fmt(Math.floor(b.have)) + ' / ' + fmt(b.n) + ' · ' + fmt(rw.gold) + ' gold + ' + rw.dust + ' Dust</small></div>' +
+      return '<li class="quest bounty' + (b.got ? ' got' : done ? ' done' : '') + '"><div><b>' + esc(L.bountyText(b, S)) + '</b><div class="qbar"><i style="width:' + Math.round(b.have / b.n * 100) + '%"></i></div><small>' + fmt(Math.floor(b.have)) + ' / ' + fmt(b.n) + ' · ' + fmt(rw.gold) + ' gold + ' + rw.dust + ' Dust</small></div>' +
         (b.got ? '<span class="qok">Paid</span>' : done ? '<button class="btn small" data-bty="' + i + '">Claim</button>' : go ? '<button class="btn small ghost" data-farm="' + go + '">' + (S.floor === go ? 'Farming here' : 'Go to floor ' + go) + '</button>' : qgoBtn(L.bountyGo(b))) + '</li>';
     }).join('');
     if (st.locked) return '<h3 class="sub">Bounty board</h3><p class="note small">The bounty board opens when you reach floor ' + L.BOUNTY_FLOOR + '.</p>';
@@ -8468,6 +8470,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 165, date: 'December 2026', title: 'Quest and companion fixes', items: [
+      'Gear quests (merge, upgrade, smelt, salvage) now say the item level or floor a piece needs to count.',
+      'Legendary companions’ Power tile now says Legendary instead of 70%.',
+    ] },
     { v: 164, date: 'December 2026', title: 'Embers board, personal bests and pet release', items: [
       'New Embers board under Codex > Leaderboard: the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.',
       'The world boss board now shows each delver’s personal best (their best single assault ever), so moving up an NP+ tier never wipes your record. Rank and rewards still use this weekend’s assaults.',

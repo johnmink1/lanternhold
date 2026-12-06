@@ -12,8 +12,9 @@ const { CognitoIdentityProviderClient, ListUsersInGroupCommand } = require('@aws
 const db = new DynamoDBClient({}), idp = new CognitoIdentityProviderClient({});
 const T = process.env.HEROES, POOL = process.env.POOL, CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin'];
 let body = '', at = 0;
-const top = (rows, val, asc, k) => rows.map(r => [r, val(r)]).filter(x => x[1] > 0)
-  .sort((a, b) => (asc ? a[1] - b[1] : b[1] - a[1]) || a[0].ts - b[0].ts).slice(0, k || 3).map(([r, v]) => ({ name: r.name, cls: r.cls, v }));
+// Ties go to whoever got there first: at(r) is when the hero reached the value (feats: hf.fa), else the hero's start.
+const top = (rows, val, asc, k, at) => rows.map(r => [r, val(r), (at && at(r)) || r.ts]).filter(x => x[1] > 0)
+  .sort((a, b) => (asc ? a[1] - b[1] : b[1] - a[1]) || a[2] - b[2]).slice(0, k || 3).map(([r, v]) => ({ name: r.name, cls: r.cls, v }));
 exports.handler = async () => {
   if (!body || Date.now() - at > 120000) {
     const items = []; let k;
@@ -37,7 +38,7 @@ exports.handler = async () => {
       np: rows.filter(r => r.np > 0).sort((a, b) => b.np - a.np || b.lv - a.lv).slice(0, 3).map(r => ({ name: r.name, cls: r.cls, v: r.np })),
       kills: top(rows, r => r.h.ki),
       earned: top(rows, r => r.h.ge),
-      feats: top(rows, r => r.h.ft),
+      feats: top(rows, r => r.h.ft, false, 3, r => r.h.fa),
       time: top(rows, r => r.h.pt),
       // v164 (John, 5 Dec 2026: "a leaderboard for top embers"): top 10 by Embers earned, all time (save.js hf.em).
       embers: top(rows, r => r.h.em, false, 10),
