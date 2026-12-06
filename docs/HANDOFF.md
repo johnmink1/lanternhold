@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v165 is live (6 Dec 2026). The next release is v166. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v166 is live (6 Dec 2026). The next release is v167. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -75,7 +75,7 @@ House rules:
 - Codex > Leaderboard has an **Embers** tab (`lbView === 'embers'`, `loadEmbers` in ui.js): top 10 by Embers earned, all time = `emberSpend + emberSpent`. Chosen over the power bonus `s.embers`, which resets on every NP+ start, and over "to spend", which drops when you buy Hold works. Saves from before v161 started "to spend" at their Embers then, so older NP+ tiers' Embers are not counted. A Hardcore slot sees the Hardcore list. Phone: the five-tab switch uses `.lbseg button` 5px padding, 12px text, nowrap.
 - Server: `save.js` `hof()` adds `em` to the hero row's `hf`; `hof.js` adds `embers` (top 10; `top()` takes a count) to the main list and `hc`. Admins, banned and 60-day-idle heroes left out like the rest of the Hall of Fame. Same `infra/deploy/v164/server.sh` as the boss personal best. Until it runs the tab says "The Embers board opens soon." Tests `infra/test/embersboard.test.js` (NODE_PATH=infra/test/mock) + `tests/ui/embersboard.ui.js`.
 
-## v166 held: hero rarity ladder + Ascension (John, 6 Dec 2026, after Kyvia's "Heroes need a boost")
+## v166: hero rarity ladder + Ascension (live 6 Dec 2026) (John, 6 Dec 2026, after Kyvia's "Heroes need a boost")
 
 - John: "for heros we should have common, uncommon, rare, legendary and epic. each with its own power ratings, growth, abilities and cost"; picked "Yes, hero Ascends". `NPC_RAR` rows carry `pow` (power on TIER 0), `cm` (training price x TIER 0 cost) and `g` (milestone growth below/from 200). Epic is now pow 200, cm 11.5 (~5x a Rare for the same gold, was 1.2x); Common/Uncommon grow x1.8/x1.9 per milestone; Legendary (TIER 1) unchanged.
 - `eqLv(L, from, to)` = the power level the same gold buys at another price. Old saves' Epic hires and bench entries are rebased once (`ladV`), new Epic hires join at the gold-equal level, and `npcWageAt` multiplies by `cm` so Epic wages stay where they were.
