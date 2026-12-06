@@ -39,7 +39,7 @@ rm -rf live-$F && mkdir live-$F && unzip -q -o ~/lhbak/$F-$TS.zip -d live-$F
 L=$(md5sum < live-$F/index.js | cut -c1-32)
 case "$L" in
   ee684545446bf2c0cbc76eafec77d6b5) echo "$F: already up to date";;
-  20de413af5cdd026e8092ba3d5e537b8|0e6ca67666191e6a3325d24ce018def2) DO="$DO $F";;
+  20de413af5cdd026e8092ba3d5e537b8|0e6ca67666191e6a3325d24ce018def2|fa21c75f8449bea5191d59b242c8ba33) DO="$DO $F";;
   *) echo "$F: live code is not the version this script expects ($L). Stopping; nothing changed. Ask Claude."; exit 1;;
 esac
 F=lanternhold-hof

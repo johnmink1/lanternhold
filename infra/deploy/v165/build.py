@@ -10,7 +10,7 @@ esb = shlex.split(os.environ.get('ESBUILD', 'esbuild')); commit = os.environ.get
 # function: (source, md5s of the live code this script may replace)
 FN = {
   'lanternhold-worldboss': ('lambda/worldboss.js', ['5a21129c83ff42e54365653ebe98cd02', '905ddfdaf905820df1781a0d902c7c0d']),  # v143 / v144 (v164 = this)
-  'lanternhold-save':      ('lambda/save.js',      ['20de413af5cdd026e8092ba3d5e537b8', '0e6ca67666191e6a3325d24ce018def2']),  # v161 / v164
+  'lanternhold-save':      ('lambda/save.js',      ['20de413af5cdd026e8092ba3d5e537b8', '0e6ca67666191e6a3325d24ce018def2', 'fa21c75f8449bea5191d59b242c8ba33']),  # v161 / v164 / v165 (first pin)
   'lanternhold-hof':       ('lambda/hof.js',       ['3c7a16f16ae066401728bce54bfad7db', '918e17ee0ca45b3ba3efd58ce3bb5b6a']),  # v143 / v164
 }
 KEEP = ('lanternhold-worldboss', 'lanternhold-hof')  # v166: only save.js (savecheck.js) changed
