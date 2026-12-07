@@ -1,4 +1,4 @@
-/* lh-build 202612072102 */
+/* lh-build 202612072130 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2218,7 +2218,7 @@
     return '<span class="rartag" style="--rc:' + R.color + '" data-tip="' + esc(tip) + '" tabindex="0">' + R.name + (h && h.kind === 'short' ? ' · ' + fmtTime(Math.max(0, (h.until - Date.now()) / 1000)) : '') + '</span>';
   }
   function npcCard(o, bench) {
-    const R = L.npcRar(o.rar), m = o.legend || L.LEGENDS.includes(o.id) ? L.memberById(o.id) : { name: o.name, cls: o.cls, side: o.side, hue: o.hue, title: '' };
+    const R = L.npcRar(o.rar), m = (o.legend || o.story || L.LEGENDS.includes(o.id) || !o.name) && L.memberById(o.id) || { name: o.name || 'A hire', cls: o.cls || 'tank', side: o.side, hue: o.hue, title: '' };
     const why = bench ? null : L.npcReq(S, o), full = L.companions(S).length >= L.rosterCap(S);
     const nShort = Object.keys(S.hires || {}).filter(id => L.shortHire(S, id)).length;
     const c = L.npcPrice(S, o, 'sign', bench), cs = bench ? c : L.npcPrice(S, o, 'short', false);
@@ -8527,6 +8527,8 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 169, date: 'December 2026', title: 'Guild tab fix', items: [
+      'Fixed: the Guild tab could go blank when a story companion was waiting on the bench.']},
     { v: 168, date: 'December 2026', title: 'Rekindle keeps your hires', items: [
       'Fixed: Rekindling while you owed wages could send every hire away at once. Rekindle now clears unpaid wages.',
       'Hires who left that way wait at the Guild Hall and come back free for 3 days. Their gear is in your pack.']},

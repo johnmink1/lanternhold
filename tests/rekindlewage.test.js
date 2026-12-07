@@ -37,4 +37,17 @@ m.gold = 0; const r = L.npcHire(m, 'b:' + legs[0], 'sign', 'gold', now);
 T.ok(r.ok && m.unlocked.includes(legs[0]) && m.gold === 0, 'free rehire works with no gold');
 const again = L.migrate(JSON.parse(JSON.stringify(Object.assign({}, o, { rkFree: 1 }))));
 T.ok(!again.hall.bench.find(x => x.id === legs[0]).c.free, 'the free rehire is given only once per save');
+// A story companion sent back to the Hall (v141) and hired again: leaving put a nameless bench entry (Chipplin's Moss)
+// that blanked the Guild tab and would have come back as a nameless NPC.
+const st = party('rogue', [], { floor: 60, lv: 80 });
+st.unlocked.push('moss'); st.levels.moss = 40; st.hires = { moss: { rar: 'rare', kind: 'sign', at: 0, until: 0, m: null } };
+L.npcRelease(st, 'moss', 'unpaid', now);
+const mb = st.hall.bench.find(x => x.id === 'moss');
+T.ok(mb && mb.story && mb.legend, 'a story companion who leaves is marked as one on the bench');
+const old = party('rogue', [], { floor: 60, lv: 80 }); old.npcV = 1; old.rkFree = 1;
+old.hall = { at: 0, offers: [], rr: 0, bench: [{ id: 'moss', rar: 'rare', kind: 'sign', lv: 1, why: 'unpaid', until: now + 1000, c: { gold: 0, dust: 0, dustAlt: 0, free: 1 }, cr: 1 }] };
+const om = L.migrate(JSON.parse(JSON.stringify(old)));
+T.ok(om.hall.bench[0].story, 'old saves: a nameless story companion on the bench gets the story mark');
+om.gold = 0; const rh = L.npcHire(om, 'b:moss', 'sign', 'gold', now);
+T.ok(rh.ok && L.memberById('moss').name === 'Moss' && om.hires.moss.m === null, 'Moss comes back as Moss (' + L.memberById('moss').name + ')');
 process.exit(T.done() ? 1 : 0);
