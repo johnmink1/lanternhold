@@ -1,4 +1,4 @@
-/* lh-build 202612070051 */
+/* lh-build 202612072102 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8527,6 +8527,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 168, date: 'December 2026', title: 'Rekindle keeps your hires', items: [
+      'Fixed: Rekindling while you owed wages could send every hire away at once. Rekindle now clears unpaid wages.',
+      'Hires who left that way wait at the Guild Hall and come back free for 3 days. Their gear is in your pack.']},
     { v: 167, date: 'December 2026', title: 'Easier to find your way', items: [
       'The Hold has its own button: on the camp card, and under Town on a phone. A number shows when an egg is ready to hatch.',
       'Tap your pet in the fight to open the Hatchery.',
