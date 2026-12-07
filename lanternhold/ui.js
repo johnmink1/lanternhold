@@ -7893,78 +7893,19 @@
 
   // ---------- the Guide: categories on the left, short topic cards with a picture on the right ----------
   // Topic: [title, picture, one-line summary, [points...]]. Picture: 's:<sprite>' (one or more, comma separated) or 'i:<icon>'.
-  // The Roadmap tab of the Delver's Guide (and /wiki/roadmap/). One stop per act; each item opens to its details.
-  // st: 'done' | 'now' | 'next'. ends: the finale's possible endings (side key from L.SIDES, or null).
+  // The Coming next tab of the Delver's Guide (and /wiki/roadmap/). John, 6 Dec 2026: every act is open, so the old
+  // act-by-act roadmap became one short card of what is still on the way. Keep it spoiler-free.
   const ROADMAP = [
-    { id: 'start', tag: 'Where we started', name: 'The road so far', when: 'Nov 22 to 24, 2026', st: 'done', pic: 's:tank,healer,rogue,mage,necro',
-      story: 'Lanternhold opened with five heroes, one lantern and a cellar full of Gloops. 142 updates later, the Deep is a front of the Grand War.',
+    { id: 'next', tag: 'Coming next', name: 'What’s on the way', when: 'Season 1 ends Jan 24, 2027', st: 'now', pic: 'i:map',
+      story: 'All four acts are open. Here is what is still coming to the Hold. Tap any line to open it.',
       items: [
-        ['flame', 'The first night', 'Updates 1 to 12', ['Tap to strike and train your party.', 'The Campfire and camp jobs.', 'Skill trees, Kindling and a full set of gear slots.']],
-        ['shield', 'The war comes down', 'Updates 13 to 28', ['Act One below the Starless Vault.', 'Alliances, banners and the world map.', 'Sigils, Mercy’s Blessing, the Lantern Pass and daily quests.']],
-        ['users', 'A living Hold', 'Updates 29 to 73', ['The Trading Post and the Players Guild.', 'Ember Ring duels and world boss weekends.', 'The Loot Goblin, merging, enchanting, the Wardrobe and music.']],
-        ['duel', 'Deeper fights', 'Updates 74 to 100', ['Region trials and special attacks.', 'Mana, stamina, burns and stuns.', 'The Ghost Lantern, the merchant, bounties and the Mercy Corps on the road.']],
-        ['lantern', 'The Hold grows', 'Updates 102 to 119', ['The Hold’s tents: Enchanter, Armorer and Store.', 'Legendary world boss loot and Victor’s Banner.', 'Bestiary mastery, real weapon types, chat windows and the NPC Guild.']],
-        ['crown', 'The Hold grows deeper', 'Updates 120 to 139', ['New Playthrough tiers, Mythic gear and the Rift Gate.', 'A hundred and twenty creatures with home regions, team battles and unique Legendaries.', 'Quests, hero profiles, the Hall of Fame and the Paladin.']],
-        ['star', 'The Hold today', 'Updates 140 to 142', ['Safer saves and a fresh Guide and tutorial.', 'Monthly Ember Ring seasons and Ring Mastery.', 'Your own Dashboard and screen layout, Hardcore mode and today\u2019s limits at a glance.']],
-      ] },
-    { id: 'act1', tag: 'Act I · Season 1', name: 'The First Incursion', when: 'Now to Jan 24, 2027', st: 'now', pic: 'i:lantern',
-      story: 'Fifteen regions, from the Lamplit Cellars down to the Rift Threshold. Play it to find out what waits at the bottom.',
-      items: [
-        ['map', 'Expeditions', 'Built: the Guild tab, from hero level 10.', ['The <b>Expedition Board</b> at the Guild Hall posts jobs every 4 hours: scout a region, escort a Mercy Corps caravan, recover lantern-glass, break a warband camp, hunt a guardian’s echo.',
-          'Each job has a <b>difficulty</b> (Easy, Fair, Hard, Deadly, Legendary), a <b>length</b> (30 minutes to a day) and a <b>skill</b>: Might (tanks), Mending (healers), Stealth (rogues), Arcana (mages) or Spirit (necromancers).',
-          'Each NPC has a <b>gear rating</b> from the item levels, rarity and enchants they wear. Under the job’s minimum, they won’t go.',
-          'The board shows the odds before you send anyone. Gear above the minimum, a matching skill, rarity, rank and a second NPC all raise them.',
-          '<b>Success</b>: gold, hero XP, Dust and loot, sometimes region set pieces. <b>Failure</b>: home hurt, nothing found, rests a few hours. <b>Fallen</b>: on Deadly and Legendary jobs an NPC can fall and leave your company. Their gear always comes home.',
-          'For a day after a fall, the <b>Mercy Corps</b> can carry them home for gold and Dust. Legendary lore companions never fall.',
-          'Jobs run while you are away. NPCs earn ranks (Recruit, Veteran, Elite, Champion), each with a perk.'], 'odds'],
-        ['lock', 'Beyond the seal', 'Act Two opens Fri Dec 4', ['Act One ends at floor 150. From Dec 4 the way down opens into Act Two, and Acts Three and Four follow right behind it.', 'Already here: <b>New Playthrough</b> (NP+) starts Act One again at a harder tier once you beat floor 150.'], 'done'],
-        ['star', 'The Longest Night', 'Winter festival, Dec 19 to 27', ['Lanterns hang over the Hold.', 'A short festival quest line.', 'A looks-only festival feat.'], 'done'],
-        ['crown', 'The first crowning', 'Jan 24', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Act II.']],
-      ] },
-    { id: 'act2', tag: 'Act II', name: 'The Keeperless Lantern', when: 'Opens Dec 4, 2026', st: 'next', pic: 'i:map',
-      story: 'Below the Rift Threshold lies a part of the Deep nobody has mapped. The Hold will have to grow to meet it.',
-      items: [
-        ['book', 'New story chapters', 'Opens Dec 4', ['New chapters for the Hold and your companions, in the Journal.'], 'done'],
-        ['map', 'Eight new regions', 'Floors 151 to 230, opens Dec 4', ['New foes, guardians and region sets.', 'Much tougher than Act One: the deeper acts are built to last the whole year.'], 'done'],
-        ['hammer', 'Rebuild the Hold', 'The tents become buildings, opens Dec 4', ['The Campfire grows into a Barracks with more bench room.', 'The Armorer becomes a Forge and the Enchanter a Tower.', 'A new Expedition Gate and Map Room open.'], 'done'],
-        ['users', 'Expeditions, part two', 'Teams of up to three', ['Send up to three NPCs together.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.', 'Already here: teams of up to three.'], 'part'],
-        ['duel', 'Ember Ring seasons', 'Live now, a ranked season every month', ['Ring seasons came early: one every calendar month instead of one per act. Season 1 ends Dec 31.', 'The top 3 win the Ember Champion title and frame, the top 25 the Season Laurel emblem. Looks only.', 'Ring Mastery came with them, and team battles (your hero plus two companions) are already here too.'], 'early'],
-        ['star', 'The Thaw', 'Spring festival, March', ['For one week the Weeping Aqueduct runs clean, and its eels drop spring gifts.'], 'done'],
-      ] },
-    { id: 'act3', tag: 'Act III', name: 'The War Comes Down', when: 'Opens Dec 4, 2026', st: 'next', pic: 's:sentinel,hound',
-      story: 'The alliances up top start to take the Deep seriously, and the Hold is right in their way.',
-      items: [
-        ['book', 'New story chapters', 'Opens Dec 4', ['New chapters for your companions and the alliances, in the Journal.'], 'done'],
-        ['shield', 'Faction contracts', 'Expeditions for your alliance, opens Dec 4', ['One contract for your own alliance on the Expedition Board from Act Three. It pays half again and counts for your alliance.'], 'done'],
+        ['star', 'The Longest Night', 'Winter festival, Dec 19 to 27', ['Lanterns hang over the Hold.', 'A short festival quest line, a looks-only feat and a Frost egg for the Hatchery.']],
+        ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.']],
         ['lantern', 'Siege of the Hold', 'A weekend event for everyone', ['Warbands storm the Hold and every player defends a gate.', 'If the Hold stands, everyone shares the rewards.']],
-        ['crown', 'Warlords', 'Named alliance champions, opens Dec 4', ['Alliance elites rise into Warlords who move between regions each week.', 'Beat them to push your alliance’s front.'], 'done'],
-        ['users', 'Company expeditions', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.']],
-        ['map', 'Eight more regions', 'Floors 231 to 310, opens Dec 4', ['New regions, foes, guardians and sets.'], 'done'],
-        ['dust', 'Rift-glass', 'A new crafting material, opens Dec 4', ['Found on expeditions and in the new regions.', 'Opens a tenth enchant tier.', 'Also here: the Armorer’s <b>Reforge</b> (from NP+1) rerolls an item’s enchants and weapon type.'], 'done'],
-        ['star', 'Midsummer Ember Games', 'Summer festival, June', ['A festival quest line around the Ember Ring.'], 'done'],
-      ] },
-    { id: 'act4', tag: 'Act IV', name: 'The Last Surge', when: 'Opens Dec 4, 2026', st: 'next', pic: 's:wyrm,lich',
-      story: 'The last season of the year. Every alliance makes its final push for the Nexus.',
-      items: [
-        ['book', 'New story chapters', 'Opens Dec 4', ['The last chapters of the story, in the Journal.', 'Your own alliance decides how your story ends.'], 'done'],
-        ['map', 'The final regions', 'Floors 311 to 400, opens Dec 4', ['The deepest regions of the story.'], 'done'],
-        ['star', 'The Eternal Crystal', 'After the last chapter', ['Finish the story and open a crystal that never ends: every floor tougher than the last, with its own leaderboard.', 'An extra way to keep playing instead of NP+ or a Rekindle. Rewards are looks only.'], 'done'],
-        ['relic', 'Nexus expeditions', 'Legendary jobs, opens Dec 4', ['The hardest jobs of the year. Hired NPCs can fall here.', 'Each success counts for your alliance in the race for the Nexus.'], 'done'],
-        ['flame', 'A world boss for the final week', 'Everyone fights together', ['It lasts the whole final week.', 'Every point of damage counts for the striker’s alliance.']],
-        ['shield', 'Alliance chapters', 'Five last chapters, opens Dec 4', ['The Covenant, the Ascendancy, the Tide, the Mercy Corps and the Unsworn each get a final chapter and a Legendary set.'], 'done'],
-        ['star', 'Harvest of the Bone Orchard', 'Autumn festival, October', ['A last festival before the surge.'], 'done'],
-      ] },
-    { id: 'finale', tag: 'Finale', name: 'The Nexus Decides', when: 'Autumn 2027', st: 'next', pic: 'i:crown',
-      story: 'At the end of Season 4, the alliance holding the Nexus decides what happens to the Deep. Every alliance has its own ending, and each one starts Year Two in a different place.',
-      ends: [
-        ['covenant', 'Hold the line.', 'If the Covenant wins, the Deep goes the Covenant’s way.'],
-        ['radiant', 'Rise beyond.', 'If the Ascendancy wins, the Deep goes the Ascendancy’s way.'],
-        ['tide', 'Everything feeds the Tide.', 'If the Tide wins, the Deep goes the Tide’s way.'],
-        ['unsworn', 'And one more', 'There is one more ending. Nobody has seen it yet.'],
-      ],
-      items: [
-        ['cross', 'The Mercy Corps', 'A goal for everyone', ['Reach the Mercy goal in the final season and every company gets help, whatever the ending.']],
-        ['relic', 'For everyone who played', 'A one-year relic', ['Everyone who played the year gets a looks-only one-year feat on Nov 22, 2027.'], 'done'],
+        ['users', 'Company expeditions and traits', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
+        ['star', 'Seasonal festivals', 'March, June and October', ['The Thaw in spring, the Midsummer Ember Games and the Harvest of the Bone Orchard.']],
+        ['flame', 'The final week', 'Autumn 2027', ['A world boss that lasts the whole week, with every point of damage counting for the striker’s alliance.', 'A Mercy Corps goal for everyone: reach it and every company gets help, whatever the ending.', 'The alliance holding the Nexus decides how the year ends.']],
+        ['relic', 'For everyone who played', 'Nov 22, 2027', ['A looks-only one-year feat for everyone who played the year.']],
       ] },
   ];
   const GUIDE = [
@@ -8089,7 +8030,8 @@
         '<b>Drakeling</b> party damage · <b>Shellback</b> party health · <b>Lantern-moth</b> healing · <b>Owlet</b> critical chance · <b>Magpie</b> gear finds · <b>Glow-newt</b> lantern time on guardians.',
         'One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it when Grown. It grows while it fights beside you; Dust treats add half an hour each, 6 a day.',
         'The <b>Pet Log</b> counts every different pet you raise to Grown (kind and rarity): +0.3% party damage each, up to +9%.',
-        'Pets stay through Rekindle and New Playthrough, never give gold, and do nothing in the Ember Ring. Eggs and pets can\u2019t be traded. Hardcore heroes keep their own Hatchery.']],
+        'Pets stay through Rekindle and New Playthrough, never give gold, and do nothing in the Ember Ring. Eggs and pets can\u2019t be traded. Hardcore heroes keep their own Hatchery.',
+        'Don\u2019t need a pet? <b>Release</b> it at the Hatchery for the same Dust as scrapping its egg. The Pet Log keeps the record and any Grown bonus.']],
       ['Warlords', 'i:crown', 'From Act Three, three alliance Warlords hold a region each, and move every week.', [
         'The Map of the Deep (Act III and IV tabs) shows where they stand this week. Each waits as the first foe on the 7th floor of its region.',
         'A Warlord is a much tougher elite with extra tricks. Beat it for a big purse of gold and a strong gear drop, once per Warlord per week.']],
@@ -8140,6 +8082,7 @@
         'You are only offered what your hero can do right now, the three on show are always from different parts of the game, and a kind you saw lately waits its turn.',
         'Some send you back up to older floors. Tap <b>Go to floor</b> on a bounty to farm there (Descend automatically turns off). Others have a button that takes you to the right place.',
         'Each pays gold and Dust, sometimes a tonic too. Finished bounties you forget to claim are paid when the board changes.',
+        'Gear quests (merge, upgrade, smelt, salvage) only count pieces from near your deepest floor. The quest names the item level or floor a piece needs.',
         '<b>Today\u2019s limits</b> in the Quest book (also a Dashboard tile) shows each daily cap: guardian relics, chests, events and found Sigils, how much is used and when they reset. Gold, XP, gear and Dust from fights have no daily limit.']],
       ['The Lantern Keeper', 'i:lantern', 'When the store owner is online, every hero gets a boost.', [
         'While the Lantern Keeper is online, every hero gets <b>+' + Math.round(L.KEEPER * 100) + '%</b> damage, healing, gold, hero XP and gear finds.',
@@ -8189,6 +8132,7 @@
         'Opens at hero level ' + L.unlockOf('boss').lv + ' for signed-in players. Runs Friday to Sunday (UTC). A purple bar on the stage shows it; tap it to join a <b>two-minute assault</b>, once every 15 minutes.',
         'Every assault chips the shared health bar, but only your <b>best ' + L.WB_BEST + ' assaults</b> count toward your rank, Sigils and Mythic roll.',
         'Every point of <b>real damage</b> counts, so the stronger your party, the more you chip off. Going deeper never lowers it.',
+        'The board also shows each delver\u2019s <b>personal best</b>, their best single assault ever. Moving up an NP+ tier never wipes it. Rank and rewards still use this weekend\u2019s assaults.',
         'Each boss resists two classes (−30%) and is weak to one (+30%); the boss window shows which. It hits hard and uses a special attack.',
         'Hired and story companions deal half damage to the boss. Your hero and other players\' heroes deal full damage, so party up with real delvers.',
         'Everyone fills one shared health bar. Each phase broken makes the next one twice as tough.',
@@ -8385,7 +8329,8 @@
         '<b>Customize profile</b>: frame, title, color, banner, emblems and a bio.']],
       ['Hall of Fame', 'i:crown', 'Records from across the Reach.', [
         'Open <b>Codex</b>, Leaderboard, Hall of Fame: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more.',
-        'The <b>Embers</b> tab ranks the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.']],
+        'The <b>Embers</b> tab ranks the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.',
+        'On the feats board, a tie goes to whoever reached that count first.']],
       ['The Wardrobe', 'i:star', 'Outfits, lanterns and war banners, looks only.', [
         'Open it from the <b>Wardrobe</b> button in the Gear tab, from your portrait, or from the Quartermaster.',
         'Outfits recolor a hero from helm to boots; the rarest add an aura. Buy one once and dress any hero in your company in it.',
@@ -8393,7 +8338,7 @@
         'War banners fly on a pole behind your party and show on your hero in the Ember Ring, the standings, the Players Guild and next to your name in chat.',
         'Other players see your hero\u2019s outfit in the Players Guild, as a guest in their party and in the Ember Ring. Nothing here changes power.']],
     ] },
-    { id: 'roadmap', name: 'Roadmap', icon: 'map', topics: [] },
+    { id: 'roadmap', name: 'Coming next', icon: 'map', topics: [] },
   ];
   const guidePic = p => p.startsWith('s:') ? '<div class="gpic sprites">' + p.slice(2).split(',').map(n => '<img src="' + SP.spriteURL(n, 2, 0) + '" alt="">').join('') + '</div>' : '<div class="gpic">' + icon(p.slice(2)) + '</div>';
   let rmAt = Math.max(0, ROADMAP.findIndex(x => x.st === 'now'));
@@ -8402,7 +8347,7 @@
   const rmShort = x => x.id === 'start' ? 'Start' : x.tag.split(' · ')[0];
   function roadmapHtml() {
     const r = ROADMAP[rmAt];
-    const track = '<div class="rmtrack" role="tablist">' + ROADMAP.map((x, i) => '<button class="rmstop ' + x.st + (i === rmAt ? ' on' : '') + '" data-rm="' + i + '" role="tab" aria-selected="' + (i === rmAt) + '"><span class="rmdot"></span><b>' + rmShort(x) + '</b><small>' + x.name + '</small></button>').join('') + '</div>';
+    const track = ROADMAP.length < 2 ? '' : '<div class="rmtrack" role="tablist">' + ROADMAP.map((x, i) => '<button class="rmstop ' + x.st + (i === rmAt ? ' on' : '') + '" data-rm="' + i + '" role="tab" aria-selected="' + (i === rmAt) + '"><span class="rmdot"></span><b>' + rmShort(x) + '</b><small>' + x.name + '</small></button>').join('') + '</div>';
     const odds = '<div class="rmodds" aria-label="Example odds"><span class="ok" style="flex:70">Success 70%</span><span class="bad" style="flex:24">Failure 24%</span><span class="fall" style="flex:6"></span></div><small class="rmnote">Example odds for one job. The red sliver is Fallen, 6%.</small>';
     const ends = r.ends ? '<div class="rmends">' + r.ends.map(([k, t, d, y]) => { const sd = L.SIDES[k]; return '<div class="rmend" style="--c:' + sd.color + '"><small>' + (k === 'unsworn' ? 'A secret ending' : sd.name) + '</small><b>' + t + '</b><p>' + d + '</p>' + (y ? '<em>Year Two: ' + y + '</em>' : '') + '</div>'; }).join('') + '</div>' : '';
     const items = r.items.map(([ic, t, sm, d, x], j) => '<details class="rmitem"' + (x === 'odds' ? ' open' : '') + '><summary>' + icon(ic) + '<span><b>' + t + (RM_EARLY[x] ? '<i class="rmearly">' + RM_EARLY[x] + '</i>' : '') + '</b><small>' + sm + '</small></span></summary><ul>' + d.map(z => '<li>' + z + '</li>').join('') + '</ul>' + (x === 'odds' ? odds : '') + '</details>').join('');
@@ -8410,7 +8355,7 @@
     return '<div class="rm">' + track + '<section class="rmpanel"><div class="rmhead">' + guidePic(r.pic) + '<div><small class="rmtag">' + r.tag + ' · ' + r.when + '<i class="rmst ' + r.st + '">' + RM_ST[r.st] + '</i></small><h3>' + r.name + '</h3><p>' + r.story + '</p></div></div>' +
       ends + '<div class="rmlist">' + items + '</div>' +
       '<div class="rmnav">' + (prev ? '<button class="btn ghost small" data-rm="' + (rmAt - 1) + '">‹ ' + rmShort(prev) + '</button>' : '<span></span>') + (next ? '<button class="btn small" data-rm="' + (rmAt + 1) + '">' + rmShort(next) + ' ›</button>' : '') + '</div></section>' +
-      '<p class="rmfine">This is our plan, not a promise. Dates follow the Grand War’s seasons, and your feedback will move things around. Tap any line to open it.</p></div>';
+      '<p class="rmfine">This is our plan, not a promise, and your feedback will move things around.</p></div>';
   }
   function bindRoadmap(box) {
     box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {

@@ -18,7 +18,7 @@ John, 27 Nov 2026 17:14 UTC, after v142: "no more game updates outside of QoL an
 - Build only quality-of-life changes (layout, wording, readability, phone fixes, small conveniences) and bug or exploit fixes. No new systems, classes, modes, currencies, rewards or balance changes; bring any of those to John as a proposal instead of building them.
 - Discord asks: cosmetic and visual fixes still go in without asking; feature requests are logged for after the freeze.
 - Docs, wiki, Guide, roadmap and itch.io text are kept current through the latest release (last full pass: 27 Nov 2026, through v142; itch.io through v152 on 1 Dec 2026).
-- The public roadmap still shows Expeditions for December. If the freeze runs into December, ask John whether to move the date before it passes.
+- Roadmap (John, 6 Dec 2026): every act is open, so the Guide's Roadmap tab is now one short "Coming next" card (same `ROADMAP` array, one entry, no act track; wiki page /wiki/roadmap/ titled Coming next). Keep it to what is still on the way, spoiler-free. Test tests/ui/comingnext.ui.js.
 
 ## Where the code lives
 
