@@ -7669,9 +7669,16 @@
     const w = L.petWalker(S), k = w && !L.visiting(S) ? w.k + w.r + L.petStage(w) : '';
     if (!force && k === petWalkKey) return; petWalkKey = k;
     if (!k) { el.hidden = true; return; }
-    const [sp, hue] = petSpr(w.k); el.src = petImg(sp, hue); el.style.setProperty('--ps', PET_SIZE[L.petStage(w)]); el.title = w.name; el.hidden = false;
+    const [sp, hue] = petSpr(w.k); el.src = petImg(sp, hue); el.style.setProperty('--ps', PET_SIZE[L.petStage(w)]); el.title = w.name + ' · Tap to visit the Hatchery'; el.setAttribute('aria-label', el.title); el.hidden = false;
   }
   setInterval(() => paintPetWalk(false), 1000);
+  // Tapping the walking pet (John, 6 Dec 2026): it hops, then the Hatchery opens. The tap never strikes the foe.
+  (() => { const el = $('petwalk'); if (!el) return; let hopT = 0;
+    ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+    const go = e => { e.preventDefault(); e.stopPropagation(); if (!L.petWalker(S) || !$('modal').hidden) return;
+      el.classList.remove('pethop'); void el.offsetWidth; el.classList.add('pethop'); tone(880, 0.06, 'triangle', 0.03); setTimeout(() => tone(1175, 0.08, 'triangle', 0.03), 70);
+      clearTimeout(hopT); hopT = setTimeout(() => { el.classList.remove('pethop'); openHatchery(); }, 380); };
+    el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); }); })();
   function openMap() {
     const cyc = L.depthCycle(S.floor), base = 0; // the Crystal (floors past the story) has no map of its own
     const reached = S.maxFloor, cur = S.floor, n = L.BIOMES.length;
@@ -8029,6 +8036,7 @@
         'Put an egg in a nest at the Hatchery (Hold &gt; Hatchery). It hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151.',
         '<b>Drakeling</b> party damage · <b>Shellback</b> party health · <b>Lantern-moth</b> healing · <b>Owlet</b> critical chance · <b>Magpie</b> gear finds · <b>Glow-newt</b> lantern time on guardians.',
         'One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it when Grown. It grows while it fights beside you; Dust treats add half an hour each, 6 a day.',
+        'Tap your pet in the fight to open the Hatchery. Tapping it never strikes the foe.',
         'The <b>Pet Log</b> counts every different pet you raise to Grown (kind and rarity): +0.3% party damage each, up to +9%.',
         'Pets stay through Rekindle and New Playthrough, never give gold, and do nothing in the Ember Ring. Eggs and pets can\u2019t be traded. Hardcore heroes keep their own Hatchery.',
         'Don\u2019t need a pet? <b>Release</b> it at the Hatchery for the same Dust as scrapping its egg. The Pet Log keeps the record and any Grown bonus.']],

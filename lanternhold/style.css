@@ -3220,7 +3220,11 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 }
 
 /* v162 Hatchery */
-.petwalk{position:absolute;left:1.5%;bottom:5%;width:calc(64px * var(--ps,1));height:auto;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));animation:pettrot 1.4s ease-in-out infinite;transform-origin:50% 100%}
+.petwalk{position:absolute;left:1.5%;bottom:5%;width:calc(64px * var(--ps,1));height:auto;pointer-events:auto;cursor:pointer;touch-action:manipulation;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));animation:pettrot 1.4s ease-in-out infinite;transform-origin:50% 100%}
+/* v167: tap the pet and it hops before the Hatchery opens */
+.petwalk.pethop{animation:pethop .38s ease-out}
+.petwalk:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
+@keyframes pethop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.08,.94)}70%{transform:translateY(0) scale(1.06,.92)}100%{transform:translateY(0) scale(1)}}
 @keyframes pettrot{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media (max-width:700px){.petwalk{width:calc(44px * var(--ps,1))}}
 .hxdot{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#131c2d;font-size:12px;font-weight:800;margin-left:4px}
