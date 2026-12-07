@@ -1,4 +1,4 @@
-/* lh-build 202612070020 */
+/* lh-build 202612070051 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -773,6 +773,9 @@ button.scene:hover{border-color:var(--accent)}
 .cbseg span{display:inline-flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis}
 .campbar b{display:block;font-size:15px}.campbar.on b{color:var(--ember)}
 .campbar small{display:block;color:var(--muted);font-size:12.5px}
+.campbar.slim{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:8px;padding:7px 10px;margin:8px 0 6px}
+.campbar.slim .cbtx{flex:1;min-width:0}.campbar.slim .cbtx b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.campbar.slim .btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}.campbar.slim .btn svg{width:14px;height:14px}.campbar.slim .cb-ic svg{width:18px;height:18px}
 .cb-ic svg{width:24px;height:24px;color:var(--dim);display:block}.campbar.on .cb-ic svg{color:var(--ember);filter:drop-shadow(0 0 6px rgba(255,138,61,.6))}
 .campfire-ic svg{width:44px;height:44px;color:var(--ember);filter:drop-shadow(0 0 10px rgba(255,138,61,.6))}
 body:not(.incamp) [data-train]:not(.anywhere),body:not(.incamp) [data-unseat],body:not(.incamp) [data-seat],body:not(.incamp) [data-recruit],body:not(.incamp) [data-dismiss],body:not(.gearok) #g-best{opacity:.5;filter:saturate(.4);position:relative}
@@ -923,7 +926,7 @@ body.resting .arena{cursor:default}
 .iaff svg{width:18px;height:18px;color:var(--ember);flex:none;margin-top:2px}.iaff b{display:block;color:#ffc58f}.iaff small{color:var(--muted);font-size:12.5px}
 .iset b em{font-style:normal;color:var(--muted);font-weight:600;font-size:12px;margin-left:6px}
 /* market tab */
-.mktseg{display:flex;margin-bottom:12px}.mktseg button{flex:1}.mktseg em{font-style:normal;background:var(--ember);color:#0a0f18;border-radius:999px;padding:0 6px;font-size:11px;margin-left:4px}.mktseg em:empty{display:none}
+.mktseg,.guildseg{display:flex;margin-bottom:12px}.guildseg button{flex:1}.mktseg button{flex:1}.mktseg em{font-style:normal;background:var(--ember);color:#0a0f18;border-radius:999px;padding:0 6px;font-size:11px;margin-left:4px}.mktseg em:empty{display:none}
 .mkfilters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
 .mkfilters select{width:100%;background:#0b0d12;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit;font-size:13px}
 .mkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -1644,7 +1647,7 @@ h3.sub .tipi{vertical-align:2px}
   .top::after{content:"";order:2;flex-basis:100%;height:0}
   .top .purse{order:3;flex:1 1 0;width:auto}
   .top .hudchip{order:4;height:40px;padding:0 10px}
-  .top .hudchip .ql{display:none}
+  .top .hudchip .ql{font-size:.92em}
 }
 /* phones: four currencies and the quest/blessing chips don't fit one row once gold reaches millions
    (Embers and Dust were clipped), so the currencies get the whole row and the chips sit under it. */
@@ -3220,7 +3223,11 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 }
 
 /* v162 Hatchery */
-.petwalk{position:absolute;left:1.5%;bottom:5%;width:calc(64px * var(--ps,1));height:auto;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));animation:pettrot 1.4s ease-in-out infinite;transform-origin:50% 100%}
+.petwalk{position:absolute;left:1.5%;bottom:5%;width:calc(64px * var(--ps,1));height:auto;pointer-events:auto;cursor:pointer;touch-action:manipulation;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));animation:pettrot 1.4s ease-in-out infinite;transform-origin:50% 100%}
+/* v167: tap the pet and it hops before the Hatchery opens */
+.petwalk.pethop{animation:pethop .38s ease-out}
+.petwalk:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
+@keyframes pethop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.08,.94)}70%{transform:translateY(0) scale(1.06,.92)}100%{transform:translateY(0) scale(1)}}
 @keyframes pettrot{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media (max-width:700px){.petwalk{width:calc(44px * var(--ps,1))}}
 .hxdot{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#131c2d;font-size:12px;font-weight:800;margin-left:4px}
@@ -3259,3 +3266,29 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 .hxborn{text-align:center;padding:8px}.hxborn img{width:160px;animation:pettrot 1.4s ease-in-out infinite}.hxborn input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg2);color:var(--text);width:min(260px,100%);text-align:center}
 .hxborn .row{justify-content:center;margin-top:10px}
 @media (max-width:520px){.nbowl{width:72px;height:66px}.nbowl img{width:38px}.pets{grid-template-columns:1fr}.plc{width:34px;height:34px}.plc img{width:27px}.plk{width:78px;font-size:12px}}
+
+/* Cleanup audit (7 Dec 2026): Embers to spend beside the Ember bonus on wide screens; the phone bar has no room (tip only). */
+.stat .embspend{font-size:11px;color:var(--muted);margin-left:5px;white-space:nowrap}
+@media (max-width:900px){.stat .embspend{display:none}}
+#goal{cursor:pointer}#goal:hover b{text-decoration:underline;text-underline-offset:3px}
+.qfold{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.qfold>summary{cursor:pointer;font-weight:700;font-size:14px}.qfold[open]>summary{margin-bottom:6px}.qfold h3.sub:first-child{margin-top:4px}
+.wallet{display:flex;flex-direction:column;gap:8px;margin:10px 0}.wrow{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+.wrow>svg{width:20px;height:20px;flex:none;color:var(--gold);margin-top:2px}.wrow>div{flex:1;min-width:0}.wrow b{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.wrow b em{font-style:normal;color:var(--gold)}
+.wrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.wrow small span{color:var(--dim);font-weight:700}
+/* Cleanup audit (7 Dec 2026): Guide cards fold to title + summary, a search box, and "?" links on screens. */
+details.gcard{display:block;padding:10px 12px}
+details.gcard>summary{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;cursor:pointer;list-style:none}
+details.gcard>summary::-webkit-details-marker{display:none}
+details.gcard>summary .gpic{width:56px;height:56px}details.gcard>summary .gpic svg{width:28px;height:28px}details.gcard>summary .gpic.sprites img{height:50px}
+details.gcard>summary .gsum{margin:0;color:#9fb0c8;font-size:13.5px}
+details.gcard>summary h3::after{content:'\25B8';margin-left:6px;color:var(--dim);font-size:12px;display:inline-block;transition:transform .15s}
+details.gcard[open]>summary h3::after{transform:rotate(90deg)}
+details.gcard .gmore{padding:8px 0 2px 68px}
+.gfrom{font:600 11px Inter,system-ui,sans-serif;color:var(--dim);margin-left:6px;letter-spacing:0}
+.gsearch{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg2);color:var(--text);font:inherit;font-size:14px;flex:none}
+.helpq{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);background:var(--bg2);color:var(--muted);font:700 12px Inter,system-ui,sans-serif;cursor:pointer;vertical-align:middle;margin-left:6px;padding:0;flex:none}
+.helpq:hover{color:var(--text);border-color:var(--accent)}
+@media (max-width:560px){details.gcard .gmore{padding-left:0}}
+@media (max-width:560px){.campbar.slim.deep .cbtx,.campbar.slim.deep .cb-ic{display:none}.campbar.slim.deep{gap:6px;padding:6px}.campbar.slim.deep .btn{flex:1 1 auto;justify-content:center;padding:7px 8px;font-size:13px;min-width:0}}
+@media (max-width:560px){.campbar.slim:not(.deep){flex-wrap:wrap}.campbar.slim:not(.deep) .cbtx{flex:1 0 100%}.campbar.slim:not(.deep) .cb-ic{display:none}.campbar.slim:not(.deep) .btn{flex:1 1 auto;justify-content:center}}
+@media (max-width:360px){.campbar.slim.deep .btn{padding:7px 5px;font-size:12px}}

@@ -18,7 +18,7 @@ John, 27 Nov 2026 17:14 UTC, after v142: "no more game updates outside of QoL an
 - Build only quality-of-life changes (layout, wording, readability, phone fixes, small conveniences) and bug or exploit fixes. No new systems, classes, modes, currencies, rewards or balance changes; bring any of those to John as a proposal instead of building them.
 - Discord asks: cosmetic and visual fixes still go in without asking; feature requests are logged for after the freeze.
 - Docs, wiki, Guide, roadmap and itch.io text are kept current through the latest release (last full pass: 27 Nov 2026, through v142; itch.io through v152 on 1 Dec 2026).
-- The public roadmap still shows Expeditions for December. If the freeze runs into December, ask John whether to move the date before it passes.
+- Roadmap (John, 6 Dec 2026): every act is open, so the Guide's Roadmap tab is now one short "Coming next" card (same `ROADMAP` array, one entry, no act track; wiki page /wiki/roadmap/ titled Coming next). Keep it to what is still on the way, spoiler-free. Test tests/ui/comingnext.ui.js.
 
 ## Where the code lives
 
@@ -69,6 +69,19 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v167 (held, PR below): findability cleanup (John, 7 Dec 2026: "ok fix them" on the cleanup audit)
+
+Audit doc "Lanternhold cleanup ideas" (Claude Doc, https://claude.ai/artifact/6Yk7cjRa8qnGLbrhKBYKVa); screens in project files `cleanup-audit/` (before: `shots/`, after: `after/`). All display only, no mechanics.
+- The Hold has a door: `tent('hold')` on the camp card (with the egg-ready count, `hatchN()`), and "The Hold" first in the phone Town menu (`data-tohold`). Hold buttons keep job names with the building under them ("Armorer · The Forge").
+- Guild tab switch (`#guildseg`, `guildV`, localStorage `lh_guildv`): Expeditions / Hire / Players; festival card stays on top. Recruit players, the online count -> Players; Hold Map Room -> Expeditions.
+- Party and Gear show `campSlimHtml()` (one line, `.campbar.slim`, `.deep` hides the label on phones); the full card stays on Camp (`#campbar2`).
+- Wallet: tap the gold stat (`openWallet`), 9 currencies. The phone tip on gold is skipped (`.purse div.stat[data-tip]:not(.gold)`).
+- Embers to spend beside the Ember bonus on wide screens (`#embspend`, hidden at 900px and under) and in the Hold works header.
+- Guide: cards are `<details>` (`gCard`), search box (`guideFind`), `openGuide(cat, topic)` opens one card, `helpQ(cat, title)` puts a "?" on Hold, Hold works, Hatchery, Guild sections, Quests, Damage test, Rekindle/NP+/Crystal. Topic moves + 4 new cards are applied right after `GUIDE` (Camp -> "Camp and the Hold").
+- Chapter goal is tappable (Crystal/NP+/Rekindle goals -> Skills, "Rekindle & NP+"; else the Map). Names: Hold works everywhere, Training Grounds -> Damage test, Ring panel "The Ember Ring (PvP)".
+- Quests window: daily quests first; Finding Sigils and Today's limits fold (`.qfold`). Phones show the word Quests on the chip.
+- Also bundles PR #176 (Coming next card) and #177 (tap the pet). Hotfix PR #178 (feats +1% text, empty seat -> Guild tab) already live. Test `tests/ui/cleanup.ui.js`.
 
 ## v164 Embers board (John, 5 Dec 2026: "add in a leaderboard for top embers")
 

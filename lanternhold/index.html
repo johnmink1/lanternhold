@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- lh-build 202612070020 -->
+<!-- lh-build 202612070051 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -60,11 +60,11 @@ for(var i=0;i<M.length&&!r;i++)if(M[i][0].test(h))r=M[i][1];
 if(!r)r=("web-"+h.replace(/[^a-z0-9]+/g,"-")).slice(0,24).replace(/-+$/,"")}
 ls.setItem("lh_ref",r.toLowerCase())})()}catch(e){}</script>
 <script>/* Inside Discord (Activity frame), or localhost with ?discord=mock: load the Discord SDK and the Activity glue (discord/boot.js). */
-if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202612070020"><\/script><script src="discord/boot.js?v=202612070020"><\/script>');</script>
+if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202612070051"><\/script><script src="discord/boot.js?v=202612070051"><\/script>');</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612070020">
+<link rel="stylesheet" href="style.css?v=202612070051">
 </head>
 <body>
 <div id="app">
@@ -77,7 +77,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
     <div class="purse">
       <div class="stat gold" data-tip="Gold. Every monster drops some. Spend it on training, upgrades and the Store."><svg viewBox="0 0 24 24"><use href="#i-coin"/></svg><span id="gold">0</span></div>
       <div class="stat dps" data-tip="Party damage per second, with every bonus counted."><svg viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="dps">0</span><small>/s</small></div>
-      <div class="stat ember" id="embstat" data-tip="Embers. Each one adds 4% damage and gold for good. Earned by rekindling. Every Ember earned is also yours to spend on Hold works and Gilded Caskets; spending never lowers the bonus."><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg><span id="embers">0</span></div>
+      <div class="stat ember" id="embstat" data-tip="Embers. Each one adds 4% damage and gold for good. Earned by rekindling. Every Ember earned is also yours to spend on Hold works and Gilded Caskets; spending never lowers the bonus."><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg><span id="embers">0</span><small class="embspend" id="embspend" hidden></small></div>
       <div class="stat dust" data-tip="Dust. Scrap gear to get it, more from rarer and deeper pieces. Enchanting and disenchanting cost Dust."><svg viewBox="0 0 24 24"><use href="#i-dust"/></svg><span id="dust">0</span></div>
       <button class="stat sigils" id="sigils" data-tip="Sigils. Tap to open the Sigil shop: Lanternholder, looks, Bag of Holding and packs." hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg><span id="sigilct">0</span></button>
     </div>
@@ -121,7 +121,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
 
       <div class="arena" id="arena" role="button" tabindex="0" aria-label="Strike the foe">
         <canvas id="cv"></canvas>
-        <img class="petwalk" id="petwalk" alt="" hidden>
+        <img class="petwalk" id="petwalk" alt="" role="button" tabindex="0" hidden>
         <div class="nextrow"><button class="nextstep" id="nextstep" hidden></button></div>
         <div class="hint" id="hint">Tap to strike</div>
         <div class="achips" id="achips"><button class="gobhunt achip" id="gobhunt" hidden></button><button class="wbbar achip" id="wbbar" hidden></button><button class="wbbar gobbar achip" id="gobbar" hidden></button><button class="achip threatchip" id="threatchip" hidden></button></div>
@@ -163,7 +163,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
       <div class="tabbody" id="tab-party">
         <div id="campbar"></div>
         <div class="buybar"><span>Train</span><div class="seg" id="buyseg"><button data-n="1" class="on">x1</button><button data-n="10">x10</button><button data-n="25">x25</button><button data-n="max">Max</button></div></div>
-        <div class="formhead"><span><b>Marching order</b> <i class="tipi" data-tip="The top of the list stands at the front, nearest the monsters. Tanks up front, healers in the middle, and watch the back for ambushes.">i</i></span><span class="fbtns"><button class="btn ghost small" id="f-recruit">Recruit players</button><button class="btn ghost small" id="f-auto">Auto-arrange</button><button class="btn ghost small" id="f-train">Training Grounds</button></span></div>
+        <div class="formhead"><span><b>Marching order</b> <i class="tipi" data-tip="The top of the list stands at the front, nearest the monsters. Tanks up front, healers in the middle, and watch the back for ambushes.">i</i></span><span class="fbtns"><button class="btn ghost small" id="f-recruit">Recruit players</button><button class="btn ghost small" id="f-auto">Auto-arrange</button><button class="btn ghost small" id="f-train">Damage test</button></span></div>
         <div class="kin" id="kinline" hidden></div>
         <div class="kin victor" id="winline" hidden></div>
         <div id="seats"></div>
@@ -210,12 +210,12 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         <div class="bag" id="bag"></div>
       </div>
       <div class="tabbody" id="tab-rekindle" hidden>
-        <div class="seg subseg"><button data-v="stats" class="on">Stats</button><button data-v="tree">Skill tree</button><button data-v="rekindle">Rekindle</button></div>
+        <div class="seg subseg"><button data-v="stats" class="on">Stats</button><button data-v="tree">Skill tree</button><button data-v="rekindle">Rekindle &amp; NP+</button></div>
         <div id="charsheet"></div>
         <div id="skills"></div>
         <div class="rekindle">
           <svg viewBox="0 0 32 32" class="bigflame" aria-hidden="true"><use href="#i-lantern"/></svg>
-          <h2>Rekindle the Lantern</h2>
+          <h2>Rekindle the Lantern<button class="helpq" data-gtopic="grow|Rekindling" aria-label="How this works">?</button></h2>
           <p>Start over from the surface, stronger. <i class="tipi" data-tip="Gold, floors and training reset. You gain Embers, each adding +4% damage and gold forever, and Kindling to spend on your skill tree, bag space and extra gear slots. Your companions, gear, relics, story, Dust and feats are kept.">i</i></p>
           <div class="gain">You would gain <b id="embergain">0</b> Embers and <b id="kindgain">0</b> Kindling</div>
           <p class="muted" id="rekindlenote">Reach hero level 20 and floor 75 to rekindle.</p>
@@ -223,7 +223,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         </div>
         <div class="rekindle npbox" id="npbox">
           <svg viewBox="0 0 32 32" class="bigflame" aria-hidden="true"><use href="#i-star"/></svg>
-          <h2>New Playthrough <span class="npb" id="nptier" hidden></span></h2>
+          <h2>New Playthrough <span class="npb" id="nptier" hidden></span><button class="helpq" data-gtopic="grow|New Playthrough (NP+)" aria-label="How this works">?</button></h2>
           <p><span id="nplead">After the Lampmother falls on floor 150, start the whole story again</span> at the next tier, NP+1 up to NP+10. <i class="tipi" data-tip="Everything you earned in play resets: gold, Dust, floors, power and hero levels, stat points, skills, gear, Embers, relics, companions, hires and the story. Everything bought with Sigils stays, plus your profile, journal lore, feats and Ember Ring rating. Each tier: monsters +25% health and damage, gear drops at +10% item level, and you keep +2% damage, health and gold for good.">i</i></p>
           <div class="gain" id="npgain">+25 Sigils and a new tier badge</div>
           <p class="muted" id="npnote">Beat the floor 150 guardian to open it.</p>
@@ -232,7 +232,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         </div>
         <div class="rekindle crystalbox" id="crystalbox" hidden>
           <svg viewBox="0 0 32 32" class="bigflame" aria-hidden="true"><use href="#i-star"/></svg>
-          <h2>The Eternal Crystal <span class="npb" id="crystaldepth" hidden></span></h2>
+          <h2>The Eternal Crystal <span class="npb" id="crystaldepth" hidden></span><button class="helpq" data-gtopic="grow|The Eternal Crystal" aria-label="How this works">?</button></h2>
           <p>Finished the story? Instead of a New Playthrough or a Rekindle, open the Crystal and see how far you can climb. <i class="tipi" data-tip="Floors past the Nyx Heart go on forever, each one harder than the last, with an extra monster trick every 25 crystal floors. Nothing resets. Your best crystal depth goes on the Eternal leaderboard. The Crystal is for glory: it adds no power.">i</i></p>
           <p class="muted" id="crystalnote">Finish the story at the Nyx Heart to open it.</p>
           <button class="btn big" id="btn-crystal" disabled>Open the Crystal</button>
@@ -325,14 +325,14 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
   window.LH_CLOUD = { region: "us-east-1", clientId: "191dppk0cud8d3bdgh3lbmgjr2", api: "https://nyu3u8gc73.execute-api.us-east-1.amazonaws.com" };
 </script>
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<script>window.LH_BUILD = "202612070020";</script>
+<script>window.LH_BUILD = "202612070051";</script>
 <script>window.LH_SUPPORT_URL = "https://buymeacoffee.com/born2gamellc"; /* Buy Me a Coffee page; the button stays hidden while this is empty */</script>
-<script src="music.js?v=202612070020"></script>
-<script src="core.js?v=202612070020"></script>
-<script src="sprites.js?v=202612070020"></script>
-<script src="vector.js?v=202612070020"></script>
-<script src="holdart.js?v=202612070020"></script>
-<script src="ui.js?v=202612070020"></script>
-<script src="intro.js?v=202612070020"></script>
+<script src="music.js?v=202612070051"></script>
+<script src="core.js?v=202612070051"></script>
+<script src="sprites.js?v=202612070051"></script>
+<script src="vector.js?v=202612070051"></script>
+<script src="holdart.js?v=202612070051"></script>
+<script src="ui.js?v=202612070051"></script>
+<script src="intro.js?v=202612070051"></script>
 </body>
 </html>

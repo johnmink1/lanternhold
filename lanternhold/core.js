@@ -1,4 +1,4 @@
-/* lh-build 202612070020 */
+/* lh-build 202612070051 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -5920,7 +5920,7 @@
   Q({ id: 'trainyou', c: 'train', ev: 'train', n: 10, w: 5, g: qAt(2), m: d => d.id === 'you', add: d => d.n, t: q => 'Raise your own hero ' + q.n + ' power levels' });
   Q({ id: 'traintop', c: 'train', ev: 'train', n: 20, w: 5, g: qAt(4), m: d => d.top, add: d => d.n, t: q => 'Raise your strongest heroes ' + q.n + ' power levels in all' });
   Q({ id: 'traindust', c: 'train', ev: 'train', n: 1, w: 5, g: s => npTier(s) >= 2 && ['mage', 'necro', 'healer'].some(c => qHas(s, c)), m: d => d.dust > 0, t: () => 'Train a spellcaster past power level 100 (Dust training)' });
-  Q({ id: 'dummy', c: 'train', ev: 'dummy', n: 1, w: 3, g: qAt(3), t: () => 'Test your party on the Training Grounds dummy', go: 'dummy' });
+  Q({ id: 'dummy', c: 'train', ev: 'dummy', n: 1, w: 3, g: qAt(3), t: () => 'Test your party on the damage test dummy', go: 'dummy' });
 
   // -- The Guild Hall and the Players Guild --
   Q({ id: 'hire', c: 'guild', ev: 'hire', n: 1, w: 5, g: qUse('guild'), t: () => 'Hire a companion at the Guild Hall', go: 'guild' });
