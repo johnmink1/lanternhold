@@ -70,6 +70,19 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## v167 (held, PR below): findability cleanup (John, 7 Dec 2026: "ok fix them" on the cleanup audit)
+
+Audit doc "Lanternhold cleanup ideas" (Claude Doc, https://claude.ai/artifact/6Yk7cjRa8qnGLbrhKBYKVa); screens in project files `cleanup-audit/` (before: `shots/`, after: `after/`). All display only, no mechanics.
+- The Hold has a door: `tent('hold')` on the camp card (with the egg-ready count, `hatchN()`), and "The Hold" first in the phone Town menu (`data-tohold`). Hold buttons keep job names with the building under them ("Armorer · The Forge").
+- Guild tab switch (`#guildseg`, `guildV`, localStorage `lh_guildv`): Expeditions / Hire / Players; festival card stays on top. Recruit players, the online count -> Players; Hold Map Room -> Expeditions.
+- Party and Gear show `campSlimHtml()` (one line, `.campbar.slim`, `.deep` hides the label on phones); the full card stays on Camp (`#campbar2`).
+- Wallet: tap the gold stat (`openWallet`), 9 currencies. The phone tip on gold is skipped (`.purse div.stat[data-tip]:not(.gold)`).
+- Embers to spend beside the Ember bonus on wide screens (`#embspend`, hidden at 900px and under) and in the Hold works header.
+- Guide: cards are `<details>` (`gCard`), search box (`guideFind`), `openGuide(cat, topic)` opens one card, `helpQ(cat, title)` puts a "?" on Hold, Hold works, Hatchery, Guild sections, Quests, Damage test, Rekindle/NP+/Crystal. Topic moves + 4 new cards are applied right after `GUIDE` (Camp -> "Camp and the Hold").
+- Chapter goal is tappable (Crystal/NP+/Rekindle goals -> Skills, "Rekindle & NP+"; else the Map). Names: Hold works everywhere, Training Grounds -> Damage test, Ring panel "The Ember Ring (PvP)".
+- Quests window: daily quests first; Finding Sigils and Today's limits fold (`.qfold`). Phones show the word Quests on the chip.
+- Also bundles PR #176 (Coming next card) and #177 (tap the pet). Hotfix PR #178 (feats +1% text, empty seat -> Guild tab) already live. Test `tests/ui/cleanup.ui.js`.
+
 ## v164 Embers board (John, 5 Dec 2026: "add in a leaderboard for top embers")
 
 - Codex > Leaderboard has an **Embers** tab (`lbView === 'embers'`, `loadEmbers` in ui.js): top 10 by Embers earned, all time = `emberSpend + emberSpent`. Chosen over the power bonus `s.embers`, which resets on every NP+ start, and over "to spend", which drops when you buy Hold works. Saves from before v161 started "to spend" at their Embers then, so older NP+ tiers' Embers are not counted. A Hardcore slot sees the Hardcore list. Phone: the five-tab switch uses `.lbseg button` 5px padding, 12px text, nowrap.
