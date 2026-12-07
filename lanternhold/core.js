@@ -1660,7 +1660,7 @@
   function evUse(s, k, now) { const e = evDay(s, now); e.n[k] = (e.n[k] || 0) + 1; }
   // Today's limits (John, 27 Nov 2026: "is there a way I can see my allocation for that day so I'm not just grinding?").
   // What each daily cap has used so far, for the Quest book and the Dashboard. Every cap turns over at UTC midnight.
-  const EV_NAME = { relic: ['Relics from repeat guardians', 'First clears of a guardian always roll and never count.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
+  const EV_NAME = { relic: ['Relics from repeat guardians', 'A first clear (the kill that opens the way down) rolls a 35% chance and never counts.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
     pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'] };
   function dayLimits(s, now) {
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
