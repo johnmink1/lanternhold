@@ -1,4 +1,4 @@
-/* lh-build 202612070051 */
+/* lh-build 202612072102 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2449,6 +2449,9 @@
   // v118: lore companions you already have stay, on a Legendary wage (no hire fee). New ones are hired at the Hall.
   function npcMigrate(s) {
     s.hires = s.hires || {}; s.hall = s.hall || { at: 0, offers: [], bench: [], rr: 0 };
+    // v168: hires who walked off unpaid right after a Rekindle (the wage-debt bug fixed in rekindle) come back free.
+    // They left at power level 1, which a hire who was really unpaid for an hour never is after a Rekindle.
+    if (!s.rkFree) { for (const b of s.hall.bench || []) if (b.why === 'unpaid' && (b.lv || 1) <= 1) { b.c = { gold: 0, dust: 0, dustAlt: 0, free: 1 }; b.cr = 1; b.until = Math.max(b.until || 0, Date.now() + NPC_BENCH_MS); } s.rkFree = 1; }
     if (!s.npcV) {
       for (const id of LEGENDS) if (s.unlocked.includes(id) && !s.hires[id]) s.hires[id] = { rar: 'legendary', kind: 'sign', at: Date.now(), until: 0, m: null, kept: 1 };
       // a lore companion still waiting at a full campfire goes to the Hall instead
@@ -5285,6 +5288,10 @@
     s.kindling = (s.kindling || 0) + skillPointsFor(s);
     s.embers += e; s.emberSpend = (s.emberSpend || 0) + e; s.stats.rekindles++; qEv(s, 'rekindle');
     s.gold = 0; s.floor = 1; s.foeIdx = 0; s.maxFloor = 1; s.foe = null; s.lantern = 0; s.campReturn = 0; s.campUntil = 0;
+    // v168 fix (Chipplin, 7 Dec 2026): unpaid wages are forgiven. Rekindle cuts wages to floor-1 levels (hundreds of
+    // times lower) and empties the purse, so even a few minutes of deep-floor debt counted as hours unpaid and every
+    // hire walked off at once.
+    s.owed = 0;
     for (const id of s.unlocked) s.levels[id] = 1;
     if (s.hero) s.levels.you = 1;
     s.hp = {}; s.down = {}; s.abil = {}; s.minions = []; s.autoAdvance = true; s.retryAt = 0;

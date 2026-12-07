@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v166 is live (6 Dec 2026). The next release is v167. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v168 is live (7 Dec 2026). The next release is v169. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -70,7 +70,13 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
-## v167 (held, PR below): findability cleanup (John, 7 Dec 2026: "ok fix them" on the cleanup audit)
+## v168 (7 Dec 2026, hotfix under John's bug rule, he picked "Fix plus free rehire"): Rekindle wage debt
+- Bug (Chipplin, 7 Dec 19:14 UTC): he Rekindled while owing a few minutes of deep-floor wages (`s.owed`). Rekindle sets power levels to 1, `maxFloor` to 1 and gold to 0, so `wagesPerHour` fell ~850x and the old debt counted as over an hour unpaid: `payWages` sent all 9 hires to the bench at once (why 'unpaid', lv 1, bench price ~17B each). Gear stayed in the pack (npcRelease only unequips).
+- Fix: `rekindle()` sets `s.owed = 0`. `npcMigrate` runs once per save (`s.rkFree`): bench entries with why 'unpaid' and lv <= 1 become a free rehire (the existing "Hire back · free" button) for 3 more days. Tests: `tests/rekindlewage.test.js` (before the fix 5 of 10 fail), `tests/ui/rkfree.ui.js`.
+- Found with read-only `infra/tools/savediff.py` (branch claude/project-thread-ya5a53): one player's save vs their daily snapshots + today's activity log.
+- Save checks gap seen on the way: a save held in watch mode never becomes the trusted reference and takes no daily snapshot, so once held, a player stays held (Chipplin since 5 Dec 06:00 UTC, 3x the gold rule) and has no newer snapshot. Not changed; for the enforce.sh review.
+
+## v167 (shipped 7 Dec 2026, PR #179): findability cleanup (John, 7 Dec 2026: "ok fix them" on the cleanup audit)
 
 Audit doc "Lanternhold cleanup ideas" (Claude Doc, https://claude.ai/artifact/6Yk7cjRa8qnGLbrhKBYKVa); screens in project files `cleanup-audit/` (before: `shots/`, after: `after/`). All display only, no mechanics.
 - The Hold has a door: `tent('hold')` on the camp card (with the egg-ready count, `hatchN()`), and "The Hold" first in the phone Town menu (`data-tohold`). Hold buttons keep job names with the building under them ("Armorer · The Forge").
