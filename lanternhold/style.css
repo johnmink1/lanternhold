@@ -1,4 +1,4 @@
-/* lh-build 202612070035 */
+/* lh-build 202612070051 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -3290,3 +3290,5 @@ details.gcard .gmore{padding:8px 0 2px 68px}
 .helpq:hover{color:var(--text);border-color:var(--accent)}
 @media (max-width:560px){details.gcard .gmore{padding-left:0}}
 @media (max-width:560px){.campbar.slim.deep .cbtx,.campbar.slim.deep .cb-ic{display:none}.campbar.slim.deep{gap:6px;padding:6px}.campbar.slim.deep .btn{flex:1 1 auto;justify-content:center;padding:7px 8px;font-size:13px;min-width:0}}
+@media (max-width:560px){.campbar.slim:not(.deep){flex-wrap:wrap}.campbar.slim:not(.deep) .cbtx{flex:1 0 100%}.campbar.slim:not(.deep) .cb-ic{display:none}.campbar.slim:not(.deep) .btn{flex:1 1 auto;justify-content:center}}
+@media (max-width:360px){.campbar.slim.deep .btn{padding:7px 5px;font-size:12px}}

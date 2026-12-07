@@ -2,7 +2,8 @@
 // v167 cleanup (John, 7 Dec 2026, "ok fix them" on the cleanup audit): the Hold has a door (camp card + phone Town menu),
 // the Guild tab switches between Expeditions / Hire / Players, Party and Gear show a slim camp line, tapping gold opens
 // the wallet, the Guide searches and folds, the chapter goal is tappable, daily quests come first.
-const { chromium, serve, boot, clear } = require('./lib');
+const { chromium, serve, boot, clear, SIZES } = require('./lib');
+SIZES.small = { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true };
 const { suite } = require('../lib');
 const T = suite('cleanup v167');
 const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa', 'tide'); s.hxp = 3e9; s.levels.you = 400; s.maxFloor = s.maxFloorEver = 205; s.floor = 171; s.gold = 4e13; s.dust = 9e6;
@@ -81,6 +82,13 @@ const shot = async (pg, n, size) => { if (process.env.SHOTS) { await pg.waitForT
     }
     T.ok(!errs.length, `${size}: no page errors (${errs.slice(0, 2).join(' | ')})`);
     await ctx.close();
+  }
+  // Codex review on PR 179: the slim camp line must fit a 320 px phone at the main camp and in the Deep.
+  for (const fl of [1, 171]) {
+    const { ctx, pg } = await boot(br, url, 'small', L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa', 'tide'); s.hxp = 3e9; s.maxFloor = s.maxFloorEver = 205; s.floor = 1; s.campReturn = 171; return s; });
+    await pg.evaluate(fl => { const S = window.LHDebug.S; S.floor = fl; }, fl); await pg.waitForTimeout(1200); await clear(pg);
+    const r = await pg.evaluate(() => { const c = document.querySelector('#campbar .campbar'); return { sw: c.scrollWidth, cw: c.clientWidth, txt: c.textContent }; });
+    T.ok(r.sw <= r.cw, `320px, floor ${fl}: slim camp line fits (${r.sw}/${r.cw}, ${r.txt})`); await ctx.close();
   }
   await br.close(); srv.close();
   process.exit(T.done() ? 1 : 0);
