@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v168 is live (7 Dec 2026). The next release is v169. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v169 is live (7 Dec 2026). The next release is v170. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -69,6 +69,10 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v169 (7 Dec 2026, hotfix): blank Guild tab
+- Chipplin's Moss (a story companion sent back to the Hall with v141 `storyRelease`, then hired again as Rare) walked off in the v168 bug. `npcRelease` wrote a bench entry with no name and no story mark (hire `m` is null for story/legend hires), so `npcCard` drew `{ name: undefined, cls: undefined }`, `paintBoard` threw and the whole Guild tab stayed empty, hiding the free rehire. Rehiring would also have made a nameless NPC.
+- Fix: `npcRelease` marks such entries `legend: 1, story: 1`; `npcMigrate` adds the mark to old nameless bench entries of story companions; `npcCard` falls back to `memberById`. Tests: `tests/rekindlewage.test.js` (Moss cases), `tests/ui/rkfree.ui.js` (Guild blank before the fix).
 
 ## v168 (7 Dec 2026, hotfix under John's bug rule, he picked "Fix plus free rehire"): Rekindle wage debt
 - Bug (Chipplin, 7 Dec 19:14 UTC): he Rekindled while owing a few minutes of deep-floor wages (`s.owed`). Rekindle sets power levels to 1, `maxFloor` to 1 and gold to 0, so `wagesPerHour` fell ~850x and the old debt counted as over an hour unpaid: `payWages` sent all 9 hires to the bench at once (why 'unpaid', lv 1, bench price ~17B each). Gear stayed in the pack (npcRelease only unequips).

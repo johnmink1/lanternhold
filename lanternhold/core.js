@@ -1,4 +1,4 @@
-/* lh-build 202612072102 */
+/* lh-build 202612072130 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2397,7 +2397,7 @@
     const hr = s.hires && s.hires[id]; if (!hr) return false;
     const h = hallState(s, now);
     h.bench = h.bench.filter(b => b.id !== id);
-    if (why !== 'short') h.bench.push(Object.assign({ id, rar: hr.rar, kind: 'sign', lv: lvl(s, id), traits: s.traits && s.traits[id], until: now + NPC_BENCH_MS, why, c: npcCost(s, hr.rar, 'bench'), cr: 1 }, hr.m ? { name: hr.m.name, cls: hr.m.cls, side: hr.m.side, hue: hr.m.hue } : {}));
+    if (why !== 'short') h.bench.push(Object.assign({ id, rar: hr.rar, kind: 'sign', lv: lvl(s, id), traits: s.traits && s.traits[id], until: now + NPC_BENCH_MS, why, c: npcCost(s, hr.rar, 'bench'), cr: 1 }, !hr.m && !LEGENDS.includes(id) ? { legend: 1, story: 1 } : {}, hr.m ? { name: hr.m.name, cls: hr.m.cls, side: hr.m.side, hue: hr.m.hue } : {}));
     s.unlocked = s.unlocked.filter(x => x !== id);
     s.party = s.party.map(x => x === id ? null : x);
     if (s.jobs) for (const k in s.jobs) if (s.jobs[k] === id) delete s.jobs[k];
@@ -2451,6 +2451,9 @@
     s.hires = s.hires || {}; s.hall = s.hall || { at: 0, offers: [], bench: [], rr: 0 };
     // v168: hires who walked off unpaid right after a Rekindle (the wage-debt bug fixed in rekindle) come back free.
     // They left at power level 1, which a hire who was really unpaid for an hour never is after a Rekindle.
+    // v168: a story companion sent back to the Hall and hired again (Moss) left the bench entry without a name or a story
+    // mark, which blanked the Guild tab and would rehire them as a nameless NPC.
+    for (const b of s.hall.bench || []) if (!b.name && !LEGENDS.includes(b.id) && MEMBERS.some(m => m.id === b.id)) { b.legend = 1; b.story = 1; }
     if (!s.rkFree) { for (const b of s.hall.bench || []) if (b.why === 'unpaid' && (b.lv || 1) <= 1) { b.c = { gold: 0, dust: 0, dustAlt: 0, free: 1 }; b.cr = 1; b.until = Math.max(b.until || 0, Date.now() + NPC_BENCH_MS); } s.rkFree = 1; }
     if (!s.npcV) {
       for (const id of LEGENDS) if (s.unlocked.includes(id) && !s.hires[id]) s.hires[id] = { rar: 'legendary', kind: 'sign', at: Date.now(), until: 0, m: null, kept: 1 };
