@@ -1,4 +1,4 @@
-/* lh-build 202612072130 */
+/* lh-build 202612081240 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8527,6 +8527,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 170, date: 'December 2026', title: 'Fairer unpaid wages', items: [
+      'Fixed: when wages went unpaid for an hour, every hire could walk off at once. Now one leaves at a time, and the next only if wages stay unpaid for about another half hour.',
+      'Hires who all left together because of this wait at the Guild Hall and come back free for 3 days, at the level they left.']},
     { v: 169, date: 'December 2026', title: 'Guild tab fix', items: [
       'Fixed: the Guild tab could go blank when a story companion was waiting on the bench.']},
     { v: 168, date: 'December 2026', title: 'Rekindle keeps your hires', items: [
