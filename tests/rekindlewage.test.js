@@ -17,10 +17,10 @@ T.ok(L.rekindle(s) > 0, 'Rekindle runs');
 T.ok(L.wagesPerHour(s) < deep * 0.05, 'three minutes of old wages is more than an hour of new ones after a Rekindle (' + Math.round(deep) + ' -> ' + Math.round(L.wagesPerHour(s)) + ' an hour)');
 T.ok(!s.owed, 'Rekindle forgives unpaid wages');
 const ev = []; L.payWages(s, 1, now + 1000, ev, false);
-T.ok(!ev.some(e => e.type === 'npcleft') && legs.every(id => s.hires[id] && s.unlocked.includes(id)), 'nobody walks off right after a Rekindle');
-// A real hour unpaid after the Rekindle still sends the priciest hire away.
+T.ok(!ev.some(e => e.type === 'npcleft' || e.type === 'npcout') && legs.every(id => s.hires[id] && s.unlocked.includes(id)), 'nobody walks off right after a Rekindle');
+// A real hour unpaid after the Rekindle still makes the priciest hire sit out (v171: they no longer leave).
 const ev2 = []; L.payWages(s, 3600 * 1.5, now + 2000, ev2, false);
-T.ok(ev2.some(e => e.type === 'npcleft' && e.why === 'unpaid'), 'an hour and more unpaid still makes a hire leave');
+T.ok(ev2.some(e => e.type === 'npcout'), 'an hour and more unpaid still makes a hire sit out');
 // Saves hit by the bug: bench entries that left unpaid at power level 1 rehire free, once.
 const o = party('rogue', [], { floor: 60, lv: 80 });
 o.hall = { at: 0, offers: [], rr: 0, bench: [
@@ -57,7 +57,7 @@ const crew = ['pell', 'ashe', 'oracle', 'bramble', 'corra', 'ilse', 'thistle', '
 for (const id of crew) { c.unlocked.push(id); c.levels[id] = 450; c.hires[id] = { rar: 'legendary', kind: 'sign', at: 0, until: 0, m: null }; }
 c.gold = 0; c.owed = L.wagesPerHour(c) * 1.01;
 const ce = []; L.payWages(c, 0.1, now, ce, false);
-T.ok(ce.length === 1 && Object.keys(c.hires).length === 7, 'an hour of unpaid wages sends one hire away, not all of them (' + ce.length + ' left)');
+T.ok(ce.length === 1 && crew.filter(id => L.sittingOut(c, id)).length === 1 && Object.keys(c.hires).length === 8, 'an hour of unpaid wages makes one hire sit out, not all of them (' + ce.length + ')');
 T.ok(c.owed <= L.wagesPerHour(c) * 0.5 + 1e-6, 'the debt left is at most half an hour of the remaining wages');
 let tt = 0, firstNext = 0; while (!firstNext && tt < 3 * 3600) { const e = []; L.payWages(c, 60, now + tt * 1000, e, false); tt += 60; if (e.length) firstNext = tt; }
 T.ok(firstNext >= 25 * 60, 'with no gold coming in, the next one leaves about half an hour later (' + Math.round(firstNext / 60) + ' min)');

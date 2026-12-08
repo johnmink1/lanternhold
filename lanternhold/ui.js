@@ -1,4 +1,4 @@
-/* lh-build 202612081240 */
+/* lh-build 202612081301 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1494,6 +1494,12 @@
       } else if (e.type === 'npcleft') {
         toast('user', esc(e.name || 'A hire') + (e.why === 'short' ? '’s contract is over' : ' walked off unpaid'), (e.why === 'short' ? 'Their short contract ended and they went back to the Guild Hall.' : 'Your gold ran out and their wages went unpaid. They wait on the Guild Hall bench for 3 days; hire them back for half price.') + ' Their gear is back in your bag.', e.why === 'short' ? '' : 'warn');
         updateSeats(true); updateAbilities(true); paintBoard();
+      } else if (e.type === 'npcout') {
+        toast('user', esc(e.name || 'A hire') + ' is sitting out unpaid', 'Your gold ran out and their wages went unpaid. They stop fighting and draw no wage, and come back on their own once you can pay again.', 'warn');
+        updateSeats(true); updateAbilities(true); paintBoard();
+      } else if (e.type === 'npcback') {
+        toast('user', esc(e.name || 'A hire') + ' is back', e.seated ? 'Wages are paid again, so they took their seat.' : 'Wages are paid again. They wait at the Campfire.', 'feat');
+        updateSeats(true); updateAbilities(true); paintBoard();
       } else if (e.type === 'mercyleft') {
         floatText('Carried to safety', 'auto', FOE_X, 0.2);
         toast('cross', 'Other medics carried ' + esc(e.who) + ' to safety', 'They will be fine. Next time, more healing (or a Lantern Hymn and some taps) gets them up in time.', '');
@@ -1570,7 +1576,7 @@
     ['chat', 'Chat', 'Mentions and whispers']];
   const EV_KIND = { loot: 'loot', rset: 'loot', goblinsack: 'loot', sigil: 'loot', relic: 'loot', kill: 'progress', trial: 'progress', regionlock: 'progress', mastery: 'progress', beast: 'progress', lore: 'progress', sealed: 'progress',
     herolevel: 'level', lock: 'combat', nexus: 'combat', nexusleave: 'combat', ambush: 'combat', cc: 'combat', oom: 'combat', special: 'combat', shuffle: 'combat', shieldup: 'combat', pack: 'combat', wipe: 'combat', bossfail: 'combat', retry: 'combat',
-    goblinflee: 'events', goblinkill: 'events', mercy: 'events', rescued: 'events', aided: 'events', mercyleft: 'events', npcleft: 'hires' };
+    goblinflee: 'events', goblinkill: 'events', mercy: 'events', rescued: 'events', aided: 'events', mercyleft: 'events', npcleft: 'hires', npcout: 'hires', npcback: 'hires' };
   let toastKind = null;
   const toastOff = k => !!(k && S && S.settings && S.settings.toastOff && S.settings.toastOff[k]);
   function toast(ic, title, sub, cls, det) {
@@ -2199,6 +2205,7 @@
       });
   }
   function pickSeat(id) {
+    if (L.sittingOut(S, id)) return toast('user', L.memberById(id).name + ' is sitting out', 'Their wages went unpaid. They come back on their own once the debt is paid and you hold an hour of wages.', 'warn');
     const empty = S.party.indexOf(null);
     if (empty >= 0) { L.seat(S, id, empty); updateSeats(true); updateAbilities(true); return; }
     const m = L.memberById(id);
@@ -2215,6 +2222,7 @@
     const r = L.npcRarOf(S, id); if (!r) return '';
     const R = L.npcRar(r), h = (S.hires || {})[id], w = h ? L.wagePerHour(S, id) : 0;
     const tip = R.name + ' hire. ' + (h && h.kind === 'short' ? 'Short contract: ' + fmtTime(Math.max(0, (h.until - Date.now()) / 1000)) + ' left, already paid.' : L.quarterFree(S, id) ? 'No wage while they work the Quartermaster job.' : 'Wage ' + fmt(w) + ' gold an hour, half that while you are away (' + L.npcWageParts(S, id).map(p => p[0] + ' ' + fmt(p[1])).join(', ') + ').');
+    if (h && h.out) return '<span class="rartag" style="--rc:' + R.color + '" data-tip="' + esc(R.name + ' hire, sitting out unpaid. No wage and no fighting until the debt is paid and you hold an hour of wages, then they come back on their own.') + '" tabindex="0">' + R.name + ' · unpaid</span>';
     return '<span class="rartag" style="--rc:' + R.color + '" data-tip="' + esc(tip) + '" tabindex="0">' + R.name + (h && h.kind === 'short' ? ' · ' + fmtTime(Math.max(0, (h.until - Date.now()) / 1000)) : '') + '</span>';
   }
   function npcCard(o, bench) {
@@ -2255,7 +2263,7 @@
     const h = L.hallState(S), now = Date.now(), wph = L.wagesPerHour(S), away = L.offlineEarnPerSec(S) * 3600;
     const next = Math.max(0, (h.at + L.NPC_ROTATE - now) / 1000), rr = L.npcRerollCost(S), full = L.companions(S).length >= L.rosterCap(S);
     let x = '<h3 class="sub" id="npcg">NPC Guild' + helpQ('party', 'NPC Guild') + '</h3><div class="growcard npcg">' +
-      '<p>Hire companions for gold or Dust. They draw a wage every hour, even while you are away.</p><details class="howto"><summary>How hiring works</summary><p>Rarer hires fight harder and work camp jobs better, but cost more and draw a bigger wage. Legendaries are the lore companions of the story and a few unique wanderers. A wage never passes a share of your income, and full region masteries, Charisma and a Quartermaster at camp bring it down. A hire working the Quartermaster job draws no wage. If your gold runs dry, unpaid hires walk off to the bench here, and their gear stays in your bag.</p></details>' +
+      '<p>Hire companions for gold or Dust. They draw a wage every hour, even while you are away.</p><details class="howto"><summary>How hiring works</summary><p>Rarer hires fight harder and work camp jobs better, but cost more and draw a bigger wage. Legendaries are the lore companions of the story and a few unique wanderers. A wage never passes a share of your income, and all wages together never pass half of it. Full region masteries, Charisma and a Quartermaster at camp bring wages down. A hire working the Quartermaster job draws no wage. If your gold runs dry, unpaid hires sit out one at a time (no wage, no fighting) and come back on their own once you can pay again.</p></details>' +
       '<div class="npcstat"><span data-tip="Half that while you are away.">Wages <b>' + fmt(wph) + ' gold/h</b></span>' + (() => { const rl = L.wageRelief(S); return '<span data-tip="' + esc('Takes a share off every hire\u2019s wage, up to ' + Math.round(L.WAGE_RELIEF_MAX * 100) + '%. ' + (rl.parts.length ? rl.parts.map(p => p[0] + ' ' + Math.round(p[1] * 100) + '%').join(', ') + '. ' : '') + 'Earn more with all three mastery stars in a region (' + Math.round(L.WAGE_RELIEF_MAST * 100) + '% each), Charisma and a Quartermaster at camp.') + '">Wage relief <b>' + Math.round(rl.total * 100) + '%</b></span>'; })() + '<span data-tip="What your party brings home each hour while you are away. You earn more while you play.">Away income <b>' + fmt(away) + ' gold/h</b></span>' + ((S.owed || 0) >= 1 ? '<span class="warn">Owed <b>' + fmt(S.owed) + '</b></span>' : '') + '<span>New faces in <b>' + fmtTime(next) + '</b></span>' +
       '<button class="btn small ghost" data-npcreroll' + ((S.dust || 0) >= rr ? '' : ' disabled') + '>New faces now · ' + fmt(rr) + ' Dust</button></div>' +
       (full ? '<p class="note">Every companion spot is taken. Let someone go from the Campfire, or take a 2 hour contract.</p>' : '') +
@@ -4081,7 +4089,7 @@
       if (wph > 0) h += row('NPC wages (' + signed + ')', sg(-wph, 'neg') + ' /h') + row('Wages while away', sg(-awayW, 'neg') + ' /h') + row('Away, after wages', sg(net, net >= 0 ? 'pos' : 'neg') + ' /h', 'tot');
       if (owed >= 1) h += row('Owed', sg(-owed, 'neg'));
       if ((S.wagesPaid || 0) >= 1 || (S.npcGold || 0) >= 1) h += row('Hire fees so far', sg(-(S.npcGold || 0), 'neg')) + row('Wages paid so far', sg(-(S.wagesPaid || 0), 'neg'));
-      h += '</table><small>' + (owed >= 1 ? 'Owe more than an hour of wages and your priciest hire walks off.' : 'From monsters. You earn more while you play than while away. Spend it on training, upgrades and the Store.') + '</small></div>';
+      h += '</table><small>' + (owed >= 1 ? 'Owe more than an hour of wages and your priciest hire sits out until you can pay.' : 'From monsters. You earn more while you play than while away. Spend it on training, upgrades and the Store.') + '</small></div>';
       if (g.dataset.tiph !== h) { g.dataset.tiph = h; g.dataset.tip = 'Gold'; if (tipFor === g) showTip(g); }
     }
     if (d) {
@@ -4937,7 +4945,7 @@
     const drilled = L.uniqDrill(S, sec);
     if (drilled) setTimeout(() => toast('shield', 'Marshal Greaves drilled the camp', drilled + ' power level' + (drilled === 1 ? '' : 's') + ' for idle companions while you were away.', 'feat'), 1200);
     const wpaid = (S.wagesPaid || 0) - wagesBefore;
-    if (wev.length) setTimeout(() => { toastKind = 'hires'; for (const e of wev) toast('user', esc(e.name || 'A hire') + (e.why === 'short' ? '’s contract ended' : ' walked off unpaid'), 'While you were away. Their gear is back in your bag.' + (e.why === 'short' ? '' : ' They wait on the Guild Hall bench for 3 days.'), 'warn'); toastKind = null; updateSeats(true); paintBoard(); }, 1500);
+    if (wev.length) setTimeout(() => { toastKind = 'hires'; for (const e of wev) e.type === 'npcout' ? toast('user', esc(e.name || 'A hire') + ' is sitting out unpaid', 'While you were away your gold ran out. They come back on their own once you can pay again.', 'warn') : e.type === 'npcback' ? toast('user', esc(e.name || 'A hire') + ' is back', 'Wages are paid again.', 'feat') : toast('user', esc(e.name || 'A hire') + (e.why === 'short' ? '’s contract ended' : ' walked off unpaid'), 'While you were away. Their gear is back in your bag.' + (e.why === 'short' ? '' : ' They wait on the Guild Hall bench for 3 days.'), 'warn'); toastKind = null; updateSeats(true); paintBoard(); }, 1500);
     // The away clock ran out: say what Lanternholder's +4 hours would have brought home (only if it would have helped).
     const more = away > win && !L.passOn(S) ? Math.min(L.PASS_OFFLINE, L.OFFLINE_MAX - win, away - win) : 0;
     const passMore = fromLoad && more >= 600 && g > 0 && nudgeOk('away') ? '<p class="passnudge">' + icon('star') + '<span>' + passLink.replace('data-openpass', 'data-openpass="away"') + ' keeps your party going ' + fmtTime(more) + ' longer: about <b>' + fmt(L.offlineEarnPerSec(S) * more) + ' gold</b> more this time.</span></p>' : '';
@@ -8058,7 +8066,7 @@
         '<b>Unique Legendaries</b>: eight one-of-a-kind companions, each with an extra bonus on their own camp job. Some turn up at the Guild Hall now and then, some finish a side quest or join on the adventure, and one is caged by a monster somewhere past floor ' + L.CAGE_FLOOR + '.',
         'Some need a hero level, a floor reached or your banner. Costs follow your gold income, so they stay fair at any depth.',
         '<b>Sign on</b> takes a companion spot and pays a wage every hour, even while you are away. <b>2 h</b> is a short contract: paid up front, no wage, no free spot needed (up to 2 at once).',
-        'If your gold runs dry for an hour of wages, the priciest hire walks off to the bench. <b>Let go</b> at the Campfire sends one back. Either way their gear returns to your bag, and they wait on the bench 3 days to be hired back for half price.',
+        'All wages together never pass half of your income. If your gold runs dry for an hour of wages, the priciest hire sits out (no wage, no fighting) and comes back on their own once you can pay. <b>Let go</b> at the Campfire sends a hire to the bench: their gear returns to your bag, and they wait 3 days to be hired back for half price.',
         'Hires from <b>your own faction</b> (same banner side as your hero) cost 20% less to sign on and 10% less in wages. Their card says <b>Your faction</b>.',
         'A story companion you never hired can also be <b>let go</b> from the Campfire to free their spot. They wait at the Guild Hall as a Rare offer until the next new faces.']],
       ['Expeditions', 'i:map', 'Send companions resting at the Campfire out on jobs from the Expedition Board (Guild tab, hero level 10).', [
@@ -8527,6 +8535,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 171, date: 'December 2026', title: 'Wages you can afford', items: [
+      'All hire wages together now never pass half of your income.',
+      'Unpaid hires no longer quit. They sit out (no wage, no fighting) and come back on their own once you can pay again.']},
     { v: 170, date: 'December 2026', title: 'Fairer unpaid wages', items: [
       'Fixed: when wages went unpaid for an hour, every hire could walk off at once. Now one leaves at a time, and the next only if wages stay unpaid for about another half hour.',
       'Hires who all left together because of this wait at the Guild Hall and come back free for 3 days, at the level they left.']},
