@@ -1,4 +1,4 @@
-/* lh-build 202612072130 */
+/* lh-build 202612081240 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2437,12 +2437,18 @@
     if (per <= 0) { s.owed = 0; return; }
     s.owed = (s.owed || 0) + per * (away ? NPC_AWAY_WAGE : 1) * dt / 3600;
     const pay = Math.min(s.owed, Math.max(0, s.gold)); s.gold -= pay; s.owed -= pay; s.wagesPaid = (s.wagesPaid || 0) + pay;
-    while (s.owed > wagesPerHour(s) && Object.keys(s.hires).some(id => s.hires[id].kind !== 'short')) {
+    // v170 fix (John, 8 Dec 2026: all but one hire left at once overnight): the walker took only their share of the
+    // debt, so what was left was still more than an hour of the remaining wages and the loop emptied the whole roster in
+    // one tick. Now one hire walks off at a time, and the debt left is at most half an hour of the remaining wages, so the
+    // next one leaves only if wages keep going unpaid.
+    if (s.owed > wagesPerHour(s) && Object.keys(s.hires).some(id => s.hires[id].kind !== 'short')) {
       const id = Object.keys(s.hires).filter(x => s.hires[x].kind !== 'short' && wagePerHour(s, x) > 0).sort((a, b) => wagePerHour(s, b) - wagePerHour(s, a))[0];
-      if (!id) { s.owed = 0; break; } // only a wage-free Quartermaster is left
-      const nm = (memberById(id) || {}).name, w = wagePerHour(s, id), tot = wagesPerHour(s);
-      s.owed = Math.max(0, s.owed * (1 - w / tot));
-      npcRelease(s, id, 'unpaid', now); events && events.push({ type: 'npcleft', id, name: nm, why: 'unpaid' });
+      if (!id) s.owed = 0; // only a wage-free Quartermaster is left
+      else {
+        const nm = (memberById(id) || {}).name, w = wagePerHour(s, id), tot = wagesPerHour(s);
+        npcRelease(s, id, 'unpaid', now); events && events.push({ type: 'npcleft', id, name: nm, why: 'unpaid' });
+        s.owed = Math.max(0, Math.min(s.owed * (1 - w / tot), wagesPerHour(s) * 0.5));
+      }
     }
     if (!Object.keys(s.hires).length) s.owed = 0;
   }
@@ -2454,6 +2460,14 @@
     // v168: a story companion sent back to the Hall and hired again (Moss) left the bench entry without a name or a story
     // mark, which blanked the Guild tab and would rehire them as a nameless NPC.
     for (const b of s.hall.bench || []) if (!b.name && !LEGENDS.includes(b.id) && MEMBERS.some(m => m.id === b.id)) { b.legend = 1; b.story = 1; }
+    // v170: before the walk-off fix, an hour of unpaid wages sent every hire away in one tick. Hires who left unpaid
+    // together with another (within a few seconds) come back free, once per save.
+    if (!s.casFree) {
+      const un = (s.hall.bench || []).filter(b => b.why === 'unpaid' && b.until);
+      const hit = un.filter(b => un.some(x => x !== b && Math.abs(x.until - b.until) < 5000));
+      for (const b of hit) { b.c = { gold: 0, dust: 0, dustAlt: 0, free: 1 }; b.cr = 1; b.until = Math.max(b.until, Date.now() + NPC_BENCH_MS); }
+      s.casFree = 1;
+    }
     if (!s.rkFree) { for (const b of s.hall.bench || []) if (b.why === 'unpaid' && (b.lv || 1) <= 1) { b.c = { gold: 0, dust: 0, dustAlt: 0, free: 1 }; b.cr = 1; b.until = Math.max(b.until || 0, Date.now() + NPC_BENCH_MS); } s.rkFree = 1; }
     if (!s.npcV) {
       for (const id of LEGENDS) if (s.unlocked.includes(id) && !s.hires[id]) s.hires[id] = { rar: 'legendary', kind: 'sign', at: Date.now(), until: 0, m: null, kept: 1 };

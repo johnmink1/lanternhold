@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v169 is live (7 Dec 2026). The next release is v170. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v170 is live (8 Dec 2026). The next release is v171. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -69,6 +69,11 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v170 (8 Dec 2026, hotfix): unpaid wages emptied the whole roster at once
+- John's own save, 8 Dec 06:41 UTC: wages passed an hour unpaid and all 8 Legendary hires plus a Common left in one tick (Greaves stayed: wage-free Quartermaster). `payWages` let the walker take only their share of `s.owed`, so the ratio debt / remaining wages never fell below 1 and the `while` loop emptied the roster. Same cascade emptied Chipplin's roster in the v168 Rekindle bug.
+- Fix: one hire walks off per call; the debt left is capped at half an hour of the remaining wages. With no income the next leaves ~30 min later. Hires who left unpaid within 5 s of another come back free once per save (`s.casFree`, John's card). Test: `tests/rekindlewage.test.js`.
+- Why John's wages went unpaid overnight is not known yet (gold ~94M vs ~21B/h wages); needs his activity log.
 
 ## v169 (7 Dec 2026, hotfix): blank Guild tab
 - Chipplin's Moss (a story companion sent back to the Hall with v141 `storyRelease`, then hired again as Rare) walked off in the v168 bug. `npcRelease` wrote a bench entry with no name and no story mark (hire `m` is null for story/legend hires), so `npcCard` drew `{ name: undefined, cls: undefined }`, `paintBoard` threw and the whole Guild tab stayed empty, hiding the free rehire. Rehiring would also have made a nameless NPC.
