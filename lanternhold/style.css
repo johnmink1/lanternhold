@@ -1,4 +1,4 @@
-/* lh-build 202612081323 */
+/* lh-build 202612082349 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -3292,3 +3292,25 @@ details.gcard .gmore{padding:8px 0 2px 68px}
 @media (max-width:560px){.campbar.slim.deep .cbtx,.campbar.slim.deep .cb-ic{display:none}.campbar.slim.deep{gap:6px;padding:6px}.campbar.slim.deep .btn{flex:1 1 auto;justify-content:center;padding:7px 8px;font-size:13px;min-width:0}}
 @media (max-width:560px){.campbar.slim:not(.deep){flex-wrap:wrap}.campbar.slim:not(.deep) .cbtx{flex:1 0 100%}.campbar.slim:not(.deep) .cb-ic{display:none}.campbar.slim:not(.deep) .btn{flex:1 1 auto;justify-content:center}}
 @media (max-width:360px){.campbar.slim.deep .btn{padding:7px 5px;font-size:12px}}
+/* v173 Pip crate reveal: compact item cards in one window */
+.preveal>h2{display:flex;align-items:center;gap:8px;margin:0 0 2px}
+.preveal>h2 svg{width:22px;height:22px;color:var(--gold)}
+.preveal>.note{margin:0 0 10px}
+.preveal .icard{margin:0 0 10px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);border-radius:14px;background:#0d121a;animation:prpop .35s ease-out}
+.preveal .ihero{padding:0 0 10px}
+.preveal .tile.big{width:72px;height:72px}
+.preveal .tile.big .iimg{width:54px;height:54px}
+.preveal .ititle h2{font-size:20px}
+.preveal .istats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:10px 0 4px}
+.preveal .ist{padding:6px 10px}
+.preveal .ist b{font-size:18px}
+.prench{display:flex;flex-direction:column;gap:3px;margin:8px 0 2px;font-size:12.5px;color:var(--muted)}
+.prench b{color:#c9b6ff}.prench .rift b{color:#ff9ad5}
+.prfor{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.preveal .row{justify-content:center;margin-top:8px}
+.preveal .iacts .btn svg{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
+@keyframes prpop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.preveal .icard{animation:none}}
+.preveal #pr-again{display:flex;align-items:center;justify-content:center;gap:2px}
+@media (max-width:480px){.preveal .ihero{flex-direction:row;align-items:center;gap:12px;padding-right:0}.preveal .tile.big{width:60px;height:60px}.preveal .tile.big .iimg{width:44px;height:44px}
+  .preveal .ititle h2{font-size:17px}.preveal>h2{font-size:18px}.preveal .iacts .btn{min-height:46px;font-size:14px;padding:8px 10px}}
