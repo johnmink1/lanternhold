@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v170 is live (8 Dec 2026). The next release is v171. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v172 is live (8 Dec 2026). The next release is v173. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -69,6 +69,9 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v173 (held, branch claude/project-thread-myfk8h): Pip crate reveal pop-up
+- John, 8 Dec 2026: "when you buy a pip cache.. have a little popup window that shows what you got.. if its an item display the item and stats." Opening a Pouch, Coffer or Casket now calls `crateReveal` (ui.js, after the Pip panel): one compact item card per piece (rarity, type, slot, power level needed, item level, stats, enchants, job affix, set, and `compareTag` for the first roster member who can wear it), a Curio card with its power, and Open another / View in pack / Close. The counter line and bell log still happen. Click logic moved into `buyCrate(id)` so Open another reuses it. Styles `.preveal` in style.css. Test: `tests/ui/pipreveal.ui.js`.
 
 ## v170 (8 Dec 2026, hotfix): unpaid wages emptied the whole roster at once
 - John's own save, 8 Dec 06:41 UTC: wages passed an hour unpaid and all 8 Legendary hires plus a Common left in one tick (Greaves stayed: wage-free Quartermaster). `payWages` let the walker take only their share of `s.owed`, so the ratio debt / remaining wages never fell below 1 and the `while` loop emptied the roster. Same cascade emptied Chipplin's roster in the v168 Rekindle bug.
