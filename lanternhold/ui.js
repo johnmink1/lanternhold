@@ -1,4 +1,4 @@
-/* lh-build 202612081301 */
+/* lh-build 202612081323 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2263,7 +2263,7 @@
     const h = L.hallState(S), now = Date.now(), wph = L.wagesPerHour(S), away = L.offlineEarnPerSec(S) * 3600;
     const next = Math.max(0, (h.at + L.NPC_ROTATE - now) / 1000), rr = L.npcRerollCost(S), full = L.companions(S).length >= L.rosterCap(S);
     let x = '<h3 class="sub" id="npcg">NPC Guild' + helpQ('party', 'NPC Guild') + '</h3><div class="growcard npcg">' +
-      '<p>Hire companions for gold or Dust. They draw a wage every hour, even while you are away.</p><details class="howto"><summary>How hiring works</summary><p>Rarer hires fight harder and work camp jobs better, but cost more and draw a bigger wage. Legendaries are the lore companions of the story and a few unique wanderers. A wage never passes a share of your income, and all wages together never pass half of it. Full region masteries, Charisma and a Quartermaster at camp bring wages down. A hire working the Quartermaster job draws no wage. If your gold runs dry, unpaid hires sit out one at a time (no wage, no fighting) and come back on their own once you can pay again.</p></details>' +
+      '<p>Hire companions for gold or Dust. They draw a wage every hour, even while you are away.</p><details class="howto"><summary>How hiring works</summary><p>Rarer hires fight harder and work camp jobs better, but cost more and draw a bigger wage. Legendaries are the lore companions of the story and a few unique wanderers. A wage never passes a share of your income, and all wages together never pass your income. Full region masteries, Charisma and a Quartermaster at camp then take a share off the bill. A hire working the Quartermaster job draws no wage. If your gold runs dry, unpaid hires sit out one at a time (no wage, no fighting) and come back on their own once you can pay again.</p></details>' +
       '<div class="npcstat"><span data-tip="Half that while you are away.">Wages <b>' + fmt(wph) + ' gold/h</b></span>' + (() => { const rl = L.wageRelief(S); return '<span data-tip="' + esc('Takes a share off every hire\u2019s wage, up to ' + Math.round(L.WAGE_RELIEF_MAX * 100) + '%. ' + (rl.parts.length ? rl.parts.map(p => p[0] + ' ' + Math.round(p[1] * 100) + '%').join(', ') + '. ' : '') + 'Earn more with all three mastery stars in a region (' + Math.round(L.WAGE_RELIEF_MAST * 100) + '% each), Charisma and a Quartermaster at camp.') + '">Wage relief <b>' + Math.round(rl.total * 100) + '%</b></span>'; })() + '<span data-tip="What your party brings home each hour while you are away. You earn more while you play.">Away income <b>' + fmt(away) + ' gold/h</b></span>' + ((S.owed || 0) >= 1 ? '<span class="warn">Owed <b>' + fmt(S.owed) + '</b></span>' : '') + '<span>New faces in <b>' + fmtTime(next) + '</b></span>' +
       '<button class="btn small ghost" data-npcreroll' + ((S.dust || 0) >= rr ? '' : ' disabled') + '>New faces now · ' + fmt(rr) + ' Dust</button></div>' +
       (full ? '<p class="note">Every companion spot is taken. Let someone go from the Campfire, or take a 2 hour contract.</p>' : '') +
@@ -8066,7 +8066,7 @@
         '<b>Unique Legendaries</b>: eight one-of-a-kind companions, each with an extra bonus on their own camp job. Some turn up at the Guild Hall now and then, some finish a side quest or join on the adventure, and one is caged by a monster somewhere past floor ' + L.CAGE_FLOOR + '.',
         'Some need a hero level, a floor reached or your banner. Costs follow your gold income, so they stay fair at any depth.',
         '<b>Sign on</b> takes a companion spot and pays a wage every hour, even while you are away. <b>2 h</b> is a short contract: paid up front, no wage, no free spot needed (up to 2 at once).',
-        'All wages together never pass half of your income. If your gold runs dry for an hour of wages, the priciest hire sits out (no wage, no fighting) and comes back on their own once you can pay. <b>Let go</b> at the Campfire sends a hire to the bench: their gear returns to your bag, and they wait 3 days to be hired back for half price.',
+        'All wages together never pass your income, and wage relief comes off after that. If your gold runs dry for an hour of wages, the priciest hire sits out (no wage, no fighting) and comes back on their own once you can pay. <b>Let go</b> at the Campfire sends a hire to the bench: their gear returns to your bag, and they wait 3 days to be hired back for half price.',
         'Hires from <b>your own faction</b> (same banner side as your hero) cost 20% less to sign on and 10% less in wages. Their card says <b>Your faction</b>.',
         'A story companion you never hired can also be <b>let go</b> from the Campfire to free their spot. They wait at the Guild Hall as a Rare offer until the next new faces.']],
       ['Expeditions', 'i:map', 'Send companions resting at the Campfire out on jobs from the Expedition Board (Guild tab, hero level 10).', [
@@ -8535,6 +8535,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 172, date: 'December 2026', title: 'Wage cap retuned', items: [
+      'All hire wages together now never pass your income (was half of it). Wage relief from masteries, Charisma and the Quartermaster comes off after that, so it always lowers the bill.',
+      'A Guild offer now shows the wage they would really draw with your current hires.']},
     { v: 171, date: 'December 2026', title: 'Wages you can afford', items: [
       'All hire wages together now never pass half of your income.',
       'Unpaid hires no longer quit. They sit out (no wage, no fighting) and come back on their own once you can pay again.']},

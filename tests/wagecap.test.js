@@ -10,8 +10,8 @@ const crew = ['pell', 'ashe', 'oracle', 'bramble', 'corra', 'ilse', 'thistle', '
 for (const id of crew) { s.unlocked.push(id); s.levels[id] = 500; s.hires[id] = { rar: 'legendary', kind: 'sign', at: 0, until: 0, m: null }; }
 crew.slice(0, 4).forEach((id, i) => L.seat(s, id, i + 1));
 const inc = L.npcIncomeMin(s) * 60, raw = crew.reduce((a, id) => a + L.wageRaw(s, id), 0), tot = L.wagesPerHour(s);
-T.ok(raw > inc * 0.5, 'before: 9 legendary hires cost more than half of income (' + (raw / inc).toFixed(2) + 'x income)');
-T.ok(tot <= inc * L.WAGE_TOTAL_CAP * 1.0001, 'after: all wages together are at most half of income (' + (tot / inc).toFixed(2) + 'x)');
+T.ok(raw > inc, 'before: 9 legendary hires cost more than income (' + (raw / inc).toFixed(2) + 'x income)');
+T.ok(tot <= inc * L.WAGE_TOTAL_CAP * 1.0001, 'after: all wages together are at most income (' + (tot / inc).toFixed(2) + 'x)');
 T.ok(Math.abs(crew.reduce((a, id) => a + L.wagePerHour(s, id), 0) - tot) < tot * 1e-9, 'each hire’s wage adds up to the total');
 T.ok(L.npcWageParts(s, 'pell').some(p => /All wages capped/.test(p[0])), 'the wage tooltip names the total cap');
 // a small roster is not touched by the cap
@@ -36,4 +36,12 @@ const n = party('mage', [], { floor: 234, lv: 600 }); n.hires = {};
 for (const id of crew) { n.unlocked.push(id); n.levels[id] = 500; n.hires[id] = { rar: 'legendary', kind: 'sign', at: 0, until: 0, m: null }; }
 n.gold = 0; for (let t = 0; t < 10 * 3600; t += 60) L.payWages(n, 60, now + t * 1000, [], false);
 T.ok(crew.every(id => n.hires[id] && n.unlocked.includes(id)), '10 hours unpaid: nobody quits (' + crew.filter(id => L.sittingOut(n, id)).length + ' sitting out)');
+// v172: relief comes off after the cap, so on a capped roster relief still lowers the bill
+const before = L.wagesPerHour(s); s.attr = Object.assign(s.attr || {}, { cha: 50 });
+T.ok(L.wageScale(s) < 1 && L.wagesPerHour(s) < before * 0.9, 'relief lowers a capped bill (' + (L.wagesPerHour(s) / before).toFixed(2) + 'x)');
+const pp = L.npcWageParts(s, 'pell'), ps = pp.reduce((a, x) => a + x[1], 0);
+T.ok(Math.abs(ps - L.wagePerHour(s, 'pell')) < L.wagePerHour(s, 'pell') * 1e-6, 'the wage tooltip parts add up to the wage');
+// an offer shows the wage they would draw once on a capped bill
+const o = { id: 'nzz', rar: 'legendary', lv: 500, name: 'Test', cls: 'tank' };
+T.ok(L.npcOfferWage(s, o) < L.wageOf(s, 'legendary', 500, 0, 0).wage, 'an offer on a capped roster shows the capped wage');
 process.exit(T.done() ? 1 : 0);

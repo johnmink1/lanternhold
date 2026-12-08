@@ -8,14 +8,13 @@ const s = party('tank', [], { floor: 120, lv: 100 });
 const ids = L.MEMBERS.filter(m => !m.uniq && !L.LEGENDS.includes(m.id)).slice(0, 5).map(m => m.id);
 for (const id of ids) { if (!s.unlocked.includes(id)) s.unlocked.push(id); s.levels[id] = 100; s.hires = s.hires || {}; s.hires[id] = { rar: 'rare', kind: 'hire', at: 0 }; }
 const [qm, ...rest] = ids;
-const rawTot = () => Object.keys(s.hires).reduce((a, id) => a + L.wageRaw(s, id), 0); // v171: before the whole-roster cap
-const before = rawTot(), qmWage = L.wageRaw(s, qm);
+const before = L.wagesPerHour(s), qmWage = L.wagePerHour(s, qm); // this roster is under the v172 total cap
 T.ok(qmWage > 0, `a resting hire draws a wage (${Math.round(qmWage)}/h)`);
 s.jobs = { quarter: qm }; // (assignJob also needs hero level 6)
 T.ok(L.jobOf(s, qm) && L.jobOf(s, qm).id === 'quarter', 'hire holds the Quartermaster job');
 T.ok(L.quarterFree(s, qm) && L.wagePerHour(s, qm) === 0, 'the Quartermaster draws no wage');
 T.ok(rest.every(id => L.wagePerHour(s, id) > 0), 'other hires still pay a wage');
-T.ok(rawTot() < before - qmWage, 'total wages drop by more than the Quartermaster’s old wage');
+T.ok(L.wageScale(s) === 1 && L.wagesPerHour(s) < before - qmWage, 'total wages drop by more than the Quartermaster’s old wage');
 // Leveling the Quartermaster now only ever lowers the wage bill.
 let last = L.wagesPerHour(s), mono = true;
 for (const lv of [125, 150, 200, 300]) { s.levels[qm] = lv; const w = L.wagesPerHour(s); if (w > last + 1e-9) mono = false; last = w; }
