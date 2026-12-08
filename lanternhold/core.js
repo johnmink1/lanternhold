@@ -1,4 +1,4 @@
-/* lh-build 202612081240 */
+/* lh-build 202612081301 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2274,6 +2274,7 @@
     if (w.relief > 0) out.push(['Your wage relief ' + Math.round(w.relief * 100) + '%', -Math.min(w.stat, w.cap) * w.relief]);
     if (npcKin(s, { id })) out.push(['Your own faction ' + Math.round(NPC_SIDE_WAGE * 100) + '%', -w.wage * NPC_SIDE_WAGE]);
     if (quarterFree(s, id)) out.push(['Quartermaster job, no wage', -w.wage * (npcKin(s, { id }) ? 1 - NPC_SIDE_WAGE : 1)]);
+    const k = wageScale(s); if (k < 1 && wageRaw(s, id) > 0) out.push(['All wages capped at ' + Math.round(WAGE_TOTAL_CAP * 100) + '% of income', -wageRaw(s, id) * (1 - k)]);
     return out;
   }
   // An offer's wage once hired: the power level they would join at, with no gear yet.
@@ -2304,8 +2305,18 @@
   // square root of their power level but a wage compounds 2.74% a level, so past about power level 50 each level on
   // the Quartermaster cost more in their own wage than it saved.
   const quarterFree = (s, id) => !!(s.jobs && s.jobs.quarter === id && jobFree(s, id));
-  const wagePerHour = (s, id) => { const h = s.hires && s.hires[id]; if (!h || h.kind === 'short' || quarterFree(s, id)) return 0; return wageOf(s, h.rar, lvl(s, id), gearMult(s, id, 'dps') - 1, gearMult(s, id, 'hp') - 1).wage * (npcKin(s, { id }) ? 1 - NPC_SIDE_WAGE : 1); };
-  const wagesPerHour = s => Object.keys(s.hires || {}).reduce((a, id) => a + wagePerHour(s, id), 0);
+  // A hire's own wage before the whole-roster cap. A hire sitting out unpaid (v171) draws nothing.
+  const wageRaw = (s, id, evenOut) => { const h = s.hires && s.hires[id]; if (!h || h.kind === 'short' || (h.out && !evenOut) || quarterFree(s, id)) return 0; return wageOf(s, h.rar, lvl(s, id), gearMult(s, id, 'dps') - 1, gearMult(s, id, 'hp') - 1).wage * (npcKin(s, { id }) ? 1 - NPC_SIDE_WAGE : 1); };
+  // v171 (John, 8 Dec 2026, after his 10 hires out-cost floor 234 overnight): each hire's cap is a share of income, so a
+  // full roster could cost more than the party earns. All wages together now never pass WAGE_TOTAL_CAP of steady income;
+  // past that every wage is scaled down by the same share.
+  const WAGE_TOTAL_CAP = 0.5;
+  function wageScale(s) {
+    const raw = Object.keys(s.hires || {}).reduce((a, id) => a + wageRaw(s, id), 0), cap = WAGE_TOTAL_CAP * npcIncomeMin(s) * 60;
+    return raw > cap && raw > 0 ? cap / raw : 1;
+  }
+  const wagePerHour = (s, id) => { const w = wageRaw(s, id); return w > 0 ? w * wageScale(s) : 0; };
+  const wagesPerHour = s => { const raw = Object.keys(s.hires || {}).reduce((a, id) => a + wageRaw(s, id), 0); return raw > 0 ? raw * wageScale(s) : 0; };
   const legendBeat = id => STORY.find(b => b.join === id);
   function npcReq(s, o) {
     if (o.story) return null; // a story companion you sent back can always be hired again
@@ -2432,25 +2443,46 @@
   function payWages(s, dt, now, events, away) {
     if (!s.hires) return;
     for (const id of Object.keys(s.hires)) if (s.hires[id].kind === 'short' && s.hires[id].until <= now) { const nm = (memberById(id) || {}).name; npcRelease(s, id, 'short', now); events && events.push({ type: 'npcleft', id, name: nm, why: 'short' }); }
-    // Unpaid wages run up as a debt; past one hour's worth, the priciest hire walks off and takes their share of it.
+    // Unpaid wages run up as a debt; past one hour's worth, the priciest hire sits out until you can pay again.
+    // v171 (John, 8 Dec 2026, picked "Both"): unpaid hires no longer walk off to the bench. They leave the party and any
+    // camp job, draw no wage and can't be seated, and come back on their own (cheapest first, to their old seat if it is
+    // free) once the debt is paid and you hold an hour of wages with them back on.
+    hiresBack(s, now, events);
     const per = wagesPerHour(s);
     if (per <= 0) { s.owed = 0; return; }
     s.owed = (s.owed || 0) + per * (away ? NPC_AWAY_WAGE : 1) * dt / 3600;
     const pay = Math.min(s.owed, Math.max(0, s.gold)); s.gold -= pay; s.owed -= pay; s.wagesPaid = (s.wagesPaid || 0) + pay;
-    // v170 fix (John, 8 Dec 2026: all but one hire left at once overnight): the walker took only their share of the
-    // debt, so what was left was still more than an hour of the remaining wages and the loop emptied the whole roster in
-    // one tick. Now one hire walks off at a time, and the debt left is at most half an hour of the remaining wages, so the
-    // next one leaves only if wages keep going unpaid.
-    if (s.owed > wagesPerHour(s) && Object.keys(s.hires).some(id => s.hires[id].kind !== 'short')) {
-      const id = Object.keys(s.hires).filter(x => s.hires[x].kind !== 'short' && wagePerHour(s, x) > 0).sort((a, b) => wagePerHour(s, b) - wagePerHour(s, a))[0];
-      if (!id) s.owed = 0; // only a wage-free Quartermaster is left
+    // v170: one hire at a time, and the debt left is at most half an hour of the remaining wages.
+    if (s.owed > wagesPerHour(s)) {
+      const id = Object.keys(s.hires).filter(x => wageRaw(s, x) > 0 && !onExp(s, x)).sort((a, b) => wageRaw(s, b) - wageRaw(s, a))[0];
+      if (!id) s.owed = Math.min(s.owed, wagesPerHour(s)); // only hires on an expedition are left: they finish first
       else {
         const nm = (memberById(id) || {}).name, w = wagePerHour(s, id), tot = wagesPerHour(s);
-        npcRelease(s, id, 'unpaid', now); events && events.push({ type: 'npcleft', id, name: nm, why: 'unpaid' });
+        sitOut(s, id, now); events && events.push({ type: 'npcout', id, name: nm });
         s.owed = Math.max(0, Math.min(s.owed * (1 - w / tot), wagesPerHour(s) * 0.5));
       }
     }
     if (!Object.keys(s.hires).length) s.owed = 0;
+  }
+  function sitOut(s, id, now) {
+    const h = s.hires[id]; if (!h) return;
+    h.out = now || Date.now(); h.seat = s.party.indexOf(id);
+    s.party = s.party.map(x => x === id ? null : x);
+    if (s.jobs) for (const k in s.jobs) if (s.jobs[k] === id) delete s.jobs[k];
+  }
+  const sittingOut = (s, id) => !!(s.hires && s.hires[id] && s.hires[id].out);
+  function hiresBack(s, now, events) {
+    if ((s.owed || 0) >= 1) return;
+    const out = Object.keys(s.hires || {}).filter(id => s.hires[id].out);
+    if (!out.length) return;
+    const id = out.sort((a, b) => wageRaw(s, a, 1) - wageRaw(s, b, 1))[0], h = s.hires[id];
+    if (s.gold < wagesPerHour(s) + wageRaw(s, id, 1) * wageScale(s)) return; // roughly an hour of wages with them back on
+    const seat = h.seat;
+    delete h.out;
+    delete h.seat;
+    let slot = seat >= 0 && seat < PARTY_SIZE && !s.party[seat] ? seat : s.party.indexOf(null);
+    if (slot >= 0) { s.party[slot] = id; if (s.hp[id] == null) s.hp[id] = maxHpOf(s, id); if (!s.formationManual) autoFormation(s); }
+    events && events.push({ type: 'npcback', id, name: (memberById(id) || {}).name, seated: slot >= 0 });
   }
   // v118: lore companions you already have stay, on a Legendary wage (no hire fee). New ones are hired at the Hall.
   function npcMigrate(s) {
@@ -3727,6 +3759,7 @@
   function seat(s, id, slot) {
     if (!s.unlocked.includes(id) && !isGuest(s, id)) return false;
     if (onExp(s, id)) return false; // away on an expedition
+    if (sittingOut(s, id)) return false; // v171: sitting out until their wages are paid
     if (s.jobs) for (const k in s.jobs) if (s.jobs[k] === id) delete s.jobs[k]; // leaves their camp job
     if (s.party[slot] === 'you' && id !== 'you') return false; // your hero is never benched
     const cur = s.party.indexOf(id);
@@ -3792,7 +3825,7 @@
     const tr = s.traits && s.traits[id] && s.traits[id].camp.k === 'job' ? s.traits[id].camp.v : 0;
     return job.base * Math.sqrt(Math.max(1, lvl(s, id))) * (m.cls === job.aff ? 1.5 : 1) * (1 + (m.tier || 0)) * (1 + (m.job || 0)) * (1 + jobGear(s, id, job.id)) * (1 + tr);
   }
-  const jobFree = (s, id) => id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id);
+  const jobFree = (s, id) => id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id) && !sittingOut(s, id);
   function campBonus(s, stat) {
     if (!s.jobs) return 0;
     let v = 0;
@@ -3893,7 +3926,7 @@
   const expTitle = o => expKind(o).name.replace('{r}', BIOMES[o.reg] ? BIOMES[o.reg].name : 'the Deep');
   const expText = o => expKind(o).text.replace('{r}', BIOMES[o.reg] ? BIOMES[o.reg].name : 'the Deep').replace('{g}', BIOMES[o.reg] ? BIOMES[o.reg].boss : 'a guardian');
   // Who can go: companions resting at the fire (not in the party), not borrowed, not out already and not resting.
-  const expFree = (s, id, now) => !!id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id) && !expResting(s, id, now);
+  const expFree = (s, id, now) => !!id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id) && !expResting(s, id, now) && !sittingOut(s, id);
   // Odds of success for a team (ids) on an offer. The leader's gear against the minimum counts most.
   function expOdds(s, o, ids) {
     const d = expDiff(o), sk = EXP_SKILLS[expKind(o).skill];
@@ -6220,7 +6253,7 @@
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
-    NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
+    NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,
     reqLevel, wearLv, canWear, JOBS, jobValue, jobFree, campBonus, jobOf, assignJob, jobText,
     CAMP_FLOOR, atCamp, atMainCamp, regionTop, campLeft, SHOP, shopPrice, buyShop, useDraught, useOil, TONICS, TONIC_CAP, ITEM_SIGILS, TRAIT_FX, CAMP_TRAITS, traitsOf, traitState, traitVal, traitText, campTrait, tonicById, tonicLeft, tonicVal, drinkTonic,
