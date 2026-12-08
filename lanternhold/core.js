@@ -1,4 +1,4 @@
-/* lh-build 202612081301 */
+/* lh-build 202612081323 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2271,16 +2271,19 @@
     const lv = lvl(s, id), d = gearMult(s, id, 'dps') - 1, hp = gearMult(s, id, 'hp') - 1, base = npcWageAt(h.rar, 1, 0, 0), atLv = npcWageAt(h.rar, lv, 0, 0), withD = npcWageAt(h.rar, lv, d, 0);
     const w = wageOf(s, h.rar, lv, d, hp), out = [['Base fee', base], ['Power level ' + lv, atLv - base], ['Gear damage', withD - atLv], ['Gear health', w.stat - withD]];
     if (w.capped) out.push(['Capped at ' + Math.round(WAGE_CAP[h.rar] * 100) + '% of income', w.cap - w.stat]);
-    if (w.relief > 0) out.push(['Your wage relief ' + Math.round(w.relief * 100) + '%', -Math.min(w.stat, w.cap) * w.relief]);
-    if (npcKin(s, { id })) out.push(['Your own faction ' + Math.round(NPC_SIDE_WAGE * 100) + '%', -w.wage * NPC_SIDE_WAGE]);
-    if (quarterFree(s, id)) out.push(['Quartermaster job, no wage', -w.wage * (npcKin(s, { id }) ? 1 - NPC_SIDE_WAGE : 1)]);
-    const k = wageScale(s); if (k < 1 && wageRaw(s, id) > 0) out.push(['All wages capped at ' + Math.round(WAGE_TOTAL_CAP * 100) + '% of income', -wageRaw(s, id) * (1 - k)]);
+    const pre = Math.min(w.stat, w.cap), kin = npcKin(s, { id }) ? pre * NPC_SIDE_WAGE : 0;
+    if (kin) out.push(['Your own faction ' + Math.round(NPC_SIDE_WAGE * 100) + '%', -kin]);
+    if (quarterFree(s, id)) { out.push(['Quartermaster job, no wage', -(pre - kin)]); return out; }
+    const k = wageScale(s), raw = pre - kin;
+    if (k < 1 && raw > 0) out.push(['All wages capped at ' + (WAGE_TOTAL_CAP >= 1 ? 'your income' : Math.round(WAGE_TOTAL_CAP * 100) + '% of income'), -raw * (1 - k)]);
+    if (w.relief > 0) out.push(['Your wage relief ' + Math.round(w.relief * 100) + '%', -raw * k * w.relief]);
     return out;
   }
   // An offer's wage once hired: the power level they would join at, with no gear yet.
   function npcOfferWage(s, o) {
     const lv = o.lv || s.levels[o.id] || (LEGENDS.includes(o.id) ? 1 : 0) || eqLv(Math.max(1, Math.round(Math.max(1, ...s.unlocked.filter(x => x !== 'you' && !LEGENDS.includes(x) && !(s.hires && s.hires[x] && npcRar(s.hires[x].rar).cm > 1)).map(x => lvl(s, x))) * npcRar(o.rar).lvF)), 1, npcRar(o.rar).cm);
-    return wageOf(s, o.rar, lv, 0, 0).wage * (npcKin(s, o) ? 1 - NPC_SIDE_WAGE : 1);
+    const w = wageOf(s, o.rar, lv, 0, 0), raw = Math.min(w.stat, w.cap) * (npcKin(s, o) ? 1 - NPC_SIDE_WAGE : 1);
+    return raw * wageScale(s, raw) * (1 - w.relief); // with them on the bill (v172)
   }
   // v125 (John, 25 Nov 2026): a hire's wage never passes WAGE_CAP of your steady income an hour (the NPC Guild's
   // yardstick, npcIncomeMin), so a party whose power level ran ahead of its floor can still keep one. Below that,
@@ -2306,17 +2309,22 @@
   // the Quartermaster cost more in their own wage than it saved.
   const quarterFree = (s, id) => !!(s.jobs && s.jobs.quarter === id && jobFree(s, id));
   // A hire's own wage before the whole-roster cap. A hire sitting out unpaid (v171) draws nothing.
-  const wageRaw = (s, id, evenOut) => { const h = s.hires && s.hires[id]; if (!h || h.kind === 'short' || (h.out && !evenOut) || quarterFree(s, id)) return 0; return wageOf(s, h.rar, lvl(s, id), gearMult(s, id, 'dps') - 1, gearMult(s, id, 'hp') - 1).wage * (npcKin(s, { id }) ? 1 - NPC_SIDE_WAGE : 1); };
+  // A hire's wage before the whole-roster cap and before relief: their stat wage, held under their own share of
+  // income (WAGE_CAP), less the own-faction discount. A hire sitting out unpaid (v171) draws nothing.
+  const wageRaw = (s, id, evenOut) => { const h = s.hires && s.hires[id]; if (!h || h.kind === 'short' || (h.out && !evenOut) || quarterFree(s, id)) return 0; const w = wageOf(s, h.rar, lvl(s, id), gearMult(s, id, 'dps') - 1, gearMult(s, id, 'hp') - 1); return Math.min(w.stat, w.cap) * (npcKin(s, { id }) ? 1 - NPC_SIDE_WAGE : 1); };
   // v171 (John, 8 Dec 2026, after his 10 hires out-cost floor 234 overnight): each hire's cap is a share of income, so a
-  // full roster could cost more than the party earns. All wages together now never pass WAGE_TOTAL_CAP of steady income;
-  // past that every wage is scaled down by the same share.
-  const WAGE_TOTAL_CAP = 0.5;
-  function wageScale(s) {
-    const raw = Object.keys(s.hires || {}).reduce((a, id) => a + wageRaw(s, id), 0), cap = WAGE_TOTAL_CAP * npcIncomeMin(s) * 60;
+  // full roster could cost more than the party earns. All wages together never pass WAGE_TOTAL_CAP of steady income;
+  // past that every wage is scaled down by the same share. v172 (John: 50% made wage management moot): the cap is 100%
+  // and wage relief (masteries, Charisma, Quartermaster) comes off AFTER it, so relief always lowers the bill.
+  // `extra` is a hire not on the bill yet (an offer, or a hire coming back), so the scale is worked out with them on.
+  const WAGE_TOTAL_CAP = 1;
+  const wageRawSum = s => Object.keys(s.hires || {}).reduce((a, id) => a + wageRaw(s, id), 0);
+  function wageScale(s, extra) {
+    const raw = wageRawSum(s) + (extra || 0), cap = WAGE_TOTAL_CAP * npcIncomeMin(s) * 60;
     return raw > cap && raw > 0 ? cap / raw : 1;
   }
-  const wagePerHour = (s, id) => { const w = wageRaw(s, id); return w > 0 ? w * wageScale(s) : 0; };
-  const wagesPerHour = s => { const raw = Object.keys(s.hires || {}).reduce((a, id) => a + wageRaw(s, id), 0); return raw > 0 ? raw * wageScale(s) : 0; };
+  const wagePerHour = (s, id) => { const w = wageRaw(s, id); return w > 0 ? w * wageScale(s) * (1 - wageRelief(s).total) : 0; };
+  const wagesPerHour = s => { const raw = wageRawSum(s); return raw > 0 ? raw * wageScale(s) * (1 - wageRelief(s).total) : 0; };
   const legendBeat = id => STORY.find(b => b.join === id);
   function npcReq(s, o) {
     if (o.story) return null; // a story companion you sent back can always be hired again
@@ -2476,7 +2484,7 @@
     const out = Object.keys(s.hires || {}).filter(id => s.hires[id].out);
     if (!out.length) return;
     const id = out.sort((a, b) => wageRaw(s, a, 1) - wageRaw(s, b, 1))[0], h = s.hires[id];
-    if (s.gold < wagesPerHour(s) + wageRaw(s, id, 1) * wageScale(s)) return; // roughly an hour of wages with them back on
+    const back = wageRaw(s, id, 1); if (s.gold < (wageRawSum(s) + back) * wageScale(s, back) * (1 - wageRelief(s).total)) return; // an hour of wages with them back on
     const seat = h.seat;
     delete h.out;
     delete h.seat;
