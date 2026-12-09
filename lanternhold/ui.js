@@ -1,4 +1,4 @@
-/* lh-build 202612081323 */
+/* lh-build 202612082349 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8344,7 +8344,7 @@
         'Each tier is a real climb: monsters get tougher the deeper you go, foes drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
         'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.']],
       ['NP+ gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
-        '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one.',
+        '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
         '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
         'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards.',
         '<b>Reforge</b> (Armorer) and the <b>Dust Press</b> (Enchanter) also take gold. <b>Hold works</b> (Hold view) cost Embers to spend. The NP+ market keeps a 5% fee on sales.']],
@@ -8557,6 +8557,8 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 173, date: 'December 2026', title: 'Pip’s crates, opened', items: [
+      'Opening a crate at Pip’s wagon now pops up what you got: the item with its stats, enchants and how it compares, plus any Curio. Open another right from the pop-up.']},
     { v: 172, date: 'December 2026', title: 'Wage cap retuned', items: [
       'All hire wages together now never pass your income (was half of it). Wage relief from masteries, Charisma and the Quartermaster comes off after that, so it always lowers the bill.',
       'A Guild offer now shows the wage they would really draw with your current hires.']},
@@ -9515,14 +9517,50 @@
     if (shopKind() !== 'dicer') return;
     const t = e.target.closest('[data-crate],[data-curetake]'); if (!t || t.disabled) return;
     if (t.dataset.curetake) { const it = L.retakeCurio(S, t.dataset.curetake); if (it) { save(); updateGear(true); shopBurst(); DW.done = esc(L.gearName(it)) + ' is back in your bag.'; paintEnchPanel(true); } return; }
-    const r = L.openCrate(S, t.dataset.crate); if (!r) return;
+    buyCrate(t.dataset.crate);
+  });
+  // Buys one crate: log, sound, the line on Pip's counter and the reveal window. Returns false if it could not be bought.
+  function buyCrate(id) {
+    const r = L.openCrate(S, id); if (!r) return false;
     save(); try { pushCloud(true); } catch (x) {} updateGear(true); shopBurst();
-    const c = L.crateById(t.dataset.crate);
+    const c = L.crateById(id);
     craftLog('coin', 'Opened a ' + c.name + ' at Pip’s wagon', L.gearName(r.item) + (r.curio ? ' and the Curio ' + L.gearName(r.curio) : '') + '.', [craftItem(r.item)].concat(r.curio ? [craftItem(r.curio)] : []), [craftCost(r.cost, r.em ? 'Embers' : 'gold')]);
     if (r.curio) { sfx.boss && sfx.boss(); toast('crown', 'CURIO: ' + L.gearName(r.curio), L.curioById(r.curio.cu).fx + '. It’s in your bag.', 'feat'); } else sfx.relic();
     DW.done = 'The ' + c.name + ' held <b>' + esc(L.gearName(r.item)) + '</b> (' + rarName(r.item.rset != null ? 'rset' : r.item.rar) + ')' + (r.curio ? ' and the Curio <b>' + esc(L.gearName(r.curio)) + '</b>!' : '.') + ' -' + fmt(r.cost) + (r.em ? ' Embers.' : ' gold.');
-    paintEnchPanel(true);
-  });
+    paintEnchPanel(true); crateReveal(c, r); return true;
+  }
+  // v173 crate reveal (John, 8 Dec 2026: "a little popup window that shows what you got.. if its an item display the
+  // item and stats"). One compact item card per piece (the gear, then a Curio if one came out), with how it compares
+  // for the party member who would wear it, and Open another / View in pack / Close.
+  function revealCard(it) {
+    const rar = L.RARITY.find(x => x.id === it.rar) || { name: it.rar }, cq = it.cu && L.curioById(it.cu);
+    const own = gearOwners().find(id => L.usable(L.memberById(id).cls, it)), m = own && L.memberById(own);
+    const stats = cq ? '' : itemStats(it).map(([k, v]) => '<div class="ist"><span>' + k + '</span><b>+' + Math.round(v * 100) + '%</b></div>').join('');
+    const en = L.enchList(it), set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
+    const kind = it.rset != null ? 'Region set' : rar.name;
+    const tw = typeLine(it).split(' · ')[0];
+    return '<div class="icard r-' + it.rar + '"><div class="ihero"><div class="tile big r-' + it.rar + '"><img class="iimg" src="' + itemIco(it) + '" alt=""></div>' +
+      '<div class="ititle"><span class="irar">' + (cq ? 'Curio &middot; ' + L.SLOT_NAME[it.slot] : esc(kind) + ' ' + esc(tw.toLowerCase()) + (tw.toLowerCase() === L.SLOT_NAME[it.slot].toLowerCase() ? '' : ' &middot; ' + L.SLOT_NAME[it.slot])) + '</span><h2>' + esc(L.gearName(it)) + '</h2>' +
+      '<small>' + (cq ? 'Any class' : 'Requires power level <b>' + L.reqLevel(it) + '</b>') + ' &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : 'found on floor ' + it.ilvl) + '</small></div></div>' +
+      (cq ? '<div class="iset"><b>' + esc(cq.name) + '</b><small>' + esc(cq.fx) + '.</small><small>Bound to your Hold and locked. Yours through New Playthroughs.</small></div>' : '<div class="istats">' + stats + '</div>') +
+      (en.length ? '<div class="prench">' + en.map(x => '<span' + (x.t >= 10 ? ' class="rift"' : '') + '><b>' + enchName(x) + '</b> ' + L.enchText(x) + '</span>').join('') + '</div>' : '') +
+      (it.aff ? '<p class="icmp">' + icon('flame') + affText(it) + ' at the campfire</p>' : '') +
+      (set ? '<p class="icmp">' + esc(set.name) + ' set piece</p>' : rs ? '<p class="icmp">' + esc(rs.name) + ' (region set)</p>' : '') +
+      (cq ? '' : '<p class="icmp prfor">' + (m ? compareTag(it, own) + ' for ' + esc(m.name) : 'No ' + L.CLASSES[it.cls].name + ' in your roster yet') + '</p>') + '</div>';
+  }
+  function crateReveal(c, r) {
+    const items = [r.item].concat(r.curio ? [r.curio] : []), cost = L.crateCost(S, c.id), em = L.crateEmbers(c.id);
+    const can = em ? L.canSpendEmbers(S, cost) : S.gold >= cost;
+    modal('<div class="preveal"><h2>' + icon(r.curio ? 'crown' : 'star') + 'The ' + esc(c.name) + ' held…</h2>' +
+      '<p class="note small">' + (r.curio ? 'A piece of gear and a Curio!' : 'In your pack now.') + ' Paid ' + fmt(r.cost) + (r.em ? ' Embers.' : ' gold.') + '</p>' +
+      items.map(revealCard).join('') +
+      '<div class="iacts"><button class="btn" id="pr-again"' + (can ? '' : ' disabled') + '>' + icon(em ? 'flame' : 'coin') + 'Open another · ' + fmt(cost) + '</button><button class="btn ghost" id="pr-see">View in pack</button></div>' +
+      '<div class="row"><button class="btn ghost" id="pr-close">Close</button></div></div>', md => {
+      md.querySelector('#pr-close').onclick = closeModal;
+      md.querySelector('#pr-see').onclick = () => { closeModal(); itemModal(r.item.uid); };
+      md.querySelector('#pr-again').onclick = () => { if (!buyCrate(c.id)) closeModal(); };
+    });
+  }
   // Gulp's state from the server: { fed, m, mood, top, mine: { m, today }, gob, stir, prev }.
   const gp = { st: null, at: 0, busy: false, err: '', seen: '' };
   const GULP_MOODS = [[0, 'Peckish'], [100, 'Chomping'], [250, 'Glittering'], [400, 'Bulging'], [600, 'Shaking']];
