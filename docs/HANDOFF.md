@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v172 is live (8 Dec 2026). The next release is v173. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v173 is live (9 Dec 2026). The next release is v174. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -70,7 +70,15 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
-## v173 (held, branch claude/project-thread-myfk8h): Pip crate reveal pop-up
+## v173 (9 Dec 2026, John: picked "All: tree, Temper, quests, sims", then "dont wait for my OK, deploy when done"): Kyvia's NP+2 feedback
+Kyvia, Discord 9 Dec 2026: Rekindle weak late, gear swaps tedious, NP+ slope steep, Market/rent quests dead with few NP+2 players.
+- Deep skill tree (core.js `DEEP_TREES`, `DEEP`, `DEEP_BY_CLS`; mockup project files skill-tree/index.html). Old skills keep ids/effects (no migration). After tier 2 each branch forks: path A = 2 smalls + keystone (5, needs heroRar epic+, canLearn 'ascend'), path B = 2 smalls + notable (3) + new ability (4). 3 bridges (`c.x.i`, need tier 0 of either neighbour). Full tree 99 (`SKILL_FULL`). Effects are stat bundles on existing `sk()` keys plus new `hregen` (party heals share of max HP a second, capped 2%, cut by npHealCut). `skTotals` caches per skills object. Abilities: `specsLearned`, bar = `specSlots` 3 (+1 Legendary hero), `toggleSpec` / `s.specOff`. New ability fx `rally` (party damage) and `pouch` (seconds of pipRate gold). Keys 6-9. Tests tests/deeptree.test.js, tests/ui/deeptree.ui.js.
+- Armorer Temper (`temper`, `canTemper`, `temperCost`): raises ilvl to `npIlvl(maxFloor)` (never above a fresh drop), keeps everything else, sets `t` to the current tier. Cost 0.5-3 h of income by share of item level gained. Not curios, goblin sacks, Gilded rings. Test tests/temper.test.js.
+- Market quests (`mbuy`, `msold`) roll in an NP+ tier only if `s.mktSeen` (set by ui.js loadMarket when another seller's listing shows, same tier and mode, last 3 days). Baseline: 31 of 200 NP+2 boards had a dead Market quest, now 0. Test tests/mktquest.test.js.
+- Embers and NP+ slope: NOT changed (John chose the steep curve on 26 Nov). Formula numbers sent to John 9 Dec for a pick.
+- Also bundled: #186 Pip crate reveal (below) and #182 Guide first-clear relic wording.
+
+## v173 part: Pip crate reveal pop-up
 - John, 8 Dec 2026: "when you buy a pip cache.. have a little popup window that shows what you got.. if its an item display the item and stats." Opening a Pouch, Coffer or Casket now calls `crateReveal` (ui.js, after the Pip panel): one compact item card per piece (rarity, type, slot, power level needed, item level, stats, enchants, job affix, set, and `compareTag` for the first roster member who can wear it), a Curio card with its power, and Open another / View in pack / Close. The counter line and bell log still happen. Click logic moved into `buyCrate(id)` so Open another reuses it. Styles `.preveal` in style.css. Test: `tests/ui/pipreveal.ui.js`.
 
 ## v170 (8 Dec 2026, hotfix): unpaid wages emptied the whole roster at once

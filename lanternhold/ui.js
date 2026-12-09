@@ -1,4 +1,4 @@
-/* lh-build 202612082349 */
+/* lh-build 202612092213 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1877,7 +1877,7 @@
   function campBarHtml() {
     const n = (S.items && S.items.draught) || 0, left = L.campLeft(S, Date.now());
     const tent = (k, img, label, tip, extra) => '<button data-camp="' + k + '" data-tip="' + tip + '"' + (extra || '') + '>' + (img ? '<img src="' + SP.spriteURL(img, 2, 0) + '" alt="">' : '') + '<span>' + label + '</span></button>';
-    const row = draught => '<div class="cbseg">' + tent('ench', 'enchanter', 'Enchanter', 'Enchant and disenchant gear. You come back to this floor when you leave.') + tent('arm', 'armorer', 'Armorer', 'Upgrade, merge, or melt gear for gold. You come back to this floor when you leave.') +
+    const row = draught => '<div class="cbseg">' + tent('ench', 'enchanter', 'Enchanter', 'Enchant and disenchant gear. You come back to this floor when you leave.') + tent('arm', 'armorer', 'Armorer', 'Upgrade, merge, temper, or melt gear for gold. You come back to this floor when you leave.') +
       tent('store', '', icon('coin') + 'Store', 'Draughts, lantern oil and tonics.') + tent('hold', '', icon('lamp') + 'Hold' + (hatchN() ? ' <span class="hxdot">' + hatchN() + '</span>' : ''), 'The Hold: Hatchery, Rift Gate, Hold works and every shop in one street.') + (draught ? tent('drink', '', icon('flame') + 'Draught · ' + n, n ? 'Change gear here for 60 seconds and keep your floor.' : 'No Draughts left. Buy more in the Store.', n ? '' : ' disabled') : '') + '</div>';
     if (S.floor <= L.CAMP_FLOOR) return '<div class="campbar on"><div class="cbtop"><span class="cb-ic">' + icon('flame') + '</span><div><b>Main camp</b><small>Everything can change here</small></div></div>' + (S.maxFloor > 1 || S.campReturn ? '<button class="btn cbmain" data-camp="down" data-tip="Head back down. You start at the top of the region you left.">' + downLabel() + '</button>' : '') + row(false) + '</div>';
     if (left > 0) return '<div class="campbar on"><div class="cbtop"><span class="cb-ic">' + icon('flame') + '</span><div><b>Field camp · ' + Math.ceil(left) + 's</b><small>Change gear, then carry on</small></div></div>' + row(false) + '</div>';
@@ -8231,7 +8231,7 @@
         'Each boss guards a four-piece <b>Mythic</b> set, the strongest gear in the game, above Legendary. A drop is rare (under 3% a weekend even for the strongest delvers), so most delvers earn theirs slowly with Rift tokens (' + L.WB_TOKEN_COST + ' for a piece at the Rift Gate) and boss shards for upgrades.']],
       ['Abilities', 'i:star', 'Each party member has one ability; your hero can learn more.', [
         'They fire by themselves. Turn that off under the arena to time them.',
-        'Keys <b>1 to 5</b> use them; <b>6 to 8</b> are specializations from the skill tree.']],
+        'Keys <b>1 to 5</b> use them; <b>6 to 9</b> are abilities learned in the skill tree.']],
     ] },
     { id: 'gear', name: 'Gear and loot', icon: 'gear-armor', topics: [
       ['Locking items', 'i:lock', 'Tap an item in your pack and choose Lock to protect it.', [
@@ -8323,7 +8323,9 @@
         'Your class <b>favours two stats</b>; points there count 50% more.',
         'Spend points at the top of the Skills tab. A reset costs 50 Sigils.']],
       ['Skill tree and Kindling', 'i:flare', 'Rekindling earns Kindling, spent on your hero’s class tree.', [
-        'Three branches of four skills. The fourth teaches a new ability (keys 6 to 8).',
+        'Three branches of four skills. The fourth teaches a new ability (keys 6 to 9).',
+        'After the third skill each branch splits into two paths: small skills, a notable, a new ability and a keystone. Keystones are big trade-offs and need an Ascended hero. Bridge skills link two branches.',
+        'Your bar holds 3 learned abilities (4 for a Legendary hero). Put them on or take them off the bar in the tree.',
         'Kindling also buys pack space, extra rings and a second trinket slot.',
         'Reset the tree free at camp. Change class at camp for ' + L.CLASS_CHANGE_COST + ' Kindling.']],
       ['Rekindling', 'i:lantern', 'At hero level ' + L.unlockOf('rekindle').lv + ', from floor ' + L.REKINDLE_FLOOR + ' or deeper, start again from floor 1 for permanent Embers.', [
@@ -8557,7 +8559,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 173, date: 'December 2026', title: 'Pip’s crates, opened', items: [
+    { v: 173, date: 'December 2026', title: 'A deeper skill tree', items: [
+      'The skill tree goes deeper: after each branch’s third skill it splits into two paths, with new small skills, a notable, a new ability and a keystone. Three bridge skills link the branches. Every skill you already have stays.',
+      'Keystones are big trade-offs (like +40% hero damage for -25% hero health) and need an Ascended hero.',
+      'Learned abilities share a bar of 3 (4 for a Legendary hero). Put them on or take them off the bar from the skill tree.',
+      'New at the Armorer: Temper raises a favourite piece to the item level of your deepest floor. Rarity, set, enchants and upgrades all stay.',
+      'Market quests no longer show up in an NP+ tier until another player is trading there.',
       'Opening a crate at Pip’s wagon now pops up what you got: the item with its stats, enchants and how it compares, plus any Curio. Open another right from the pop-up.']},
     { v: 172, date: 'December 2026', title: 'Wage cap retuned', items: [
       'All hire wages together now never pass your income (was half of it). Wage relief from masteries, Charisma and the Quartermaster comes off after that, so it always lowers the bill.',

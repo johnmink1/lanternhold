@@ -36,7 +36,7 @@ const np = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Test
     await pg.reload(); await pg.waitForFunction(() => window.LHDebug && window.LHDebug.S && window.LHDebug.S.hero, null, { timeout: 15000 });
     await pg.waitForTimeout(6000);
     const w = await pg.evaluate(() => ({ open: !document.getElementById('modal').hidden, txt: document.getElementById('modal').textContent }));
-    T.ok(w.open && /Pip’s crates, opened/.test(w.txt), `${size}: v173 What's new opens (${w.open}, ${w.txt.slice(0, 60)})`);
+    T.ok(w.open && /A deeper skill tree/.test(w.txt) && /crate at Pip’s wagon/.test(w.txt), `${size}: v173 What's new opens (${w.open}, ${w.txt.slice(0, 60)})`);
     if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/v173-whats-new-' + size + '.png' });
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
   }
