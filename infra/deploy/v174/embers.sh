@@ -16,7 +16,7 @@ F=lanternhold-save
 curl -s -o ~/lhbak/$F-$TS.zip "$(aws lambda get-function --function-name $F --query Code.Location --output text)"
 rm -rf live-$F && mkdir live-$F && unzip -q -o ~/lhbak/$F-$TS.zip -d live-$F
 L=$(md5sum < live-$F/index.js | cut -c1-32)
-if [ "$L" = "dc69ed84e2d643a687fbf51f13d050fc" ]; then echo "$F: already v174"; elif [ "$L" = "c9ea97426725fde5720aabcdee1182e9" ]; then DO="$DO $F"; else echo "$F: live code is not the version this script expects ($L). Stopping; nothing changed. Ask Claude."; exit 1; fi
+if [ "$L" = "dc69ed84e2d643a687fbf51f13d050fc" ]; then echo "$F: already v174"; elif [ "$L" = "c9ea97426725fde5720aabcdee1182e9" ] || [ "$L" = "ee684545446bf2c0cbc76eafec77d6b5" ]; then DO="$DO $F"; else echo "$F: live code is not the version this script expects ($L). Stopping; nothing changed. Ask Claude."; exit 1; fi
 echo "3/3 updating code"
 for F in $DO; do
   rm -f $F.zip index.js && cp $F.js index.js && zip -qj $F.zip index.js

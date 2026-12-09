@@ -6,7 +6,7 @@ here = os.path.dirname(os.path.abspath(__file__)); infra = os.path.join(here, '.
 esb = shlex.split(os.environ.get('ESBUILD', 'esbuild')); commit = os.environ.get('COMMIT', 'COMMIT')
 # function: (source, md5 of the live code this script replaces: the v165 save bundle John ran 6 Dec 2026)
 FN = {
-  'lanternhold-save':   ('lambda/save.js',   'c9ea97426725fde5720aabcdee1182e9'),
+  'lanternhold-save':   ('lambda/save.js',   'c9ea97426725fde5720aabcdee1182e9'),  # also accepts live ee684545 (#174 bundle, #175 never reached save)
 }
 os.makedirs(os.path.join(here, 'dist'), exist_ok=True)
 rows = []
