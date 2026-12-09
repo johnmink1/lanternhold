@@ -3026,7 +3026,7 @@
   });
   function armPanelHtml() {
     const gold = '<span class="epdust">' + icon('coin') + '<b>' + fmt(S.gold) + '</b> gold</span>';
-    const tabs = '<div class="ewtabs forge" role="tablist">' + [['up', 'Upgrade'], ['merge', 'Merge'], ['mass', 'Mass merge'], ['smelt', 'Scrap for gold']].concat(L.npPlus(S) ? [['rf', 'Reforge']] : []).map(([k, n]) => '<button role="tab" class="' + (AW.mode === k ? 'on' : '') + '" data-awmode="' + k + '">' + n + '</button>').join('') + '</div>';
+    const tabs = '<div class="ewtabs forge" role="tablist">' + [['up', 'Upgrade'], ['merge', 'Merge'], ['mass', 'Mass merge'], ['tp', 'Temper'], ['smelt', 'Scrap for gold']].concat(L.npPlus(S) ? [['rf', 'Reforge']] : []).map(([k, n]) => '<button role="tab" class="' + (AW.mode === k ? 'on' : '') + '" data-awmode="' + k + '">' + n + '</button>').join('') + '</div>';
     const perk = '<p class="shopperk">' + icon('star') + '<span>Armorer’s forge: every merge here carries ' + Math.round(L.SHOP_FX.mergeCut * 100) + '% less risk than merging in the field.</span></p>';
     const head = '<div class="ephead"><b>The Armorer’s counter</b>' + gold + '</div>' + tabs + (AW.done ? '<div class="ewdone">' + icon('star') + '<span>' + AW.done + '</span></div>' : '');
     const A = AW.a && L.itemOf(S, AW.a), B = AW.b && L.itemOf(S, AW.b);
@@ -3040,6 +3040,15 @@
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece becomes' : 'pieces become') + ' <b>' + fmt(g) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
         '<button class="btn danger" data-awgo="smelt"' + (list.length ? '' : ' disabled') + '>Melt ' + list.length + '</button></div>';
+    }
+    if (AW.mode === 'tp') {
+      // v173 Temper: raise a favourite piece to today's item level, keeping its enchants, set and upgrades.
+      const to = L.temperTo(S), tpTag = x => { const c = L.temperCost(S, x); return '<span class="ewcost gold' + (S.gold < c ? ' short' : '') + '">' + icon('coin') + fmt(c) + '</span>'; };
+      if (!A) return head + '<h3 class="ewq">Which item should the Armorer temper?</h3><p class="ewhint">Tempering raises a piece to item level <b>' + to + '</b>, what gear drops at on your deepest floor. Rarity, set, enchantments and upgrades all stay. The further it has to go, the more gold it costs.</p>' +
+        (l => sfList(l, sfApply(l).slice(0, 60).map(x => ewItemRow(x, 'data-awa="' + x.uid + '"', 'Item level ' + x.ilvl + ' &rarr; ' + to + ewWorn(x), tpTag(x))), 'Nothing to temper. Pieces at least ' + L.TEMPER_GAP + ' item levels below ' + to + ' show up here.'))(S.bag.filter(x => L.canTemper(S, x)).sort(byWorn));
+      const c = L.temperCost(S, A), ok = L.canTemper(S, A), up = ok ? Math.round((1 + 0.03 * to) / (1 + 0.03 * A.ilvl) * 100 - 100) : 0;
+      return head + ewPicked('Tempering', A, ewName(A), 'a') + '<div class="ewsum">' + (ok ? '<p>Item level <b>' + A.ilvl + ' &rarr; ' + to + '</b>: about <b>+' + up + '%</b> stronger. Enchantments, set and upgrades stay.</p><p>Costs ' + icon('coin') + '<b>' + fmt(c) + ' gold</b>' + (S.gold < c ? '. You have ' + fmt(S.gold) + '.' : '.') + '</p>' : '<p>This piece is already close to item level ' + to + '.</p>') +
+        '<button class="btn" data-awgo="tp"' + (!ok || S.gold < c ? ' disabled' : '') + '>' + (ok ? 'Temper for ' + fmt(c) + ' gold' : 'Nothing to gain') + '</button></div>';
     }
     if (AW.mode === 'rf' && L.npPlus(S)) {
       const enTxt = x => { const l = L.enchList(x); return l.length ? l.map(e => esc(L.ENCH[e.id].name) + ' ' + ROMAN9[e.t]).join(', ') : 'no enchants'; };
@@ -3242,6 +3251,12 @@
       if (res.ok) { sfx.relic(); shopBurst(); awReset('merge'); AW.done = esc(L.gearName(res.item)) + ' is now +' + res.item.up + '. +' + fmt(res.xp) + ' hero XP.'; }
       else { sfx.coin(); awReset('merge'); AW.done = 'The merge failed and both ' + esc(L.gearName(res.a)) + ' pieces were lost. +' + fmt(res.xp) + ' hero XP for trying.'; }
       return paintEnchPanel(true);
+    }
+    if (d.awgo === 'tp') {
+      const it = L.itemOf(S, AW.a); if (!it) return; const r = L.temper(S, it.uid); if (!r) return;
+      craftLog('hammer', 'Tempered at the Armorer', L.gearName(it) + ' was tempered.', ['Item level ' + r.was + ' → ' + r.now], [craftCost(r.cost, 'gold')]);
+      save(); updateGear(true); updateSeats(true); sfx.relic(); shopBurst();
+      AW.done = esc(L.gearName(it)) + ' is now item level ' + r.now + '.'; AW.a = null; return paintEnchPanel(true);
     }
     if (d.awgo === 'rf') {
       const it = L.itemOf(S, AW.a); if (!it) return; const was = craftItem(it), r = L.reforge(S, it.uid); if (!r) return;
