@@ -8923,7 +8923,7 @@
 
   async function loadMarket() {
     trade.list = null; trade.msg = 'Opening the stalls…'; paintTrade();
-    try { const r = await chatCall('GET', '/market?' + (trade.mine ? 'mine=1' : 'cls=' + trade.cls)); trade.list = (r.listings || []).filter(l => trade.mine || !(l.at < L.ECON_AT)).map(l => Object.assign(l, { price: nowGold(l.price, l.at) })); trade.me = r.me; trade.msg = ''; }
+    try { const r = await chatCall('GET', '/market?' + (trade.mine ? 'mine=1' : 'cls=' + trade.cls)); trade.list = (r.listings || []).filter(l => trade.mine || !(l.at < L.ECON_AT)).map(l => Object.assign(l, { price: nowGold(l.price, l.at) })); trade.me = r.me; trade.msg = ''; if (!trade.mine && trade.list.some(l => l.seller && l.seller !== r.me)) S.mktSeen = { np: L.npTier(S), hc: S.hc ? 1 : 0, at: Date.now() }; }
     catch (e) { trade.msg = tradeErr(e); }
     paintTrade();
   }
