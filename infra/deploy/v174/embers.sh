@@ -1,12 +1,12 @@
 # Lanternhold v174 server: the save check allows NP+ Rekindles to pay x(1 + tier) Embers (John, 9 Dec 2026: "Embers only").
 # Paste into AWS CloudShell (us-east-1). Run it BEFORE the v174 game ships, or NP+ players' saves after a Rekindle get
 # flagged for Embers. Only one line of the save check changes; everything else is the code live since 6 Dec 2026.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live function must be exactly the
+# Code comes from GitHub at commit b2465563fc2f2554584c0132c753cbc5a2409d28 and is checked by md5. The live function must be exactly the
 # v165 version (or already this one) BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv174 && cd ~/lhv174
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v174/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/b2465563fc2f2554584c0132c753cbc5a2409d28/infra/deploy/v174/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "dc69ed84e2d643a687fbf51f13d050fc" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
 echo "2/3 checking the live code"
