@@ -8184,7 +8184,7 @@
         'Tap it to shatter it: you get a burst of gold, some Dust or a free tonic, and the stat comes straight back.',
         'Leave it and it fades after ' + L.GHOST_LIFE + ' seconds. Nothing is lost for good.']],
       ['Guardians', 's:golem,wyrm,lich', 'Every 5th floor has a guardian. Beat it before the lantern oil runs out.', [
-        'Guardians drop better gear and, from floor 10, sometimes a relic.',
+        'Guardians drop better gear and, from floor 10, sometimes a relic: a 35% chance on a first clear (the kill that opens the way down, so after a region trial is done) and 3% on repeat kills.',
         '<b>Lantern Oil</b> from the Store buys 15 more seconds.',
         'Act One ends with the Lampmother on floor <b>150</b>. Act Two opens Fri Dec 4, and the story runs to floor <b>400</b>.', 'Finish the story and the <b>Eternal Crystal</b> opens in Skills > Rekindle: endless floors, each tougher than the last, with its own leaderboard.']],
       ['Monster tricks', 's:eye,thorn', 'Deeper foes have tricks, shown as tags under their name.', [
