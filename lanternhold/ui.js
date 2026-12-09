@@ -3968,7 +3968,7 @@
   });
 
   // ---------- skill tree and Kindling ----------
-  const SK_ICON = { hp: 'shield', guard: 'shield', power: 'star', dps: 'sword', pdps: 'sword', cd: 'refresh', php: 'users', lantern: 'lantern', dur: 'flare', heal: 'cross', pheal: 'leaf', revive: 'cross', gold: 'coin', dodge: 'eye', loot: 'bag', chest: 'key', crit: 'flare', minion: 'skull' };
+  const SK_ICON = { hregen: 'leaf', abil: 'star', hp: 'shield', guard: 'shield', power: 'star', dps: 'sword', pdps: 'sword', cd: 'refresh', php: 'users', lantern: 'lantern', dur: 'flare', heal: 'cross', pheal: 'leaf', revive: 'cross', gold: 'coin', dodge: 'eye', loot: 'bag', chest: 'key', crit: 'flare', minion: 'skull' };
   function updateSkills() {
     const box = $('skills'); if (!box) return;
     const cls = L.heroCls(S), k = S.kindling || 0;
@@ -3976,19 +3976,25 @@
     $('kindcount').textContent = k ? k : hp ? '+' + hp : '';
     paintSheet();
     if (!cls) { box.innerHTML = ''; return; }
-    const tree = L.SKILL_TREES[cls], c = L.CLASSES[cls];
+    const tree = L.SKILL_TREES[cls], c = L.CLASSES[cls], deep = L.DEEP_BY_CLS[cls] || [];
+    const onBar = L.heroSpecs(S).map(a => a.id);
+    const specBtn = ab => onBar.includes(ab.id) ? '<button class="btn ghost small" data-specbar="' + ab.id + '">Take off bar</button>' : '<button class="btn small' + (onBar.length < L.specSlots(S) ? '' : ' ghost') + '" data-specbar="' + ab.id + '"' + (onBar.length < L.specSlots(S) ? '' : ' disabled') + '>' + (onBar.length < L.specSlots(S) ? 'Put on bar' : 'Bar full') + '</button>';
     const node = sk => {
       const r = (S.skills || {})[sk.id] || 0, st = L.canLearn(S, sk.id), cost = L.skillCost(sk);
       const pips = '<span class="kp">' + Array.from({ length: sk.r }, (_, i) => '<i class="' + (i < r ? 'on' : '') + '"></i>').join('') + '</span>';
-      const btn = st === 'max' ? '<em class="kmax">Mastered</em>' : st === 'locked' ? '<em class="klock">' + icon('lock') + 'Learn the skill above</em>'
+      const btn = st === 'max' ? (sk.ab ? specBtn(sk.ab) : '<em class="kmax">Mastered</em>') : st === 'locked' ? '<em class="klock">' + icon('lock') + (sk.bridge ? 'Learn the first skill of ' + tree[sk.bridge[0]].b + ' or ' + tree[sk.bridge[1]].b : 'Learn the skill above') + '</em>'
+        : st === 'ascend' ? '<em class="klock">' + icon('lock') + 'Ascend your hero to Epic first</em>'
         : '<button class="btn small' + (st === 'ok' ? '' : ' ghost') + '" data-learn="' + sk.id + '"' + (st === 'ok' ? '' : ' disabled') + '>' + (r ? 'Rank up' : 'Learn') + ' <span class="kcost">' + icon('flame') + cost + '</span></button>';
-      return '<div class="knode t' + sk.tier + (r ? ' got' : '') + (st === 'locked' ? ' lock' : '') + '"><div class="kic">' + icon(SK_ICON[sk.k] || 'star') + '</div><div class="ktx"><b>' + sk.n + '</b>' + pips + '<small>' + L.skillText(sk, r || 1) + (sk.r > 1 && r ? ' now' : '') + '</small>' + btn + '</div></div>';
+      return '<div class="knode ' + (sk.deep ? 'd' + sk.t : 't' + sk.tier) + (r ? ' got' : '') + (st === 'locked' ? ' lock' : '') + '"><div class="kic">' + icon(SK_ICON[sk.k] || 'star') + '</div><div class="ktx"><b>' + sk.n + '</b>' + pips + '<small>' + L.skillText(sk, r || 1) + (sk.r > 1 && r ? ' now' : '') + '</small>' + btn + '</div></div>';
     };
     const capNext = L.BAG_UPS_MAX - (S.bagUps || 0), bc = L.bagUpCost(S);
     box.innerHTML = '<div class="khead"><div><h3>' + esc(L.memberById('you').name) + '’s ' + c.name + ' skills</h3><small>Spend Kindling to learn skills ' + tipI('Your hero’s skills work while they are in the party. Kindling comes from rekindling.') + '</small></div>' +
       '<div class="kbal">' + icon('flame') + '<b>' + k + '</b><small>Kindling</small></div></div>' +
-      '<div class="ktree">' + tree.map(br => '<div class="kbranch"><h4>' + br.b + '</h4>' + br.s.map(node).join('<i class="klink"></i>') + '</div>').join('') + '</div>' +
-      '<div class="kfoot"><span>Spent ' + L.skillSpent(S) + ' of 48</span>' + (L.skillSpent(S) ? '<button class="btn ghost small" id="k-reset">Reset tree</button>' : '') + '</div>' +
+      '<div class="ktree">' + tree.map((br, bi) => '<div class="kbranch"><h4>' + br.b + '</h4>' + br.s.map(node).join('<i class="klink"></i>') +
+        '<div class="kfork">' + ['a', 'b'].map(p => { const l = deep.filter(k => k.branch === bi && k.path === p); return '<div class="kpath"><h5>' + esc(l[0].pn) + '</h5>' + l.map(node).join('<i class="klink"></i>') + '</div>'; }).join('') + '</div></div>').join('') + '</div>' +
+      '<div class="kbridges"><h4>Bridges</h4><small>Each links two branches. Learn the first skill of either one to open it.</small><div class="kbrow">' + deep.filter(k => k.bridge).map(node).join('') + '</div></div>' +
+      (L.specsLearned(S).length > L.specSlots(S) ? '<p class="kslots">' + icon('star') + '<span>Your bar holds ' + L.specSlots(S) + ' learned abilities' + (L.specSlots(S) < 4 ? ' (4 once your hero Ascends to Legendary)' : '') + '. Take one off the bar to make room for another.</span></p>' : '') +
+      '<div class="kfoot"><span>Spent ' + L.skillSpent(S) + ' of ' + L.SKILL_FULL + '</span>' + (L.skillSpent(S) ? '<button class="btn ghost small" id="k-reset">Reset tree</button>' : '') + '</div>' +
       '<h3 class="sub">Spend Kindling</h3><div class="kshop">' +
       '<div class="kitem"><div class="kic">' + icon('bag') + '</div><div><b>Bigger pack</b><small>+' + L.BAG_STEP + ' bag slots. You have ' + (S.boh ? 'endless room with your Bag of Holding' : L.bagCap(S)) + '.</small></div>' +
       (capNext > 0 ? '<button class="btn small" id="k-bag"' + (k >= bc ? '' : ' disabled') + '>' + bc + ' Kindling</button>' : '<em class="kmax">Full size</em>') + '</div>' +
@@ -4001,6 +4007,7 @@
   $('skills') && $('skills').addEventListener('click', e => {
     const b = e.target.closest('[data-learn]');
     if (b) { if (L.learnSkill(S, b.dataset.learn)) { sfx.buy(); save(); updateSkills(); updateAbilities(true); } return; }
+    const sb = e.target.closest('[data-specbar]'); if (sb) { if (L.toggleSpec(S, sb.dataset.specbar)) { save(); updateSkills(); updateAbilities(true); } return; }
     if (e.target.closest('#k-bag')) { if (L.buyBag(S)) { sfx.relic(); save(); toast('bag', 'Bigger pack', 'Your pack now holds ' + L.bagCap(S) + ' items.', ''); updateSkills(); } return; }
     if (e.target.closest('#k-gear')) { switchTab('gear'); return; }
     const ku = e.target.closest('[data-kup]'); if (ku) { if (L.buyKup(S, ku.dataset.kup)) { sfx.relic(); save(); updateSkills(); } return; }
@@ -4395,7 +4402,7 @@
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' || !$('modal').hidden) return;
     const i = +e.key; if (i >= 1 && i <= 5 && S.party[i - 1]) { if (L.castAbility(S, S.party[i - 1], Date.now(), events)) handleEvents(); }
-    else if (i >= 6 && i <= 8) { const ab = L.heroSpecs(S)[i - 6]; if (ab && L.castSpec(S, ab.id, Date.now(), events)) handleEvents(); }
+    else if (i >= 6 && i <= 9) { const ab = L.heroSpecs(S)[i - 6]; if (ab && L.castSpec(S, ab.id, Date.now(), events)) handleEvents(); }
   });
 
   // ---------- story scenes ----------
