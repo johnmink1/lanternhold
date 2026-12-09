@@ -1,4 +1,4 @@
-/* lh-build 202612081323 */
+/* lh-build 202612092213 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1557,7 +1557,8 @@
     if (bp) { const cc = s.cc && ccOf(s, id, now); return bp.d * guestK(s, id, 'd') * (cc ? (cc.k === 'stun' ? 0 : CC.disarm.dmg) : 1) * (1 - ghostSap(s, 'dps', now)) * wbMult(s, id); }
     const m = memberById(id), c = CLASSES[m.cls];
     let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps');
-    if (id === 'you') { d *= (HERO_DPS[m.cls] || 1) * (1 + sk(s, 'dps')); const fu = fxOn(s, 'fury', now); if (fu) d *= fu; }
+    if (id === 'you') { d *= (HERO_DPS[m.cls] || 1) * Math.max(0.05, 1 + sk(s, 'dps')); const fu = fxOn(s, 'fury', now); if (fu) d *= fu; }
+    { const ra = fxOn(s, 'rally', now || Date.now()); if (ra) d *= 1 + ra; }
     if (m.cls === 'mage' && abilityActive(s, id, now)) d *= (setBonus(s, id) >= 3 ? 6 : 4) * (id === 'you' ? 1 + sk(s, 'power') : 1);
     d *= (1 + wearVal(s, id, 'crit') + (m.cls === 'healer' ? 0 : wearVal(s, id, 'power'))) * (s.foe && (s.foe.boss || s.foe.world) ? 1 + wearVal(s, id, 'boss') : 1);
     const cc = s.cc && ccOf(s, id, now); if (cc) d *= cc.k === 'stun' ? 0 : CC.disarm.dmg;
@@ -1660,7 +1661,7 @@
   function evUse(s, k, now) { const e = evDay(s, now); e.n[k] = (e.n[k] || 0) + 1; }
   // Today's limits (John, 27 Nov 2026: "is there a way I can see my allocation for that day so I'm not just grinding?").
   // What each daily cap has used so far, for the Quest book and the Dashboard. Every cap turns over at UTC midnight.
-  const EV_NAME = { relic: ['Relics from repeat guardians', 'First clears of a guardian always roll and never count.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
+  const EV_NAME = { relic: ['Relics from repeat guardians', 'A first clear (the kill that opens the way down) rolls a 35% chance and never counts.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
     pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'] };
   function dayLimits(s, now) {
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
@@ -1879,12 +1880,118 @@
   for (const c in SKILL_TREES) SKILL_TREES[c].forEach((br, bi) => { const a = SPECS[c][bi]; br.s.push(Object.assign(SK(a.name, 'abil', 0, 1, 'New ability: ' + a.desc), { ab: a })); });
   // Give every skill a stable id like 'tank.1.2' (branch 1, tier 2).
   for (const c in SKILL_TREES) SKILL_TREES[c].forEach((br, bi) => br.s.forEach((k, ti) => { k.id = c + '.' + bi + '.' + ti; k.tier = ti; k.cls = c; k.branch = bi; }));
-  const skillById = id => { const [c, b, t] = (id || '').split('.'); const br = SKILL_TREES[c] && SKILL_TREES[c][+b]; return br && br.s[+t]; };
+  // ---------- v173 deep skill tree (John, 7 Dec 2026 mockup; picked 9 Dec 2026 with Kyvia's NP+2 feedback) ----------
+  // Every old skill keeps its place, id and effect (the trunk), so saves need no migration. After each branch's third
+  // skill the branch forks into two paths: path A (two small nodes and a keystone) and path B (two small nodes, a
+  // notable and a new ability). Three bridge nodes link neighbouring branches. Costs: small 1, notable 3, ability 4,
+  // keystone 5 Kindling; keystones need an Epic or Legendary hero (Ascension). A full tree is 48 (old) + 51 (deep).
+  // Small nodes use the same effect keys as the old tree; 'hregen' (party heals a share of its health a second) is new.
+  // Abilities: up to 3 on the bar (4 for a Legendary hero); the rest wait on the bench (s.specOff).
+  const DS = {
+    hd: ['dps', 0.05, '+{v} damage for your hero'], pd: ['pdps', 0.02, '+{v} party damage'], ph: ['php', 0.03, '+{v} party health'],
+    hh: ['hp', 0.06, '+{v} health for your hero'], gd: ['guard', 0.015, 'Party takes {v} less damage'], ar: ['guard', 0.015, 'Armor: party takes {v} less damage'],
+    rg: ['hregen', 0.002, 'Party heals {v} of its health a second'], cr: ['crit', 0.01, '+{v} critical strike chance'], cd: ['cd', 0.04, 'Abilities and mana recharge {v} faster'],
+    mn: ['cd', 0.04, 'Mana, stamina and abilities recharge {v} faster'], du: ['dur', 0.08, 'Your class ability lasts {v} longer'], go: ['gold', 0.03, '+{v} gold'],
+    lo: ['loot', 0.02, '+{v} gear drop chance'], he: ['heal', 0.05, '+{v} healing from your hero'], pl: ['pheal', 0.02, '+{v} party healing'],
+    dg: ['dodge', 0.01, '+{v} dodge chance for your hero'], ln: ['lantern', 1, '+{v}s lantern time on guardians'], sk: ['power', 0.06, 'Skeletons hit {v} harder'],
+  };
+  const DEEP_COST = { s: 1, n: 3, a: 4, k: 5 };
+  const DP = (n, s1, s2, x) => ({ n, s: [s1, s2], x });
+  const DN = (n, d, fx) => ({ n, d, fx });
+  const DEEP_TREES = {
+    mage: { br: [
+      [DP('Pyre', ['Scorch', 'hd'], ['Cinders', 'cr'], DN('Glass Cannon', 'Hero damage +40%, hero health -25%', [['dps', 0.4], ['hp', -0.25]])),
+       DP('Hearthfire', ['Warm Hands', 'rg'], ['Banked Coals', 'ph'], DN('Phoenix Ember', 'Party heals 0.5% of its health a second, +6% party health', [['hregen', 0.005], ['php', 0.06]])),
+       AB('meteor', 'Meteor', 30, 0, 'Strikes for 20 seconds of damage at once.', { burst: 20 })],
+      [DP('Rift', ['Rift Sight', 'cr'], ['Unstable Mana', 'hd'], DN('Echo Casting', 'Abilities and mana recharge 50% faster, hero health -20%', [['cd', 0.5], ['hp', -0.2]])),
+       DP('Tempo', ['Quick Study', 'cd'], ['Mana Spring', 'mn'], DN('Time Fold', 'Abilities recharge 12% faster, Ember Storm lasts 15% longer', [['cd', 0.12], ['dur', 0.15]])),
+       AB('haste', 'Haste Sigil', 40, 8, 'The party deals 25% more damage for 8s.', { rally: 0.25 })],
+      [DP('Frost', ['Rime', 'ar'], ['Chill', 'gd'], DN('Winter’s Heart', 'Party takes 20% less damage, hero damage -20%', [['guard', 0.2], ['dps', -0.2]])),
+       DP('Warding', ['Mending Glyph', 'rg'], ['Spell Ward', 'ar'], DN('Rune Ward', 'Party takes 4% less damage, +6% party health', [['guard', 0.04], ['php', 0.06]])),
+       AB('award', 'Arcane Ward', 45, 10, 'Heals the party for 15%, then the party takes 25% less damage for 10s.', { heal: 0.15, shield: 0.25 })],
+    ], bridges: [['Spark', 'cr'], ['Steady Mind', 'mn'], ['Ember Wall', 'ph']] },
+    tank: { br: [
+      [DP('Fortress', ['Plate Drill', 'ar'], ['Stand Firm', 'hh'], DN('Immovable', 'Party takes 25% less damage, hero damage -30%', [['guard', 0.25], ['dps', -0.3]])),
+       DP('Second Wind', ['Deep Breath', 'rg'], ['Hardy', 'hh'], DN('Undying', 'Hero health +15%, party heals 0.3% of its health a second', [['hp', 0.15], ['hregen', 0.003]])),
+       AB('ironwill', 'Iron Will', 40, 0, 'Heals the party for 30% and cures stuns, poison and burns.', { heal: 0.3, cleanse: 1 })],
+      [DP('Breaker', ['Heavy Swing', 'hd'], ['Crack Armor', 'cr'], DN('Berserker', 'Hero damage +50%, hero health -25%', [['dps', 0.5], ['hp', -0.25]])),
+       DP('Captain', ['Drill Sergeant', 'pd'], ['Keep Pace', 'cd'], DN('Banner Bearer', '+6% party damage, +3% party health', [['pdps', 0.06], ['php', 0.03]])),
+       AB('warcry', 'War Cry', 45, 10, 'The party deals 20% more damage for 10s.', { rally: 0.2 })],
+      [DP('Guardian', ['Shelter', 'gd'], ['Sentinel', 'ar'], DN('Martyr', 'Party damage +10%, hero health -20%', [['pdps', 0.1], ['hp', -0.2]])),
+       DP('Wayfinder', ['Lamp Oil', 'ln'], ['Camp Cook', 'rg'], DN('Guiding Light', '+4s lantern time on guardians, +3% party health', [['lantern', 4], ['php', 0.03]])),
+       AB('rallypt', 'Rally Point', 50, 0, 'Heals the party for 35%.', { heal: 0.35 })],
+    ], bridges: [['Grit', 'hh'], ['Formation', 'gd'], ['Comrades', 'ph']] },
+    healer: { br: [
+      [DP('Mercy', ['Kind Word', 'pl'], ['Steady Hands', 'he'], DN('Overflow', 'Your hero heals 30% more, party health -10%', [['heal', 0.3], ['php', -0.1]])),
+       DP('Renewal', ['Spring Water', 'rg'], ['Bloom', 'rg'], DN('Wellspring', 'Party heals 0.5% of its health a second, +3% party healing', [['hregen', 0.005], ['pheal', 0.03]])),
+       AB('renew', 'Renew', 35, 0, 'Heals the party for 35%.', { heal: 0.35 })],
+      [DP('Sanctum', ['Holy Ground', 'gd'], ['Halo', 'ar'], DN('Pacifist', 'Party takes 25% less damage, hero damage -50%', [['guard', 0.25], ['dps', -0.5]])),
+       DP('Radiance', ['Bright Eyes', 'cr'], ['Light Touch', 'pd'], DN('Searing Light', '+5% party damage, +2% critical strike chance', [['pdps', 0.05], ['crit', 0.02]])),
+       AB('nova', 'Holy Nova', 25, 0, 'Strikes for 10 seconds of damage and heals the party for 10%.', { burst: 10, heal: 0.1 })],
+      [DP('Almoner', ['Tithe', 'go'], ['Charity', 'lo'], DN('Vow of Poverty', 'Party health +20%, gold -30%', [['php', 0.2], ['gold', -0.3]])),
+       DP('Hymnal', ['Breath Control', 'mn'], ['Chorus', 'cd'], DN('Encore', 'Abilities recharge 10% faster, +5% healing from your hero', [['cd', 0.1], ['heal', 0.05]])),
+       AB('songhaste', 'Song of Haste', 40, 8, 'The party deals 20% more damage for 8s.', { rally: 0.2 })],
+    ], bridges: [['Warmth', 'pl'], ['Faith', 'gd'], ['Hope', 'rg']] },
+    rogue: { br: [
+      [DP('Assassin', ['Cold Blood', 'cr'], ['Twist the Knife', 'hd'], DN('Death Mark', 'Critical strike chance +6%, hero health -20%', [['crit', 0.06], ['hp', -0.2]])),
+       DP('Phantom', ['Blur', 'dg'], ['Fade', 'rg'], DN('Untouchable', '+3% dodge chance, +2% critical strike chance', [['dodge', 0.03], ['crit', 0.02]])),
+       AB('shadowstep', 'Shadowstep', 30, 0, 'Strikes for 12 seconds of damage at once.', { burst: 12 })],
+      [DP('Thief', ['Light Purse', 'go'], ['Fast Pick', 'lo'], DN('Master Thief', 'Gold +15%, treasure chests +1%, hero damage -15%', [['gold', 0.15], ['chest', 0.01], ['dps', -0.15]])),
+       DP('Gambler', ['Lucky Coin', 'cr'], ['Odds', 'lo'], DN('Jackpot', '+6% gold, +3% gear drop chance', [['gold', 0.06], ['loot', 0.03]])),
+       AB('pickpocket', 'Pickpocket', 120, 0, 'Steals a pouch worth 15 seconds of your usual gold.', { pouch: 15 })],
+      [DP('Duelist', ['Riposte', 'dg'], ['Feint', 'cr'], DN('Lone Wolf', 'Hero damage +35%, party health -15%', [['dps', 0.35], ['php', -0.15]])),
+       DP('Venom', ['Toxin', 'hd'], ['Weak Spot', 'pd'], DN('Lingering Poison', '+8% damage for your hero, +3% party damage', [['dps', 0.08], ['pdps', 0.03]])),
+       AB('knives', 'Fan of Knives', 25, 6, 'Strikes for 8 seconds of damage, then the foe takes 15% more damage for 6s.', { burst: 8, vuln: 0.15 })],
+    ], bridges: [['Nimble', 'dg'], ['Opportunist', 'cr'], ['Swift', 'cd']] },
+    necro: { br: [
+      [DP('Legion', ['Bone Army', 'sk'], ['Cold Bones', 'du'], DN('Army of One', 'Skeletons hit 40% harder, hero health -20%', [['power', 0.4], ['hp', -0.2]])),
+       DP('Golem', ['Thick Bone', 'ar'], ['Grave Dirt', 'ph'], DN('Bone Golem', 'Party takes 4% less damage, skeletons hit 10% harder', [['guard', 0.04], ['power', 0.1]])),
+       AB('corpse', 'Corpse Burst', 25, 0, 'A skeleton bursts for 12 seconds of damage.', { burst: 12 })],
+      [DP('Plague', ['Contagion', 'pd'], ['Fester', 'hd'], DN('Blood Pact', 'Hero damage +30%, hero health -20%', [['dps', 0.3], ['hp', -0.2]])),
+       DP('Reaper', ['Scythe', 'cr'], ['Last Rites', 'hd'], DN('Soul Feast', 'Party heals 0.4% of its health a second, +5% damage for your hero', [['hregen', 0.004], ['dps', 0.05]])),
+       AB('wither', 'Wither', 30, 8, 'Heals the party for 10%, then the foe takes 20% more damage for 8s.', { vuln: 0.2, heal: 0.1 })],
+      [DP('Ledger', ['Old Debts', 'go'], ['Heirloom', 'lo'], DN('Lich', 'Hero health +30%, party healing -15%', [['hp', 0.3], ['pheal', -0.15]])),
+       DP('Undying', ['Chill Blood', 'rg'], ['Grave Ward', 'gd'], DN('Death Ward', '+6% party health, party takes 3% less damage', [['php', 0.06], ['guard', 0.03]])),
+       AB('shroud', 'Shroud', 40, 8, 'Heals the party for 10%, then the party takes 25% less damage for 8s.', { shield: 0.25, heal: 0.1 })],
+    ], bridges: [['Dread', 'sk'], ['Gloom', 'hd'], ['Tomb Gold', 'lo']] },
+    paladin: { br: [
+      [DP('Sunrise', ['Morning Prayer', 'pl'], ['Warm Light', 'rg'], DN('Blinding Dawn', 'Healing from your hero +30%, hero damage -25%', [['heal', 0.3], ['dps', -0.25]])),
+       DP('Beacon', ['Lighthouse', 'ln'], ['Guiding Star', 'he'], DN('Beacon of Hope', '+8% healing from your hero, party heals 0.3% of its health a second', [['heal', 0.08], ['hregen', 0.003]])),
+       AB('beacon', 'Dawn Beacon', 40, 0, 'Heals the party for 35%.', { heal: 0.35 })],
+      [DP('Bulwark', ['Tower Shield', 'ar'], ['Steadfast', 'hh'], DN('Sacred Oath', 'Oath of Dawn heals 50% more, hero damage -20%', [['power', 0.5], ['dps', -0.2]])),
+       DP('Templar', ['Vigil', 'gd'], ['Sanctified', 'rg'], DN('Divine Shield', 'Party takes 4% less damage, +10% health for your hero', [['guard', 0.04], ['hp', 0.1]])),
+       AB('layhands', 'Lay on Hands', 45, 0, 'Heals the party for 40%.', { heal: 0.4 })],
+      [DP('Zealot', ['Fervor', 'hd'], ['Smite', 'cr'], DN('Holy Wrath', 'Hero damage +35%, Oath of Dawn heals 30% less', [['dps', 0.35], ['power', -0.3]])),
+       DP('Herald', ['March', 'pd'], ['Hymn of War', 'cd'], DN('Crusader’s Banner', '+6% party damage, +3% party health', [['pdps', 0.06], ['php', 0.03]])),
+       AB('hammer', 'Hammer of Light', 25, 0, 'Strikes for 12 seconds of damage at once.', { burst: 12 })],
+    ], bridges: [['Devotion', 'pl'], ['Conviction', 'gd'], ['Valor', 'hd']] },
+  };
+  // Flat node list per class, with ids like 'mage.0.a1' (branch 0, path A, node 1) and 'mage.x.2' (third bridge).
+  const DEEP = {}, DEEP_BY_CLS = {};
+  const dSmall = (c, id, n, key, req, extra) => { const [k, v, d] = DS[key]; return Object.assign({ id, n, k, v, r: 1, d, cls: c, t: 's', cost: DEEP_COST.s, req, deep: 1 }, extra || {}); };
+  for (const c in DEEP_TREES) {
+    const T = DEEP_TREES[c], list = DEEP_BY_CLS[c] = [];
+    const put = o => { DEEP[o.id] = o; list.push(o); return o.id; };
+    T.br.forEach(([A, B, ab], bi) => {
+      const gate = c + '.' + bi + '.2';
+      let p = put(dSmall(c, c + '.' + bi + '.a0', A.s[0][0], A.s[0][1], [gate], { branch: bi, path: 'a', pn: A.n }));
+      p = put(dSmall(c, c + '.' + bi + '.a1', A.s[1][0], A.s[1][1], [p], { branch: bi, path: 'a', pn: A.n }));
+      put({ id: c + '.' + bi + '.a2', n: A.x.n, d: A.x.d, fx: A.x.fx, r: 1, cls: c, t: 'k', cost: DEEP_COST.k, req: [p], deep: 1, branch: bi, path: 'a', pn: A.n });
+      p = put(dSmall(c, c + '.' + bi + '.b0', B.s[0][0], B.s[0][1], [gate], { branch: bi, path: 'b', pn: B.n }));
+      p = put({ id: c + '.' + bi + '.b1', n: B.x.n, d: B.x.d, fx: B.x.fx, r: 1, cls: c, t: 'n', cost: DEEP_COST.n, req: [p], deep: 1, branch: bi, path: 'b', pn: B.n });
+      p = put(dSmall(c, c + '.' + bi + '.b2', B.s[1][0], B.s[1][1], [p], { branch: bi, path: 'b', pn: B.n }));
+      put({ id: c + '.' + bi + '.b3', n: ab.name, d: 'New ability: ' + ab.desc, ab, k: 'abil', r: 1, cls: c, t: 'a', cost: DEEP_COST.a, req: [p], deep: 1, branch: bi, path: 'b', pn: B.n });
+    });
+    T.bridges.forEach(([n, key], i) => put(dSmall(c, c + '.x.' + i, n, key, [c + '.' + i + '.0', c + '.' + ((i + 1) % 3) + '.0'], { branch: -1, bridge: [i, (i + 1) % 3] })));
+  }
+  const SKILL_FULL = 48 + DEEP_BY_CLS.mage.reduce((a, k) => a + k.cost, 0);
+  const SPEC_SLOTS = 3;
+  const skillById = id => { if (DEEP[id]) return DEEP[id]; const [c, b, t] = (id || '').split('.'); const br = SKILL_TREES[c] && SKILL_TREES[c][+b]; return br && br.s[+t]; };
   const heroCls = s => { const h = s.hero && memberById('you'); return h ? h.cls : null; };
-  const skillCost = k => k.tier + 1;
+  const skillCost = k => k.cost || k.tier + 1;
   function skillText(k, rank) {
     const v = k.v * Math.max(1, rank);
-    return k.d.replace('{v}', k.k === 'lantern' ? v : Math.round(v * 100) + '%');
+    return k.d.replace('{v}', k.k === 'lantern' ? v : Math.round(v * 1000) / 10 + '%');
   }
   // ---------- Grand War auras ----------
   // A verified Grand War commander's hero carries an aura for their class. Its strength follows their war rank
@@ -2704,15 +2811,41 @@
   function skBase(s, key) {
     if (!s.party.includes('you')) return 0;
     if (!s.skills) return auraVal(s, key) + statVal(s, key);
-    let t = auraVal(s, key) + statVal(s, key);
-    for (const id in s.skills) { const k = skillById(id); if (k && k.k === key && k.cls === heroCls(s)) t += k.v * s.skills[id]; }
+    return auraVal(s, key) + statVal(s, key) + (skTotals(s)[key] || 0);
+  }
+  // Skill totals by effect key, rebuilt only when the skills object, Kindling or class changes (v173: up to ~60 nodes).
+  let skMemo = { o: null, kn: -1, c: null, t: {} };
+  function skTotals(s) {
+    const c = heroCls(s);
+    if (skMemo.o === s.skills && skMemo.kn === s.kindling && skMemo.c === c && skMemo.n === Object.keys(s.skills).length) return skMemo.t;
+    const t = {};
+    for (const id in s.skills) {
+      const k = skillById(id), r = s.skills[id]; if (!k || k.cls !== c || !(r > 0)) continue;
+      if (k.fx) { for (const [kk, vv] of k.fx) t[kk] = (t[kk] || 0) + vv; }
+      else if (k.k) t[k.k] = (t[k.k] || 0) + k.v * r;
+    }
+    skMemo = { o: s.skills, kn: s.kindling, c, n: Object.keys(s.skills).length, t };
     return t;
   }
   // Specialization abilities your hero has learned (only while your hero is in the party).
   function heroSpecs(s) {
     if (!s.skills || !s.party.includes('you')) return [];
     const c = heroCls(s); if (!c) return [];
-    return SKILL_TREES[c].map(br => br.s[3]).filter(k => k && s.skills[k.id]).map(k => k.ab);
+    return specsLearned(s).filter(a => !(s.specOff && s.specOff[a.id])).slice(0, specSlots(s));
+  }
+  // Every ability the hero has learned, old ones first (v173); specSlots of them go on the bar.
+  function specsLearned(s) {
+    const c = heroCls(s); if (!c || !s.skills) return [];
+    return SKILL_TREES[c].map(br => br.s[3]).concat((DEEP_BY_CLS[c] || []).filter(k => k.ab)).filter(k => k && s.skills[k.id]).map(k => k.ab);
+  }
+  const specSlots = s => SPEC_SLOTS + (heroRar(s) === 'legendary' ? 1 : 0);
+  // Bench or un-bench a learned ability. Benching frees a bar slot; un-benching only works while a slot is free.
+  function toggleSpec(s, abId) {
+    if (!specsLearned(s).some(a => a.id === abId)) return false;
+    s.specOff = s.specOff || {};
+    if (s.specOff[abId]) { if (heroSpecs(s).length >= specSlots(s)) return false; delete s.specOff[abId]; }
+    else s.specOff[abId] = 1;
+    return true;
   }
   const fxOn = (s, k, now) => { const f = s.fx && s.fx[k]; return f && f.until > now ? f.v : 0; };
   function castSpec(s, abId, now, events) {
@@ -2725,7 +2858,8 @@
     st.readyAt = now + ab.cd * 1000 * (1 - Math.min(0.5, sk(s, 'cd')) * 0.5);
     st.until = now + abilityDuration(s, ab) * 1000; s.abil[key] = st; qEv(s, 'spec');
     const fx = ab.fx; s.fx = s.fx || {};
-    for (const k of ['shield', 'vuln', 'fury']) if (fx[k]) s.fx[k] = { v: fx[k], until: st.until };
+    for (const k of ['shield', 'vuln', 'fury', 'rally']) if (fx[k]) s.fx[k] = { v: fx[k], until: st.until };
+    if (fx.pouch) { const g = Math.max(0, pipRate(s) * fx.pouch); s.gold += g; s.stats.goldEarned = (s.stats.goldEarned || 0) + g; events && events.push({ type: 'pouch', gold: g }); }
     if (fx.heal) healParty(s, fx.heal, true);
     if (fx.cleanse) { s.poison = {}; s.dots = {}; s.cc = {}; }
     if (fx.strip && s.foe) s.foe.ward = 0;
@@ -2749,7 +2883,8 @@
     const k = skillById(id); if (!k || k.cls !== heroCls(s)) return 'not';
     const r = (s.skills || {})[id] || 0;
     if (r >= k.r) return 'max';
-    if (k.tier > 0 && !((s.skills || {})[k.cls + '.' + k.branch + '.' + (k.tier - 1)])) return 'locked';
+    if (k.deep) { if (!k.req.some(q => (s.skills || {})[q])) return 'locked'; if (k.t === 'k' && heroRar(s) === 'rare') return 'ascend'; }
+    else if (k.tier > 0 && !((s.skills || {})[k.cls + '.' + k.branch + '.' + (k.tier - 1)])) return 'locked';
     if ((s.kindling || 0) < skillCost(k)) return 'points';
     return 'ok';
   }
@@ -5228,6 +5363,8 @@
       if (used > 0 && resKind(hid) === 'mana') { s.res[hid] = Math.max(0, resOf(s, hid) - HEAL_DRAIN * used * dt); if (s.res[hid] <= 0) { s.oom[hid] = 1; events && events.push({ type: 'oom', id: hid }); } }
     }
     if (s.foe && s.foe.wounded && mercyAided(s, now, events)) return;
+    // v173 deep tree: party regen, a share of max health a second (capped at 2%), cut like healing on NP+.
+    { const rg = Math.min(0.02, sk(s, 'hregen')) * npHealCut(s); if (rg > 0) for (const id of s.party) { if (!id || s.down[id]) continue; const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + mx * rg * dt); } }
     // life steal: a share of each hero's own damage heals that hero
     for (const id of s.party) { if (!id || s.down[id]) continue; const ls = wearVal(s, id, 'leech') * npHealCut(s); if (ls > 0) { const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + memberDps(s, id, now) * ls * dt); } }
     // abilities
@@ -5689,6 +5826,26 @@
     return { cost, item: it, was };
   }
 
+  // v173 Temper (Kyvia, Discord 9 Dec 2026: "Being able to feed/upgrade items to new power/item levels would be much
+  // more in line with an Idle game"; John picked it 9 Dec): the Armorer raises a piece to the item level gear drops at
+  // on your deepest floor this run (npIlvl(maxFloor), the same number a fresh drop gets), keeping rarity, set,
+  // enchantments, job affix and upgrades. It never goes past what a drop could be, so Market/Mail caps and the save
+  // check still hold. Cost: hours of income for the share of item level gained (TEMPER_H for a piece at level 0),
+  // at least TEMPER_MIN_H; the gain must be at least TEMPER_GAP levels. Curios, Loot Goblin sacks and Gilded rings
+  // keep their own rules and can't be tempered.
+  const TEMPER_H = 3, TEMPER_MIN_H = 0.5, TEMPER_GAP = 5;
+  const temperTo = s => npIlvl(s, Math.max(1, (s && s.maxFloor) || 1));
+  const canTemper = (s, it) => !!it && !it.cu && !it.gob && it.wb !== GG && (it.ilvl || 0) + TEMPER_GAP <= temperTo(s);
+  const temperCost = (s, it) => { const to = temperTo(s); return priceH(s, Math.max(TEMPER_MIN_H, TEMPER_H * (to - ((it && it.ilvl) || 0)) / Math.max(1, to))); };
+  function temper(s, uid) {
+    const it = itemOf(s, uid); if (!canTemper(s, it)) return null;
+    const cost = temperCost(s, it); if (s.gold < cost) return null;
+    s.gold -= cost; s.stats.goldSunk = (s.stats.goldSunk || 0) + cost; s.stats.tempers = (s.stats.tempers || 0) + 1;
+    const was = it.ilvl; it.ilvl = temperTo(s); if (npT(s)) it.t = Math.max(it.t | 0, npT(s));
+    enchDirty && enchDirty(); qEv(s, 'temper');
+    return { cost, item: it, was, now: it.ilvl };
+  }
+
   // Hold renovations (one-time projects, a small perk each) and decorations (looks only).
   const RENOS = [
     { id: 'tower', name: 'The Watchtower', h: 24, k: 'dps', v: 0.02, fx: '+2% party damage', line: 'A lookout over the stair, with a brass bell for the night watch.' },
@@ -6013,8 +6170,14 @@
   // done. The target is now about 10 minutes of gold (older quests are cut down to that too), and never above the
   // priciest listing the player saw when buying (d.top, sent by the Market).
   const MBUY_MIN = 10;
-  Q({ id: 'mbuy', c: 'market', ev: 'mbuy', n: 1, w: 5, g: qOn('buy'), mk: s => ({ mn: Math.max(1, Math.round(pipRate(s) * MBUY_MIN)) }), m: (d, s, q) => d.g >= Math.min((q && q.mn) || Infinity, Math.max(1, pipRate(s) * MBUY_MIN), d.top > 0 ? d.top : Infinity), t: q => q.mn ? 'Buy a piece of gear worth ' + fmtQ(q.mn) + '+ gold on the Market (or the priciest one listed)' : 'Buy a piece of gear on the Market (worth about 10 minutes of your gold, or the priciest one listed)', go: 'market' });
-  Q({ id: 'msold', c: 'market', ev: 'msold', n: 1, w: 6, g: qOn('sell'), t: () => 'Make a sale on the Market (gear, boss shards or Sigils)', go: 'market' });
+  // v173 (Kyvia, Discord 9 Dec 2026: "Market quests are impossible... No one is in NP+2 to buy/sell with"): each NP+
+  // tier has its own Market, so in a thin tier nobody can buy from you or sell to you. Market quests only roll in an
+  // NP+ tier when the last Market visit (within MKT_SEEN_MS) showed another player's listing in that tier. Normal
+  // (tier 0) is unchanged. ui.js loadMarket fills s.mktSeen = { np, at }.
+  const MKT_SEEN_MS = 3 * 864e5;
+  const mktPeers = s => !npTier(s) || !!(s.mktSeen && s.mktSeen.np === npTier(s) && !!s.mktSeen.hc === !!s.hc && (s.clock || Date.now()) - s.mktSeen.at < MKT_SEEN_MS);
+  Q({ id: 'mbuy', c: 'market', ev: 'mbuy', n: 1, w: 5, g: s => qOn('buy')(s) && mktPeers(s), mk: s => ({ mn: Math.max(1, Math.round(pipRate(s) * MBUY_MIN)) }), m: (d, s, q) => d.g >= Math.min((q && q.mn) || Infinity, Math.max(1, pipRate(s) * MBUY_MIN), d.top > 0 ? d.top : Infinity), t: q => q.mn ? 'Buy a piece of gear worth ' + fmtQ(q.mn) + '+ gold on the Market (or the priciest one listed)' : 'Buy a piece of gear on the Market (worth about 10 minutes of your gold, or the priciest one listed)', go: 'market' });
+  Q({ id: 'msold', c: 'market', ev: 'msold', n: 1, w: 6, g: s => qOn('sell')(s) && mktPeers(s), t: () => 'Make a sale on the Market (gear, boss shards or Sigils)', go: 'market' });
 
   // -- World boss weekends and the Rift Gate --
   const wbOpen = s => { const now = s.clock || Date.now(), w = wbWindow(now); return QCTX.on && canUse(s, 'boss') && now >= w.start && w.end - now > 3 * 3600e3; };
@@ -6185,7 +6348,7 @@
   // Returns [{ id, name, rows: [text] }] in a fixed order, leaving out sources that give nothing yet.
   const PERK_KEY = { pdps: 'party damage', dps: 'damage for your hero', php: 'party health', hp: 'health for your hero', pheal: 'party healing', heal: 'healing',
     gold: 'gold', loot: 'gear finds', crit: 'critical chance', dodge: 'dodge', power: 'ability power', cd: 'faster abilities', dur: 'longer abilities',
-    xp: 'hero XP', chest: 'chest chance', guard: 'less damage taken', lantern: 'lantern time', regen: 'health regen', leech: 'life steal', block: 'block',
+    xp: 'hero XP', chest: 'chest chance', guard: 'less damage taken', lantern: 'lantern time', regen: 'health regen', hregen: 'party health regen a second', leech: 'life steal', block: 'block',
     def: 'less damage taken', pierce: 'piercing', sig: 'Sigil odds', spoils: 'ambush spoils', abil: 'ability strength', revive: 'more heroes raised', minion: 'more skeletons' };
   const RELIC_FX = { locket: ['%', 'gold'], crown: ['%', 'party damage'], whet: ['%', 'strike damage'], hourglass: ['%', 'ability duration'], lamp: ['s', 'lantern time'],
     moth: ['%', 'treasure chest chance', MOTH_MAX], ledger: ['-%', 'training costs', 0.25], dice: ['%', 'critical chance'], lens: ['%', 'damage to guardians'],
@@ -6222,7 +6385,7 @@
     if (side && SIDES[side]) add('banner', SIDES[side].name + ' banner', 'shield', ['dps', 'hp', 'gold', 'heal'].map(k => st(k, sidePerk(s, k) - 1)));
     if (hero) {
       const c = heroCls(s), rows = [];
-      for (const id in s.skills || {}) { const k = skillById(id), r = s.skills[id]; if (k && k.cls === c && r > 0) rows.push(k.k === 'lantern' ? { n: k.n, d: 'Rank ' + r, k: 'lantern', v: k.v * r, u: 's' } : ['power', 'abil', 'revive', 'minion', 'cd', 'dur'].includes(k.k) && !/\{v\}/.test(k.d) ? { n: k.n, t: k.d } : { n: k.n, d: k.d.replace(/[+-]?\{v\}%?s?\s*/, '').replace(/^\w/, x => x.toUpperCase()) + ' · rank ' + r, k: PERK_STAT[k.k] && k.k !== 'dps' && k.k !== 'hp' ? PERK_STAT[k.k] : k.k, v: k.v * r, u: '%' }); }
+      for (const id in s.skills || {}) { const k = skillById(id), r = s.skills[id]; if (k && k.cls === c && r > 0) rows.push(k.fx || k.ab ? { n: k.n, t: k.d } : k.k === 'lantern' ? { n: k.n, d: 'Rank ' + r, k: 'lantern', v: k.v * r, u: 's' } : ['power', 'abil', 'revive', 'minion', 'cd', 'dur'].includes(k.k) && !/\{v\}/.test(k.d) ? { n: k.n, t: k.d } : { n: k.n, d: k.d.replace(/[+-]?\{v\}%?s?\s*/, '').replace(/^\w/, x => x.toUpperCase()) + ' · rank ' + r, k: PERK_STAT[k.k] && k.k !== 'dps' && k.k !== 'hp' ? PERK_STAT[k.k] : k.k, v: k.v * r, u: '%' }); }
       add('skills', 'Hero skills', 'star', rows);
       add('stats', 'Stats', 'user', keys.map(k => st(k, statVal(s, k))));
       const a = warAura(s); if (a) add('aura', a.name, 'duel', keys.map(k => st(k, auraVal(s, k))));
@@ -6259,7 +6422,7 @@
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     perkList, perkNum, perkTotals,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
+    npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,
@@ -6268,7 +6431,8 @@
     STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
     VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
-    questCtx, qEv, QDEFS, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
+    DEEP, DEEP_BY_CLS, DEEP_TREES, DEEP_COST, SKILL_FULL, SPEC_SLOTS, specSlots, specsLearned, toggleSpec, skTotals,
+    questCtx, qEv, QDEFS, MKT_SEEN_MS, mktPeers, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
     killFoe, damageFoe, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };
