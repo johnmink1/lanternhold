@@ -115,7 +115,7 @@ function check(ck, s, now, ctx) {
       if (cur.ex < ref.ex) bad('ember', 'Embers spent went down: ' + big(ref.ex) + ' to ' + big(cur.ex) + '.');
       // Embers earned since: the bonus can only grow by what the Rekindles in between could pay. A new NP+ tier resets
       // the bonus, so it counts from zero plus one Rekindle the old tier made just before the start.
-      const drk = Math.max(0, cur.rk - ref.rk), mx = emberMax(Math.max(cur.ht, ref.ht));
+      const drk = Math.max(0, cur.rk - ref.rk), mx = emberMax(Math.max(cur.ht, ref.ht)) * (1 + Math.min(10, Math.max(cur.np | 0, ref.np | 0))); // v174: NP+ Rekindles pay x(1 + tier)
       const earned = newTier ? cur.e + mx : Math.max(0, cur.e - ref.e);
       if (!newTier && earned > drk * mx + R.EMB_PAD) bad('ember', 'Gained ' + big(earned) + ' Embers from ' + drk + ' Rekindles (at most ' + big(drk * mx) + ').');
       const days = Math.floor(now / 864e5) - Math.floor(ref.at / 864e5) + 1, grow = (cur.es + cur.ex) - (ref.es + ref.ex);

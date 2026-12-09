@@ -8330,6 +8330,7 @@
         'Reset the tree free at camp. Change class at camp for ' + L.CLASS_CHANGE_COST + ' Kindling.']],
       ['Rekindling', 'i:lantern', 'At hero level ' + L.unlockOf('rekindle').lv + ', from floor ' + L.REKINDLE_FLOOR + ' or deeper, start again from floor 1 for permanent Embers.', [
         'Each <b>Ember</b> adds 4% damage and gold forever.',
+        'In NP+ every Rekindle pays more Embers: twice as many in NP+1, three times in NP+2, and so on.',
         'Every Ember you earn is also yours to <b>spend</b> on Hold works and Pip’s Gilded Casket. Spending never lowers the bonus, and Embers to spend are kept through New Playthroughs. Finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more.',
         'Companions, gear, relics and your character stay; power levels reset.',
         'Embers count from floor 60, so a deeper descent pays far more. Your hero keeps their level.',
@@ -8559,6 +8560,8 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 174, date: 'December 2026', title: 'Brighter Rekindles in NP+', items: [
+      'Rekindling in NP+ now pays more Embers: twice as many in NP+1, three times in NP+2, and so on up the tiers.']},
     { v: 173, date: 'December 2026', title: 'A deeper skill tree', items: [
       'The skill tree goes deeper: after each branch’s third skill it splits into two paths, with new small skills, a notable, a new ability and a keystone. Three bridge skills link the branches. Every skill you already have stays.',
       'Keystones are big trade-offs (like +40% hero damage for -25% hero health) and need an Ascended hero.',

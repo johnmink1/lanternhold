@@ -2901,7 +2901,9 @@
   function embersFor(s) {
     const f = lootF(s.maxFloor);
     if (f < REKINDLE_FLOOR) return 0;
-    return Math.floor(Math.pow(f - 60, 1.25) / 10 * (1 + relicVal(s, 'heart')));
+    // v174 (John, 9 Dec 2026, Kyvia's NP+2 feedback "Embers don't feel impactful"): NP+ Rekindles pay (1 + tier)
+    // times the Embers. Embers add linearly, so a 90-Ember Rekindle at 2,000 Embers was +4.4%; at NP+2 it is now +13%.
+    return Math.floor(Math.pow(f - 60, 1.25) / 10 * (1 + relicVal(s, 'heart')) * (1 + npTier(s)));
   }
 
 
