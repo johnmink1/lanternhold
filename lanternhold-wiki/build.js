@@ -171,8 +171,8 @@ function ref(p) { p.group = 'Reference'; REF.push(p); pages.push(p); }
 // ---- Classes ----
 ref({
   slug: 'classes', title: 'Classes', icon: 'sword',
-  desc: 'The Lanternhold classes: Tank, Healer, Rogue, Mage, Necromancer and the Paladin. Abilities, skill trees, hero specializations, auras and favoured stats.',
-  lede: 'Five seats, five roles, and the Paladin for your own hero. Every hero and companion belongs to one class, and each class has its own ability, skill tree and gear.',
+  desc: 'The Lanternhold classes: Tank, Healer, Rogue, Mage, Necromancer and the Paladin. Abilities, the Skill Web, hero specializations, auras and favoured stats.',
+  lede: 'Five seats, five roles, and the Paladin for your own hero. Every hero and companion belongs to one class, and each class has its own ability, start on the Skill Web and gear.',
   body: () => {
     const nav = '<div class="toc">' + CO.map(c => '<a href="#' + c + '">' + esc(clsName(c)) + '</a>').join('') + '</div>';
     return nav + CO.map(c => {
@@ -187,21 +187,22 @@ ref({
       const specs = L.SPECS[c] || [];
       const seat = L.POS_NAME[L.FORMATION[c]];
       const base = (L.BASES || {})[c];
-      const treeHtml = '<div class="tree">' + tree.map(b => '<div class="branch"><h4>' + esc(b.b) + '</h4><ol>' + b.s.map(s =>
-        '<li><b>' + esc(s.n) + '</b><span class="tier">Tier ' + (s.tier + 1) + ' · ' + s.r + (s.r > 1 ? ' ranks' : ' rank') + ' · ' + L.skillCost(s) + ' Kindling each</span><small>' + esc(L.skillText(s, s.r)) + (s.r > 1 ? ' (at ' + s.r + ' ranks)' : '') + '</small></li>').join('') + '</ol></div>').join('') + '</div>';
-      const deep = (L.DEEP_BY_CLS || {})[c] || [], KIND = { s: 'Small', n: 'Notable', a: 'Ability', k: 'Keystone' };
-      const deepHtml = deep.length ? '<div class="tree">' + tree.map((b, bi) => '<div class="branch"><h4>' + esc(b.b) + ' paths</h4><ol>' + deep.filter(k => k.branch === bi).map(k =>
-        '<li><b>' + esc(k.n) + '</b><span class="tier">' + esc(k.pn) + ' · ' + KIND[k.t] + ' · ' + k.cost + ' Kindling</span><small>' + esc(L.skillText(k, 1)) + '</small></li>').join('') + '</ol></div>').join('') + '</div>' +
-        '<p class="note">Bridges: ' + deep.filter(k => k.bridge).map(k => esc(k.n) + ' (' + esc(L.skillText(k, 1)) + ')').join(', ') + '.</p>' : '';
+      // v174 Skill Web: one web for every class; this lists the class's own ground on it.
+      const KIND = { s: 'Small', n: 'Notable', a: 'Ability', k: 'Keystone' }, txt = n => n.fx || n.ab ? n.d : L.skillText(n, 1);
+      const ground = (L.WEB_LIST || []).filter(n => n.cls === c && n.t !== 'start');
+      const treeHtml = '<div class="tree">' + tree.map((b, bi) => '<div class="branch"><h4>' + esc(b.b) + '</h4><ol>' + ground.filter(n => n.branch === bi).map(n =>
+        '<li><b>' + esc(n.n) + '</b><span class="tier">' + (n.pn ? esc(n.pn) + ' · ' : '') + KIND[n.t] + ' · ' + n.cost + ' Kindling' + (n.only ? ' · ' + esc(k.name) + ' only' : '') + '</span><small>' + esc(txt(n)) + '</small></li>').join('') + '</ol></div>').join('') + '</div>' +
+        '<p class="note">Links to the other branches: ' + ground.filter(n => n.branch == null).map(n => esc(n.n) + ' (' + esc(txt(n)) + ')').join(', ') + '.</p>';
+      const deepHtml = '';
       return '<section class="block cls" id="' + c + '" style="--acc:' + k.color + '">' +
         '<div class="clshead">' + pic(c, 0, k.name, 'big') + '<div><h2><a class="anchor" href="#' + c + '">' + esc(k.name) + '</a></h2>' +
         '<p class="sub">Ability: <b>' + esc(k.ability.name) + '</b>. ' + esc(k.ability.desc) + ' Cooldown ' + k.ability.cd + 's.</p>' +
         (L.PAID_CLASS && L.PAID_CLASS[c] ? '<p class="note">A Sigil class for your own hero: unlock it once for ' + num(L.PAID_CLASS[c]) + ' Sigils and every hero on your account can be one. The first change into it is free. It keeps pace with the other classes and never outclasses them. Companions and hired NPCs never roll it.</p>' : '') +
         kv([['Health', k.hp + ' at power level 1'], ['Damage', k.dps + ' per second at power level 1']].concat(extras).concat([
           ['Favoured stats', fav.join(' and ') + ' (×' + L.STAT_AFFINITY + ')'], L.RES_KIND && L.RES_KIND[c] ? ['Resource', (L.RES_KIND[c] === 'mana' ? 'Mana' : 'Stamina') + ' (' + L.RES_MAX + ', refills ' + L.RES_REGEN[L.RES_KIND[c]] + '/s). Ability costs ' + L.AB_COST + (L.RES_KIND[c] === 'mana' && c === 'healer' ? '; healing drains mana too, and Lantern Hymn uses whatever is left up to the cost' : '')] : null, ['Default seat', seat], RING_ARMS[c] ? ['Ember Ring arms', esc(RING_ARMS[c])] : null])) + '</div></div>' +
-        (specs.length ? '<h3>Hero specializations</h3><p class="note">Your own hero learns these from the skill tree: one at the end of each branch and three more on the deep paths. Up to 3 sit on the bar (4 for a Legendary hero). Keys 6 to 9.</p><div class="grid3">' + specs.map(a =>
+        (specs.length ? '<h3>Hero specializations</h3><p class="note">Your own hero learns these on the Skill Web: one at the end of each branch and three more on the deep paths. Any class can walk to another class’s abilities too. Up to 3 sit on the bar (4 for a Legendary hero). Keys 6 to 9.</p><div class="grid3">' + specs.map(a =>
           '<div class="mini"><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small><span class="tier">Cooldown ' + a.cd + 's' + (a.dur ? ' · lasts ' + a.dur + 's' : '') + '</span></div>').join('') + '</div>' : '') +
-        '<h3>Skill tree</h3><p class="note">Three branches of four skills, paid for with Kindling. A skill needs the one above it first. After the third skill each branch splits into two deeper paths (small skills 1 Kindling, notables 3, abilities 4, keystones 5; keystones need an Ascended hero), and three bridge skills link the branches. Reset free at camp.</p>' + treeHtml + deepHtml +
+        '<h3>Skill Web</h3><p class="note">Every class shares one Skill Web. A ' + esc(k.name) + ' starts on its own spot and learns any node next to one it holds, so it can grow into another class’s ground too (skills tied to one class, like ability power or skeletons, only work for that class). Below is the ' + esc(k.name) + '’s own ground: three branches, each forking into two deeper paths. Keystones need an Ascended hero. Reset free at camp.</p>' + treeHtml + deepHtml +
         (aura ? '<h3>' + esc(aura.name) + '</h3><p class="note">Verified Grand War commanders carry this aura. It grows with war rank (' + pct(L.AURA_TIER[0]) + ' to ' + pct(L.AURA_TIER[L.AURA_TIER.length - 1]) + ' base).</p><ul>' +
           aura.fx.map(([, m, d]) => '<li>' + pct(L.AURA_TIER[0] * m, 1) + ' to ' + pct(L.AURA_TIER[L.AURA_TIER.length - 1] * m, 1) + ' ' + esc(d) + '</li>').join('') + '</ul>' : '') +
         (base ? '<h3>Class gear</h3><div class="chips">' + Object.entries(base).map(([sl, n]) => chip('<small>' + esc(L.SLOT_NAME[sl] || sl) + '</small> ' + esc(n))).join('') + '</div>' : '') +
@@ -212,7 +213,7 @@ ref({
     for (const c of CO) {
       const k = CLS[c];
       addSearch('classes', k.name, c, k.ability.name + ': ' + k.ability.desc, 'Class');
-      for (const b of L.SKILL_TREES[c] || []) for (const s of b.s) addSearch('classes', s.n, c, k.name + ' skill (' + b.b + '): ' + L.skillText(s, s.r), 'Skill');
+      for (const n of (L.WEB_LIST || []).filter(n => n.cls === c && (n.t === 'n' || n.t === 'k' || n.t === 'a'))) addSearch('classes', n.n, c, k.name + ' Skill Web: ' + (n.fx || n.ab ? n.d : L.skillText(n, 1)), 'Skill');
       for (const a of L.SPECS[c] || []) addSearch('classes', a.name, c, k.name + ' specialization: ' + a.desc, 'Ability');
     }
   },
@@ -442,7 +443,7 @@ ref({
     '<h2 id="mastery">Region mastery</h2><p>Every region has three goals. Each one finished adds ' + Math.round(L.MASTERY_PER * 100) + '% to a party stat for good, and +' + Math.round(L.MASTERY_XP * 100) + '% hero XP. A region with all three done adds +' + Math.round(L.MASTERY_FULL_XP * 100) + '% more hero XP.</p>' + table(['Goal', 'How', 'Bonus'], L.MASTERY.map(g => ['<b>' + esc(g.name) + '</b>', esc(g.desc), '+' + Math.round(L.MASTERY_PER * 100) + '% ' + esc(g.fx)])) +
     '<h2 id="rekindle">Rekindling</h2><p>At hero level ' + L.unlockOf('rekindle').lv + ', from floor ' + L.REKINDLE_FLOOR + ' or deeper, you can rekindle: start again from the top with Embers (a permanent bonus that you can also spend on Hold works and Pip’s Gilded Casket without losing it) and Kindling. Embers count from floor 60, so deeper descents pay far more. You get 2 Kindling, plus 1 for every 10 floors deeper. Your hero level, relics, Dust and Kindling upgrades stay.</p>' +
     '<h2 id="kindling">Kindling upgrades</h2>' + table(['Upgrade', 'Effect', 'Ranks', 'First rank'], L.KINDLE_UPS.map(u => ['<b>' + esc(u.name) + '</b>', esc(u.desc), String(u.max), u.base + ' Kindling'])) +
-    '<p class="note">Kindling also buys skill tree ranks, +' + L.BAG_STEP + ' pack slots and extra ring and trinket slots. Changing class costs ' + L.CLASS_CHANGE_COST + ' Kindling.</p>' +
+    '<p class="note">Kindling also buys Skill Web nodes, +' + L.BAG_STEP + ' pack slots and extra ring and trinket slots. Changing class costs ' + L.CLASS_CHANGE_COST + ' Kindling.</p>' +
     '<h2 id="relics">Relics</h2><p>Guardians from floor 10 sometimes drop a relic. Duplicates level it up, and relics stay through rekindling.</p>' + table(['Relic', 'Bonus'], L.RELICS.map(r => ['<b>' + esc(r.name) + '</b>', esc(r.desc)])) +
     '<h2 id="records">Records</h2><p>Each record (feat) you earn adds ' + Math.round(L.FEAT_PER * 100) + '% to party damage and healing, permanently.</p><div class="grid3 tight">' + L.FEATS.filter(f => !f.hidden).map(f => '<div class="mini" id="feat-' + f.id + '">' + icon('cup') + '<b>' + esc(f.name) + '</b><small>' + esc(f.desc) + '</small></div>').join('') + '</div>' +
     '<h2 id="quests">Daily quests</h2><p>Three a day, picked for your hero from the same ' + Math.floor(L.QDEFS.length / 10) * 10 + ' or so kinds as the bounty board, and never the same kind two days running. Each pays ' + L.QUEST_REWARD + ' Sigil, and finishing all three pays ' + L.QUEST_BONUS + ' more. Lanternholder can claim finished ones for you.</p>' +
@@ -574,7 +575,7 @@ function homeBody() {
   const heroes = CO.map(c => pic(c, 0, clsName(c))).join('');
   const counts = [[L.BIOMES.length, 'regions'], [L.CREATURES.length, 'monsters'], [L.SETS.length + Object.keys(L.JOB_SETS).length, 'item sets'], [L.RELICS.length, 'relics'], [L.LORE.length, 'lore entries']];
   return '<section class="hero"><div class="htext"><p class="eyebrow">The Lantern Deep · A Grand War front</p><h1>Lanternhold Wiki</h1>' +
-    '<p class="lede">Everything you need to carry the lantern down to the Nyx Rift: classes and skill trees, companions, gear and sets, every region and monster, and how each system works.</p>' +
+    '<p class="lede">Everything you need to carry the lantern down to the Nyx Rift: classes and the Skill Web, companions, gear and sets, every region and monster, and how each system works.</p>' +
     '<div class="hbtns"><a class="btn gold" href="/wiki/getting-started/">New here? Start with the basics</a><a class="btn" href="/?ref=wiki">Play Lanternhold free</a></div>' +
     '<ul class="counts">' + counts.map(([n, t]) => '<li><b>' + n + '</b><span>' + t + '</span></li>').join('') + '</ul></div><div class="hparty" aria-hidden="true">' + heroes + '</div></section>' +
     '<h2 class="sect">Guide</h2><div class="tiles">' + guide.map(p => '<a class="tile" href="/wiki/' + p.slug + '/">' + icon(p.icon) + '<b>' + esc(p.title) + '</b><small>' + (p.slug === 'roadmap' ? 'Where we started, four acts and the finale' : esc(strip(GUIDE.find(g => (GUIDE_SLUG[g.id] || slug(g.name)) === p.slug).topics.map(t => t[0]).slice(0, 4).join(', ')))) + '</small></a>').join('') + '</div>' +
@@ -593,7 +594,7 @@ for (const p of pages) {
   fs.writeFileSync(path.join(dir, 'index.html'), shell(p, p.body()));
   addSearch(p.slug, p.title, '', p.desc, p.group);
 }
-fs.writeFileSync(path.join(OUT, 'index.html'), shell({ slug: '', title: 'Lanternhold Wiki', desc: 'The Lanternhold player wiki: classes, skill trees, companions, gear and sets, enchantments, regions, monsters, PvP and world bosses, built from the game itself.', icon: 'lantern' }, homeBody()));
+fs.writeFileSync(path.join(OUT, 'index.html'), shell({ slug: '', title: 'Lanternhold Wiki', desc: 'The Lanternhold player wiki: classes, the Skill Web, companions, gear and sets, enchantments, regions, monsters, PvP and world bosses, built from the game itself.', icon: 'lantern' }, homeBody()));
 fs.writeFileSync(path.join(OUT, '404.html'), shell({ slug: '', title: 'Not found', desc: 'Page not found', icon: 'lantern' }, '<h1>Lost in the Deep</h1><p class="lede">That page is not here. Try the search above, or head back to the <a href="/wiki/">wiki home</a>.</p>'));
 fs.writeFileSync(path.join(OUT, 'search.json'), JSON.stringify(search));
 fs.writeFileSync(path.join(OUT, 'icons.svg'), '<svg xmlns="http://www.w3.org/2000/svg">' + SYMBOLS + '</svg>');

@@ -17,8 +17,8 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     const arenaH = {};
     for (const n of [0, 1, 2, 3]) {
       // unlock n specializations: the 4th node of n mage branches
-      const got = await pg.evaluate(n => { const L = window.LH, S = window.LHDebug.S, tree = L.SKILL_TREES.mage;
-        const ids = []; (tree || []).slice(0, n).forEach(br => { const k = br.s[3]; if (k) ids.push(k.id); });
+      const got = await pg.evaluate(n => { const L = window.LH, S = window.LHDebug.S;
+        const ids = [0, 1, 2].slice(0, n).map(b => 'w.mage.' + b + '.7');
         S.skills = {}; ids.forEach(id => S.skills[id] = 1);
         return L.heroSpecs(S).length; }, n);
       await pg.waitForTimeout(700);

@@ -1,4 +1,4 @@
-/* lh-build 202612092213 */
+/* lh-build 202612100014 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1984,11 +1984,79 @@
     });
     T.bridges.forEach(([n, key], i) => put(dSmall(c, c + '.x.' + i, n, key, [c + '.' + i + '.0', c + '.' + ((i + 1) % 3) + '.0'], { branch: -1, bridge: [i, (i + 1) % 3] })));
   }
-  const SKILL_FULL = 48 + DEEP_BY_CLS.mage.reduce((a, k) => a + k.cost, 0);
+  // ---------- v174 the Skill Web (John, 9 Dec 2026: "the full tree sort of like path of exile... so they can forge
+  // their own path"; picked "One shared web, class start points") ----------
+  // One web for every class. Each class starts at its own point near the middle; three spokes run outward through that
+  // class's old skills (each old rank is now its own node), its old capstone and ability, then fork into the v173 paths
+  // (keystones and new abilities). Crossroads between neighbouring classes and a ring round the Hearth link everything,
+  // so any hero can walk into another class's ground. Every node costs 1 Kindling and needs a learned neighbour (your
+  // own start counts as learned). Effects that only make sense for one class (its ability's power, length, skeletons,
+  // revives) work only for that class. Keystones still need an Ascended hero. Old trees are refunded on load (s.webV).
+  const WEB = {}, WEB_LIST = [], WEB_EDGES = [], WEB_ADJ = {};
+  const ONLY_KEYS = { power: 1, dur: 1, minion: 1, revive: 1 };
+  const WEB_ANG = { tank: 0, healer: 60, rogue: 120, mage: 180, necro: 240, paladin: 300 };
+  (function buildWeb() {
+    const rad = d => (d - 90) * Math.PI / 180, at = (r, d) => [Math.round(Math.cos(rad(d)) * r), Math.round(Math.sin(rad(d)) * r)];
+    const put = o => { o.r = 1; o.web = 1; WEB[o.id] = o; WEB_LIST.push(o); WEB_ADJ[o.id] = WEB_ADJ[o.id] || []; return o.id; };
+    const link = (a, b) => { WEB_EDGES.push([a, b]); WEB_ADJ[a].push(b); WEB_ADJ[b].push(a); };
+    const small = (key, n) => { const [k, v, d] = DS[key]; return { n, k, v, d, t: 's' }; };
+    const hub = put(Object.assign({ id: 'w.hub', x: 0, y: 0 }, small('pd', 'The Hearth')));
+    const RING = [['Ember Ring', 'pd'], ['Kindred Ring', 'ph'], ['Coin Ring', 'go'], ['Spark Ring', 'cr'], ['Warding Ring', 'gd'], ['Lamp Ring', 'ln']];
+    const ringId = c => 'w.ring.' + c;
+    for (const c of HERO_CLASSES) { const [x, y] = at(95, WEB_ANG[c]), [n, key] = RING[HERO_CLASSES.indexOf(c)]; put(Object.assign({ id: ringId(c), x, y }, small(key, n))); link(hub, ringId(c)); }
+    HERO_CLASSES.forEach((c, i) => link(ringId(c), ringId(HERO_CLASSES[(i + 1) % 6])));
+    for (const c of HERO_CLASSES) {
+      const a0 = WEB_ANG[c], T = SKILL_TREES[c], D = DEEP_TREES[c], st = 'w.' + c + '.s';
+      { const [x, y] = at(170, a0); put({ id: st, x, y, t: 'start', cls: c, n: CLASSES[c].name + ' start', d: 'Where a ' + CLASSES[c].name + ' begins. Free for ' + CLASSES[c].name + ' heroes.', fx: [['php', 0.03]] }); link(st, ringId(c)); }
+      const caps = [];
+      T.forEach((br, b) => {
+        const da = a0 + (b - 1) * 18; let prev = st, i = 0;
+        const step = o => { const [x, y] = at(215 + i * 38, da); o.x = x; o.y = y; o.cls = c; o.branch = b; o.bn = br.b; const id = put(o); link(prev, id); prev = id; i++; return id; };
+        for (const rk of [0, 1]) { const k = br.s[rk]; ['I', 'II', 'III'].forEach((r, j) => step({ id: 'w.' + c + '.' + b + '.' + (rk * 3 + j), n: k.n + ' ' + r, k: k.k, v: k.v, d: k.d, t: 's' })); }
+        const cap = br.s[2]; caps[b] = step({ id: 'w.' + c + '.' + b + '.6', n: cap.n, k: cap.k, v: cap.v, d: cap.d, t: 'n' });
+        const ab = br.s[3]; step({ id: 'w.' + c + '.' + b + '.7', n: ab.n, d: ab.d, ab: ab.ab, k: 'abil', t: 'a' });
+        // v173 paths fork off the capstone, one each side
+        const [A, B, nab] = D.br[b], base = 215 + 6 * 38;
+        let p = caps[b], r0 = base;
+        const fork = (o, j, side) => { const [x, y] = at(r0 + 42 * (j + 1), da + side * (4 + j * 1)); Object.assign(o, { x, y, cls: c, branch: b }); const id = put(o); link(p, id); p = id; return id; };
+        A.s.forEach(([n, key], j) => fork(Object.assign({ id: 'w.' + c + '.' + b + '.a' + j, pn: A.n }, small(key, n)), j, -1));
+        fork({ id: 'w.' + c + '.' + b + '.a2', pn: A.n, n: A.x.n, d: A.x.d, fx: A.x.fx, t: 'k' }, 2, -1);
+        p = caps[b];
+        fork(Object.assign({ id: 'w.' + c + '.' + b + '.b0', pn: B.n }, small(B.s[0][1], B.s[0][0])), 0, 1);
+        fork({ id: 'w.' + c + '.' + b + '.b1', pn: B.n, n: B.x.n, d: B.x.d, fx: B.x.fx, t: 'n' }, 1, 1);
+        fork(Object.assign({ id: 'w.' + c + '.' + b + '.b2', pn: B.n }, small(B.s[1][1], B.s[1][0])), 2, 1);
+        fork({ id: 'w.' + c + '.' + b + '.b3', pn: B.n, n: nab.name, d: 'New ability: ' + nab.desc, ab: nab, k: 'abil', t: 'a' }, 3, 1);
+      });
+      // the class's own bridges: spoke 0-1 and 1-2 (third skill of each), the third heads for the crossroads
+      D.bridges.slice(0, 2).forEach(([n, key], i) => { const [x, y] = at(300, a0 + (i ? 9 : -9)); const id = put(Object.assign({ id: 'w.' + c + '.x.' + i, x, y, cls: c }, small(key, n))); link(id, 'w.' + c + '.' + i + '.2'); link(id, 'w.' + c + '.' + (i + 1) + '.2'); });
+    }
+    // crossroads between neighbours: from class c's right spoke to the next class's left spoke, with c's third bridge
+    const CROSS = [['Traveller’s Rest', 'rg', 'Wayside Shrine', 'lo'], ['Merchant Road', 'go', 'Old Battlefield', 'hd'], ['Thieves’ Alley', 'cr', 'Quiet Chapel', 'he'],
+      ['Arcane Fork', 'cd', 'Bone Market', 'pd'], ['Grave Hollow', 'ph', 'Dawn Road', 'gd'], ['Sun Gate', 'pl', 'Iron March', 'hh']];
+    HERO_CLASSES.forEach((c, i) => {
+      const nx = HERO_CLASSES[(i + 1) % 6], am = WEB_ANG[c] + 30, [n1, k1, n2, k2] = CROSS[i], [bn, bk] = DEEP_TREES[c].bridges[2];
+      const p1 = at(330, am), p2 = at(410, am), p3 = at(490, am);
+      const a = put(Object.assign({ id: 'w.cr.' + c + '.0', x: p1[0], y: p1[1] }, small(bk, bn)));
+      const b = put(Object.assign({ id: 'w.cr.' + c + '.1', x: p2[0], y: p2[1] }, small(k1, n1)));
+      const d = put(Object.assign({ id: 'w.cr.' + c + '.2', x: p3[0], y: p3[1] }, small(k2, n2)));
+      link(a, b); link(b, d); link('w.' + c + '.2.2', a); link('w.' + nx + '.0.2', a);
+    });
+    for (const k of WEB_LIST) {
+      if (ONLY_KEYS[k.k] && k.cls) k.only = k.cls;
+      // Same price as the old trees, so an old tree re-placed on the web costs exactly what it did (1 / 2 per rank,
+      // capstone 3, ability 4, deep nodes as v173). Linking nodes and other classes' starts cost 1; your own start is yours already.
+      const m = /^w\.[a-z]+\.\d\.(\d|[ab]\d)$/.exec(k.id), t = m && m[1];
+      k.cost = !t ? 1 : /^\d$/.test(t) ? [1, 1, 1, 2, 2, 2, 3, 4][+t] : DEEP_COST[k.t] || 1;
+    }
+  })();
+  const WEB_START = c => 'w.' + c + '.s';
+  const SKILL_FULL = WEB_LIST.reduce((a, k) => a + (k.t === 'start' ? 0 : k.cost), 0);
   const SPEC_SLOTS = 3;
-  const skillById = id => { if (DEEP[id]) return DEEP[id]; const [c, b, t] = (id || '').split('.'); const br = SKILL_TREES[c] && SKILL_TREES[c][+b]; return br && br.s[+t]; };
+  const skillById = id => WEB[id] || legacySkill(id);
+  // Old (v173 and before) per-class tree ids, kept only to re-place old saves on the web.
+  const legacySkill = id => { if (DEEP[id]) return DEEP[id]; const [c, b, t] = (id || '').split('.'); const br = SKILL_TREES[c] && SKILL_TREES[c][+b]; return br && br.s[+t]; };
   const heroCls = s => { const h = s.hero && memberById('you'); return h ? h.cls : null; };
-  const skillCost = k => k.cost || k.tier + 1;
+  const skillCost = k => k.cost != null ? k.cost : k.tier + 1;
   function skillText(k, rank) {
     const v = k.v * Math.max(1, rank);
     return k.d.replace('{v}', k.k === 'lantern' ? v : Math.round(v * 1000) / 10 + '%');
@@ -2818,9 +2886,10 @@
   function skTotals(s) {
     const c = heroCls(s);
     if (skMemo.o === s.skills && skMemo.kn === s.kindling && skMemo.c === c && skMemo.n === Object.keys(s.skills).length) return skMemo.t;
-    const t = {};
+    const t = {}, st = c && WEB[WEB_START(c)];
+    if (st && !s.skills[st.id]) for (const [kk, vv] of st.fx) t[kk] = (t[kk] || 0) + vv;
     for (const id in s.skills) {
-      const k = skillById(id), r = s.skills[id]; if (!k || k.cls !== c || !(r > 0)) continue;
+      const k = WEB[id], r = s.skills[id]; if (!k || !(r > 0) || (k.only && k.only !== c)) continue;
       if (k.fx) { for (const [kk, vv] of k.fx) t[kk] = (t[kk] || 0) + vv; }
       else if (k.k) t[k.k] = (t[k.k] || 0) + k.v * r;
     }
@@ -2836,7 +2905,8 @@
   // Every ability the hero has learned, old ones first (v173); specSlots of them go on the bar.
   function specsLearned(s) {
     const c = heroCls(s); if (!c || !s.skills) return [];
-    return SKILL_TREES[c].map(br => br.s[3]).concat((DEEP_BY_CLS[c] || []).filter(k => k.ab)).filter(k => k && s.skills[k.id]).map(k => k.ab);
+    // v174 web: any ability node you hold, from any class's ground, your own class's first.
+    return WEB_LIST.filter(k => k.ab && s.skills[k.id]).sort((a, b) => (a.cls !== c) - (b.cls !== c)).map(k => k.ab);
   }
   const specSlots = s => SPEC_SLOTS + (heroRar(s) === 'legendary' ? 1 : 0);
   // Bench or un-bench a learned ability. Benching frees a bar slot; un-benching only works while a slot is free.
@@ -2879,18 +2949,62 @@
     return foe.boss || foe.hp > totalDps(s, now) * 3;
   }
   function skillSpent(s) { let t = 0; for (const id in (s.skills || {})) { const k = skillById(id); if (k) t += skillCost(k) * s.skills[id]; } return t; }
+  // v174 web: a node is yours if learned, or if it is your own class's start.
+  const webOwned = (s, id, c) => !!((s.skills || {})[id]) || id === WEB_START(c || heroCls(s));
   function canLearn(s, id) {
-    const k = skillById(id); if (!k || k.cls !== heroCls(s)) return 'not';
-    const r = (s.skills || {})[id] || 0;
-    if (r >= k.r) return 'max';
-    if (k.deep) { if (!k.req.some(q => (s.skills || {})[q])) return 'locked'; if (k.t === 'k' && heroRar(s) === 'rare') return 'ascend'; }
-    else if (k.tier > 0 && !((s.skills || {})[k.cls + '.' + k.branch + '.' + (k.tier - 1)])) return 'locked';
+    const k = WEB[id], c = heroCls(s); if (!k || !c) return 'not';
+    if (webOwned(s, id, c)) return 'max';
+    if (!WEB_ADJ[id].some(q => webOwned(s, q, c))) return 'locked';
+    if (k.t === 'k' && heroRar(s) === 'rare') return 'ascend';
     if ((s.kindling || 0) < skillCost(k)) return 'points';
     return 'ok';
   }
   function learnSkill(s, id) {
     if (canLearn(s, id) !== 'ok') return false;
-    const k = skillById(id); s.kindling -= skillCost(k); s.skills[id] = (s.skills[id] || 0) + 1; qEv(s, 'learn'); return true;
+    const k = WEB[id]; s.kindling -= skillCost(k); s.skills[id] = 1; qEv(s, 'learn'); return true;
+  }
+  // Cheapest chain of unlearned nodes from what you hold to id (id last), or null. Keystones on the way need Ascension.
+  function webPath(s, id) {
+    const c = heroCls(s); if (!WEB[id] || !c || webOwned(s, id, c)) return null;
+    const asc = heroRar(s) !== 'rare'; if (WEB[id].t === 'k' && !asc) return null;
+    const dist = { [id]: WEB[id].cost }, prev = {}, done = {}, q = [id];
+    // search backwards from the target to the nearest owned node
+    while (q.length) {
+      q.sort((a, b) => dist[a] - dist[b]); const u = q.shift(); if (done[u]) continue; done[u] = 1;
+      for (const v of WEB_ADJ[u]) {
+        if (webOwned(s, v, c)) { const out = [u]; let w = u; while (prev[w]) { w = prev[w]; out.push(w); } return out; }
+        const kv = WEB[v]; if (kv.t === 'k' && !asc) continue;
+        const nd = dist[u] + kv.cost; if (dist[v] == null || nd < dist[v]) { dist[v] = nd; prev[v] = u; q.push(v); }
+      }
+    }
+    return null;
+  }
+  const webPathCost = (s, id) => { const p = webPath(s, id); return p ? p.reduce((a, x) => a + WEB[x].cost, 0) : 0; };
+  function learnPath(s, id) {
+    const p = webPath(s, id); if (!p || (s.kindling || 0) < webPathCost(s, id)) return false;
+    for (const x of p) if (!learnSkill(s, x)) return false;
+    return true;
+  }
+  // v174: re-place an old per-class tree (v173 and before) on the web at the same cost; anything left unconnected
+  // is refunded as Kindling. Returns the Kindling refunded, or -1 if there was nothing old to move.
+  function webMigrate(s, c) {
+    const old = s.skills || {}; if (!Object.keys(old).some(id => !WEB[id])) return -1;
+    let spent = 0; const want = {};
+    for (const id in old) {
+      const k = WEB[id] || legacySkill(id), r = old[id] | 0; if (!k || !(r > 0)) continue;
+      if (WEB[id]) { spent += k.cost; want[id] = 1; continue; }
+      spent += skillCost(k) * Math.min(r, k.r || 1);
+      const [cc, b, t] = id.split('.');
+      if (b === 'x') { const n = +t; want[n < 2 ? 'w.' + cc + '.x.' + n : 'w.cr.' + cc + '.0'] = 1; }
+      else if (/^\d$/.test(t)) { const tt = +t; if (tt < 2) for (let i = 0; i < Math.min(r, 3); i++) want['w.' + cc + '.' + b + '.' + (tt * 3 + i)] = 1; else want['w.' + cc + '.' + b + '.' + (tt + 4)] = 1; }
+      else want['w.' + cc + '.' + b + '.' + t] = 1;
+    }
+    // keep only what links back to the start
+    const keep = {}, q = [WEB_START(c)];
+    while (q.length) { const u = q.pop(); for (const v of WEB_ADJ[u] || []) if (want[v] && !keep[v]) { keep[v] = 1; q.push(v); } }
+    let used = 0; for (const id in keep) used += WEB[id].cost;
+    s.skills = keep; s.kindling = (s.kindling || 0) + spent - used; s.webV = 1;
+    return spent - used;
   }
   // Items in the pack. Gear someone is wearing lives on them, not in the pack.
   function packCount(s) { let n = 0; for (const it of s.bag) if (!wearer(s, it.uid)) n++; return n; }
@@ -2901,7 +3015,9 @@
   function embersFor(s) {
     const f = lootF(s.maxFloor);
     if (f < REKINDLE_FLOOR) return 0;
-    return Math.floor(Math.pow(f - 60, 1.25) / 10 * (1 + relicVal(s, 'heart')));
+    // v174 (John, 9 Dec 2026, Kyvia's NP+2 feedback "Embers don't feel impactful"): NP+ Rekindles pay (1 + tier)
+    // times the Embers. Embers add linearly, so a 90-Ember Rekindle at 2,000 Embers was +4.4%; at NP+2 it is now +13%.
+    return Math.floor(Math.pow(f - 60, 1.25) / 10 * (1 + relicVal(s, 'heart')) * (1 + npTier(s)));
   }
 
 
@@ -5678,6 +5794,8 @@
       for (const b of (s.hall && s.hall.bench) || []) if (b.rar === 'epic' && b.lv > 0) b.lv = eqLv(b.lv, 1, npcRar('epic').cm);
     }
     s.ladV = 1; if (!HERO_T[s.heroRar]) s.heroRar = 'rare';
+    // v174: old skill trees move onto the Skill Web (same picks, same cost; unlinked ones refunded).
+    { const c = heroCls(s); s.webNote = o.webNote; if (c) { const r = webMigrate(s, c); if (r >= 0) s.webNote = { r, at: Date.now() }; } }
     for (const id of s.party) if (id && (s.hp[id] == null || s.hp[id] <= 0)) s.hp[id] = maxHpOf(s, id);
     return s;
   }
@@ -6431,7 +6549,7 @@
     STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
     VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
-    DEEP, DEEP_BY_CLS, DEEP_TREES, DEEP_COST, SKILL_FULL, SPEC_SLOTS, specSlots, specsLearned, toggleSpec, skTotals,
+    FEAT_PER, DEEP, DEEP_BY_CLS, DEEP_TREES, DEEP_COST, SKILL_FULL, WEB, WEB_LIST, WEB_EDGES, WEB_ADJ, WEB_START, WEB_ANG, webOwned, webPath, webPathCost, learnPath, webMigrate, legacySkill, SPEC_SLOTS, specSlots, specsLearned, toggleSpec, skTotals,
     questCtx, qEv, QDEFS, MKT_SEEN_MS, mktPeers, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
     killFoe, damageFoe, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
