@@ -1,4 +1,4 @@
-/* lh-build 202612092213 */
+/* lh-build 202612100013 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1915,7 +1915,7 @@
       ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting, disenchanting, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, bounties.'],
       ['flame', 'Embers (bonus)', fmt(S.embers), '+4% damage and gold each, for good. Resets with a New Playthrough.', 'Rekindling from floor ' + L.REKINDLE_FLOOR + ' or deeper.'],
       ['flame', 'Embers to spend', fmt(L.emberLeft(S)), 'Hold works and Pip’s Gilded Casket. Spending never lowers the bonus.', 'Every Ember a Rekindle pays, plus ' + L.QUEST_EMBERS + ' for finishing all three daily quests.'],
-      ['star', 'Kindling', fmt(S.kindling || 0), 'Skill tree, bigger pack and extra gear slots (Skills tab).', 'Rekindling.'],
+      ['star', 'Kindling', fmt(S.kindling || 0), 'Skill Web, bigger pack and extra gear slots (Skills tab).', 'Rekindling.'],
       ['relic', 'Sigils', sgn || (signedIn() ? '0' : 'Sign in'), 'Lanternholder, looks, Bag of Holding, campfire spots and packs.', 'Daily quests, rare finds in chests and guardians, world boss weekends.'],
       ['relic', 'Rift tokens', fmt(S.wbTok || 0), 'A world boss Mythic of any set at the Rift Gate (' + L.WB_TOKEN_COST + ' each).', 'World boss weekends, by your damage.'],
       ['relic', 'Boss shards', fmt(sh), 'Upgrading world boss Mythic gear. Trade them under Market, Boss shards.', 'World boss weekends.'],
@@ -3969,6 +3969,74 @@
 
   // ---------- skill tree and Kindling ----------
   const SK_ICON = { hregen: 'leaf', abil: 'star', hp: 'shield', guard: 'shield', power: 'star', dps: 'sword', pdps: 'sword', cd: 'refresh', php: 'users', lantern: 'lantern', dur: 'flare', heal: 'cross', pheal: 'leaf', revive: 'cross', gold: 'coin', dodge: 'eye', loot: 'bag', chest: 'key', crit: 'flare', minion: 'skull' };
+  // ---------- v174 Skill Web: one map for every class, pan with a drag, zoom with the wheel, pinch or the buttons ----------
+  const WCOL = { tank: '#7fa8d8', healer: '#86cf8a', rogue: '#c49be6', mage: '#62c3e6', necro: '#9fd39a', paladin: '#f0c96a' };
+  const WKIND = { s: 'Small', n: 'Notable', a: 'Ability', k: 'Keystone', start: 'Start' };
+  const webV = { x: null, y: null, k: 1, sel: null, cls: null };
+  const webR = k => k.t === 'k' ? 15 : k.t === 'a' ? 13 : k.t === 'n' ? 12 : k.t === 'start' ? 15 : 8;
+  function webNodeText(k) { return k.fx || k.ab || k.t === 'start' ? k.d : L.skillText(k, 1); }
+  function webInfo(onBar) {
+    const k = L.WEB[webV.sel]; if (!k) return '<div class="winfo empty">' + icon('star') + '<span>Tap a node to see what it does. Glowing nodes are next to ones you hold.</span></div>';
+    const st = L.canLearn(S, k.id), path = st === 'locked' ? L.webPath(S, k.id) : null, pc = path ? L.webPathCost(S, k.id) : 0;
+    const area = k.cls ? L.CLASSES[k.cls].name + (k.bn ? ' · ' + k.bn : '') + (k.pn ? ' · ' + k.pn : '') : 'Shared ground';
+    let act;
+    if (st === 'max') act = k.ab ? (onBar.includes(k.ab.id) ? '<button class="btn ghost small" data-specbar="' + k.ab.id + '">Take off bar</button>' : onBar.length < L.specSlots(S) ? '<button class="btn small" data-specbar="' + k.ab.id + '">Put on bar</button>' : '<em class="klock">Bar full: take one off first</em>') : '<em class="kmax">Learned</em>';
+    else if (st === 'ok') act = '<button class="btn small" data-learn="' + k.id + '">Learn <span class="kcost">' + icon('flame') + k.cost + '</span></button>';
+    else if (st === 'ascend') act = '<em class="klock">' + icon('lock') + 'Keystones need an Epic or Legendary hero</em>';
+    else if (st === 'points') act = '<em class="klock">Needs ' + k.cost + ' Kindling</em>';
+    else if (path) act = '<button class="btn small' + ((S.kindling || 0) >= pc ? '' : ' ghost') + '" data-learnpath="' + k.id + '"' + ((S.kindling || 0) >= pc ? '' : ' disabled') + '>Learn path · ' + path.length + ' nodes <span class="kcost">' + icon('flame') + pc + '</span></button>';
+    else act = '<em class="klock">' + icon('lock') + 'No path yet</em>';
+    return '<div class="winfo wi-' + k.t + '"><div class="kic" style="color:' + (WCOL[k.cls] || 'var(--gold)') + '">' + icon(k.ab ? 'star' : SK_ICON[k.k] || (k.t === 'k' ? 'flare' : 'star')) + '</div><div class="ktx"><b>' + esc(k.n) + '</b><small class="wkind">' + WKIND[k.t] + ' · ' + esc(area) + '</small><small>' + esc(webNodeText(k)) + (k.only ? ' <em class="wonly">(' + L.CLASSES[k.only].name + ' only)</em>' : '') + '</small>' + act + '</div></div>';
+  }
+  function webHtml(cls, onBar) {
+    if (webV.cls !== cls || webV.x == null) { const st = L.WEB[L.WEB_START(cls)]; webV.x = st.x * 0.75; webV.y = st.y * 0.75; webV.k = 1.1; webV.cls = cls; }
+    const own = id => L.webOwned(S, id, cls), path = webV.sel && !own(webV.sel) ? new Set(L.webPath(S, webV.sel) || []) : new Set();
+    let e = '', n = '', lab = '';
+    for (const [a, b] of L.WEB_EDGES) {
+      const A = L.WEB[a], B = L.WEB[b], oa = own(a), ob = own(b), pth = (path.has(a) || oa) && (path.has(b) || ob) && (path.has(a) || path.has(b));
+      e += '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '" class="' + (oa && ob ? 'on' : pth ? 'pth' : oa || ob ? 'near' : '') + '"/>';
+    }
+    for (const k of L.WEB_LIST) {
+      const o = own(k.id), st = o ? 'max' : L.canLearn(S, k.id), r = webR(k), col = WCOL[k.cls] || '#e9c46a';
+      const cl = 'wn w' + k.t + (o ? ' got' : st === 'ok' ? ' open' : st === 'points' || st === 'ascend' ? ' near' : '') + (path.has(k.id) ? ' pth' : '') + (webV.sel === k.id ? ' sel' : '');
+      const shape = k.t === 'k' ? '<polygon points="' + [0, 1, 2, 3, 4, 5].map(i => { const t = Math.PI / 3 * i; return (k.x + Math.cos(t) * r).toFixed(1) + ',' + (k.y + Math.sin(t) * r).toFixed(1); }).join(' ') + '"/>'
+        : k.t === 'a' ? '<rect x="' + (k.x - r * .8) + '" y="' + (k.y - r * .8) + '" width="' + r * 1.6 + '" height="' + r * 1.6 + '" rx="3" transform="rotate(45 ' + k.x + ' ' + k.y + ')"/>'
+        : '<circle cx="' + k.x + '" cy="' + k.y + '" r="' + r + '"/>';
+      n += '<g class="' + cl + '" data-wn="' + k.id + '" style="--c:' + col + '">' + shape + '<circle class="hit" cx="' + k.x + '" cy="' + k.y + '" r="' + Math.max(r + 6, 16) + '"/></g>';
+      if (k.t === 'start') lab += '<text x="' + Math.round(k.x * 0.76) + '" y="' + Math.round(k.y * 0.76 + 5) + '" class="wlab" style="fill:' + col + '">' + L.CLASSES[k.cls].name + '</text>';
+    }
+    const learned = L.specsLearned(S);
+    return '<div class="wmap" id="wmap"><svg id="wsvg" preserveAspectRatio="xMidYMid meet"><g id="wg">' + e + n + lab + '</g></svg>' +
+      '<div class="wzoom"><button class="btn ghost small" data-wz="in" aria-label="Zoom in">+</button><button class="btn ghost small" data-wz="out" aria-label="Zoom out">−</button><button class="btn ghost small" data-wz="home" aria-label="Back to my start">' + icon('lantern') + '</button></div></div>' +
+      webInfo(onBar) +
+      (learned.length ? '<div class="wbar"><small>On your bar (' + onBar.length + ' of ' + L.specSlots(S) + (L.specSlots(S) < 4 ? ', 4 once your hero is Legendary' : '') + ')</small><div>' + learned.map(a => '<button class="chip' + (onBar.includes(a.id) ? ' on' : '') + '" data-specbar="' + a.id + '">' + esc(a.name) + '</button>').join('') + '</div></div>' : '');
+  }
+  function webView() {
+    const svg = $('wsvg'), g = $('wg'); if (!svg || !g) return;
+    const w = svg.clientWidth || 600, h = svg.clientHeight || 400, k = webV.k * Math.min(w, h) / 520;
+    g.setAttribute('transform', 'translate(' + (w / 2 - webV.x * k).toFixed(1) + ' ' + (h / 2 - webV.y * k).toFixed(1) + ') scale(' + k.toFixed(4) + ')');
+    svg.classList.toggle('far', webV.k < 0.8);
+  }
+  function webBind() {
+    const svg = $('wsvg'); if (!svg) return; webView();
+    const pts = new Map(); let moved = 0, last = null, pinch = 0;
+    const scaleNow = () => webV.k * Math.min(svg.clientWidth || 600, svg.clientHeight || 400) / 520;
+    const zoom = f => { webV.k = Math.max(0.45, Math.min(3, webV.k * f)); webView(); };
+    svg.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; last = [e.clientX, e.clientY]; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    svg.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch); pinch = d; moved = 99; return; }
+      const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 6) { const k = scaleNow(); webV.x -= dx / k; webV.y -= dy / k; webView(); try { svg.setPointerCapture(e.pointerId); } catch (_) {} }
+    });
+    const up = e => {
+      const tap = pts.size === 1 && moved <= 6; pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+      if (!tap) return;
+      const g = e.target.closest && e.target.closest('[data-wn]'); webV.sel = g ? g.dataset.wn : null; updateSkills();
+    };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = 0; });
+    svg.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+  }
   function updateSkills() {
     const box = $('skills'); if (!box) return;
     const cls = L.heroCls(S), k = S.kindling || 0;
@@ -3976,25 +4044,13 @@
     $('kindcount').textContent = k ? k : hp ? '+' + hp : '';
     paintSheet();
     if (!cls) { box.innerHTML = ''; return; }
-    const tree = L.SKILL_TREES[cls], c = L.CLASSES[cls], deep = L.DEEP_BY_CLS[cls] || [];
+    const c = L.CLASSES[cls];
     const onBar = L.heroSpecs(S).map(a => a.id);
-    const specBtn = ab => onBar.includes(ab.id) ? '<button class="btn ghost small" data-specbar="' + ab.id + '">Take off bar</button>' : '<button class="btn small' + (onBar.length < L.specSlots(S) ? '' : ' ghost') + '" data-specbar="' + ab.id + '"' + (onBar.length < L.specSlots(S) ? '' : ' disabled') + '>' + (onBar.length < L.specSlots(S) ? 'Put on bar' : 'Bar full') + '</button>';
-    const node = sk => {
-      const r = (S.skills || {})[sk.id] || 0, st = L.canLearn(S, sk.id), cost = L.skillCost(sk);
-      const pips = '<span class="kp">' + Array.from({ length: sk.r }, (_, i) => '<i class="' + (i < r ? 'on' : '') + '"></i>').join('') + '</span>';
-      const btn = st === 'max' ? (sk.ab ? specBtn(sk.ab) : '<em class="kmax">Mastered</em>') : st === 'locked' ? '<em class="klock">' + icon('lock') + (sk.bridge ? 'Learn the first skill of ' + tree[sk.bridge[0]].b + ' or ' + tree[sk.bridge[1]].b : 'Learn the skill above') + '</em>'
-        : st === 'ascend' ? '<em class="klock">' + icon('lock') + 'Ascend your hero to Epic first</em>'
-        : '<button class="btn small' + (st === 'ok' ? '' : ' ghost') + '" data-learn="' + sk.id + '"' + (st === 'ok' ? '' : ' disabled') + '>' + (r ? 'Rank up' : 'Learn') + ' <span class="kcost">' + icon('flame') + cost + '</span></button>';
-      return '<div class="knode ' + (sk.deep ? 'd' + sk.t : 't' + sk.tier) + (r ? ' got' : '') + (st === 'locked' ? ' lock' : '') + '"><div class="kic">' + icon(SK_ICON[sk.k] || 'star') + '</div><div class="ktx"><b>' + sk.n + '</b>' + pips + '<small>' + L.skillText(sk, r || 1) + (sk.r > 1 && r ? ' now' : '') + '</small>' + btn + '</div></div>';
-    };
     const capNext = L.BAG_UPS_MAX - (S.bagUps || 0), bc = L.bagUpCost(S);
-    box.innerHTML = '<div class="khead"><div><h3>' + esc(L.memberById('you').name) + '’s ' + c.name + ' skills</h3><small>Spend Kindling to learn skills ' + tipI('Your hero’s skills work while they are in the party. Kindling comes from rekindling.') + '</small></div>' +
+    box.innerHTML = '<div class="khead"><div><h3>' + esc(L.memberById('you').name) + '’s Skill Web</h3><small>Start at the ' + c.name + ' spot and grow outward ' + tipI('One web for every class. Learn any node next to one you hold. Your hero’s skills work while they are in the party. Kindling comes from rekindling.') + '</small></div>' +
       '<div class="kbal">' + icon('flame') + '<b>' + k + '</b><small>Kindling</small></div></div>' +
-      '<div class="ktree">' + tree.map((br, bi) => '<div class="kbranch"><h4>' + br.b + '</h4>' + br.s.map(node).join('<i class="klink"></i>') +
-        '<div class="kfork">' + ['a', 'b'].map(p => { const l = deep.filter(k => k.branch === bi && k.path === p); return '<div class="kpath"><h5>' + esc(l[0].pn) + '</h5>' + l.map(node).join('<i class="klink"></i>') + '</div>'; }).join('') + '</div></div>').join('') + '</div>' +
-      '<div class="kbridges"><h4>Bridges</h4><small>Each links two branches. Learn the first skill of either one to open it.</small><div class="kbrow">' + deep.filter(k => k.bridge).map(node).join('') + '</div></div>' +
-      (L.specsLearned(S).length > L.specSlots(S) ? '<p class="kslots">' + icon('star') + '<span>Your bar holds ' + L.specSlots(S) + ' learned abilities' + (L.specSlots(S) < 4 ? ' (4 once your hero Ascends to Legendary)' : '') + '. Take one off the bar to make room for another.</span></p>' : '') +
-      '<div class="kfoot"><span>Spent ' + L.skillSpent(S) + ' of ' + L.SKILL_FULL + '</span>' + (L.skillSpent(S) ? '<button class="btn ghost small" id="k-reset">Reset tree</button>' : '') + '</div>' +
+      webHtml(cls, onBar) +
+      '<div class="kfoot"><span>Spent ' + L.skillSpent(S) + ' Kindling on the web</span>' + (L.skillSpent(S) ? '<button class="btn ghost small" id="k-reset">Reset web</button>' : '') + '</div>' +
       '<h3 class="sub">Spend Kindling</h3><div class="kshop">' +
       '<div class="kitem"><div class="kic">' + icon('bag') + '</div><div><b>Bigger pack</b><small>+' + L.BAG_STEP + ' bag slots. You have ' + (S.boh ? 'endless room with your Bag of Holding' : L.bagCap(S)) + '.</small></div>' +
       (capNext > 0 ? '<button class="btn small" id="k-bag"' + (k >= bc ? '' : ' disabled') + '>' + bc + ' Kindling</button>' : '<em class="kmax">Full size</em>') + '</div>' +
@@ -4002,9 +4058,14 @@
       L.KINDLE_UPS.map(u => { const r = (S.kup || {})[u.id] || 0, c = L.kupCost(S, u.id);
         return '<div class="kitem"><div class="kic">' + icon(u.icon) + '</div><div><b>' + u.name + ' <span class="kp">' + Array.from({ length: u.max }, (_, i) => '<i class="' + (i < r ? 'on' : '') + '"></i>').join('') + '</span></b><small>' + u.desc + '.' + (r ? ' Rank ' + r + ' of ' + u.max + '.' : '') + '</small></div>' +
           (c ? '<button class="btn small" data-kup="' + u.id + '"' + (k >= c ? '' : ' disabled') + '>' + c + ' Kindling</button>' : '<em class="kmax">Maxed</em>') + '</div>'; }).join('') +
-      '</div><h3 class="sub">Change class</h3><div class="kshop"><div class="kitem respec"><div class="kic">' + icon('refresh') + '</div><div><b>Take up a new class</b><small>Your hero becomes another class. Every Kindling spent on the skill tree comes back, then the change costs ' + L.CLASS_CHANGE_COST + '. Pack size, gear slots and upgrades stay as they are. Done at camp.</small></div><button class="btn small ghost" id="k-respec"' + (k + L.skillSpent(S) >= L.CLASS_CHANGE_COST || L.HERO_CLASSES.some(c => c !== cls && clsOwned(c) && L.freeClassChange(S, c)) ? '' : ' disabled title="Needs ' + L.CLASS_CHANGE_COST + ' Kindling, counting what your tree would refund"') + '>' + L.CLASS_CHANGE_COST + ' Kindling</button></div></div>';
+      '</div><h3 class="sub">Change class</h3><div class="kshop"><div class="kitem respec"><div class="kic">' + icon('refresh') + '</div><div><b>Take up a new class</b><small>Your hero becomes another class. Every Kindling spent on the Skill Web comes back, then the change costs ' + L.CLASS_CHANGE_COST + '. Pack size, gear slots and upgrades stay as they are. Done at camp.</small></div><button class="btn small ghost" id="k-respec"' + (k + L.skillSpent(S) >= L.CLASS_CHANGE_COST || L.HERO_CLASSES.some(c => c !== cls && clsOwned(c) && L.freeClassChange(S, c)) ? '' : ' disabled title="Needs ' + L.CLASS_CHANGE_COST + ' Kindling, counting what your web would refund"') + '>' + L.CLASS_CHANGE_COST + ' Kindling</button></div></div>';
+    webBind();
   }
   $('skills') && $('skills').addEventListener('click', e => {
+    const wz = e.target.closest('[data-wz]');
+    if (wz) { const v = wz.dataset.wz; if (v === 'home') { const st = L.WEB[L.WEB_START(L.heroCls(S))]; webV.x = st.x * 0.75; webV.y = st.y * 0.75; webV.k = 1.1; } else webV.k = Math.max(0.45, Math.min(3, webV.k * (v === 'in' ? 1.3 : 1 / 1.3))); webView(); return; }
+    const lp = e.target.closest('[data-learnpath]');
+    if (lp) { if (L.learnPath(S, lp.dataset.learnpath)) { sfx.buy(); save(); updateSkills(); updateAbilities(true); } return; }
     const b = e.target.closest('[data-learn]');
     if (b) { if (L.learnSkill(S, b.dataset.learn)) { sfx.buy(); save(); updateSkills(); updateAbilities(true); } return; }
     const sb = e.target.closest('[data-specbar]'); if (sb) { if (L.toggleSpec(S, sb.dataset.specbar)) { save(); updateSkills(); updateAbilities(true); } return; }
@@ -4028,7 +4089,7 @@
     }
     if (e.target.closest('#k-reset')) {
       if (!campGate(true)) return;
-      modal('<div class="center"><h2>Reset your skill tree?</h2><p>All ' + L.skillSpent(S) + ' Kindling comes back to you so you can choose again. You can only do this at camp.</p><div class="row"><button class="btn ghost" id="r-no">Keep it</button><button class="btn" id="r-yes">Reset</button></div></div>', md => {
+      modal('<div class="center"><h2>Reset your Skill Web?</h2><p>All ' + L.skillSpent(S) + ' Kindling comes back to you so you can choose again. You can only do this at camp.</p><div class="row"><button class="btn ghost" id="r-no">Keep it</button><button class="btn" id="r-yes">Reset</button></div></div>', md => {
         md.querySelector('#r-no').onclick = closeModal;
         md.querySelector('#r-yes').onclick = () => { L.resetSkills(S); save(); closeModal(); updateSkills(); };
       });
@@ -8033,7 +8094,7 @@
         '<b>Party</b>: who fights, and in what order.',
         '<b>Camp</b>: resting companions, camp jobs and training.',
         '<b>Gear</b>: dress your characters.',
-        '<b>Skills</b>: your character sheet, skill tree and rekindling.',
+        '<b>Skills</b>: your character sheet, Skill Web and rekindling.',
         '<b>Market</b>: buy and sell gear, mail and the Sigil exchange.',
         '<b>Guild</b>: invite other players’ heroes into your party.',
         '<b>PvP</b>: the Ember Ring, duels against other players’ heroes.',
@@ -8231,7 +8292,7 @@
         'Each boss guards a four-piece <b>Mythic</b> set, the strongest gear in the game, above Legendary. A drop is rare (under 3% a weekend even for the strongest delvers), so most delvers earn theirs slowly with Rift tokens (' + L.WB_TOKEN_COST + ' for a piece at the Rift Gate) and boss shards for upgrades.']],
       ['Abilities', 'i:star', 'Each party member has one ability; your hero can learn more.', [
         'They fire by themselves. Turn that off under the arena to time them.',
-        'Keys <b>1 to 5</b> use them; <b>6 to 9</b> are abilities learned in the skill tree.']],
+        'Keys <b>1 to 5</b> use them; <b>6 to 9</b> are abilities learned on the Skill Web.']],
     ] },
     { id: 'gear', name: 'Gear and loot', icon: 'gear-armor', topics: [
       ['Locking items', 'i:lock', 'Tap an item in your pack and choose Lock to protect it.', [
@@ -8322,12 +8383,13 @@
         '<b>WIS</b> healing and faster abilities. <b>CHA</b> gold. <b>LCK</b> a little of everything.',
         'Your class <b>favours two stats</b>; points there count 50% more.',
         'Spend points at the top of the Skills tab. A reset costs 50 Sigils.']],
-      ['Skill tree and Kindling', 'i:flare', 'Rekindling earns Kindling, spent on your hero’s class tree.', [
-        'Three branches of four skills. The fourth teaches a new ability (keys 6 to 9).',
-        'After the third skill each branch splits into two paths: small skills, a notable, a new ability and a keystone. Keystones are big trade-offs and need an Ascended hero. Bridge skills link two branches.',
-        'Your bar holds 3 learned abilities (4 for a Legendary hero). Put them on or take them off the bar in the tree.',
+      ['Skill Web and Kindling', 'i:flare', 'Rekindling earns Kindling, spent on the Skill Web.', [
+        'One web for every class. Your hero starts on its class’s spot and learns any node next to one it holds. Tap a far node and Learn path buys the cheapest way there.',
+        'Each class’s ground has three branches that fork into two paths: small skills, notables, abilities (keys 6 to 9) and keystones. Keystones are big trade-offs and need an Ascended hero.',
+        'Walk into another class’s ground for its skills and abilities. Skills tied to one class (ability power, skeletons, revives) only work for that class.',
+        'Your bar holds 3 learned abilities (4 for a Legendary hero). Tap a chip under the web to put one on or take it off.',
         'Kindling also buys pack space, extra rings and a second trinket slot.',
-        'Reset the tree free at camp. Change class at camp for ' + L.CLASS_CHANGE_COST + ' Kindling.']],
+        'Reset the web free at camp. Change class at camp for ' + L.CLASS_CHANGE_COST + ' Kindling.']],
       ['Rekindling', 'i:lantern', 'At hero level ' + L.unlockOf('rekindle').lv + ', from floor ' + L.REKINDLE_FLOOR + ' or deeper, start again from floor 1 for permanent Embers.', [
         'Each <b>Ember</b> adds 4% damage and gold forever.',
         'In NP+ every Rekindle pays more Embers: twice as many in NP+1, three times in NP+2, and so on.',
@@ -8560,7 +8622,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 174, date: 'December 2026', title: 'Brighter Rekindles in NP+', items: [
+    { v: 174, date: 'December 2026', title: 'The Skill Web', items: [
+      'The skill tree is now one Skill Web shared by every class. Start on your class’s spot and forge your own path, even into other classes’ ground.',
+      'Tap any node to see it. Learn path buys every node on the way.',
+      'Your old tree moved onto the web for the same Kindling. Anything that no longer links up was refunded.',
       'Rekindling in NP+ now pays more Embers: twice as many in NP+1, three times in NP+2, and so on up the tiers.']},
     { v: 173, date: 'December 2026', title: 'A deeper skill tree', items: [
       'The skill tree goes deeper: after each branch’s third skill it splits into two paths, with new small skills, a notable, a new ability and a keystone. Three bridge skills link the branches. Every skill you already have stays.',
@@ -8918,6 +8983,8 @@
   if (S.hero && !S.notesShown && S.tut && !S.tut.done && Date.now() - (S.created || 0) < 864e5) S.notesShown = NOTES_V;
   const tutBusy = () => S.tut && !S.tut.done && Date.now() - (S.created || 0) < 864e5;
   setInterval(() => { if (S.hero && (S.notesShown || 0) < NOTES_V && $('modal').hidden && !sceneOpen && !tutBusy()) openNotes(); }, 3000);
+  // v174: tell a player once that their old tree moved onto the Skill Web (and what came back).
+  if (S.webNote && !S.webNote.shown) setTimeout(() => { S.webNote.shown = 1; toast('star', 'Your skills moved to the Skill Web', S.webNote.r > 0 ? S.webNote.r + ' Kindling came back for picks that no longer link up.' : 'Every pick kept, same Kindling. Open the Skills tab to grow it.', ''); save(); }, 5000);
   // ---------- trading post: market and player mail ----------
   // Items and gold live in each player's save, so the client moves them; the server keeps
   // listings, offers and letters so both sides see the same thing.
