@@ -1,4 +1,4 @@
-/* lh-build 202612100013 */
+/* lh-build 202612100014 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -3367,3 +3367,5 @@ details.gcard .gmore{padding:8px 0 2px 68px}
 .wbar>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .wbar .chip{padding:5px 10px;border-radius:999px;border:1px solid var(--line2);background:#11151c;color:var(--dim);font-size:12.5px;cursor:pointer}
 .wbar .chip.on{border-color:#f2c14e;color:#f2c14e}
+.winfo.empty>svg,.winfo.empty>.ic{width:20px;height:20px;flex:none}
+.winfo.empty{min-height:0}
