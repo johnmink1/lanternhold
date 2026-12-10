@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v162 is live (3 Dec 2026). The next release is v163. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v173 is live (9 Dec 2026). The next release is v174. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -10,13 +10,15 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 
 Do not ship changes one at a time. Collect everything John asks for into one numbered release, build and test it all together, then ship it once with a single summary of what changed. Only an urgent fix to something broken goes out on its own.
 
+Bug fixes (John, 6 Dec 2026: "dont wait for my ok... just respond if you can fix bugs quickly and deploy"): a player bug that can be fixed quickly ships as soon as it is tested, and the Discord reply about it goes out without waiting for John. Game-mechanic and balance changes, and AWS deploys, still go to John first.
+
 ## Feature freeze (John, 27 Nov 2026; lifted 30 Nov for Acts Two to Four)
 
 John, 27 Nov 2026 17:14 UTC, after v142: "no more game updates outside of QoL and bug patches." Until he lifts it:
 - Build only quality-of-life changes (layout, wording, readability, phone fixes, small conveniences) and bug or exploit fixes. No new systems, classes, modes, currencies, rewards or balance changes; bring any of those to John as a proposal instead of building them.
 - Discord asks: cosmetic and visual fixes still go in without asking; feature requests are logged for after the freeze.
 - Docs, wiki, Guide, roadmap and itch.io text are kept current through the latest release (last full pass: 27 Nov 2026, through v142; itch.io through v152 on 1 Dec 2026).
-- The public roadmap still shows Expeditions for December. If the freeze runs into December, ask John whether to move the date before it passes.
+- Roadmap (John, 6 Dec 2026): every act is open, so the Guide's Roadmap tab is now one short "Coming next" card (same `ROADMAP` array, one entry, no act track; wiki page /wiki/roadmap/ titled Coming next). Keep it to what is still on the way, spoiler-free. Test tests/ui/comingnext.ui.js.
 
 ## Where the code lives
 
@@ -67,6 +69,84 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v174 (10 Dec 2026, John: "the full tree sort of like path of exile... so they can forge their own path", picked "One shared web, class start points"; "Embers only"): Skill Web + NP+ Embers
+- Skill Web (core.js `buildWeb`, `WEB`, `WEB_LIST`, `WEB_EDGES`, `WEB_ADJ`, `WEB_START`, `webOwned`, `webPath`, `learnPath`, `webMigrate`). One web of 313 nodes for every class: hub + ring of 6, each class start (`w.<cls>.s`, owned free by that class) with 3 spokes (old ranks as nodes `w.c.b.0-5`, capstone `.6`, ability `.7`), the v173 paths forked off the capstone (`.a0-a2`, `.b0-b3`), 2 class bridges (`w.c.x.0/1`) and crossroads between neighbours (`w.cr.c.0-2`). Costs equal the old tree (1/2 per rank, capstone 3, ability 4, deep as v173, links 1), so `webMigrate` re-places an old save for the same Kindling and refunds only picks that no longer link to the start (runs once in migrate, sets `s.webNote` for a one-time toast). Learn = adjacent to an owned node; keystones still need heroRar epic+. `ONLY_KEYS` (power, dur, minion, revive) work only for their class (`k.only`). Any class's ability can go on the bar. UI: ui.js `webHtml` / `webBind` (SVG map, drag, wheel/pinch zoom, tap for info, Learn path). Legacy `SKILL_TREES` / `DEEP` stay only for migration and the wiki's branch names. Tests tests/web.test.js, tests/ui/skillweb.ui.js.
+- Embers: `embersFor` x (1 + npTier). Server save check (savecheck.js `emberMax` x (1+np)) deployed 9 Dec 23:57 UTC via infra/deploy/v174/embers.sh (pinned 443f4f2; live base was the #174 bundle ee684545, so #175's server-time ties also went live then). Backup ~/lhbak/lanternhold-save-202612092357.zip. Test tests/npembers.test.js, infra/test/v174.test.js.
+
+## v173 (9 Dec 2026, John: picked "All: tree, Temper, quests, sims", then "dont wait for my OK, deploy when done"): Kyvia's NP+2 feedback
+Kyvia, Discord 9 Dec 2026: Rekindle weak late, gear swaps tedious, NP+ slope steep, Market/rent quests dead with few NP+2 players.
+- Deep skill tree (core.js `DEEP_TREES`, `DEEP`, `DEEP_BY_CLS`; mockup project files skill-tree/index.html). Old skills keep ids/effects (no migration). After tier 2 each branch forks: path A = 2 smalls + keystone (5, needs heroRar epic+, canLearn 'ascend'), path B = 2 smalls + notable (3) + new ability (4). 3 bridges (`c.x.i`, need tier 0 of either neighbour). Full tree 99 (`SKILL_FULL`). Effects are stat bundles on existing `sk()` keys plus new `hregen` (party heals share of max HP a second, capped 2%, cut by npHealCut). `skTotals` caches per skills object. Abilities: `specsLearned`, bar = `specSlots` 3 (+1 Legendary hero), `toggleSpec` / `s.specOff`. New ability fx `rally` (party damage) and `pouch` (seconds of pipRate gold). Keys 6-9. Tests tests/deeptree.test.js, tests/ui/deeptree.ui.js.
+- Armorer Temper (`temper`, `canTemper`, `temperCost`): raises ilvl to `npIlvl(maxFloor)` (never above a fresh drop), keeps everything else, sets `t` to the current tier. Cost 0.5-3 h of income by share of item level gained. Not curios, goblin sacks, Gilded rings. Test tests/temper.test.js.
+- Market quests (`mbuy`, `msold`) roll in an NP+ tier only if `s.mktSeen` (set by ui.js loadMarket when another seller's listing shows, same tier and mode, last 3 days). Baseline: 31 of 200 NP+2 boards had a dead Market quest, now 0. Test tests/mktquest.test.js.
+- Embers and NP+ slope: NOT changed (John chose the steep curve on 26 Nov). Formula numbers sent to John 9 Dec for a pick.
+- Also bundled: #186 Pip crate reveal (below) and #182 Guide first-clear relic wording.
+
+## v173 part: Pip crate reveal pop-up
+- John, 8 Dec 2026: "when you buy a pip cache.. have a little popup window that shows what you got.. if its an item display the item and stats." Opening a Pouch, Coffer or Casket now calls `crateReveal` (ui.js, after the Pip panel): one compact item card per piece (rarity, type, slot, power level needed, item level, stats, enchants, job affix, set, and `compareTag` for the first roster member who can wear it), a Curio card with its power, and Open another / View in pack / Close. The counter line and bell log still happen. Click logic moved into `buyCrate(id)` so Open another reuses it. Styles `.preveal` in style.css. Test: `tests/ui/pipreveal.ui.js`.
+
+## v170 (8 Dec 2026, hotfix): unpaid wages emptied the whole roster at once
+- John's own save, 8 Dec 06:41 UTC: wages passed an hour unpaid and all 8 Legendary hires plus a Common left in one tick (Greaves stayed: wage-free Quartermaster). `payWages` let the walker take only their share of `s.owed`, so the ratio debt / remaining wages never fell below 1 and the `while` loop emptied the roster. Same cascade emptied Chipplin's roster in the v168 Rekindle bug.
+- Fix: one hire walks off per call; the debt left is capped at half an hour of the remaining wages. With no income the next leaves ~30 min later. Hires who left unpaid within 5 s of another come back free once per save (`s.casFree`, John's card). Test: `tests/rekindlewage.test.js`.
+- Why John's wages went unpaid overnight is not known yet (gold ~94M vs ~21B/h wages); needs his activity log.
+
+## v169 (7 Dec 2026, hotfix): blank Guild tab
+- Chipplin's Moss (a story companion sent back to the Hall with v141 `storyRelease`, then hired again as Rare) walked off in the v168 bug. `npcRelease` wrote a bench entry with no name and no story mark (hire `m` is null for story/legend hires), so `npcCard` drew `{ name: undefined, cls: undefined }`, `paintBoard` threw and the whole Guild tab stayed empty, hiding the free rehire. Rehiring would also have made a nameless NPC.
+- Fix: `npcRelease` marks such entries `legend: 1, story: 1`; `npcMigrate` adds the mark to old nameless bench entries of story companions; `npcCard` falls back to `memberById`. Tests: `tests/rekindlewage.test.js` (Moss cases), `tests/ui/rkfree.ui.js` (Guild blank before the fix).
+
+## v168 (7 Dec 2026, hotfix under John's bug rule, he picked "Fix plus free rehire"): Rekindle wage debt
+- Bug (Chipplin, 7 Dec 19:14 UTC): he Rekindled while owing a few minutes of deep-floor wages (`s.owed`). Rekindle sets power levels to 1, `maxFloor` to 1 and gold to 0, so `wagesPerHour` fell ~850x and the old debt counted as over an hour unpaid: `payWages` sent all 9 hires to the bench at once (why 'unpaid', lv 1, bench price ~17B each). Gear stayed in the pack (npcRelease only unequips).
+- Fix: `rekindle()` sets `s.owed = 0`. `npcMigrate` runs once per save (`s.rkFree`): bench entries with why 'unpaid' and lv <= 1 become a free rehire (the existing "Hire back · free" button) for 3 more days. Tests: `tests/rekindlewage.test.js` (before the fix 5 of 10 fail), `tests/ui/rkfree.ui.js`.
+- Found with read-only `infra/tools/savediff.py` (branch claude/project-thread-ya5a53): one player's save vs their daily snapshots + today's activity log.
+- Save checks gap seen on the way: a save held in watch mode never becomes the trusted reference and takes no daily snapshot, so once held, a player stays held (Chipplin since 5 Dec 06:00 UTC, 3x the gold rule) and has no newer snapshot. Not changed; for the enforce.sh review.
+
+## v167 (shipped 7 Dec 2026, PR #179): findability cleanup (John, 7 Dec 2026: "ok fix them" on the cleanup audit)
+
+Audit doc "Lanternhold cleanup ideas" (Claude Doc, https://claude.ai/artifact/6Yk7cjRa8qnGLbrhKBYKVa); screens in project files `cleanup-audit/` (before: `shots/`, after: `after/`). All display only, no mechanics.
+- The Hold has a door: `tent('hold')` on the camp card (with the egg-ready count, `hatchN()`), and "The Hold" first in the phone Town menu (`data-tohold`). Hold buttons keep job names with the building under them ("Armorer · The Forge").
+- Guild tab switch (`#guildseg`, `guildV`, localStorage `lh_guildv`): Expeditions / Hire / Players; festival card stays on top. Recruit players, the online count -> Players; Hold Map Room -> Expeditions.
+- Party and Gear show `campSlimHtml()` (one line, `.campbar.slim`, `.deep` hides the label on phones); the full card stays on Camp (`#campbar2`).
+- Wallet: tap the gold stat (`openWallet`), 9 currencies. The phone tip on gold is skipped (`.purse div.stat[data-tip]:not(.gold)`).
+- Embers to spend beside the Ember bonus on wide screens (`#embspend`, hidden at 900px and under) and in the Hold works header.
+- Guide: cards are `<details>` (`gCard`), search box (`guideFind`), `openGuide(cat, topic)` opens one card, `helpQ(cat, title)` puts a "?" on Hold, Hold works, Hatchery, Guild sections, Quests, Damage test, Rekindle/NP+/Crystal. Topic moves + 4 new cards are applied right after `GUIDE` (Camp -> "Camp and the Hold").
+- Chapter goal is tappable (Crystal/NP+/Rekindle goals -> Skills, "Rekindle & NP+"; else the Map). Names: Hold works everywhere, Training Grounds -> Damage test, Ring panel "The Ember Ring (PvP)".
+- Quests window: daily quests first; Finding Sigils and Today's limits fold (`.qfold`). Phones show the word Quests on the chip.
+- Also bundles PR #176 (Coming next card) and #177 (tap the pet). Hotfix PR #178 (feats +1% text, empty seat -> Guild tab) already live. Test `tests/ui/cleanup.ui.js`.
+
+## v164 Embers board (John, 5 Dec 2026: "add in a leaderboard for top embers")
+
+- Codex > Leaderboard has an **Embers** tab (`lbView === 'embers'`, `loadEmbers` in ui.js): top 10 by Embers earned, all time = `emberSpend + emberSpent`. Chosen over the power bonus `s.embers`, which resets on every NP+ start, and over "to spend", which drops when you buy Hold works. Saves from before v161 started "to spend" at their Embers then, so older NP+ tiers' Embers are not counted. A Hardcore slot sees the Hardcore list. Phone: the five-tab switch uses `.lbseg button` 5px padding, 12px text, nowrap.
+- Server: `save.js` `hof()` adds `em` to the hero row's `hf`; `hof.js` adds `embers` (top 10; `top()` takes a count) to the main list and `hc`. Admins, banned and 60-day-idle heroes left out like the rest of the Hall of Fame. Same `infra/deploy/v164/server.sh` as the boss personal best. Until it runs the tab says "The Embers board opens soon." Tests `infra/test/embersboard.test.js` (NODE_PATH=infra/test/mock) + `tests/ui/embersboard.ui.js`.
+
+## v166: hero rarity ladder + Ascension (live 6 Dec 2026) (John, 6 Dec 2026, after Kyvia's "Heroes need a boost")
+
+- John: "for heros we should have common, uncommon, rare, legendary and epic. each with its own power ratings, growth, abilities and cost"; picked "Yes, hero Ascends". `NPC_RAR` rows carry `pow` (power on TIER 0), `cm` (training price x TIER 0 cost) and `g` (milestone growth below/from 200). Epic is now pow 200, cm 11.5 (~5x a Rare for the same gold, was 1.2x); Common/Uncommon grow x1.8/x1.9 per milestone; Legendary (TIER 1) unchanged.
+- `eqLv(L, from, to)` = the power level the same gold buys at another price. Old saves' Epic hires and bench entries are rebased once (`ladV`), new Epic hires join at the gold-equal level, and `npcWageAt` multiplies by `cm` so Epic wages stay where they were.
+- Hero Ascension: `s.heroRar` (`HERO_T` rare/epic/legendary), `ASCEND` gates (Epic: floor 100 + 200 Embers; Legendary: floor 200 + 800 Embers, from `emberSpend`), `ascend()` rebases `levels.you` at equal gold. Kept through Rekindle and NP+ (`NP_KEEP`). Hero profile > Rarity section has the button and a confirm step.
+- Gear: `wearLv` (power level at the Rare price, >= `lvl`) decides `canWear` and Mythic item levels, so Ascending never takes gear off. The published hero level (Players Guild, leaderboard) is `wearLv` too; borrowed copies fight with the real build card.
+- Save check (`savecheck.js`, point `hr`): an Epic/Legendary hero needs at least 200/1,000 Embers ever spent; rising since the reference needs the floor (same NP+ tier) and that step's Embers spent in between; the rank going down is held. Ships in `infra/deploy/v165/server.sh` (now pinned 8e08731 / script fcc2854; keep branch claude/ties-servertime). Test `infra/test/v166.test.js`.
+- Not built yet: the guardian trial (the gate is the floor). Tests `tests/ascend.test.js`, `tests/ui/ascend.ui.js`, `tests/ui/powertile.ui.js` (tile is now Rarity).
+
+## v165: quest item level text, Legendary Power tile (client, live 6 Dec 2026); board ties server part still held (Kyvia, Discord 5 Dec 2026)
+
+- v166 (Codex review): `hf.fa` comes from the save, so the hero row also keeps the server's own time: `ftc` (feat count) and `fas` (when the server first saw it; only the first sight ever takes the save time). `hof.js` ties use `fas || hf.fa`.
+- Hall of Fame Feats: ties used to go to whoever started their hero first (`hof.js` sorted ties by `c0`). `save.js` now copies `hf.fa` (newest non-hidden feat time, capped at now) and `hof.js` `top(..., at)` breaks feat ties by it. Rows not yet re-synced fall back to `c0` until the hero's next sync. Server only. Test `infra/test/lbties.test.js`.
+- Deploy: `infra/deploy/v165/server.sh` does everything `v164/server.sh` does plus this, and accepts the pre-v164 or v164 live code, so John runs it instead of (or after) the v164 one. Needs John's go.
+
+## v164: world boss personal best (John, 5 Dec 2026: "I like that roll it into the next update", Kyvia's Discord idea)
+
+- Each hero's best single assault ever is kept on row `w='pb'`, `s=<pid>` in `lanternhold-worldboss` (`pb, at, ev, nm, c, hc`), set in `POST /boss/hit` with `pb < :v` so it only goes up (uses the capped, Nexus-checked score). `GET /boss` adds `pb` to each top-10 row and `me.pb` (one BatchGet); `/boss/hit` returns `pb` when the assault set a record. Rank, Sigils, loot and the shared bar are unchanged (this weekend's best 12). `reset.js` already deletes the row (scan on `s`).
+- Client `openBoss`: "Personal best X" under each board name that has one, and a "Your personal best" line; the assault toast says "New personal best!" when beaten. Tests `infra/test/wbpb.test.js` (mock gained BatchGetItem) + `tests/ui/worldboss.ui.js`.
+- Server: part of `infra/deploy/v164/server.sh` (built by `build.py`, md5-pinned; live worldboss must be the v143 or v144 bundle), then `seed_pb.py` seeds records from past weekends (skips the preview and Kyvia's merged pre-v137 135.1B entry). Needs John's go. Safe before or after the game ships.
+
+## v164 held: release hatched pets for Dust (John, 5 Dec 2026: picked "Release for Dust" for Kyvia's repeat-pet post)
+
+- `L.releasePet(s, id)` pays `scrapEggDust` (same as scrapping that egg), stops a walking pet, and marks `pets.seen[k_r]` so the Pet Log keeps the find; `pets.got` (Grown, collection bonus) is untouched. Hatchery pet cards get a Release button that asks once (`data-petfree` -> `data-petgo`). Client only (Dust is not server-checked). PATCH_NOTES v164 entry holds both v164 lines. Tests in `tests/pets.test.js` + `tests/ui/hatchery.ui.js`.
+
+## v163 (4 Dec 2026, John: "update and roll out 1 & 2"): quest and Piercing fixes (Kyvia, Discord)
+- Ambush packs count every monster for all monster quests (`add: packN` on specials, mod_*, npmark, sneak; sneak now counts packs). Test `tests/questpack.test.js`.
+- Skeletons use their Necromancer's Piercing against Ironclad (`minionHitDps`, per skeleton owner `by`); before, they always dealt 10%. Ironclad text notes 90% Piercing lets 91% through. Test `tests/pierce.test.js`.
+- Known: `infra/test/hardcore.test.js` and `infra/test/v143.test.js` fail on main since before v163; `tests/bag.test.js` expedition auto-scrap check fails now and then at random.
 
 ## v162 (3 Dec 2026, John: "can we roll it out with the opening of act 2?"): the Hatchery
 John asked (3 Dec 2026) for "a hatchery where they can collect animal eggs and raise them... a bonus depending on the egg class". Design + sim: Claude Doc "Lanternhold Hatchery design" (https://claude.ai/artifact/EUDVByEZtsrApYSrNY825Y). John approved the redrawn art and said "no trading eggs yet".

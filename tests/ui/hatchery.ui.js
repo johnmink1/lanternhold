@@ -50,6 +50,16 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     await pg.evaluate(() => { const id = window.LHDebug.S.pets.walk; document.querySelector('[data-pettreat="' + id + '"]').click(); }); await pg.waitForTimeout(300);
     const tr = await pg.evaluate(() => { const S = window.LHDebug.S; return { g: S.pets.list.find(p => p.id === S.pets.walk).g, dust: S.dust }; });
     T.ok(tr.g >= 1800 && tr.g < 1810 && tr.dust < 5000, `${size}: a treat grows the pet half an hour for Dust (${JSON.stringify(tr)})`);
+    if (process.env.SHOTS) { await pg.evaluate(() => document.querySelector('.petcard').scrollIntoView()); await pg.screenshot({ path: process.env.SHOTS + '/petcards-' + size + '.png' }); }
+    // v164 release (John, 5 Dec 2026): Release asks once, pays the egg's scrap Dust, stops a walking pet, Pet Log keeps it
+    const rl = await pg.evaluate(async () => { const S = window.LHDebug.S, id = S.pets.walk, pt = S.pets.list.find(p => p.id === id), d0 = S.dust;
+      document.querySelector('[data-petfree="' + id + '"]').click(); await new Promise(r => setTimeout(r, 300));
+      const ask = document.getElementById('hatchbody').textContent, still = S.pets.list.some(p => p.id === id);
+      document.querySelector('[data-petgo="' + id + '"]').click(); await new Promise(r => setTimeout(r, 300));
+      const lg = window.LH.petLog(S).find(x => x.k === pt.k && x.r === pt.r);
+      return { ask, still, gone: !S.pets.list.some(p => p.id === id), walk: S.pets.walk, dd: S.dust - d0, want: window.LH.scrapEggDust(pt), have: lg.have, txt: document.getElementById('hatchbody').textContent }; });
+    T.ok(/Release .*\?/.test(rl.ask) && rl.still, `${size}: Release asks first and keeps the pet until confirmed`);
+    T.ok(rl.gone && rl.walk === null && rl.dd === rl.want && rl.have && /wandered off/.test(rl.txt), `${size}: released for the egg's Dust, stops walking, Pet Log keeps it (${JSON.stringify({ dd: rl.dd, want: rl.want, walk: rl.walk, have: rl.have })})`);
     // What's new for a v161 player
     await pg.evaluate(() => { const S = window.LHDebug.S; S.notesShown = 161; S.seenNotes = 161; window.LHDebug.save(); });
     await pg.reload(); await pg.waitForFunction(() => window.LHDebug && window.LHDebug.S && window.LHDebug.S.hero, null, { timeout: 15000 });

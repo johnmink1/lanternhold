@@ -145,16 +145,16 @@ if (ROADMAP.length) {
   const EARLY = { early: 'Built early', part: 'Part built early' };
   const short = x => x.id === 'start' ? 'Start' : x.tag.split(' · ')[0];
   pages.push({
-    slug: 'roadmap', title: 'Roadmap', nav: 'Roadmap', group: 'Guide', icon: 'map',
-    desc: 'Lanternhold roadmap: where the game started, what has been added, and the four acts of the coming year, ending at the Last Surge.',
-    lede: 'Where Lanternhold started, what has been added, and the year ahead: four acts, one for each season of the Grand War. Tap any line to open it.',
-    body: () => '<nav class="rmtrack">' + ROADMAP.map(x => '<a class="rmstop ' + x.st + '" href="#rm-' + x.id + '"><span class="rmdot"></span><b>' + esc(short(x)) + '</b><small>' + esc(x.name) + '</small></a>').join('') + '</nav>' +
+    slug: 'roadmap', title: 'Coming next', nav: 'Coming next', group: 'Guide', icon: 'map',
+    desc: 'What is still coming to Lanternhold: festivals, the Siege of the Hold, company expeditions and the end of each Grand War season.',
+    lede: 'All four acts are open. Here is what is still on the way. Tap any line to open it.',
+    body: () => (ROADMAP.length < 2 ? '' : '<nav class="rmtrack">' + ROADMAP.map(x => '<a class="rmstop ' + x.st + '" href="#rm-' + x.id + '"><span class="rmdot"></span><b>' + esc(short(x)) + '</b><small>' + esc(x.name) + '</small></a>').join('') + '</nav>') +
       ROADMAP.map(x => '<section class="rmpanel" id="rm-' + x.id + '"><div class="rmhead">' + guidePic(x.pic) + '<div><small class="rmtag">' + x.tag + ' · ' + x.when + ' <i class="rmst ' + x.st + '">' + ST[x.st] + '</i></small><h2>' + x.name + '</h2><p>' + x.story + '</p></div></div>' +
         (x.ends ? '<div class="rmends">' + x.ends.map(([k, t, d, y]) => { const sd = SIDES_W[k] || { name: k, color: '#f5c242' }; return '<div class="rmend" style="--c:' + sd.color + '"><small>' + (k === 'unsworn' ? 'A secret ending' : sd.name) + '</small><b>' + t + '</b><p>' + d + '</p>' + (y ? '<em>Year Two: ' + y + '</em>' : '') + '</div>'; }).join('') + '</div>' : '') +
         '<div class="rmlist">' + x.items.map(([ic, t, sm, d, e]) => '<details class="rmitem"><summary>' + icon(ic) + '<span><b>' + t + (EARLY[e] ? '<i class="rmearly">' + EARLY[e] + '</i>' : '') + '</b><small>' + sm + '</small></span></summary><ul>' + d.map(z => '<li>' + z + '</li>').join('') + '</ul></details>').join('') + '</div></section>').join('') +
-      '<p class="rmfine">This is our plan, not a promise. Dates follow the Grand War’s seasons, and player feedback will move things around.</p>',
+      '<p class="rmfine">This is our plan, not a promise, and player feedback will move things around.</p>',
   });
-  for (const x of ROADMAP) addSearch('roadmap', x.tag + ': ' + x.name, 'rm-' + x.id, x.story + ' ' + x.items.map(i => i[1] + ' ' + i[2] + ' ' + i[3].join(' ')).join(' '), 'Roadmap');
+  for (const x of ROADMAP) addSearch('roadmap', x.tag + ': ' + x.name, 'rm-' + x.id, x.story + ' ' + x.items.map(i => i[1] + ' ' + i[2] + ' ' + i[3].join(' ')).join(' '), 'Coming next');
 }
 function related(list) {
   if (!list || !list.length) return '';
@@ -171,8 +171,8 @@ function ref(p) { p.group = 'Reference'; REF.push(p); pages.push(p); }
 // ---- Classes ----
 ref({
   slug: 'classes', title: 'Classes', icon: 'sword',
-  desc: 'The Lanternhold classes: Tank, Healer, Rogue, Mage, Necromancer and the Paladin. Abilities, skill trees, hero specializations, auras and favoured stats.',
-  lede: 'Five seats, five roles, and the Paladin for your own hero. Every hero and companion belongs to one class, and each class has its own ability, skill tree and gear.',
+  desc: 'The Lanternhold classes: Tank, Healer, Rogue, Mage, Necromancer and the Paladin. Abilities, the Skill Web, hero specializations, auras and favoured stats.',
+  lede: 'Five seats, five roles, and the Paladin for your own hero. Every hero and companion belongs to one class, and each class has its own ability, start on the Skill Web and gear.',
   body: () => {
     const nav = '<div class="toc">' + CO.map(c => '<a href="#' + c + '">' + esc(clsName(c)) + '</a>').join('') + '</div>';
     return nav + CO.map(c => {
@@ -187,17 +187,22 @@ ref({
       const specs = L.SPECS[c] || [];
       const seat = L.POS_NAME[L.FORMATION[c]];
       const base = (L.BASES || {})[c];
-      const treeHtml = '<div class="tree">' + tree.map(b => '<div class="branch"><h4>' + esc(b.b) + '</h4><ol>' + b.s.map(s =>
-        '<li><b>' + esc(s.n) + '</b><span class="tier">Tier ' + (s.tier + 1) + ' · ' + s.r + (s.r > 1 ? ' ranks' : ' rank') + ' · ' + L.skillCost(s) + ' Kindling each</span><small>' + esc(L.skillText(s, s.r)) + (s.r > 1 ? ' (at ' + s.r + ' ranks)' : '') + '</small></li>').join('') + '</ol></div>').join('') + '</div>';
+      // v174 Skill Web: one web for every class; this lists the class's own ground on it.
+      const KIND = { s: 'Small', n: 'Notable', a: 'Ability', k: 'Keystone' }, txt = n => n.fx || n.ab ? n.d : L.skillText(n, 1);
+      const ground = (L.WEB_LIST || []).filter(n => n.cls === c && n.t !== 'start');
+      const treeHtml = '<div class="tree">' + tree.map((b, bi) => '<div class="branch"><h4>' + esc(b.b) + '</h4><ol>' + ground.filter(n => n.branch === bi).map(n =>
+        '<li><b>' + esc(n.n) + '</b><span class="tier">' + (n.pn ? esc(n.pn) + ' · ' : '') + KIND[n.t] + ' · ' + n.cost + ' Kindling' + (n.only ? ' · ' + esc(k.name) + ' only' : '') + '</span><small>' + esc(txt(n)) + '</small></li>').join('') + '</ol></div>').join('') + '</div>' +
+        '<p class="note">Links to the other branches: ' + ground.filter(n => n.branch == null).map(n => esc(n.n) + ' (' + esc(txt(n)) + ')').join(', ') + '.</p>';
+      const deepHtml = '';
       return '<section class="block cls" id="' + c + '" style="--acc:' + k.color + '">' +
         '<div class="clshead">' + pic(c, 0, k.name, 'big') + '<div><h2><a class="anchor" href="#' + c + '">' + esc(k.name) + '</a></h2>' +
         '<p class="sub">Ability: <b>' + esc(k.ability.name) + '</b>. ' + esc(k.ability.desc) + ' Cooldown ' + k.ability.cd + 's.</p>' +
         (L.PAID_CLASS && L.PAID_CLASS[c] ? '<p class="note">A Sigil class for your own hero: unlock it once for ' + num(L.PAID_CLASS[c]) + ' Sigils and every hero on your account can be one. The first change into it is free. It keeps pace with the other classes and never outclasses them. Companions and hired NPCs never roll it.</p>' : '') +
         kv([['Health', k.hp + ' at power level 1'], ['Damage', k.dps + ' per second at power level 1']].concat(extras).concat([
           ['Favoured stats', fav.join(' and ') + ' (×' + L.STAT_AFFINITY + ')'], L.RES_KIND && L.RES_KIND[c] ? ['Resource', (L.RES_KIND[c] === 'mana' ? 'Mana' : 'Stamina') + ' (' + L.RES_MAX + ', refills ' + L.RES_REGEN[L.RES_KIND[c]] + '/s). Ability costs ' + L.AB_COST + (L.RES_KIND[c] === 'mana' && c === 'healer' ? '; healing drains mana too, and Lantern Hymn uses whatever is left up to the cost' : '')] : null, ['Default seat', seat], RING_ARMS[c] ? ['Ember Ring arms', esc(RING_ARMS[c])] : null])) + '</div></div>' +
-        (specs.length ? '<h3>Hero specializations</h3><p class="note">Your own hero learns these from the last tier of each skill branch. Keys 6 to 8.</p><div class="grid3">' + specs.map(a =>
+        (specs.length ? '<h3>Hero specializations</h3><p class="note">Your own hero learns these on the Skill Web: one at the end of each branch and three more on the deep paths. Any class can walk to another class’s abilities too. Up to 3 sit on the bar (4 for a Legendary hero). Keys 6 to 9.</p><div class="grid3">' + specs.map(a =>
           '<div class="mini"><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small><span class="tier">Cooldown ' + a.cd + 's' + (a.dur ? ' · lasts ' + a.dur + 's' : '') + '</span></div>').join('') + '</div>' : '') +
-        '<h3>Skill tree</h3><p class="note">Three branches of four skills, paid for with Kindling. A skill needs the one above it first. Reset free at camp.</p>' + treeHtml +
+        '<h3>Skill Web</h3><p class="note">Every class shares one Skill Web. A ' + esc(k.name) + ' starts on its own spot and learns any node next to one it holds, so it can grow into another class’s ground too (skills tied to one class, like ability power or skeletons, only work for that class). Below is the ' + esc(k.name) + '’s own ground: three branches, each forking into two deeper paths. Keystones need an Ascended hero. Reset free at camp.</p>' + treeHtml + deepHtml +
         (aura ? '<h3>' + esc(aura.name) + '</h3><p class="note">Verified Grand War commanders carry this aura. It grows with war rank (' + pct(L.AURA_TIER[0]) + ' to ' + pct(L.AURA_TIER[L.AURA_TIER.length - 1]) + ' base).</p><ul>' +
           aura.fx.map(([, m, d]) => '<li>' + pct(L.AURA_TIER[0] * m, 1) + ' to ' + pct(L.AURA_TIER[L.AURA_TIER.length - 1] * m, 1) + ' ' + esc(d) + '</li>').join('') + '</ul>' : '') +
         (base ? '<h3>Class gear</h3><div class="chips">' + Object.entries(base).map(([sl, n]) => chip('<small>' + esc(L.SLOT_NAME[sl] || sl) + '</small> ' + esc(n))).join('') + '</div>' : '') +
@@ -208,7 +213,7 @@ ref({
     for (const c of CO) {
       const k = CLS[c];
       addSearch('classes', k.name, c, k.ability.name + ': ' + k.ability.desc, 'Class');
-      for (const b of L.SKILL_TREES[c] || []) for (const s of b.s) addSearch('classes', s.n, c, k.name + ' skill (' + b.b + '): ' + L.skillText(s, s.r), 'Skill');
+      for (const n of (L.WEB_LIST || []).filter(n => n.cls === c && (n.t === 'n' || n.t === 'k' || n.t === 'a'))) addSearch('classes', n.n, c, k.name + ' Skill Web: ' + (n.fx || n.ab ? n.d : L.skillText(n, 1)), 'Skill');
       for (const a of L.SPECS[c] || []) addSearch('classes', a.name, c, k.name + ' specialization: ' + a.desc, 'Ability');
     }
   },
@@ -227,7 +232,7 @@ ref({
         sub: esc(m.title) + ' · ' + chip(esc(clsName(m.cls)), 'c') + (side ? ' ' + chip(esc(side.name), 's') : ''),
         body: '<p>' + esc(m.bio) + '</p>' + (m.line ? '<p class="quote">' + esc(m.line) + '</p>' : '') });
     }).join('') + '</div>').join('') +
-      (L.NPC_RAR ? '<h2 id="npc-guild">NPC Guild hires</h2><p>The Guild Hall offers six hires at a time, with new faces every ' + Math.round(L.NPC_ROTATE / 36e5) + ' hours.</p><ul><li><b>Sign on</b> takes a companion spot and pays a gold wage every hour (half rate while you are away).</li><li>A <b>2 h</b> contract is paid up front, with no wage and no free spot needed, up to ' + L.NPC_SHORT_MAX + ' at once.</li><li>Mages, Necromancers and Healers of the higher rarities also cost Dust once when they sign on.</li><li>If your gold runs dry for an hour of wages, the priciest hire walks off to the bench. Their gear returns to your bag, and they can be hired back for half price for ' + Math.round(L.NPC_BENCH_MS / 864e5) + ' days.</li><li>Wage relief, up to 50%, comes from mastered regions, Charisma and the Quartermaster camp job. A hire working the Quartermaster job draws no wage while on it.</li></ul>' +
+      (L.NPC_RAR ? '<h2 id="npc-guild">NPC Guild hires</h2><p>The Guild Hall offers six hires at a time, with new faces every ' + Math.round(L.NPC_ROTATE / 36e5) + ' hours.</p><ul><li><b>Sign on</b> takes a companion spot and pays a gold wage every hour (half rate while you are away).</li><li>A <b>2 h</b> contract is paid up front, with no wage and no free spot needed, up to ' + L.NPC_SHORT_MAX + ' at once.</li><li>Mages, Necromancers and Healers of the higher rarities also cost Dust once when they sign on.</li><li>All wages together never pass your income. Wage relief comes off after that cap.</li><li>If your gold runs dry for an hour of wages, the priciest hire sits out: no wage and no fighting until you can pay again, then they come back on their own. <b>Let go</b> sends a hire to the bench, where they can be hired back for half price for ' + Math.round(L.NPC_BENCH_MS / 864e5) + ' days.</li><li>Wage relief, up to 50%, comes from mastered regions, Charisma and the Quartermaster camp job. A hire working the Quartermaster job draws no wage while on it.</li></ul>' +
         table(['Rarity', 'How often on offer', 'Camp job bonus', 'Wage cap per hour'], L.NPC_RAR.map(r => { const tw = L.NPC_RAR.reduce((x, y) => x + (y.w || 0), 0); return ['<b style="color:' + r.color + '">' + r.name + '</b>', r.w ? pct(r.w / tw) : '–', r.job ? pct(r.job, 1) : '–', pct(r.wage) + ' of your income']; })) : '') +
       '<h2 id="unique">Unique Legendaries</h2><p>Eight one-of-a-kind Legendary companions. Each gives a small extra bonus while working their own camp job, on top of the job itself. They draw a Legendary wage like any Legendary hire.</p><div class="grid2">' + L.MEMBERS.filter(m => m.uniq).map(m => {
         const side = L.SIDES[m.side], u = L.UNIQ[m.id], post = u.job === 'any' ? 'any camp job' : L.JOBS.find(j => j.id === u.job).name;
@@ -343,7 +348,7 @@ ref({
       '<h2 id="rarity">Rarity</h2>' + table(['Rarity', 'Drop share', 'Power', 'Enchant sockets', 'Dust when scrapped'], L.RARITY.map(r => [
         '<span class="rar r-' + r.id + '">' + r.name + '</span>', r.w ? pct(r.w / totW) : r.id === 'goblin' ? 'Loot Goblin only' : 'Guardians and chests', pct(r.pct, 1) + ' per item level step', String(((L.SOCK_BASE) || { common: 0, fine: 1, rare: 2, epic: 3, set: 2 })[r.id] || 0), String(((L.DUST) || { common: 1, fine: 3, rare: 8, epic: 20, set: 15 })[r.id] || '–') + '+'])) +
       '<p class="note">Power grows 3% per item level and 20% per upgrade. Items from floor 30 and floor 80 get one more socket each, up to ' + 4 + '.</p>' +
-      '<h2 id="upgrades">Upgrades and merging</h2><p>Upgrade a piece with gold up to +' + L.UP_MAX + ', or merge two copies of the same item into one at one level higher. A failed merge destroys both pieces. Luck and Intelligence cut the risk, up to half.</p>' +
+      '<h2 id="upgrades">Upgrades and merging</h2><p>Upgrade a piece with gold up to +' + L.UP_MAX + ', or merge two copies of the same item into one at one level higher. A failed merge destroys both pieces. Luck and Intelligence cut the risk, up to half.</p><p><b>Temper</b> at the Armorer raises a piece to the item level gear drops at on your deepest floor, keeping its rarity, set, enchantments and upgrades. It costs gold: the further the piece has to climb, the more (between ' + L.TEMPER_MIN_H + ' and ' + L.TEMPER_H + ' hours of your usual income).</p>' +
       table(['Merge to', 'Base risk', 'With 40 Luck and 25 Intelligence'], ups.map(u => { const r = L.mergeRisk({ attr: { lck: 40, int: 25 } }, { up: u - 1 }, { up: 0 }); return ['+' + u, pct(r.base), pct(r.risk)]; }), 'small') +
       '<h2 id="pack">Your pack</h2>' + kv([['Starting space', L.GEAR_CAP + ' items'], ['Kindling', '+' + L.BAG_STEP + ' slots, up to ' + L.BAG_UPS_MAX + ' times'], ['Lanternholder', '+' + L.PASS_BAG + ' slots'], ['Bag of Holding', 'Endless, ' + num(L.BOH_COST) + ' Sigils once']]) +
       related(['sets', 'enchantments', 'gear-and-loot']);
@@ -438,11 +443,11 @@ ref({
     '<h2 id="mastery">Region mastery</h2><p>Every region has three goals. Each one finished adds ' + Math.round(L.MASTERY_PER * 100) + '% to a party stat for good, and +' + Math.round(L.MASTERY_XP * 100) + '% hero XP. A region with all three done adds +' + Math.round(L.MASTERY_FULL_XP * 100) + '% more hero XP.</p>' + table(['Goal', 'How', 'Bonus'], L.MASTERY.map(g => ['<b>' + esc(g.name) + '</b>', esc(g.desc), '+' + Math.round(L.MASTERY_PER * 100) + '% ' + esc(g.fx)])) +
     '<h2 id="rekindle">Rekindling</h2><p>At hero level ' + L.unlockOf('rekindle').lv + ', from floor ' + L.REKINDLE_FLOOR + ' or deeper, you can rekindle: start again from the top with Embers (a permanent bonus that you can also spend on Hold works and Pip’s Gilded Casket without losing it) and Kindling. Embers count from floor 60, so deeper descents pay far more. You get 2 Kindling, plus 1 for every 10 floors deeper. Your hero level, relics, Dust and Kindling upgrades stay.</p>' +
     '<h2 id="kindling">Kindling upgrades</h2>' + table(['Upgrade', 'Effect', 'Ranks', 'First rank'], L.KINDLE_UPS.map(u => ['<b>' + esc(u.name) + '</b>', esc(u.desc), String(u.max), u.base + ' Kindling'])) +
-    '<p class="note">Kindling also buys skill tree ranks, +' + L.BAG_STEP + ' pack slots and extra ring and trinket slots. Changing class costs ' + L.CLASS_CHANGE_COST + ' Kindling.</p>' +
+    '<p class="note">Kindling also buys Skill Web nodes, +' + L.BAG_STEP + ' pack slots and extra ring and trinket slots. Changing class costs ' + L.CLASS_CHANGE_COST + ' Kindling.</p>' +
     '<h2 id="relics">Relics</h2><p>Guardians from floor 10 sometimes drop a relic. Duplicates level it up, and relics stay through rekindling.</p>' + table(['Relic', 'Bonus'], L.RELICS.map(r => ['<b>' + esc(r.name) + '</b>', esc(r.desc)])) +
     '<h2 id="records">Records</h2><p>Each record (feat) you earn adds ' + Math.round(L.FEAT_PER * 100) + '% to party damage and healing, permanently.</p><div class="grid3 tight">' + L.FEATS.filter(f => !f.hidden).map(f => '<div class="mini" id="feat-' + f.id + '">' + icon('cup') + '<b>' + esc(f.name) + '</b><small>' + esc(f.desc) + '</small></div>').join('') + '</div>' +
     '<h2 id="quests">Daily quests</h2><p>Three a day, picked for your hero from the same ' + Math.floor(L.QDEFS.length / 10) * 10 + ' or so kinds as the bounty board, and never the same kind two days running. Each pays ' + L.QUEST_REWARD + ' Sigil, and finishing all three pays ' + L.QUEST_BONUS + ' more. Lanternholder can claim finished ones for you.</p>' +
-    '<h2 id="hall-of-fame">Hall of Fame</h2><p>Codex, Leaderboard, Hall of Fame keeps records from across the Reach: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more.</p>' +
+    '<h2 id="hall-of-fame">Hall of Fame</h2><p>Codex, Leaderboard, Hall of Fame keeps records from across the Reach: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more. The Embers tab ranks the top 10 by Embers earned, all time; spending Embers or starting a New Playthrough never lowers it.</p>' +
     '<h2 id="milestones">Training milestones</h2><p>Companions get a big power jump at power levels ' + L.MILESTONES.slice(0, 8).join(', ') + ' and on up to ' + num(L.MILESTONES[L.MILESTONES.length - 1]) + '.</p>' +
     '<h2 id="offline">While you are away</h2><p>Your party earns 25% of its gold for ' + (L.OFFLINE_BASE / 3600) + ' hours while the game is closed. Night Watch adds 16 hours a rank, up to ' + (L.OFFLINE_MAX / 3600) + ' hours, and Lanternholder adds 4 more.</p>' + related(['classes', 'getting-stronger']),
   index: () => { for (const s of L.STATS) addSearch('progression', s.name, 'stats', 'Hero stat: ' + s.desc, 'Stat'); for (const u of L.KINDLE_UPS) addSearch('progression', u.name, 'kindling', 'Kindling upgrade: ' + u.desc, 'Kindling'); for (const r of L.RELICS) addSearch('progression', r.name, 'relics', 'Relic: ' + r.desc, 'Relic');
@@ -570,7 +575,7 @@ function homeBody() {
   const heroes = CO.map(c => pic(c, 0, clsName(c))).join('');
   const counts = [[L.BIOMES.length, 'regions'], [L.CREATURES.length, 'monsters'], [L.SETS.length + Object.keys(L.JOB_SETS).length, 'item sets'], [L.RELICS.length, 'relics'], [L.LORE.length, 'lore entries']];
   return '<section class="hero"><div class="htext"><p class="eyebrow">The Lantern Deep · A Grand War front</p><h1>Lanternhold Wiki</h1>' +
-    '<p class="lede">Everything you need to carry the lantern down to the Nyx Rift: classes and skill trees, companions, gear and sets, every region and monster, and how each system works.</p>' +
+    '<p class="lede">Everything you need to carry the lantern down to the Nyx Rift: classes and the Skill Web, companions, gear and sets, every region and monster, and how each system works.</p>' +
     '<div class="hbtns"><a class="btn gold" href="/wiki/getting-started/">New here? Start with the basics</a><a class="btn" href="/?ref=wiki">Play Lanternhold free</a></div>' +
     '<ul class="counts">' + counts.map(([n, t]) => '<li><b>' + n + '</b><span>' + t + '</span></li>').join('') + '</ul></div><div class="hparty" aria-hidden="true">' + heroes + '</div></section>' +
     '<h2 class="sect">Guide</h2><div class="tiles">' + guide.map(p => '<a class="tile" href="/wiki/' + p.slug + '/">' + icon(p.icon) + '<b>' + esc(p.title) + '</b><small>' + (p.slug === 'roadmap' ? 'Where we started, four acts and the finale' : esc(strip(GUIDE.find(g => (GUIDE_SLUG[g.id] || slug(g.name)) === p.slug).topics.map(t => t[0]).slice(0, 4).join(', ')))) + '</small></a>').join('') + '</div>' +
@@ -589,7 +594,7 @@ for (const p of pages) {
   fs.writeFileSync(path.join(dir, 'index.html'), shell(p, p.body()));
   addSearch(p.slug, p.title, '', p.desc, p.group);
 }
-fs.writeFileSync(path.join(OUT, 'index.html'), shell({ slug: '', title: 'Lanternhold Wiki', desc: 'The Lanternhold player wiki: classes, skill trees, companions, gear and sets, enchantments, regions, monsters, PvP and world bosses, built from the game itself.', icon: 'lantern' }, homeBody()));
+fs.writeFileSync(path.join(OUT, 'index.html'), shell({ slug: '', title: 'Lanternhold Wiki', desc: 'The Lanternhold player wiki: classes, the Skill Web, companions, gear and sets, enchantments, regions, monsters, PvP and world bosses, built from the game itself.', icon: 'lantern' }, homeBody()));
 fs.writeFileSync(path.join(OUT, '404.html'), shell({ slug: '', title: 'Not found', desc: 'Page not found', icon: 'lantern' }, '<h1>Lost in the Deep</h1><p class="lede">That page is not here. Try the search above, or head back to the <a href="/wiki/">wiki home</a>.</p>'));
 fs.writeFileSync(path.join(OUT, 'search.json'), JSON.stringify(search));
 fs.writeFileSync(path.join(OUT, 'icons.svg'), '<svg xmlns="http://www.w3.org/2000/svg">' + SYMBOLS + '</svg>');

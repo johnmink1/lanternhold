@@ -1,4 +1,4 @@
-/* lh-build 202612032159 */
+/* lh-build 202612100014 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -254,7 +254,7 @@
     stone:  { name: 'Stoneskin',   desc: 'Hide like rock: Tanks and Rogues deal 60% less damage to it (NP+)' },
     runed:  { name: 'Spellproof',  desc: 'Runes drink magic: Mages, Necromancers and Healers deal 60% less damage to it (NP+)' },
     plague: { name: 'Plague Aura', desc: 'Its rot cuts all healing and life steal on your party by 60% (NP+)' },
-    iron:   { name: 'Ironclad',    desc: 'Heavy plate: takes only 10% damage from a hero without Piercing. Piercing gear and Rogues break through (NP+)' },
+    iron:   { name: 'Ironclad',    desc: 'Heavy plate: takes only 10% damage from a hero without Piercing. Piercing gear and Rogues break through (90% Piercing lets 91% through), and skeletons use their Necromancer’s Piercing (NP+)' },
   };
   Object.assign(MODS, NP_MODS);
   const NP_MOD_KEYS = Object.keys(NP_MODS), NP_MARK_TIER = 2, NP_RESIST = 0.6, NP_PLAGUE = 0.6, NP_IRON = 0.1, ROGUE_PIERCE = 0.25;
@@ -1397,7 +1397,7 @@
       unlocked: [], levels: {}, party: [null, null, null, null, null],
       hp: {}, down: {}, abil: {}, minions: [], items: { draught: 1, oil: 0 }, campUntil: 0, jobs: {},
       skills: {}, kindling: 0, bagUps: 0, autoScrap: { on: false, r: ['common'], up: false }, unlocks: {}, kup: {}, autoTrain: {},
-      relics: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {},
+      relics: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {}, heroRar: 'rare', ladV: 1,
       bag: [], gear: {}, lore: { hold: 1 },
       story: { seen: {}, queue: [] },
       autoAdvance: true, autoCast: true, retryAt: 0, formation: 1, formationManual: false,
@@ -1457,7 +1457,7 @@
   const FOE_SWING = 1.6;
 
   function relicVal(s, id) { const r = RELICS.find(x => x.id === id); return (s.relics[id] || 0) * r.per; }
-  function milestoneMult(lvl) { let m = 1; for (const t of MILESTONES) if (lvl >= t) m *= (t >= 200 ? 3 : 2); return m; }
+  function milestoneMult(lvl, g) { const a = g ? g[0] : 2, b = g ? g[1] : 3; let m = 1; for (const t of MILESTONES) if (lvl >= t) m *= (t >= 200 ? b : a); return m; }
   function nextMilestone(lvl) { return MILESTONES.find(t => t > lvl) || null; }
 
   const lvl = (s, id) => { if (isGuest(s, id)) { const g = s.guests.find(x => x.id === id); return g ? g.level : 0; } return s.levels[id] || 0; };
@@ -1485,7 +1485,7 @@
   const friendsSeated = s => Math.min(FRIEND_MAX, (s.party || []).filter(id => id && isGuest(s, id)).length);
   const friendMult = s => 1 + FRIEND_PER * friendsSeated(s);
   function costDiscount(s) { return Math.min(0.25, relicVal(s, 'ledger')) + Math.min(0.15, campTrait(s, 'train')); }
-  function memberBaseCost(m) { return m.id === 'you' ? 8 : TIER[m.tier].cost * (1 + CLASS_ORDER.indexOf(m.cls) * 0.6); }
+  function memberBaseCost(m, s) { return m.id === 'you' ? 8 * HERO_T[heroRar(s)].cm : TIER[m.tier].cost * (m.rar ? npcRar(m.rar).cm : 1) * (1 + CLASS_ORDER.indexOf(m.cls) * 0.6); }
   // NP+ training (John, 26 Nov 2026): gold costs x(1 + NP_TRAIN x tier). From NP+NP_TDUST_TIER, Healers, Necromancers
   // and Mages also pay Dust for every power level past NP_TDUST_LV: NP_TDUST x (tier - 1) x level / 100 each.
   const NP_TRAIN = 0.5, NP_TDUST = 5, NP_TDUST_TIER = 2, NP_TDUST_LV = 100, CASTER_CLS = { mage: 1, healer: 1, necro: 1 };
@@ -1497,11 +1497,11 @@
   }
   function trainCost(s, id, n) {
     const m = memberById(id), L = lvl(s, id), r = COST_GROWTH;
-    return memberBaseCost(m) * Math.pow(r, L) * (Math.pow(r, n) - 1) / (r - 1) * (1 - costDiscount(s)) * npTrainMult(s);
+    return memberBaseCost(m, s) * Math.pow(r, L) * (Math.pow(r, n) - 1) / (r - 1) * (1 - costDiscount(s)) * npTrainMult(s);
   }
   function maxAffordable(s, id) {
     const m = memberById(id), L = lvl(s, id), r = COST_GROWTH;
-    const unit = memberBaseCost(m) * Math.pow(r, L) * (1 - costDiscount(s)) * npTrainMult(s);
+    const unit = memberBaseCost(m, s) * Math.pow(r, L) * (1 - costDiscount(s)) * npTrainMult(s);
     if (s.gold < unit) return 0;
     let n = Math.max(0, Math.floor(Math.log(s.gold * (r - 1) / unit + 1) / Math.log(r)));
     if (n && trainDust(s, id, n) > (s.dust || 0)) { let lo = 0, hi = n; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (trainDust(s, id, md) <= (s.dust || 0)) lo = md; else hi = md - 1; } n = lo; }
@@ -1536,7 +1536,7 @@
   // Gear from an earlier tier can't be worn (no stashing gear on an alt before starting over).
   function npOld(s, it) { return !!it && ((it.t | 0) < npTier(s)); }
   function abilityActive(s, id, now) { const a = s.abil[id]; return !!(a && a.until > now); }
-  const scale = (s, id) => { const m = memberById(id), L = lvl(s, id); return Math.pow(L * milestoneMult(L) * TIER[m.tier].stat * (m.player ? 1 : (m.pow || NPC_POWER)), POW); };
+  const scale = (s, id) => { const m = memberById(id), L = lvl(s, id); return Math.pow(L * milestoneMult(L, m.rar ? npcRar(m.rar).g : null) * TIER[m.tier].stat * (id === 'you' ? HERO_T[heroRar(s)].st : m.player ? 1 : (m.pow || NPC_POWER)), POW); };
 
   function maxHpOf(s, id) {
     const bp = cardOf(s, id); if (bp) return Math.max(1, bp.h * guestK(s, id, 'h'));
@@ -1557,7 +1557,8 @@
     if (bp) { const cc = s.cc && ccOf(s, id, now); return bp.d * guestK(s, id, 'd') * (cc ? (cc.k === 'stun' ? 0 : CC.disarm.dmg) : 1) * (1 - ghostSap(s, 'dps', now)) * wbMult(s, id); }
     const m = memberById(id), c = CLASSES[m.cls];
     let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps');
-    if (id === 'you') { d *= (HERO_DPS[m.cls] || 1) * (1 + sk(s, 'dps')); const fu = fxOn(s, 'fury', now); if (fu) d *= fu; }
+    if (id === 'you') { d *= (HERO_DPS[m.cls] || 1) * Math.max(0.05, 1 + sk(s, 'dps')); const fu = fxOn(s, 'fury', now); if (fu) d *= fu; }
+    { const ra = fxOn(s, 'rally', now || Date.now()); if (ra) d *= 1 + ra; }
     if (m.cls === 'mage' && abilityActive(s, id, now)) d *= (setBonus(s, id) >= 3 ? 6 : 4) * (id === 'you' ? 1 + sk(s, 'power') : 1);
     d *= (1 + wearVal(s, id, 'crit') + (m.cls === 'healer' ? 0 : wearVal(s, id, 'power'))) * (s.foe && (s.foe.boss || s.foe.world) ? 1 + wearVal(s, id, 'boss') : 1);
     const cc = s.cc && ccOf(s, id, now); if (cc) d *= cc.k === 'stun' ? 0 : CC.disarm.dmg;
@@ -1567,9 +1568,20 @@
     const live = s.minions.filter(x => x.until > now && x.hp > 0);
     return live.reduce((a, x) => a + x.dps, 0);
   }
+  // Skeletons break Ironclad with their Necromancer's Piercing (Kyvia, Discord 4 Dec 2026: they used none, so a
+  // 90% Piercing Necro still lost most skeleton damage to Ironclad foes).
+  function minionHitDps(s, now) {
+    let d = 0; const mult = {};
+    for (const x of s.minions) if (x.until > now && x.hp > 0) {
+      const k = x.by || '';
+      if (!(k in mult)) mult[k] = npMarkCls(s, 'necro', x.by && memberById(x.by) ? pierceOf(s, x.by) : 0);
+      d += x.dps * mult[k];
+    }
+    return d;
+  }
   function totalDps(s, now) {
     let d = 0; for (const id of s.party) d += memberDps(s, id, now);
-    return d + minionDps(s, now) * npMarkCls(s, 'necro', 0);
+    return d + minionHitDps(s, now);
   }
   // Damage meter (Kyvia, Discord 26 Nov 2026): who really deals the damage, counting abilities, skeletons and taps.
   // Display only: a fading 30 s average of damage that landed, kept off the save and never read by the game rules.
@@ -1649,7 +1661,7 @@
   function evUse(s, k, now) { const e = evDay(s, now); e.n[k] = (e.n[k] || 0) + 1; }
   // Today's limits (John, 27 Nov 2026: "is there a way I can see my allocation for that day so I'm not just grinding?").
   // What each daily cap has used so far, for the Quest book and the Dashboard. Every cap turns over at UTC midnight.
-  const EV_NAME = { relic: ['Relics from repeat guardians', 'First clears of a guardian always roll and never count.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
+  const EV_NAME = { relic: ['Relics from repeat guardians', 'A first clear (the kill that opens the way down) rolls a 35% chance and never counts.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
     pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'] };
   function dayLimits(s, now) {
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
@@ -1762,6 +1774,16 @@
   }
   const scrapEggDust = e => 5 + 10 * petRarI(e.r);
   function scrapEgg(s, eggId) { const p = petsOf(s), i = p.eggs.findIndex(e => e.id === eggId); if (i < 0) return 0; const e = p.eggs.splice(i, 1)[0], d = scrapEggDust(e); s.dust = (s.dust || 0) + d; return d; }
+  // v164 release (John, 5 Dec 2026, picked "Release for Dust" for Kyvia's repeat-pet post): a hatched pet can be
+  // released for the same Dust as scrapping its egg, so a hatch never pays more than a scrap. The Pet Log keeps the
+  // find (p.seen) and the Grown mark (p.got), so the collection bonus never drops. A walking pet stops walking.
+  function releasePet(s, id) {
+    const p = petsOf(s), i = p.list.findIndex(x => x.id === id); if (i < 0) return 0;
+    const pt = p.list.splice(i, 1)[0], d = scrapEggDust(pt);
+    if (!p.seen || typeof p.seen !== 'object') p.seen = {}; p.seen[pt.k + '_' + pt.r] = 1;
+    if (p.walk === id) p.walk = null;
+    s.dust = (s.dust || 0) + d; s.stats.released = (s.stats.released || 0) + 1; return d;
+  }
   function petWalk(s, id) { const p = petsOf(s); if (id && !p.list.some(x => x.id === id)) return false; p.walk = id || null; return true; }
   function petRename(s, id, name) { const pt = petsOf(s).list.find(x => x.id === id), n = String(name || '').replace(/[<>&"]/g, '').trim().slice(0, PET_NAME_MAX); if (!pt || !n) return false; pt.name = n; return true; }
   // Growth: seconds of fighting while walking (tick), and Dust treats (half an hour each, PET_TREAT_DAY a day).
@@ -1787,7 +1809,7 @@
   // Every pet kind and rarity in the Pet Log, with whether this hero has found, hatched or grown it.
   function petLog(s) {
     const p = petsOf(s), out = [];
-    for (const k of PET_KINDS) for (const r of PET_RAR) { const key = k.id + '_' + r.id; out.push({ k: k.id, r: r.id, grown: !!p.got[key], have: p.list.some(x => x.k === k.id && x.r === r.id) || p.eggs.concat(p.nest).some(x => x.k === k.id && x.r === r.id) }); }
+    for (const k of PET_KINDS) for (const r of PET_RAR) { const key = k.id + '_' + r.id; out.push({ k: k.id, r: r.id, grown: !!p.got[key], have: !!(p.seen && p.seen[key]) || p.list.some(x => x.k === k.id && x.r === r.id) || p.eggs.concat(p.nest).some(x => x.k === k.id && x.r === r.id) }); }
     return out;
   }
   const petBonusText = (k, r, stage) => { const kd = PET_KINDS.find(x => x.id === k); if (!kd) return 'Looks only'; const v = kd.v[petRarI(r)] * (stage == null ? 1 : PET_STAGE[stage].k); return '+' + (kd.u === 's' ? (Math.round(v * 10) / 10) + 's ' : (Math.round(v * 1000) / 10) + '% ') + kd.what; };
@@ -1858,12 +1880,186 @@
   for (const c in SKILL_TREES) SKILL_TREES[c].forEach((br, bi) => { const a = SPECS[c][bi]; br.s.push(Object.assign(SK(a.name, 'abil', 0, 1, 'New ability: ' + a.desc), { ab: a })); });
   // Give every skill a stable id like 'tank.1.2' (branch 1, tier 2).
   for (const c in SKILL_TREES) SKILL_TREES[c].forEach((br, bi) => br.s.forEach((k, ti) => { k.id = c + '.' + bi + '.' + ti; k.tier = ti; k.cls = c; k.branch = bi; }));
-  const skillById = id => { const [c, b, t] = (id || '').split('.'); const br = SKILL_TREES[c] && SKILL_TREES[c][+b]; return br && br.s[+t]; };
+  // ---------- v173 deep skill tree (John, 7 Dec 2026 mockup; picked 9 Dec 2026 with Kyvia's NP+2 feedback) ----------
+  // Every old skill keeps its place, id and effect (the trunk), so saves need no migration. After each branch's third
+  // skill the branch forks into two paths: path A (two small nodes and a keystone) and path B (two small nodes, a
+  // notable and a new ability). Three bridge nodes link neighbouring branches. Costs: small 1, notable 3, ability 4,
+  // keystone 5 Kindling; keystones need an Epic or Legendary hero (Ascension). A full tree is 48 (old) + 51 (deep).
+  // Small nodes use the same effect keys as the old tree; 'hregen' (party heals a share of its health a second) is new.
+  // Abilities: up to 3 on the bar (4 for a Legendary hero); the rest wait on the bench (s.specOff).
+  const DS = {
+    hd: ['dps', 0.05, '+{v} damage for your hero'], pd: ['pdps', 0.02, '+{v} party damage'], ph: ['php', 0.03, '+{v} party health'],
+    hh: ['hp', 0.06, '+{v} health for your hero'], gd: ['guard', 0.015, 'Party takes {v} less damage'], ar: ['guard', 0.015, 'Armor: party takes {v} less damage'],
+    rg: ['hregen', 0.002, 'Party heals {v} of its health a second'], cr: ['crit', 0.01, '+{v} critical strike chance'], cd: ['cd', 0.04, 'Abilities and mana recharge {v} faster'],
+    mn: ['cd', 0.04, 'Mana, stamina and abilities recharge {v} faster'], du: ['dur', 0.08, 'Your class ability lasts {v} longer'], go: ['gold', 0.03, '+{v} gold'],
+    lo: ['loot', 0.02, '+{v} gear drop chance'], he: ['heal', 0.05, '+{v} healing from your hero'], pl: ['pheal', 0.02, '+{v} party healing'],
+    dg: ['dodge', 0.01, '+{v} dodge chance for your hero'], ln: ['lantern', 1, '+{v}s lantern time on guardians'], sk: ['power', 0.06, 'Skeletons hit {v} harder'],
+  };
+  const DEEP_COST = { s: 1, n: 3, a: 4, k: 5 };
+  const DP = (n, s1, s2, x) => ({ n, s: [s1, s2], x });
+  const DN = (n, d, fx) => ({ n, d, fx });
+  const DEEP_TREES = {
+    mage: { br: [
+      [DP('Pyre', ['Scorch', 'hd'], ['Cinders', 'cr'], DN('Glass Cannon', 'Hero damage +40%, hero health -25%', [['dps', 0.4], ['hp', -0.25]])),
+       DP('Hearthfire', ['Warm Hands', 'rg'], ['Banked Coals', 'ph'], DN('Phoenix Ember', 'Party heals 0.5% of its health a second, +6% party health', [['hregen', 0.005], ['php', 0.06]])),
+       AB('meteor', 'Meteor', 30, 0, 'Strikes for 20 seconds of damage at once.', { burst: 20 })],
+      [DP('Rift', ['Rift Sight', 'cr'], ['Unstable Mana', 'hd'], DN('Echo Casting', 'Abilities and mana recharge 50% faster, hero health -20%', [['cd', 0.5], ['hp', -0.2]])),
+       DP('Tempo', ['Quick Study', 'cd'], ['Mana Spring', 'mn'], DN('Time Fold', 'Abilities recharge 12% faster, Ember Storm lasts 15% longer', [['cd', 0.12], ['dur', 0.15]])),
+       AB('haste', 'Haste Sigil', 40, 8, 'The party deals 25% more damage for 8s.', { rally: 0.25 })],
+      [DP('Frost', ['Rime', 'ar'], ['Chill', 'gd'], DN('Winter’s Heart', 'Party takes 20% less damage, hero damage -20%', [['guard', 0.2], ['dps', -0.2]])),
+       DP('Warding', ['Mending Glyph', 'rg'], ['Spell Ward', 'ar'], DN('Rune Ward', 'Party takes 4% less damage, +6% party health', [['guard', 0.04], ['php', 0.06]])),
+       AB('award', 'Arcane Ward', 45, 10, 'Heals the party for 15%, then the party takes 25% less damage for 10s.', { heal: 0.15, shield: 0.25 })],
+    ], bridges: [['Spark', 'cr'], ['Steady Mind', 'mn'], ['Ember Wall', 'ph']] },
+    tank: { br: [
+      [DP('Fortress', ['Plate Drill', 'ar'], ['Stand Firm', 'hh'], DN('Immovable', 'Party takes 25% less damage, hero damage -30%', [['guard', 0.25], ['dps', -0.3]])),
+       DP('Second Wind', ['Deep Breath', 'rg'], ['Hardy', 'hh'], DN('Undying', 'Hero health +15%, party heals 0.3% of its health a second', [['hp', 0.15], ['hregen', 0.003]])),
+       AB('ironwill', 'Iron Will', 40, 0, 'Heals the party for 30% and cures stuns, poison and burns.', { heal: 0.3, cleanse: 1 })],
+      [DP('Breaker', ['Heavy Swing', 'hd'], ['Crack Armor', 'cr'], DN('Berserker', 'Hero damage +50%, hero health -25%', [['dps', 0.5], ['hp', -0.25]])),
+       DP('Captain', ['Drill Sergeant', 'pd'], ['Keep Pace', 'cd'], DN('Banner Bearer', '+6% party damage, +3% party health', [['pdps', 0.06], ['php', 0.03]])),
+       AB('warcry', 'War Cry', 45, 10, 'The party deals 20% more damage for 10s.', { rally: 0.2 })],
+      [DP('Guardian', ['Shelter', 'gd'], ['Sentinel', 'ar'], DN('Martyr', 'Party damage +10%, hero health -20%', [['pdps', 0.1], ['hp', -0.2]])),
+       DP('Wayfinder', ['Lamp Oil', 'ln'], ['Camp Cook', 'rg'], DN('Guiding Light', '+4s lantern time on guardians, +3% party health', [['lantern', 4], ['php', 0.03]])),
+       AB('rallypt', 'Rally Point', 50, 0, 'Heals the party for 35%.', { heal: 0.35 })],
+    ], bridges: [['Grit', 'hh'], ['Formation', 'gd'], ['Comrades', 'ph']] },
+    healer: { br: [
+      [DP('Mercy', ['Kind Word', 'pl'], ['Steady Hands', 'he'], DN('Overflow', 'Your hero heals 30% more, party health -10%', [['heal', 0.3], ['php', -0.1]])),
+       DP('Renewal', ['Spring Water', 'rg'], ['Bloom', 'rg'], DN('Wellspring', 'Party heals 0.5% of its health a second, +3% party healing', [['hregen', 0.005], ['pheal', 0.03]])),
+       AB('renew', 'Renew', 35, 0, 'Heals the party for 35%.', { heal: 0.35 })],
+      [DP('Sanctum', ['Holy Ground', 'gd'], ['Halo', 'ar'], DN('Pacifist', 'Party takes 25% less damage, hero damage -50%', [['guard', 0.25], ['dps', -0.5]])),
+       DP('Radiance', ['Bright Eyes', 'cr'], ['Light Touch', 'pd'], DN('Searing Light', '+5% party damage, +2% critical strike chance', [['pdps', 0.05], ['crit', 0.02]])),
+       AB('nova', 'Holy Nova', 25, 0, 'Strikes for 10 seconds of damage and heals the party for 10%.', { burst: 10, heal: 0.1 })],
+      [DP('Almoner', ['Tithe', 'go'], ['Charity', 'lo'], DN('Vow of Poverty', 'Party health +20%, gold -30%', [['php', 0.2], ['gold', -0.3]])),
+       DP('Hymnal', ['Breath Control', 'mn'], ['Chorus', 'cd'], DN('Encore', 'Abilities recharge 10% faster, +5% healing from your hero', [['cd', 0.1], ['heal', 0.05]])),
+       AB('songhaste', 'Song of Haste', 40, 8, 'The party deals 20% more damage for 8s.', { rally: 0.2 })],
+    ], bridges: [['Warmth', 'pl'], ['Faith', 'gd'], ['Hope', 'rg']] },
+    rogue: { br: [
+      [DP('Assassin', ['Cold Blood', 'cr'], ['Twist the Knife', 'hd'], DN('Death Mark', 'Critical strike chance +6%, hero health -20%', [['crit', 0.06], ['hp', -0.2]])),
+       DP('Phantom', ['Blur', 'dg'], ['Fade', 'rg'], DN('Untouchable', '+3% dodge chance, +2% critical strike chance', [['dodge', 0.03], ['crit', 0.02]])),
+       AB('shadowstep', 'Shadowstep', 30, 0, 'Strikes for 12 seconds of damage at once.', { burst: 12 })],
+      [DP('Thief', ['Light Purse', 'go'], ['Fast Pick', 'lo'], DN('Master Thief', 'Gold +15%, treasure chests +1%, hero damage -15%', [['gold', 0.15], ['chest', 0.01], ['dps', -0.15]])),
+       DP('Gambler', ['Lucky Coin', 'cr'], ['Odds', 'lo'], DN('Jackpot', '+6% gold, +3% gear drop chance', [['gold', 0.06], ['loot', 0.03]])),
+       AB('pickpocket', 'Pickpocket', 120, 0, 'Steals a pouch worth 15 seconds of your usual gold.', { pouch: 15 })],
+      [DP('Duelist', ['Riposte', 'dg'], ['Feint', 'cr'], DN('Lone Wolf', 'Hero damage +35%, party health -15%', [['dps', 0.35], ['php', -0.15]])),
+       DP('Venom', ['Toxin', 'hd'], ['Weak Spot', 'pd'], DN('Lingering Poison', '+8% damage for your hero, +3% party damage', [['dps', 0.08], ['pdps', 0.03]])),
+       AB('knives', 'Fan of Knives', 25, 6, 'Strikes for 8 seconds of damage, then the foe takes 15% more damage for 6s.', { burst: 8, vuln: 0.15 })],
+    ], bridges: [['Nimble', 'dg'], ['Opportunist', 'cr'], ['Swift', 'cd']] },
+    necro: { br: [
+      [DP('Legion', ['Bone Army', 'sk'], ['Cold Bones', 'du'], DN('Army of One', 'Skeletons hit 40% harder, hero health -20%', [['power', 0.4], ['hp', -0.2]])),
+       DP('Golem', ['Thick Bone', 'ar'], ['Grave Dirt', 'ph'], DN('Bone Golem', 'Party takes 4% less damage, skeletons hit 10% harder', [['guard', 0.04], ['power', 0.1]])),
+       AB('corpse', 'Corpse Burst', 25, 0, 'A skeleton bursts for 12 seconds of damage.', { burst: 12 })],
+      [DP('Plague', ['Contagion', 'pd'], ['Fester', 'hd'], DN('Blood Pact', 'Hero damage +30%, hero health -20%', [['dps', 0.3], ['hp', -0.2]])),
+       DP('Reaper', ['Scythe', 'cr'], ['Last Rites', 'hd'], DN('Soul Feast', 'Party heals 0.4% of its health a second, +5% damage for your hero', [['hregen', 0.004], ['dps', 0.05]])),
+       AB('wither', 'Wither', 30, 8, 'Heals the party for 10%, then the foe takes 20% more damage for 8s.', { vuln: 0.2, heal: 0.1 })],
+      [DP('Ledger', ['Old Debts', 'go'], ['Heirloom', 'lo'], DN('Lich', 'Hero health +30%, party healing -15%', [['hp', 0.3], ['pheal', -0.15]])),
+       DP('Undying', ['Chill Blood', 'rg'], ['Grave Ward', 'gd'], DN('Death Ward', '+6% party health, party takes 3% less damage', [['php', 0.06], ['guard', 0.03]])),
+       AB('shroud', 'Shroud', 40, 8, 'Heals the party for 10%, then the party takes 25% less damage for 8s.', { shield: 0.25, heal: 0.1 })],
+    ], bridges: [['Dread', 'sk'], ['Gloom', 'hd'], ['Tomb Gold', 'lo']] },
+    paladin: { br: [
+      [DP('Sunrise', ['Morning Prayer', 'pl'], ['Warm Light', 'rg'], DN('Blinding Dawn', 'Healing from your hero +30%, hero damage -25%', [['heal', 0.3], ['dps', -0.25]])),
+       DP('Beacon', ['Lighthouse', 'ln'], ['Guiding Star', 'he'], DN('Beacon of Hope', '+8% healing from your hero, party heals 0.3% of its health a second', [['heal', 0.08], ['hregen', 0.003]])),
+       AB('beacon', 'Dawn Beacon', 40, 0, 'Heals the party for 35%.', { heal: 0.35 })],
+      [DP('Bulwark', ['Tower Shield', 'ar'], ['Steadfast', 'hh'], DN('Sacred Oath', 'Oath of Dawn heals 50% more, hero damage -20%', [['power', 0.5], ['dps', -0.2]])),
+       DP('Templar', ['Vigil', 'gd'], ['Sanctified', 'rg'], DN('Divine Shield', 'Party takes 4% less damage, +10% health for your hero', [['guard', 0.04], ['hp', 0.1]])),
+       AB('layhands', 'Lay on Hands', 45, 0, 'Heals the party for 40%.', { heal: 0.4 })],
+      [DP('Zealot', ['Fervor', 'hd'], ['Smite', 'cr'], DN('Holy Wrath', 'Hero damage +35%, Oath of Dawn heals 30% less', [['dps', 0.35], ['power', -0.3]])),
+       DP('Herald', ['March', 'pd'], ['Hymn of War', 'cd'], DN('Crusader’s Banner', '+6% party damage, +3% party health', [['pdps', 0.06], ['php', 0.03]])),
+       AB('hammer', 'Hammer of Light', 25, 0, 'Strikes for 12 seconds of damage at once.', { burst: 12 })],
+    ], bridges: [['Devotion', 'pl'], ['Conviction', 'gd'], ['Valor', 'hd']] },
+  };
+  // Flat node list per class, with ids like 'mage.0.a1' (branch 0, path A, node 1) and 'mage.x.2' (third bridge).
+  const DEEP = {}, DEEP_BY_CLS = {};
+  const dSmall = (c, id, n, key, req, extra) => { const [k, v, d] = DS[key]; return Object.assign({ id, n, k, v, r: 1, d, cls: c, t: 's', cost: DEEP_COST.s, req, deep: 1 }, extra || {}); };
+  for (const c in DEEP_TREES) {
+    const T = DEEP_TREES[c], list = DEEP_BY_CLS[c] = [];
+    const put = o => { DEEP[o.id] = o; list.push(o); return o.id; };
+    T.br.forEach(([A, B, ab], bi) => {
+      const gate = c + '.' + bi + '.2';
+      let p = put(dSmall(c, c + '.' + bi + '.a0', A.s[0][0], A.s[0][1], [gate], { branch: bi, path: 'a', pn: A.n }));
+      p = put(dSmall(c, c + '.' + bi + '.a1', A.s[1][0], A.s[1][1], [p], { branch: bi, path: 'a', pn: A.n }));
+      put({ id: c + '.' + bi + '.a2', n: A.x.n, d: A.x.d, fx: A.x.fx, r: 1, cls: c, t: 'k', cost: DEEP_COST.k, req: [p], deep: 1, branch: bi, path: 'a', pn: A.n });
+      p = put(dSmall(c, c + '.' + bi + '.b0', B.s[0][0], B.s[0][1], [gate], { branch: bi, path: 'b', pn: B.n }));
+      p = put({ id: c + '.' + bi + '.b1', n: B.x.n, d: B.x.d, fx: B.x.fx, r: 1, cls: c, t: 'n', cost: DEEP_COST.n, req: [p], deep: 1, branch: bi, path: 'b', pn: B.n });
+      p = put(dSmall(c, c + '.' + bi + '.b2', B.s[1][0], B.s[1][1], [p], { branch: bi, path: 'b', pn: B.n }));
+      put({ id: c + '.' + bi + '.b3', n: ab.name, d: 'New ability: ' + ab.desc, ab, k: 'abil', r: 1, cls: c, t: 'a', cost: DEEP_COST.a, req: [p], deep: 1, branch: bi, path: 'b', pn: B.n });
+    });
+    T.bridges.forEach(([n, key], i) => put(dSmall(c, c + '.x.' + i, n, key, [c + '.' + i + '.0', c + '.' + ((i + 1) % 3) + '.0'], { branch: -1, bridge: [i, (i + 1) % 3] })));
+  }
+  // ---------- v174 the Skill Web (John, 9 Dec 2026: "the full tree sort of like path of exile... so they can forge
+  // their own path"; picked "One shared web, class start points") ----------
+  // One web for every class. Each class starts at its own point near the middle; three spokes run outward through that
+  // class's old skills (each old rank is now its own node), its old capstone and ability, then fork into the v173 paths
+  // (keystones and new abilities). Crossroads between neighbouring classes and a ring round the Hearth link everything,
+  // so any hero can walk into another class's ground. Every node costs 1 Kindling and needs a learned neighbour (your
+  // own start counts as learned). Effects that only make sense for one class (its ability's power, length, skeletons,
+  // revives) work only for that class. Keystones still need an Ascended hero. Old trees are refunded on load (s.webV).
+  const WEB = {}, WEB_LIST = [], WEB_EDGES = [], WEB_ADJ = {};
+  const ONLY_KEYS = { power: 1, dur: 1, minion: 1, revive: 1 };
+  const WEB_ANG = { tank: 0, healer: 60, rogue: 120, mage: 180, necro: 240, paladin: 300 };
+  (function buildWeb() {
+    const rad = d => (d - 90) * Math.PI / 180, at = (r, d) => [Math.round(Math.cos(rad(d)) * r), Math.round(Math.sin(rad(d)) * r)];
+    const put = o => { o.r = 1; o.web = 1; WEB[o.id] = o; WEB_LIST.push(o); WEB_ADJ[o.id] = WEB_ADJ[o.id] || []; return o.id; };
+    const link = (a, b) => { WEB_EDGES.push([a, b]); WEB_ADJ[a].push(b); WEB_ADJ[b].push(a); };
+    const small = (key, n) => { const [k, v, d] = DS[key]; return { n, k, v, d, t: 's' }; };
+    const hub = put(Object.assign({ id: 'w.hub', x: 0, y: 0 }, small('pd', 'The Hearth')));
+    const RING = [['Ember Ring', 'pd'], ['Kindred Ring', 'ph'], ['Coin Ring', 'go'], ['Spark Ring', 'cr'], ['Warding Ring', 'gd'], ['Lamp Ring', 'ln']];
+    const ringId = c => 'w.ring.' + c;
+    for (const c of HERO_CLASSES) { const [x, y] = at(95, WEB_ANG[c]), [n, key] = RING[HERO_CLASSES.indexOf(c)]; put(Object.assign({ id: ringId(c), x, y }, small(key, n))); link(hub, ringId(c)); }
+    HERO_CLASSES.forEach((c, i) => link(ringId(c), ringId(HERO_CLASSES[(i + 1) % 6])));
+    for (const c of HERO_CLASSES) {
+      const a0 = WEB_ANG[c], T = SKILL_TREES[c], D = DEEP_TREES[c], st = 'w.' + c + '.s';
+      { const [x, y] = at(170, a0); put({ id: st, x, y, t: 'start', cls: c, n: CLASSES[c].name + ' start', d: 'Where a ' + CLASSES[c].name + ' begins. Free for ' + CLASSES[c].name + ' heroes.', fx: [['php', 0.03]] }); link(st, ringId(c)); }
+      const caps = [];
+      T.forEach((br, b) => {
+        const da = a0 + (b - 1) * 18; let prev = st, i = 0;
+        const step = o => { const [x, y] = at(215 + i * 38, da); o.x = x; o.y = y; o.cls = c; o.branch = b; o.bn = br.b; const id = put(o); link(prev, id); prev = id; i++; return id; };
+        for (const rk of [0, 1]) { const k = br.s[rk]; ['I', 'II', 'III'].forEach((r, j) => step({ id: 'w.' + c + '.' + b + '.' + (rk * 3 + j), n: k.n + ' ' + r, k: k.k, v: k.v, d: k.d, t: 's' })); }
+        const cap = br.s[2]; caps[b] = step({ id: 'w.' + c + '.' + b + '.6', n: cap.n, k: cap.k, v: cap.v, d: cap.d, t: 'n' });
+        const ab = br.s[3]; step({ id: 'w.' + c + '.' + b + '.7', n: ab.n, d: ab.d, ab: ab.ab, k: 'abil', t: 'a' });
+        // v173 paths fork off the capstone, one each side
+        const [A, B, nab] = D.br[b], base = 215 + 6 * 38;
+        let p = caps[b], r0 = base;
+        const fork = (o, j, side) => { const [x, y] = at(r0 + 42 * (j + 1), da + side * (4 + j * 1)); Object.assign(o, { x, y, cls: c, branch: b }); const id = put(o); link(p, id); p = id; return id; };
+        A.s.forEach(([n, key], j) => fork(Object.assign({ id: 'w.' + c + '.' + b + '.a' + j, pn: A.n }, small(key, n)), j, -1));
+        fork({ id: 'w.' + c + '.' + b + '.a2', pn: A.n, n: A.x.n, d: A.x.d, fx: A.x.fx, t: 'k' }, 2, -1);
+        p = caps[b];
+        fork(Object.assign({ id: 'w.' + c + '.' + b + '.b0', pn: B.n }, small(B.s[0][1], B.s[0][0])), 0, 1);
+        fork({ id: 'w.' + c + '.' + b + '.b1', pn: B.n, n: B.x.n, d: B.x.d, fx: B.x.fx, t: 'n' }, 1, 1);
+        fork(Object.assign({ id: 'w.' + c + '.' + b + '.b2', pn: B.n }, small(B.s[1][1], B.s[1][0])), 2, 1);
+        fork({ id: 'w.' + c + '.' + b + '.b3', pn: B.n, n: nab.name, d: 'New ability: ' + nab.desc, ab: nab, k: 'abil', t: 'a' }, 3, 1);
+      });
+      // the class's own bridges: spoke 0-1 and 1-2 (third skill of each), the third heads for the crossroads
+      D.bridges.slice(0, 2).forEach(([n, key], i) => { const [x, y] = at(300, a0 + (i ? 9 : -9)); const id = put(Object.assign({ id: 'w.' + c + '.x.' + i, x, y, cls: c }, small(key, n))); link(id, 'w.' + c + '.' + i + '.2'); link(id, 'w.' + c + '.' + (i + 1) + '.2'); });
+    }
+    // crossroads between neighbours: from class c's right spoke to the next class's left spoke, with c's third bridge
+    const CROSS = [['Traveller’s Rest', 'rg', 'Wayside Shrine', 'lo'], ['Merchant Road', 'go', 'Old Battlefield', 'hd'], ['Thieves’ Alley', 'cr', 'Quiet Chapel', 'he'],
+      ['Arcane Fork', 'cd', 'Bone Market', 'pd'], ['Grave Hollow', 'ph', 'Dawn Road', 'gd'], ['Sun Gate', 'pl', 'Iron March', 'hh']];
+    HERO_CLASSES.forEach((c, i) => {
+      const nx = HERO_CLASSES[(i + 1) % 6], am = WEB_ANG[c] + 30, [n1, k1, n2, k2] = CROSS[i], [bn, bk] = DEEP_TREES[c].bridges[2];
+      const p1 = at(330, am), p2 = at(410, am), p3 = at(490, am);
+      const a = put(Object.assign({ id: 'w.cr.' + c + '.0', x: p1[0], y: p1[1] }, small(bk, bn)));
+      const b = put(Object.assign({ id: 'w.cr.' + c + '.1', x: p2[0], y: p2[1] }, small(k1, n1)));
+      const d = put(Object.assign({ id: 'w.cr.' + c + '.2', x: p3[0], y: p3[1] }, small(k2, n2)));
+      link(a, b); link(b, d); link('w.' + c + '.2.2', a); link('w.' + nx + '.0.2', a);
+    });
+    for (const k of WEB_LIST) {
+      if (ONLY_KEYS[k.k] && k.cls) k.only = k.cls;
+      // Same price as the old trees, so an old tree re-placed on the web costs exactly what it did (1 / 2 per rank,
+      // capstone 3, ability 4, deep nodes as v173). Linking nodes and other classes' starts cost 1; your own start is yours already.
+      const m = /^w\.[a-z]+\.\d\.(\d|[ab]\d)$/.exec(k.id), t = m && m[1];
+      k.cost = !t ? 1 : /^\d$/.test(t) ? [1, 1, 1, 2, 2, 2, 3, 4][+t] : DEEP_COST[k.t] || 1;
+    }
+  })();
+  const WEB_START = c => 'w.' + c + '.s';
+  const SKILL_FULL = WEB_LIST.reduce((a, k) => a + (k.t === 'start' ? 0 : k.cost), 0);
+  const SPEC_SLOTS = 3;
+  const skillById = id => WEB[id] || legacySkill(id);
+  // Old (v173 and before) per-class tree ids, kept only to re-place old saves on the web.
+  const legacySkill = id => { if (DEEP[id]) return DEEP[id]; const [c, b, t] = (id || '').split('.'); const br = SKILL_TREES[c] && SKILL_TREES[c][+b]; return br && br.s[+t]; };
   const heroCls = s => { const h = s.hero && memberById('you'); return h ? h.cls : null; };
-  const skillCost = k => k.tier + 1;
+  const skillCost = k => k.cost != null ? k.cost : k.tier + 1;
   function skillText(k, rank) {
     const v = k.v * Math.max(1, rank);
-    return k.d.replace('{v}', k.k === 'lantern' ? v : Math.round(v * 100) + '%');
+    return k.d.replace('{v}', k.k === 'lantern' ? v : Math.round(v * 1000) / 10 + '%');
   }
   // ---------- Grand War auras ----------
   // A verified Grand War commander's hero carries an aura for their class. Its strength follows their war rank
@@ -2001,13 +2197,36 @@
   // Wages come out of gold every second, offline too; when the gold runs out the priciest hire walks off to the
   // Hall bench (gear stays in your bag) and can be hired back for half price within 3 days.
   const NPC_RAR = [
-    { id: 'common',    name: 'Common',    pow: 0.5, job: 0,    hireMin: 10,  wage: 0.02, dust: 0,   dustAlt: 0,   lvF: 0.6,  w: 40, color: '#d8cfb8' },
-    { id: 'uncommon',  name: 'Uncommon',  pow: 0.7, job: 0.1,  hireMin: 30,  wage: 0.04, dust: 0,   dustAlt: 0,   lvF: 0.75, w: 30, color: '#8fcf6a' },
-    { id: 'rare',      name: 'Rare',      pow: 1.0, job: 0.25, hireMin: 90,  wage: 0.07, dust: 0,   dustAlt: 120, lvF: 0.9,  w: 18, color: '#6cc4e8' },
-    { id: 'epic',      name: 'Epic',      pow: 1.5, job: 0.5,  hireMin: 240, wage: 0.11, dust: 150, dustAlt: 0,   lvF: 1,    w: 9,  color: '#c78bff' },
-    { id: 'legendary', name: 'Legendary', pow: 0,   job: 0,    hireMin: 720, wage: 0.18, dust: 600, dustAlt: 0,   lvF: 1,    w: 3,  color: '#ff8a3d' },
+    { id: 'common',    name: 'Common',    pow: 0.5, cm: 1,    g: [1.8, 2.5],  job: 0,    hireMin: 10,  wage: 0.02, dust: 0,   dustAlt: 0,   lvF: 0.6,  w: 40, color: '#d8cfb8' },
+    { id: 'uncommon',  name: 'Uncommon',  pow: 0.7, cm: 1,    g: [1.9, 2.75], job: 0.1,  hireMin: 30,  wage: 0.04, dust: 0,   dustAlt: 0,   lvF: 0.75, w: 30, color: '#8fcf6a' },
+    { id: 'rare',      name: 'Rare',      pow: 1.0, cm: 1,    g: [2, 3],      job: 0.25, hireMin: 90,  wage: 0.07, dust: 0,   dustAlt: 120, lvF: 0.9,  w: 18, color: '#6cc4e8' },
+    { id: 'epic',      name: 'Epic',      pow: 200, cm: 11.5, g: [2, 3],      job: 0.5,  hireMin: 240, wage: 0.11, dust: 150, dustAlt: 0,   lvF: 1,    w: 9,  color: '#c78bff' },
+    { id: 'legendary', name: 'Legendary', pow: 0,   cm: 1,    g: [2, 3],      job: 0,    hireMin: 720, wage: 0.18, dust: 600, dustAlt: 0,   lvF: 1,    w: 3,  color: '#ff8a3d' },
   ];
   const npcRar = id => NPC_RAR.find(r => r.id === id) || NPC_RAR[0];
+  // v166 rarity ladder (John, 6 Dec 2026: "for heros we should have common, uncommon, rare, legendary and epic. each with
+  // its own power ratings, growth, abilities and cost"; Kyvia, Discord: Legendary hires out-scale your own hero ~5.5x).
+  // Each hire rarity has its own power (pow, on top of TIER 0), training cost (cm x TIER 0 cost) and milestone growth (g:
+  // x per milestone below / from power level 200). For the same gold: Common 0.75x, Uncommon 0.85x, Rare 1x, Epic ~5x
+  // (was 1.2x), Legendary 13-22x (unchanged). Epic levels are rebased once at equal gold (eqLv) so no one loses power.
+  // Your own hero starts Rare and can Ascend (ASCEND) to Epic, then Legendary: same gold-equal rebase of its power level.
+  const eqLv = (L, from, to) => { const r = COST_GROWTH; if (!(L > 0) || from === to) return L || 0; return Math.max(1, Math.floor(Math.log((Math.pow(r, L) - 1) * from / to + 1) / Math.log(r))); };
+  const HERO_T = { rare: { st: 1, cm: 1 }, epic: { st: 200, cm: 11.5 }, legendary: { st: 2.6e4 * 0.7, cm: 132 } };
+  const ASCEND = [{ from: 'rare', to: 'epic', floor: 100, embers: 200 }, { from: 'epic', to: 'legendary', floor: 200, embers: 800 }];
+  const heroRar = s => (s && HERO_T[s.heroRar]) ? s.heroRar : 'rare';
+  const ascendNext = s => ASCEND.find(a => a.from === heroRar(s)) || null;
+  // Why the next Ascension is not open yet ('' when it is), or null when your hero is already Legendary.
+  function ascendWhy(s) {
+    const a = ascendNext(s); if (!a) return null;
+    if ((s.maxFloorEver || 0) < a.floor) return 'Beat floor ' + a.floor + ' first';
+    if (emberLeft(s) < a.embers) return 'Needs ' + a.embers + ' Embers to spend (you have ' + emberLeft(s) + ')';
+    return '';
+  }
+  function ascend(s) {
+    const a = ascendNext(s); if (!a || ascendWhy(s) !== '' || !spendEmbers(s, a.embers)) return false;
+    const L = s.levels.you || 1; s.levels.you = eqLv(L, HERO_T[a.from].cm, HERO_T[a.to].cm); s.heroRar = a.to;
+    s.stats.ascends = (s.stats.ascends || 0) + 1; qEv(s, 'ascend'); return true;
+  }
   const LORE_LEGENDS = ['ashe', 'oracle', 'varga', 'brann', 'hollow'];
   // ---------- unique Legendaries (John, 26 Nov 2026) ----------
   // Eight one-of-a-kind Legendary companions, each with a small extra while they work their own camp post (Thistle:
@@ -2217,8 +2436,9 @@
   //                   x (1 + a quarter of their gear damage bonus) x (1 + a quarter of their gear health bonus)
   // Your income and your other companions play no part. Train or gear a hire and their wage goes up with them.
   const NPC_FEE = { common: 15, uncommon: 40, rare: 90, epic: 225, legendary: 600 }, NPC_GEAR_W = 0.25;
+  // v166: Epic levels are rebased at equal gold (x cm per level), so the wage scales by cm too and stays where it was.
   function npcWageAt(rar, lv, dpsPct, hpPct) {
-    return (NPC_FEE[rar] || NPC_FEE.common) * Math.pow(COST_GROWTH, Math.max(1, lv)) * (1 + NPC_GEAR_W * Math.max(0, dpsPct || 0)) * (1 + NPC_GEAR_W * Math.max(0, hpPct || 0));
+    return (NPC_FEE[rar] || NPC_FEE.common) * npcRar(rar).cm * Math.pow(COST_GROWTH, Math.max(1, lv)) * (1 + NPC_GEAR_W * Math.max(0, dpsPct || 0)) * (1 + NPC_GEAR_W * Math.max(0, hpPct || 0));
   }
   // The parts of a hire's wage, for the tooltip: [label, gold an hour].
   function npcWageParts(s, id) {
@@ -2226,15 +2446,19 @@
     const lv = lvl(s, id), d = gearMult(s, id, 'dps') - 1, hp = gearMult(s, id, 'hp') - 1, base = npcWageAt(h.rar, 1, 0, 0), atLv = npcWageAt(h.rar, lv, 0, 0), withD = npcWageAt(h.rar, lv, d, 0);
     const w = wageOf(s, h.rar, lv, d, hp), out = [['Base fee', base], ['Power level ' + lv, atLv - base], ['Gear damage', withD - atLv], ['Gear health', w.stat - withD]];
     if (w.capped) out.push(['Capped at ' + Math.round(WAGE_CAP[h.rar] * 100) + '% of income', w.cap - w.stat]);
-    if (w.relief > 0) out.push(['Your wage relief ' + Math.round(w.relief * 100) + '%', -Math.min(w.stat, w.cap) * w.relief]);
-    if (npcKin(s, { id })) out.push(['Your own faction ' + Math.round(NPC_SIDE_WAGE * 100) + '%', -w.wage * NPC_SIDE_WAGE]);
-    if (quarterFree(s, id)) out.push(['Quartermaster job, no wage', -w.wage * (npcKin(s, { id }) ? 1 - NPC_SIDE_WAGE : 1)]);
+    const pre = Math.min(w.stat, w.cap), kin = npcKin(s, { id }) ? pre * NPC_SIDE_WAGE : 0;
+    if (kin) out.push(['Your own faction ' + Math.round(NPC_SIDE_WAGE * 100) + '%', -kin]);
+    if (quarterFree(s, id)) { out.push(['Quartermaster job, no wage', -(pre - kin)]); return out; }
+    const k = wageScale(s), raw = pre - kin;
+    if (k < 1 && raw > 0) out.push(['All wages capped at ' + (WAGE_TOTAL_CAP >= 1 ? 'your income' : Math.round(WAGE_TOTAL_CAP * 100) + '% of income'), -raw * (1 - k)]);
+    if (w.relief > 0) out.push(['Your wage relief ' + Math.round(w.relief * 100) + '%', -raw * k * w.relief]);
     return out;
   }
   // An offer's wage once hired: the power level they would join at, with no gear yet.
   function npcOfferWage(s, o) {
-    const lv = o.lv || s.levels[o.id] || (LEGENDS.includes(o.id) ? 1 : 0) || Math.max(1, Math.round(Math.max(1, ...s.unlocked.filter(x => x !== 'you' && !LEGENDS.includes(x)).map(x => lvl(s, x))) * npcRar(o.rar).lvF));
-    return wageOf(s, o.rar, lv, 0, 0).wage * (npcKin(s, o) ? 1 - NPC_SIDE_WAGE : 1);
+    const lv = o.lv || s.levels[o.id] || (LEGENDS.includes(o.id) ? 1 : 0) || eqLv(Math.max(1, Math.round(Math.max(1, ...s.unlocked.filter(x => x !== 'you' && !LEGENDS.includes(x) && !(s.hires && s.hires[x] && npcRar(s.hires[x].rar).cm > 1)).map(x => lvl(s, x))) * npcRar(o.rar).lvF)), 1, npcRar(o.rar).cm);
+    const w = wageOf(s, o.rar, lv, 0, 0), raw = Math.min(w.stat, w.cap) * (npcKin(s, o) ? 1 - NPC_SIDE_WAGE : 1);
+    return raw * wageScale(s, raw) * (1 - w.relief); // with them on the bill (v172)
   }
   // v125 (John, 25 Nov 2026): a hire's wage never passes WAGE_CAP of your steady income an hour (the NPC Guild's
   // yardstick, npcIncomeMin), so a party whose power level ran ahead of its floor can still keep one. Below that,
@@ -2259,8 +2483,23 @@
   // square root of their power level but a wage compounds 2.74% a level, so past about power level 50 each level on
   // the Quartermaster cost more in their own wage than it saved.
   const quarterFree = (s, id) => !!(s.jobs && s.jobs.quarter === id && jobFree(s, id));
-  const wagePerHour = (s, id) => { const h = s.hires && s.hires[id]; if (!h || h.kind === 'short' || quarterFree(s, id)) return 0; return wageOf(s, h.rar, lvl(s, id), gearMult(s, id, 'dps') - 1, gearMult(s, id, 'hp') - 1).wage * (npcKin(s, { id }) ? 1 - NPC_SIDE_WAGE : 1); };
-  const wagesPerHour = s => Object.keys(s.hires || {}).reduce((a, id) => a + wagePerHour(s, id), 0);
+  // A hire's own wage before the whole-roster cap. A hire sitting out unpaid (v171) draws nothing.
+  // A hire's wage before the whole-roster cap and before relief: their stat wage, held under their own share of
+  // income (WAGE_CAP), less the own-faction discount. A hire sitting out unpaid (v171) draws nothing.
+  const wageRaw = (s, id, evenOut) => { const h = s.hires && s.hires[id]; if (!h || h.kind === 'short' || (h.out && !evenOut) || quarterFree(s, id)) return 0; const w = wageOf(s, h.rar, lvl(s, id), gearMult(s, id, 'dps') - 1, gearMult(s, id, 'hp') - 1); return Math.min(w.stat, w.cap) * (npcKin(s, { id }) ? 1 - NPC_SIDE_WAGE : 1); };
+  // v171 (John, 8 Dec 2026, after his 10 hires out-cost floor 234 overnight): each hire's cap is a share of income, so a
+  // full roster could cost more than the party earns. All wages together never pass WAGE_TOTAL_CAP of steady income;
+  // past that every wage is scaled down by the same share. v172 (John: 50% made wage management moot): the cap is 100%
+  // and wage relief (masteries, Charisma, Quartermaster) comes off AFTER it, so relief always lowers the bill.
+  // `extra` is a hire not on the bill yet (an offer, or a hire coming back), so the scale is worked out with them on.
+  const WAGE_TOTAL_CAP = 1;
+  const wageRawSum = s => Object.keys(s.hires || {}).reduce((a, id) => a + wageRaw(s, id), 0);
+  function wageScale(s, extra) {
+    const raw = wageRawSum(s) + (extra || 0), cap = WAGE_TOTAL_CAP * npcIncomeMin(s) * 60;
+    return raw > cap && raw > 0 ? cap / raw : 1;
+  }
+  const wagePerHour = (s, id) => { const w = wageRaw(s, id); return w > 0 ? w * wageScale(s) * (1 - wageRelief(s).total) : 0; };
+  const wagesPerHour = s => { const raw = wageRawSum(s); return raw > 0 ? raw * wageScale(s) * (1 - wageRelief(s).total) : 0; };
   const legendBeat = id => STORY.find(b => b.join === id);
   function npcReq(s, o) {
     if (o.story) return null; // a story companion you sent back can always be hired again
@@ -2337,7 +2576,7 @@
     if (bench && bench.kind === 'short') s.hires[o.id].until = now + NPC_SHORT_MS;
     if (!legend) dyn[o.id] = npcMember(s.hires[o.id].m);
     let lv = bench ? bench.lv : 1;
-    if (!bench && !legend) { const best = Math.max(1, ...s.unlocked.filter(x => x !== 'you' && !LEGENDS.includes(x)).map(x => lvl(s, x))); lv = Math.max(1, Math.round(best * npcRar(o.rar).lvF)); }
+    if (!bench && !legend) { const best = Math.max(1, ...s.unlocked.filter(x => x !== 'you' && !LEGENDS.includes(x) && !(s.hires && s.hires[x] && npcRar(s.hires[x].rar).cm > 1)).map(x => lvl(s, x))); lv = eqLv(Math.max(1, Math.round(best * npcRar(o.rar).lvF)), 1, npcRar(o.rar).cm); }
     if (!bench && legend && (o.lv || s.levels[o.id])) lv = o.lv || s.levels[o.id];
     s.levels[o.id] = lv;
     if (bench && bench.traits) { s.traits = s.traits || {}; s.traits[o.id] = bench.traits; }
@@ -2352,7 +2591,7 @@
     const hr = s.hires && s.hires[id]; if (!hr) return false;
     const h = hallState(s, now);
     h.bench = h.bench.filter(b => b.id !== id);
-    if (why !== 'short') h.bench.push(Object.assign({ id, rar: hr.rar, kind: 'sign', lv: lvl(s, id), traits: s.traits && s.traits[id], until: now + NPC_BENCH_MS, why, c: npcCost(s, hr.rar, 'bench'), cr: 1 }, hr.m ? { name: hr.m.name, cls: hr.m.cls, side: hr.m.side, hue: hr.m.hue } : {}));
+    if (why !== 'short') h.bench.push(Object.assign({ id, rar: hr.rar, kind: 'sign', lv: lvl(s, id), traits: s.traits && s.traits[id], until: now + NPC_BENCH_MS, why, c: npcCost(s, hr.rar, 'bench'), cr: 1 }, !hr.m && !LEGENDS.includes(id) ? { legend: 1, story: 1 } : {}, hr.m ? { name: hr.m.name, cls: hr.m.cls, side: hr.m.side, hue: hr.m.hue } : {}));
     s.unlocked = s.unlocked.filter(x => x !== id);
     s.party = s.party.map(x => x === id ? null : x);
     if (s.jobs) for (const k in s.jobs) if (s.jobs[k] === id) delete s.jobs[k];
@@ -2387,23 +2626,64 @@
   function payWages(s, dt, now, events, away) {
     if (!s.hires) return;
     for (const id of Object.keys(s.hires)) if (s.hires[id].kind === 'short' && s.hires[id].until <= now) { const nm = (memberById(id) || {}).name; npcRelease(s, id, 'short', now); events && events.push({ type: 'npcleft', id, name: nm, why: 'short' }); }
-    // Unpaid wages run up as a debt; past one hour's worth, the priciest hire walks off and takes their share of it.
+    // Unpaid wages run up as a debt; past one hour's worth, the priciest hire sits out until you can pay again.
+    // v171 (John, 8 Dec 2026, picked "Both"): unpaid hires no longer walk off to the bench. They leave the party and any
+    // camp job, draw no wage and can't be seated, and come back on their own (cheapest first, to their old seat if it is
+    // free) once the debt is paid and you hold an hour of wages with them back on.
+    hiresBack(s, now, events);
     const per = wagesPerHour(s);
     if (per <= 0) { s.owed = 0; return; }
     s.owed = (s.owed || 0) + per * (away ? NPC_AWAY_WAGE : 1) * dt / 3600;
     const pay = Math.min(s.owed, Math.max(0, s.gold)); s.gold -= pay; s.owed -= pay; s.wagesPaid = (s.wagesPaid || 0) + pay;
-    while (s.owed > wagesPerHour(s) && Object.keys(s.hires).some(id => s.hires[id].kind !== 'short')) {
-      const id = Object.keys(s.hires).filter(x => s.hires[x].kind !== 'short' && wagePerHour(s, x) > 0).sort((a, b) => wagePerHour(s, b) - wagePerHour(s, a))[0];
-      if (!id) { s.owed = 0; break; } // only a wage-free Quartermaster is left
-      const nm = (memberById(id) || {}).name, w = wagePerHour(s, id), tot = wagesPerHour(s);
-      s.owed = Math.max(0, s.owed * (1 - w / tot));
-      npcRelease(s, id, 'unpaid', now); events && events.push({ type: 'npcleft', id, name: nm, why: 'unpaid' });
+    // v170: one hire at a time, and the debt left is at most half an hour of the remaining wages.
+    if (s.owed > wagesPerHour(s)) {
+      const id = Object.keys(s.hires).filter(x => wageRaw(s, x) > 0 && !onExp(s, x)).sort((a, b) => wageRaw(s, b) - wageRaw(s, a))[0];
+      if (!id) s.owed = Math.min(s.owed, wagesPerHour(s)); // only hires on an expedition are left: they finish first
+      else {
+        const nm = (memberById(id) || {}).name, w = wagePerHour(s, id), tot = wagesPerHour(s);
+        sitOut(s, id, now); events && events.push({ type: 'npcout', id, name: nm });
+        s.owed = Math.max(0, Math.min(s.owed * (1 - w / tot), wagesPerHour(s) * 0.5));
+      }
     }
     if (!Object.keys(s.hires).length) s.owed = 0;
+  }
+  function sitOut(s, id, now) {
+    const h = s.hires[id]; if (!h) return;
+    h.out = now || Date.now(); h.seat = s.party.indexOf(id);
+    s.party = s.party.map(x => x === id ? null : x);
+    if (s.jobs) for (const k in s.jobs) if (s.jobs[k] === id) delete s.jobs[k];
+  }
+  const sittingOut = (s, id) => !!(s.hires && s.hires[id] && s.hires[id].out);
+  function hiresBack(s, now, events) {
+    if ((s.owed || 0) >= 1) return;
+    const out = Object.keys(s.hires || {}).filter(id => s.hires[id].out);
+    if (!out.length) return;
+    const id = out.sort((a, b) => wageRaw(s, a, 1) - wageRaw(s, b, 1))[0], h = s.hires[id];
+    const back = wageRaw(s, id, 1); if (s.gold < (wageRawSum(s) + back) * wageScale(s, back) * (1 - wageRelief(s).total)) return; // an hour of wages with them back on
+    const seat = h.seat;
+    delete h.out;
+    delete h.seat;
+    let slot = seat >= 0 && seat < PARTY_SIZE && !s.party[seat] ? seat : s.party.indexOf(null);
+    if (slot >= 0) { s.party[slot] = id; if (s.hp[id] == null) s.hp[id] = maxHpOf(s, id); if (!s.formationManual) autoFormation(s); }
+    events && events.push({ type: 'npcback', id, name: (memberById(id) || {}).name, seated: slot >= 0 });
   }
   // v118: lore companions you already have stay, on a Legendary wage (no hire fee). New ones are hired at the Hall.
   function npcMigrate(s) {
     s.hires = s.hires || {}; s.hall = s.hall || { at: 0, offers: [], bench: [], rr: 0 };
+    // v168: hires who walked off unpaid right after a Rekindle (the wage-debt bug fixed in rekindle) come back free.
+    // They left at power level 1, which a hire who was really unpaid for an hour never is after a Rekindle.
+    // v168: a story companion sent back to the Hall and hired again (Moss) left the bench entry without a name or a story
+    // mark, which blanked the Guild tab and would rehire them as a nameless NPC.
+    for (const b of s.hall.bench || []) if (!b.name && !LEGENDS.includes(b.id) && MEMBERS.some(m => m.id === b.id)) { b.legend = 1; b.story = 1; }
+    // v170: before the walk-off fix, an hour of unpaid wages sent every hire away in one tick. Hires who left unpaid
+    // together with another (within a few seconds) come back free, once per save.
+    if (!s.casFree) {
+      const un = (s.hall.bench || []).filter(b => b.why === 'unpaid' && b.until);
+      const hit = un.filter(b => un.some(x => x !== b && Math.abs(x.until - b.until) < 5000));
+      for (const b of hit) { b.c = { gold: 0, dust: 0, dustAlt: 0, free: 1 }; b.cr = 1; b.until = Math.max(b.until, Date.now() + NPC_BENCH_MS); }
+      s.casFree = 1;
+    }
+    if (!s.rkFree) { for (const b of s.hall.bench || []) if (b.why === 'unpaid' && (b.lv || 1) <= 1) { b.c = { gold: 0, dust: 0, dustAlt: 0, free: 1 }; b.cr = 1; b.until = Math.max(b.until || 0, Date.now() + NPC_BENCH_MS); } s.rkFree = 1; }
     if (!s.npcV) {
       for (const id of LEGENDS) if (s.unlocked.includes(id) && !s.hires[id]) s.hires[id] = { rar: 'legendary', kind: 'sign', at: Date.now(), until: 0, m: null, kept: 1 };
       // a lore companion still waiting at a full campfire goes to the Hall instead
@@ -2599,15 +2879,43 @@
   function skBase(s, key) {
     if (!s.party.includes('you')) return 0;
     if (!s.skills) return auraVal(s, key) + statVal(s, key);
-    let t = auraVal(s, key) + statVal(s, key);
-    for (const id in s.skills) { const k = skillById(id); if (k && k.k === key && k.cls === heroCls(s)) t += k.v * s.skills[id]; }
+    return auraVal(s, key) + statVal(s, key) + (skTotals(s)[key] || 0);
+  }
+  // Skill totals by effect key, rebuilt only when the skills object, Kindling or class changes (v173: up to ~60 nodes).
+  let skMemo = { o: null, kn: -1, c: null, t: {} };
+  function skTotals(s) {
+    const c = heroCls(s);
+    if (skMemo.o === s.skills && skMemo.kn === s.kindling && skMemo.c === c && skMemo.n === Object.keys(s.skills).length) return skMemo.t;
+    const t = {}, st = c && WEB[WEB_START(c)];
+    if (st && !s.skills[st.id]) for (const [kk, vv] of st.fx) t[kk] = (t[kk] || 0) + vv;
+    for (const id in s.skills) {
+      const k = WEB[id], r = s.skills[id]; if (!k || !(r > 0) || (k.only && k.only !== c)) continue;
+      if (k.fx) { for (const [kk, vv] of k.fx) t[kk] = (t[kk] || 0) + vv; }
+      else if (k.k) t[k.k] = (t[k.k] || 0) + k.v * r;
+    }
+    skMemo = { o: s.skills, kn: s.kindling, c, n: Object.keys(s.skills).length, t };
     return t;
   }
   // Specialization abilities your hero has learned (only while your hero is in the party).
   function heroSpecs(s) {
     if (!s.skills || !s.party.includes('you')) return [];
     const c = heroCls(s); if (!c) return [];
-    return SKILL_TREES[c].map(br => br.s[3]).filter(k => k && s.skills[k.id]).map(k => k.ab);
+    return specsLearned(s).filter(a => !(s.specOff && s.specOff[a.id])).slice(0, specSlots(s));
+  }
+  // Every ability the hero has learned, old ones first (v173); specSlots of them go on the bar.
+  function specsLearned(s) {
+    const c = heroCls(s); if (!c || !s.skills) return [];
+    // v174 web: any ability node you hold, from any class's ground, your own class's first.
+    return WEB_LIST.filter(k => k.ab && s.skills[k.id]).sort((a, b) => (a.cls !== c) - (b.cls !== c)).map(k => k.ab);
+  }
+  const specSlots = s => SPEC_SLOTS + (heroRar(s) === 'legendary' ? 1 : 0);
+  // Bench or un-bench a learned ability. Benching frees a bar slot; un-benching only works while a slot is free.
+  function toggleSpec(s, abId) {
+    if (!specsLearned(s).some(a => a.id === abId)) return false;
+    s.specOff = s.specOff || {};
+    if (s.specOff[abId]) { if (heroSpecs(s).length >= specSlots(s)) return false; delete s.specOff[abId]; }
+    else s.specOff[abId] = 1;
+    return true;
   }
   const fxOn = (s, k, now) => { const f = s.fx && s.fx[k]; return f && f.until > now ? f.v : 0; };
   function castSpec(s, abId, now, events) {
@@ -2620,7 +2928,8 @@
     st.readyAt = now + ab.cd * 1000 * (1 - Math.min(0.5, sk(s, 'cd')) * 0.5);
     st.until = now + abilityDuration(s, ab) * 1000; s.abil[key] = st; qEv(s, 'spec');
     const fx = ab.fx; s.fx = s.fx || {};
-    for (const k of ['shield', 'vuln', 'fury']) if (fx[k]) s.fx[k] = { v: fx[k], until: st.until };
+    for (const k of ['shield', 'vuln', 'fury', 'rally']) if (fx[k]) s.fx[k] = { v: fx[k], until: st.until };
+    if (fx.pouch) { const g = Math.max(0, pipRate(s) * fx.pouch); s.gold += g; s.stats.goldEarned = (s.stats.goldEarned || 0) + g; events && events.push({ type: 'pouch', gold: g }); }
     if (fx.heal) healParty(s, fx.heal, true);
     if (fx.cleanse) { s.poison = {}; s.dots = {}; s.cc = {}; }
     if (fx.strip && s.foe) s.foe.ward = 0;
@@ -2640,17 +2949,62 @@
     return foe.boss || foe.hp > totalDps(s, now) * 3;
   }
   function skillSpent(s) { let t = 0; for (const id in (s.skills || {})) { const k = skillById(id); if (k) t += skillCost(k) * s.skills[id]; } return t; }
+  // v174 web: a node is yours if learned, or if it is your own class's start.
+  const webOwned = (s, id, c) => !!((s.skills || {})[id]) || id === WEB_START(c || heroCls(s));
   function canLearn(s, id) {
-    const k = skillById(id); if (!k || k.cls !== heroCls(s)) return 'not';
-    const r = (s.skills || {})[id] || 0;
-    if (r >= k.r) return 'max';
-    if (k.tier > 0 && !((s.skills || {})[k.cls + '.' + k.branch + '.' + (k.tier - 1)])) return 'locked';
+    const k = WEB[id], c = heroCls(s); if (!k || !c) return 'not';
+    if (webOwned(s, id, c)) return 'max';
+    if (!WEB_ADJ[id].some(q => webOwned(s, q, c))) return 'locked';
+    if (k.t === 'k' && heroRar(s) === 'rare') return 'ascend';
     if ((s.kindling || 0) < skillCost(k)) return 'points';
     return 'ok';
   }
   function learnSkill(s, id) {
     if (canLearn(s, id) !== 'ok') return false;
-    const k = skillById(id); s.kindling -= skillCost(k); s.skills[id] = (s.skills[id] || 0) + 1; qEv(s, 'learn'); return true;
+    const k = WEB[id]; s.kindling -= skillCost(k); s.skills[id] = 1; qEv(s, 'learn'); return true;
+  }
+  // Cheapest chain of unlearned nodes from what you hold to id (id last), or null. Keystones on the way need Ascension.
+  function webPath(s, id) {
+    const c = heroCls(s); if (!WEB[id] || !c || webOwned(s, id, c)) return null;
+    const asc = heroRar(s) !== 'rare'; if (WEB[id].t === 'k' && !asc) return null;
+    const dist = { [id]: WEB[id].cost }, prev = {}, done = {}, q = [id];
+    // search backwards from the target to the nearest owned node
+    while (q.length) {
+      q.sort((a, b) => dist[a] - dist[b]); const u = q.shift(); if (done[u]) continue; done[u] = 1;
+      for (const v of WEB_ADJ[u]) {
+        if (webOwned(s, v, c)) { const out = [u]; let w = u; while (prev[w]) { w = prev[w]; out.push(w); } return out; }
+        const kv = WEB[v]; if (kv.t === 'k' && !asc) continue;
+        const nd = dist[u] + kv.cost; if (dist[v] == null || nd < dist[v]) { dist[v] = nd; prev[v] = u; q.push(v); }
+      }
+    }
+    return null;
+  }
+  const webPathCost = (s, id) => { const p = webPath(s, id); return p ? p.reduce((a, x) => a + WEB[x].cost, 0) : 0; };
+  function learnPath(s, id) {
+    const p = webPath(s, id); if (!p || (s.kindling || 0) < webPathCost(s, id)) return false;
+    for (const x of p) if (!learnSkill(s, x)) return false;
+    return true;
+  }
+  // v174: re-place an old per-class tree (v173 and before) on the web at the same cost; anything left unconnected
+  // is refunded as Kindling. Returns the Kindling refunded, or -1 if there was nothing old to move.
+  function webMigrate(s, c) {
+    const old = s.skills || {}; if (!Object.keys(old).some(id => !WEB[id])) return -1;
+    let spent = 0; const want = {};
+    for (const id in old) {
+      const k = WEB[id] || legacySkill(id), r = old[id] | 0; if (!k || !(r > 0)) continue;
+      if (WEB[id]) { spent += k.cost; want[id] = 1; continue; }
+      spent += skillCost(k) * Math.min(r, k.r || 1);
+      const [cc, b, t] = id.split('.');
+      if (b === 'x') { const n = +t; want[n < 2 ? 'w.' + cc + '.x.' + n : 'w.cr.' + cc + '.0'] = 1; }
+      else if (/^\d$/.test(t)) { const tt = +t; if (tt < 2) for (let i = 0; i < Math.min(r, 3); i++) want['w.' + cc + '.' + b + '.' + (tt * 3 + i)] = 1; else want['w.' + cc + '.' + b + '.' + (tt + 4)] = 1; }
+      else want['w.' + cc + '.' + b + '.' + t] = 1;
+    }
+    // keep only what links back to the start
+    const keep = {}, q = [WEB_START(c)];
+    while (q.length) { const u = q.pop(); for (const v of WEB_ADJ[u] || []) if (want[v] && !keep[v]) { keep[v] = 1; q.push(v); } }
+    let used = 0; for (const id in keep) used += WEB[id].cost;
+    s.skills = keep; s.kindling = (s.kindling || 0) + spent - used; s.webV = 1;
+    return spent - used;
   }
   // Items in the pack. Gear someone is wearing lives on them, not in the pack.
   function packCount(s) { let n = 0; for (const it of s.bag) if (!wearer(s, it.uid)) n++; return n; }
@@ -2661,7 +3015,9 @@
   function embersFor(s) {
     const f = lootF(s.maxFloor);
     if (f < REKINDLE_FLOOR) return 0;
-    return Math.floor(Math.pow(f - 60, 1.25) / 10 * (1 + relicVal(s, 'heart')));
+    // v174 (John, 9 Dec 2026, Kyvia's NP+2 feedback "Embers don't feel impactful"): NP+ Rekindles pay (1 + tier)
+    // times the Embers. Embers add linearly, so a 90-Ember Rekindle at 2,000 Embers was +4.4%; at NP+2 it is now +13%.
+    return Math.floor(Math.pow(f - 60, 1.25) / 10 * (1 + relicVal(s, 'heart')) * (1 + npTier(s)));
   }
 
 
@@ -3084,7 +3440,10 @@
   function wearer(s, uid) { const w = wornAt(s, uid); return w ? w[0] : null; }
   const wornPos = (s, uid) => { const w = wornAt(s, uid); return w ? w[1] : null; };
   const reqLevel = it => Math.max(1, Math.floor(it.ilvl * 1.5));
-  const canWear = (s, id, it) => lvl(s, id) >= reqLevel(it) && !npOld(s, it);
+  // v166: an Ascended hero or an Epic hire has fewer, pricier power levels for the same gold, so gear checks use the power
+  // level that gold would buy at the Rare price (wearLv >= lvl). Nobody loses gear they could wear before.
+  const wearLv = (s, id) => { const L = lvl(s, id), m = id === 'you' ? null : memberById(id), cm = id === 'you' ? HERO_T[heroRar(s)].cm : m && m.rar ? npcRar(m.rar).cm : 1; return cm > 1 && L > 0 ? eqLv(L, cm, 1) : L; };
+  const canWear = (s, id, it) => wearLv(s, id) >= reqLevel(it) && !npOld(s, it);
   // Kindling unlocks, per character.
   const unlocksOf = (s, id) => (s.unlocks && s.unlocks[id]) || { rings: 0, neck2: 0 };
   function openPos(s, id) {
@@ -3409,7 +3768,7 @@
   // The winner can always wear it: item level follows their deepest floor, capped by the hero's level.
   function makeLegend(s, b, rng) {
     const r = rng || Math.random, cls = heroCls(s) || 'tank', slot = WB_SLOTS[Math.floor(r() * WB_SLOTS.length)];
-    return rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls, slot: slot === 'chest' && CLOTH[cls] ? 'robe' : slot, rar: 'mythic', wb: b, lk: 1, ilvl: Math.max(1, Math.min(s.maxFloorEver || s.floor || 1, Math.floor(lvl(s, 'you') / 1.5))), up: 0, t: npT(s) }, r);
+    return rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls, slot: slot === 'chest' && CLOTH[cls] ? 'robe' : slot, rar: 'mythic', wb: b, lk: 1, ilvl: Math.max(1, Math.min(s.maxFloorEver || s.floor || 1, Math.floor(wearLv(s, 'you') / 1.5))), up: 0, t: npT(s) }, r);
   }
   // Rift tokens (v120, John): every world boss pays tokens for your damage (loot.js); WB_TOKEN_COST buys a Legendary
   // piece of any boss set, so every delver gets there in the end and stronger parties get there sooner.
@@ -3659,6 +4018,7 @@
   function seat(s, id, slot) {
     if (!s.unlocked.includes(id) && !isGuest(s, id)) return false;
     if (onExp(s, id)) return false; // away on an expedition
+    if (sittingOut(s, id)) return false; // v171: sitting out until their wages are paid
     if (s.jobs) for (const k in s.jobs) if (s.jobs[k] === id) delete s.jobs[k]; // leaves their camp job
     if (s.party[slot] === 'you' && id !== 'you') return false; // your hero is never benched
     const cur = s.party.indexOf(id);
@@ -3724,7 +4084,7 @@
     const tr = s.traits && s.traits[id] && s.traits[id].camp.k === 'job' ? s.traits[id].camp.v : 0;
     return job.base * Math.sqrt(Math.max(1, lvl(s, id))) * (m.cls === job.aff ? 1.5 : 1) * (1 + (m.tier || 0)) * (1 + (m.job || 0)) * (1 + jobGear(s, id, job.id)) * (1 + tr);
   }
-  const jobFree = (s, id) => id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id);
+  const jobFree = (s, id) => id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id) && !sittingOut(s, id);
   function campBonus(s, stat) {
     if (!s.jobs) return 0;
     let v = 0;
@@ -3825,7 +4185,7 @@
   const expTitle = o => expKind(o).name.replace('{r}', BIOMES[o.reg] ? BIOMES[o.reg].name : 'the Deep');
   const expText = o => expKind(o).text.replace('{r}', BIOMES[o.reg] ? BIOMES[o.reg].name : 'the Deep').replace('{g}', BIOMES[o.reg] ? BIOMES[o.reg].boss : 'a guardian');
   // Who can go: companions resting at the fire (not in the party), not borrowed, not out already and not resting.
-  const expFree = (s, id, now) => !!id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id) && !expResting(s, id, now);
+  const expFree = (s, id, now) => !!id && id !== 'you' && s.unlocked.includes(id) && !s.party.includes(id) && !isGuest(s, id) && !onExp(s, id) && !expResting(s, id, now) && !sittingOut(s, id);
   // Odds of success for a team (ids) on an offer. The leader's gear against the minimum counts most.
   function expOdds(s, o, ids) {
     const d = expDiff(o), sk = EXP_SKILLS[expKind(o).skill];
@@ -5119,6 +5479,8 @@
       if (used > 0 && resKind(hid) === 'mana') { s.res[hid] = Math.max(0, resOf(s, hid) - HEAL_DRAIN * used * dt); if (s.res[hid] <= 0) { s.oom[hid] = 1; events && events.push({ type: 'oom', id: hid }); } }
     }
     if (s.foe && s.foe.wounded && mercyAided(s, now, events)) return;
+    // v173 deep tree: party regen, a share of max health a second (capped at 2%), cut like healing on NP+.
+    { const rg = Math.min(0.02, sk(s, 'hregen')) * npHealCut(s); if (rg > 0) for (const id of s.party) { if (!id || s.down[id]) continue; const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + mx * rg * dt); } }
     // life steal: a share of each hero's own damage heals that hero
     for (const id of s.party) { if (!id || s.down[id]) continue; const ls = wearVal(s, id, 'leech') * npHealCut(s); if (ls > 0) { const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + memberDps(s, id, now) * ls * dt); } }
     // abilities
@@ -5135,7 +5497,7 @@
     // Same sum as totalDps, split by who dealt it for the damage meter.
     const parts = {}; let tot = 0;
     for (const id of s.party) { const d = memberDps(s, id, now); if (d > 0) { parts[id] = (parts[id] || 0) + d; tot += d; } }
-    const skd = minionDps(s, now) * npMarkCls(s, 'necro', 0); if (skd > 0) { parts.skel = skd; tot += skd; }
+    const skd = minionHitDps(s, now); if (skd > 0) { parts.skel = skd; tot += skd; }
     if (tot > 0) for (const k in parts) parts[k] /= tot;
     damageFoe(s, tot * dt, now, rng, events, tot > 0 ? parts : null);
   }
@@ -5237,6 +5599,10 @@
     s.kindling = (s.kindling || 0) + skillPointsFor(s);
     s.embers += e; s.emberSpend = (s.emberSpend || 0) + e; s.stats.rekindles++; qEv(s, 'rekindle');
     s.gold = 0; s.floor = 1; s.foeIdx = 0; s.maxFloor = 1; s.foe = null; s.lantern = 0; s.campReturn = 0; s.campUntil = 0;
+    // v168 fix (Chipplin, 7 Dec 2026): unpaid wages are forgiven. Rekindle cuts wages to floor-1 levels (hundreds of
+    // times lower) and empties the purse, so even a few minutes of deep-floor debt counted as hours unpaid and every
+    // hire walked off at once.
+    s.owed = 0;
     for (const id of s.unlocked) s.levels[id] = 1;
     if (s.hero) s.levels.you = 1;
     s.hp = {}; s.down = {}; s.abil = {}; s.minions = []; s.autoAdvance = true; s.retryAt = 0;
@@ -5263,7 +5629,7 @@
   // subscription, tonics and draughts), journal lore, feats, Rift tokens, settings, lifetime stats and account flags.
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
   // hires, story) starts fresh.
-  const NP_KEEP = ['hero', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
+  const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
     'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets'];
   // Applies the reset in place once the server has granted tier `tier` at time `at`. Returns false if not allowed.
   // force: the server says this account is already on `tier` (another device started it), so reset to it anyway.
@@ -5421,6 +5787,15 @@
     s.pace = o.pace || 0; s.grand = o.grand || {}; s.mast = o.mast || {}; s.mastE = o.mastE || {}; s.gone = o.gone || {}; s.rosterUps = o.rosterUps || 0;
     paceMigrate(s); trialMigrate(s);
     npcMigrate(s); registerHero(s);
+    // v166 ladder: Epic hires now train at 11.5x the gold per level for far more power; rebase their power level once so
+    // the gold already spent buys the same share of the new curve (they come out ~4x stronger, never weaker).
+    if (!(o.ladV >= 1)) {
+      for (const id in s.hires || {}) if (s.hires[id].rar === 'epic' && s.levels[id] > 0) s.levels[id] = eqLv(s.levels[id], 1, npcRar('epic').cm);
+      for (const b of (s.hall && s.hall.bench) || []) if (b.rar === 'epic' && b.lv > 0) b.lv = eqLv(b.lv, 1, npcRar('epic').cm);
+    }
+    s.ladV = 1; if (!HERO_T[s.heroRar]) s.heroRar = 'rare';
+    // v174: old skill trees move onto the Skill Web (same picks, same cost; unlinked ones refunded).
+    { const c = heroCls(s); s.webNote = o.webNote; if (c) { const r = webMigrate(s, c); if (r >= 0) s.webNote = { r, at: Date.now() }; } }
     for (const id of s.party) if (id && (s.hp[id] == null || s.hp[id] <= 0)) s.hp[id] = maxHpOf(s, id);
     return s;
   }
@@ -5569,6 +5944,26 @@
     return { cost, item: it, was };
   }
 
+  // v173 Temper (Kyvia, Discord 9 Dec 2026: "Being able to feed/upgrade items to new power/item levels would be much
+  // more in line with an Idle game"; John picked it 9 Dec): the Armorer raises a piece to the item level gear drops at
+  // on your deepest floor this run (npIlvl(maxFloor), the same number a fresh drop gets), keeping rarity, set,
+  // enchantments, job affix and upgrades. It never goes past what a drop could be, so Market/Mail caps and the save
+  // check still hold. Cost: hours of income for the share of item level gained (TEMPER_H for a piece at level 0),
+  // at least TEMPER_MIN_H; the gain must be at least TEMPER_GAP levels. Curios, Loot Goblin sacks and Gilded rings
+  // keep their own rules and can't be tempered.
+  const TEMPER_H = 3, TEMPER_MIN_H = 0.5, TEMPER_GAP = 5;
+  const temperTo = s => npIlvl(s, Math.max(1, (s && s.maxFloor) || 1));
+  const canTemper = (s, it) => !!it && !it.cu && !it.gob && it.wb !== GG && (it.ilvl || 0) + TEMPER_GAP <= temperTo(s);
+  const temperCost = (s, it) => { const to = temperTo(s); return priceH(s, Math.max(TEMPER_MIN_H, TEMPER_H * (to - ((it && it.ilvl) || 0)) / Math.max(1, to))); };
+  function temper(s, uid) {
+    const it = itemOf(s, uid); if (!canTemper(s, it)) return null;
+    const cost = temperCost(s, it); if (s.gold < cost) return null;
+    s.gold -= cost; s.stats.goldSunk = (s.stats.goldSunk || 0) + cost; s.stats.tempers = (s.stats.tempers || 0) + 1;
+    const was = it.ilvl; it.ilvl = temperTo(s); if (npT(s)) it.t = Math.max(it.t | 0, npT(s));
+    enchDirty && enchDirty(); qEv(s, 'temper');
+    return { cost, item: it, was, now: it.ilvl };
+  }
+
   // Hold renovations (one-time projects, a small perk each) and decorations (looks only).
   const RENOS = [
     { id: 'tower', name: 'The Watchtower', h: 24, k: 'dps', v: 0.02, fx: '+2% party damage', line: 'A lookout over the stair, with a brass bell for the night watch.' },
@@ -5669,7 +6064,7 @@
   // A Gilded ring from the goblin (one you don't own yet when the server says you won one).
   function makeGilded(s, gr, rng) {
     const r = rng || Math.random, cls = heroCls(s) || 'tank';
-    return rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls, slot: 'ring', rar: 'mythic', wb: GG, gr, lk: 1, ilvl: Math.max(1, Math.min(s.maxFloorEver || s.floor || 1, Math.floor(lvl(s, 'you') / 1.5))), up: 0, t: npT(s) }, r);
+    return rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls, slot: 'ring', rar: 'mythic', wb: GG, gr, lk: 1, ilvl: Math.max(1, Math.min(s.maxFloorEver || s.floor || 1, Math.floor(wearLv(s, 'you') / 1.5))), up: 0, t: npT(s) }, r);
   }
   const ggOwned = s => { const o = {}; for (const it of s.bag) if (it.wb === GG && it.gr != null) o[it.gr] = 1; return o; };
   // Pays out a goblin claim from the server: { ring: true|false, sh: shards }. Duplicates after the full set become shards.
@@ -5732,7 +6127,7 @@
   const qSide = s => s.hero && s.hero.side && SIDES[s.hero.side] && s.hero.side !== 'unsworn' && s.hero.side !== 'mercy';
   const regSpan = (s, rn) => [rn * 10 + 1, Math.min(qTop(s), rn * 10 + 10)];
   const pickReg = (s, r) => { const t = regionNo(qTop(s)); return Math.max(0, t - Math.floor(r() * Math.min(3, t + 1))); };
-  // Every 'kill' near your deepest floor; packs count each monster.
+  // Every 'kill' near your deepest floor; packs count each monster (add: packN on every monster quest, Kyvia 4 Dec 2026).
   const qKill = test => (d, s) => qFoe(d) && qDeep(s, d.f) && test(d.foe, s, d);
   const qInR = (d, q) => d.f >= q.a && d.f <= q.b;
   // def: { id, c: category, ev, n, w: bounty minutes of steady income, g: gate, t: text, m: match(d, s, q),
@@ -5764,7 +6159,7 @@
   Q({ id: 'gold', c: 'deep', ev: 'gold', n: 0, gm: 40, w: 5, g: qAt(3), m: (d, s) => qDeep(s, d.f), t: q => 'Earn ' + fmtQ(q.n) + ' gold from monsters near your deepest floor' });
   Q({ id: 'packs', c: 'deep', ev: 'kill', n: 4, w: 5, g: qAt(PACK_FLOOR + 2), m: qKill(f => f.pack > 0), t: q => 'Fight off ' + q.n + ' ambushes' });
   Q({ id: 'bigpack', c: 'deep', ev: 'kill', n: 2, w: 6, g: qAt(12), m: qKill(f => f.pack >= 4), t: q => 'Beat ' + q.n + ' ambushes of four monsters' });
-  Q({ id: 'specials', c: 'deep', ev: 'kill', n: 25, w: 5, g: qAt(SPECIAL_FLOOR + 3), m: qKill(f => !!f.sp && !f.boss), t: q => 'Defeat ' + q.n + ' monsters that wind up special attacks' });
+  Q({ id: 'specials', c: 'deep', ev: 'kill', n: 25, w: 5, g: qAt(SPECIAL_FLOOR + 3), add: packN, m: qKill(f => !!f.sp && !f.boss), t: q => 'Defeat ' + q.n + ' monsters that wind up special attacks' });
   Q({ id: 'tonicfight', c: 'deep', ev: 'kill', n: 120, w: 5, g: qAt(5), add: packN, m: qKill((f, s, d) => TONICS.some(t => (s.tonic || {})[t.id] > (s.clock || 0))), t: q => 'Defeat ' + q.n + ' monsters while a tonic is working', go: 'store' });
   Q({ id: 'drops', c: 'deep', ev: 'loot', n: 5, w: 5, g: qAt(8), m: (d, s) => qRare(d.it) && qDeep(s, d.f), t: q => 'Find ' + q.n + ' Rare or better gear drops in the deep' });
   Q({ id: 'epicdrop', c: 'deep', ev: 'loot', n: 1, w: 6, g: qAt(20), m: (d, s) => d.it && RAR_I(d.it.rar) >= RAR_I('epic') && qDeep(s, d.f), t: () => 'Find an Epic or better gear drop in the deep' });
@@ -5774,7 +6169,7 @@
 
   // -- Monster tricks: modifiers and special attacks --
   const MODQ = { enrage: ['Enraging', 13], ward: ['Warded', 8], regen: ['Regenerating', 10], venom: ['Venomous', 11], cleave: ['Cleaving', 9], swift: ['Swift', 12] };
-  for (const k in MODQ) Q({ id: 'mod_' + k, c: 'tricks', ev: 'kill', n: 8, w: 5, g: qAt(45), m: qKill(f => (f.mods || []).includes(k)), t: q => 'Defeat ' + q.n + ' ' + MODQ[k][0] + ' foes' });
+  for (const k in MODQ) Q({ id: 'mod_' + k, c: 'tricks', ev: 'kill', n: 8, w: 5, g: qAt(45), add: packN, m: qKill(f => (f.mods || []).includes(k)), t: q => 'Defeat ' + q.n + ' ' + MODQ[k][0] + ' foes' });
   Q({ id: 'shieldkill', c: 'tricks', ev: 'kill', n: 8, w: 5, g: qAt(SHIELD_FLOOR + 3), m: qKill(f => (f.mods || []).includes('shield')), t: q => 'Defeat ' + q.n + ' shielded foes' });
   Q({ id: 'shields', c: 'tricks', ev: 'shield', n: 4, w: 4, g: qAt(SHIELD_FLOOR + 3), t: q => 'Break ' + q.n + ' monster shields with your strikes' });
   const SPQ = { acid: ['Acid Spits', 'Gloop'], dive: ['Dives', 'Flitterwing'], wail: ['Wails', 'Wisp'], mark: ['Death Marks', 'Watcher'], spores: ['Choking Spores', 'Capling'], venombite: ['Venom Bites', 'Gnawer'] };
@@ -5865,7 +6260,7 @@
   Q({ id: 'trainyou', c: 'train', ev: 'train', n: 10, w: 5, g: qAt(2), m: d => d.id === 'you', add: d => d.n, t: q => 'Raise your own hero ' + q.n + ' power levels' });
   Q({ id: 'traintop', c: 'train', ev: 'train', n: 20, w: 5, g: qAt(4), m: d => d.top, add: d => d.n, t: q => 'Raise your strongest heroes ' + q.n + ' power levels in all' });
   Q({ id: 'traindust', c: 'train', ev: 'train', n: 1, w: 5, g: s => npTier(s) >= 2 && ['mage', 'necro', 'healer'].some(c => qHas(s, c)), m: d => d.dust > 0, t: () => 'Train a spellcaster past power level 100 (Dust training)' });
-  Q({ id: 'dummy', c: 'train', ev: 'dummy', n: 1, w: 3, g: qAt(3), t: () => 'Test your party on the Training Grounds dummy', go: 'dummy' });
+  Q({ id: 'dummy', c: 'train', ev: 'dummy', n: 1, w: 3, g: qAt(3), t: () => 'Test your party on the damage test dummy', go: 'dummy' });
 
   // -- The Guild Hall and the Players Guild --
   Q({ id: 'hire', c: 'guild', ev: 'hire', n: 1, w: 5, g: qUse('guild'), t: () => 'Hire a companion at the Guild Hall', go: 'guild' });
@@ -5893,8 +6288,14 @@
   // done. The target is now about 10 minutes of gold (older quests are cut down to that too), and never above the
   // priciest listing the player saw when buying (d.top, sent by the Market).
   const MBUY_MIN = 10;
-  Q({ id: 'mbuy', c: 'market', ev: 'mbuy', n: 1, w: 5, g: qOn('buy'), mk: s => ({ mn: Math.max(1, Math.round(pipRate(s) * MBUY_MIN)) }), m: (d, s, q) => d.g >= Math.min((q && q.mn) || Infinity, Math.max(1, pipRate(s) * MBUY_MIN), d.top > 0 ? d.top : Infinity), t: q => q.mn ? 'Buy a piece of gear worth ' + fmtQ(q.mn) + '+ gold on the Market (or the priciest one listed)' : 'Buy a piece of gear on the Market (worth about 10 minutes of your gold, or the priciest one listed)', go: 'market' });
-  Q({ id: 'msold', c: 'market', ev: 'msold', n: 1, w: 6, g: qOn('sell'), t: () => 'Make a sale on the Market (gear, boss shards or Sigils)', go: 'market' });
+  // v173 (Kyvia, Discord 9 Dec 2026: "Market quests are impossible... No one is in NP+2 to buy/sell with"): each NP+
+  // tier has its own Market, so in a thin tier nobody can buy from you or sell to you. Market quests only roll in an
+  // NP+ tier when the last Market visit (within MKT_SEEN_MS) showed another player's listing in that tier. Normal
+  // (tier 0) is unchanged. ui.js loadMarket fills s.mktSeen = { np, at }.
+  const MKT_SEEN_MS = 3 * 864e5;
+  const mktPeers = s => !npTier(s) || !!(s.mktSeen && s.mktSeen.np === npTier(s) && !!s.mktSeen.hc === !!s.hc && (s.clock || Date.now()) - s.mktSeen.at < MKT_SEEN_MS);
+  Q({ id: 'mbuy', c: 'market', ev: 'mbuy', n: 1, w: 5, g: s => qOn('buy')(s) && mktPeers(s), mk: s => ({ mn: Math.max(1, Math.round(pipRate(s) * MBUY_MIN)) }), m: (d, s, q) => d.g >= Math.min((q && q.mn) || Infinity, Math.max(1, pipRate(s) * MBUY_MIN), d.top > 0 ? d.top : Infinity), t: q => q.mn ? 'Buy a piece of gear worth ' + fmtQ(q.mn) + '+ gold on the Market (or the priciest one listed)' : 'Buy a piece of gear on the Market (worth about 10 minutes of your gold, or the priciest one listed)', go: 'market' });
+  Q({ id: 'msold', c: 'market', ev: 'msold', n: 1, w: 6, g: s => qOn('sell')(s) && mktPeers(s), t: () => 'Make a sale on the Market (gear, boss shards or Sigils)', go: 'market' });
 
   // -- World boss weekends and the Rift Gate --
   const wbOpen = s => { const now = s.clock || Date.now(), w = wbWindow(now); return QCTX.on && canUse(s, 'boss') && now >= w.start && w.end - now > 3 * 3600e3; };
@@ -5924,7 +6325,7 @@
   Q({ id: 'cc', c: 'tactics', ev: 'cc', n: 10, w: 4, g: qAt(SPECIAL_FLOOR + 6), t: q => 'Fight on through ' + q.n + ' stuns or disarms' });
   Q({ id: 'dots', c: 'tactics', ev: 'dot', n: 15, w: 4, g: qAt(SPECIAL_FLOOR + 6), t: q => 'Fight on through ' + q.n + ' burns or poisonings' });
   Q({ id: 'cleanse', c: 'tactics', ev: 'cleanse', n: 4, w: 4, g: s => qTop(s) >= SPECIAL_FLOOR + 6 && qHas(s, 'healer'), t: q => 'Wash away burns and poison with Lantern Hymn ' + q.n + ' times' });
-  Q({ id: 'sneak', c: 'tactics', ev: 'kill', n: 10, w: 4, g: qAt(8), m: qKill(f => f.ambush > 0 && !f.pack), t: q => 'Defeat ' + q.n + ' monsters that sneak up on your back line' });
+  Q({ id: 'sneak', c: 'tactics', ev: 'kill', n: 10, w: 4, g: qAt(8), add: packN, m: qKill(f => f.ambush > 0), t: q => 'Defeat ' + q.n + ' monsters that sneak up on your back line' });
   Q({ id: 'storm', c: 'tactics', ev: 'kill', n: 30, w: 5, g: s => qTop(s) >= 6 && qHas(s, 'mage'), add: packN, m: qKill((f, s) => !f.chest && s.party.some(id => id && memberById(id).cls === 'mage' && abilityActive(s, id, s.clock))), t: q => 'Defeat ' + q.n + ' monsters while Ember Storm burns' });
   Q({ id: 'bones', c: 'tactics', ev: 'kill', n: 30, w: 5, g: s => qTop(s) >= 6 && qHas(s, 'necro'), add: packN, m: qKill((f, s) => !f.chest && s.minions.some(x => x.hp > 0)), t: q => 'Defeat ' + q.n + ' monsters while skeletons fight beside you' });
   // -- More from the deep and the war --
@@ -5934,7 +6335,7 @@
   Q({ id: 'elitepack', c: 'war', ev: 'kill', n: 1, w: 6, g: qAt(20), m: qKill(f => f.pack > 0 && f.elite), t: () => 'Beat an ambush led by an alliance elite' });
   Q({ id: 'oldguard', c: 'guard', ev: 'kill', n: 3, w: 5, g: qAt(41), m: (d, s) => qFoe(d) && d.foe.boss && d.f <= qTop(s) - 30, t: q => 'Defeat ' + q.n + ' guardians at least 30 floors above your deepest' });
   Q({ id: 'guestwin', c: 'guild', ev: 'kill', n: 3, w: 5, g: qOn('guild'), m: qKill((f, s) => f.boss && s.party.some(id => id && isGuest(s, id))), t: q => 'Defeat ' + q.n + ' guardians with another player’s hero in your party', go: 'guild' });
-  Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry NP+ marks' });
+  Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, add: packN, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry NP+ marks' });
   Q({ id: 'ringtop', c: 'ring', ev: 'duel', n: 1, w: 5, g: qOn('ring'), m: d => d.top10, t: () => 'Duel a hero from the top ten of the Ring standings', go: 'ring' });
   Q({ id: 'bagup', c: 'skill', ev: 'bag', n: 1, w: 5, g: s => (s.bagUps || 0) < BAG_UPS_MAX && (s.kindling || 0) >= bagUpCost(s), t: () => 'Spend Kindling to make your pack bigger' });
   Q({ id: 'dustspend', c: 'ench', ev: 'dustspend', n: 0, ds: 1, w: 5, g: qAt(10), add: d => d.n, t: q => 'Spend ' + fmtQ(q.n) + ' Dust moving enchants', go: 'ench' });
@@ -5951,7 +6352,13 @@
 
   const QBY = {}; for (const d of QDEFS) QBY[d.id] = d;
   const fmtQ = n => Math.round(n).toLocaleString('en-US');
-  const qText = q => { const d = QBY[q.id]; return d ? (typeof d.t === 'function' ? d.t(q) : d.t) : 'A bounty'; };
+  // Gear quests only count gear from near your deepest floor (qFresh). v165 (Kyvia, Discord 6 Dec 2026: "Merge 2 pairs of
+  // Rare or better gear" never counted; she was merging pieces from 30+ floors above her deepest): the text now says the
+  // item level a piece needs (the gear window shows "item level N" on NP+ gear, "found on floor N" otherwise).
+  const Q_FRESH = ['upgrade', 'merge', 'mergeok', 'mergerare', 'merge3', 'shopmerge', 'smelt', 'salvage', 'salvrare'];
+  const qFreshLv = s => npIlvl(s, Math.max(1, qTop(s) - 20));
+  const qText = (q, s) => { const d = QBY[q.id]; if (!d) return 'A bounty'; const t = typeof d.t === 'function' ? d.t(q) : d.t;
+    return s && Q_FRESH.includes(q.id) ? t + (npTier(s) ? ' (item level ' + qFreshLv(s) + '+)' : ' (found on floor ' + qFreshLv(s) + ' or deeper)') : t; };
   const qGate = (s, d) => { try { return !!d.g(s); } catch (e) { return false; } };
   // Gold-sized quests: 'sp' = spend that many minutes of steady income, 'gm' = earn that many minutes of it.
   const qSize = (s, d, kind) => {
@@ -6012,7 +6419,7 @@
     }
     if (!Array.isArray(s.daily.q)) // a day that began on an older build
       return dailyQuests(day).map((q, i) => { const have = Math.max(0, (s.stats[q.stat] || 0) - ((s.daily.base || {})[q.stat] || 0)); return { i, id: q.id, text: q.text.replace('{n}', q.n.toLocaleString('en-US')), have: Math.min(have, q.n), n: q.n, done: have >= q.n, got: !!(s.daily.got & (1 << i)) }; });
-    return s.daily.q.map((q, i) => ({ i, id: q.id, c: (QBY[q.id] || {}).c, go: (QBY[q.id] || {}).go, text: qText(q), have: Math.min(q.have, q.n), n: q.n, done: q.have >= q.n, got: !!(s.daily.got & (1 << i)) }));
+    return s.daily.q.map((q, i) => ({ i, id: q.id, c: (QBY[q.id] || {}).c, go: (QBY[q.id] || {}).go, text: qText(q, s), have: Math.min(q.have, q.n), n: q.n, done: q.have >= q.n, got: !!(s.daily.got & (1 << i)) }));
   }
 
   // ---------- Bounty board (John, 2026-11-24; quest book 26 Nov 2026) ----------
@@ -6050,7 +6457,7 @@
     return rw;
   }
   function claimBountyAt(s, i, now) { const st = bountyState(s, now), b = st.list[i]; if (!b || b.got || b.have < b.n) return null; return claimBounty(s, b); }
-  const bountyText = b => qText(b);
+  const bountyText = (b, s) => qText(b, s);
   const bountyGo = b => (QBY[b.id] || {}).go || '';
   const bountyCat = b => (QBY[b.id] || {}).c || '';
 
@@ -6059,7 +6466,7 @@
   // Returns [{ id, name, rows: [text] }] in a fixed order, leaving out sources that give nothing yet.
   const PERK_KEY = { pdps: 'party damage', dps: 'damage for your hero', php: 'party health', hp: 'health for your hero', pheal: 'party healing', heal: 'healing',
     gold: 'gold', loot: 'gear finds', crit: 'critical chance', dodge: 'dodge', power: 'ability power', cd: 'faster abilities', dur: 'longer abilities',
-    xp: 'hero XP', chest: 'chest chance', guard: 'less damage taken', lantern: 'lantern time', regen: 'health regen', leech: 'life steal', block: 'block',
+    xp: 'hero XP', chest: 'chest chance', guard: 'less damage taken', lantern: 'lantern time', regen: 'health regen', hregen: 'party health regen a second', leech: 'life steal', block: 'block',
     def: 'less damage taken', pierce: 'piercing', sig: 'Sigil odds', spoils: 'ambush spoils', abil: 'ability strength', revive: 'more heroes raised', minion: 'more skeletons' };
   const RELIC_FX = { locket: ['%', 'gold'], crown: ['%', 'party damage'], whet: ['%', 'strike damage'], hourglass: ['%', 'ability duration'], lamp: ['s', 'lantern time'],
     moth: ['%', 'treasure chest chance', MOTH_MAX], ledger: ['-%', 'training costs', 0.25], dice: ['%', 'critical chance'], lens: ['%', 'damage to guardians'],
@@ -6096,7 +6503,7 @@
     if (side && SIDES[side]) add('banner', SIDES[side].name + ' banner', 'shield', ['dps', 'hp', 'gold', 'heal'].map(k => st(k, sidePerk(s, k) - 1)));
     if (hero) {
       const c = heroCls(s), rows = [];
-      for (const id in s.skills || {}) { const k = skillById(id), r = s.skills[id]; if (k && k.cls === c && r > 0) rows.push(k.k === 'lantern' ? { n: k.n, d: 'Rank ' + r, k: 'lantern', v: k.v * r, u: 's' } : ['power', 'abil', 'revive', 'minion', 'cd', 'dur'].includes(k.k) && !/\{v\}/.test(k.d) ? { n: k.n, t: k.d } : { n: k.n, d: k.d.replace(/[+-]?\{v\}%?s?\s*/, '').replace(/^\w/, x => x.toUpperCase()) + ' · rank ' + r, k: PERK_STAT[k.k] && k.k !== 'dps' && k.k !== 'hp' ? PERK_STAT[k.k] : k.k, v: k.v * r, u: '%' }); }
+      for (const id in s.skills || {}) { const k = skillById(id), r = s.skills[id]; if (k && k.cls === c && r > 0) rows.push(k.fx || k.ab ? { n: k.n, t: k.d } : k.k === 'lantern' ? { n: k.n, d: 'Rank ' + r, k: 'lantern', v: k.v * r, u: 's' } : ['power', 'abil', 'revive', 'minion', 'cd', 'dur'].includes(k.k) && !/\{v\}/.test(k.d) ? { n: k.n, t: k.d } : { n: k.n, d: k.d.replace(/[+-]?\{v\}%?s?\s*/, '').replace(/^\w/, x => x.toUpperCase()) + ' · rank ' + r, k: PERK_STAT[k.k] && k.k !== 'dps' && k.k !== 'hp' ? PERK_STAT[k.k] : k.k, v: k.v * r, u: '%' }); }
       add('skills', 'Hero skills', 'star', rows);
       add('stats', 'Stats', 'user', keys.map(k => st(k, statVal(s, k))));
       const a = warAura(s); if (a) add('aura', a.name, 'duel', keys.map(k => st(k, auraVal(s, k))));
@@ -6130,21 +6537,22 @@
   }
   const api = {
     PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
-    addEgg, eggFind, petFirstEgg, eggBoss, eggFest, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
+    addEgg, eggFind, petFirstEgg, eggBoss, eggFest, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     perkList, perkNum, perkTotals,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
+    npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
-    NPC_RAR, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
+    NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,
-    reqLevel, canWear, JOBS, jobValue, jobFree, campBonus, jobOf, assignJob, jobText,
+    reqLevel, wearLv, canWear, JOBS, jobValue, jobFree, campBonus, jobOf, assignJob, jobText,
     CAMP_FLOOR, atCamp, atMainCamp, regionTop, campLeft, SHOP, shopPrice, buyShop, useDraught, useOil, TONICS, TONIC_CAP, ITEM_SIGILS, TRAIT_FX, CAMP_TRAITS, traitsOf, traitState, traitVal, traitText, campTrait, tonicById, tonicLeft, tonicVal, drinkTonic,
     STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
     VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
-    questCtx, qEv, QDEFS, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
+    FEAT_PER, DEEP, DEEP_BY_CLS, DEEP_TREES, DEEP_COST, SKILL_FULL, WEB, WEB_LIST, WEB_EDGES, WEB_ADJ, WEB_START, WEB_ANG, webOwned, webPath, webPathCost, learnPath, webMigrate, legacySkill, SPEC_SLOTS, specSlots, specsLearned, toggleSpec, skTotals,
+    questCtx, qEv, QDEFS, MKT_SEEN_MS, mktPeers, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
-    killFoe, damageFoe, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
+    killFoe, damageFoe, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   // v144: frozen in the browser, so the game's rules can't be swapped out from the console (e.g. a gold formula).

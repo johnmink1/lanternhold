@@ -65,7 +65,13 @@ function gearRating(s) {
 function hof(s) {
   const t = s.stats || {}, l = [].concat(s.npLog || []).find(x => x.t === 1);
   return { g: n(s.gold), ge: n(t.goldEarned), bk: n(t.bossKills), ki: n(t.kills), pt: n(t.playTime), gr: gearRating(s),
-    ft: Object.keys(s.feats || {}).filter(k => k !== 'dawn').length, n1: l ? n(l.at) : 0, cr: n(s.created) };
+    ft: Object.keys(s.feats || {}).filter(k => k !== 'dawn').length,
+    // v165 (Kyvia, 5 Dec 2026: a hero who ties your feat count jumped ahead of you): when the hero reached their feat
+    // count, the newest feat's time (never in the future), so ties on the board go to whoever got there first.
+    fa: Math.min(Date.now(), Object.entries(s.feats || {}).reduce((m, [k, v]) => k !== 'dawn' && n(v) > m ? n(v) : m, 0)), n1: l ? n(l.at) : 0, cr: n(s.created),
+    // v164 Embers board (John, 5 Dec 2026): Embers earned, all time = left to spend + already spent. Both carry through
+    // NP+ and spending never lowers it (the power bonus s.embers resets on each NP+ start, so it is not ranked).
+    em: Math.floor(n(s.emberSpend) + n(s.emberSpent)) };
 }
 async function putHof(sub, s) {
   // Only a named, unbanned hero row gets records (a player with no public hero fails the condition, which is fine).
@@ -73,6 +79,14 @@ async function putHof(sub, s) {
   await db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: 'SET hf=:h, c0=if_not_exists(c0,:c)',
     ConditionExpression: 'attribute_exists(#n) AND attribute_not_exists(ban)', ExpressionAttributeNames: { '#n': 'name' },
     ExpressionAttributeValues: { ':h': { S: JSON.stringify(h) }, ':c': { N: String(h.cr || Date.now()) } } }));
+  // v166 (review of v165): hf.fa comes from the save, so an edited feat date could win a tie. The server keeps its own
+  // time instead: fas = when it first saw the hero's current feat count (ftc). Only the first sight ever (no ftc yet)
+  // takes the save's time, capped at now; every later rise is stamped with the server clock.
+  const up = (expr, cond, vals) => db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: expr,
+    ConditionExpression: cond, ExpressionAttributeNames: { '#n': 'name' }, ExpressionAttributeValues: vals })).catch(e => { if (e.name !== 'ConditionalCheckFailedException') throw e; });
+  const f = { N: String(h.ft) };
+  await up('SET ftc=:f, fas=:a', 'attribute_exists(#n) AND attribute_not_exists(ftc)', { ':f': f, ':a': { N: String(Math.min(Date.now(), h.fa || Date.now())) } });
+  await up('SET ftc=:f, fas=:t', 'attribute_exists(#n) AND ftc < :f', { ':f': f, ':t': { N: String(Date.now()) } });
 }
 async function logSave(sub, now, sv, b, flags, rf) {
   const sn = snap(sv); if (!sn) return;
