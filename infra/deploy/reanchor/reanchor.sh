@@ -2,7 +2,7 @@
 # Kyvia (from 10 Dec) and Chipplin (from 5 Dec) had every save held, so the leaderboard, Hall of Fame and daily backups
 # stopped for them. Paste into AWS CloudShell (us-east-1). Only lanternhold-save changes.
 # Code comes from GitHub at commit 4aef1ed3b084b7db3433c4601e281535fe232de6 and is checked by md5. The live function must be exactly the
-# v165 version (or already this one) BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
+# v174 version (or already this one) BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhreanchor && cd ~/lhreanchor
