@@ -1,4 +1,4 @@
-/* lh-build 202612230239 */
+/* lh-build 202612230246 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -4611,11 +4611,11 @@
   }
   function xmKill(s, now, rng, events) {
     const r = rng || Math.random, foe = s.foe, x = xmOf(s), f = xmFloor(s), day = xmDay(s, now), fl = s.floor;
-    let g = foeGold(lootF(f), foe.boss) * goldMult(s) * npGold(s) * (foe.grump ? 3 : 1) * XMAS_GOLD;
+    // Gold, XP and gear are worked out as on the road's own floor.
+    let g; s.floor = f; try { g = foeGold(lootF(f), foe.boss) * goldMult(s) * npGold(s) * (foe.grump ? 3 : 1) * XMAS_GOLD; } finally { s.floor = fl; }
     s.gold += g; s.stats.goldEarned += g; s.stats.kills++; if (foe.boss) s.stats.bossKills++;
     qEv(s, 'kill', { foe, f, clean: !s.qdown, spare: 0 }); qEv(s, 'gold', { f, n: g });
     if (s.dots) for (const id in s.dots) if (--s.dots[id].n <= 0) delete s.dots[id];
-    // XP and gear are worked out as on the road's own floor.
     let xp = 0; s.floor = f; try { xp = gainXp(s, foe, events); dropGear(s, foe, rng, events); } finally { s.floor = fl; }
     events && events.push({ type: 'kill', gold: g, xp, foe, first: false });
     let c = foe.grump ? 5 : !foe.boss && r() < XMAS_CANE ? 1 : 0;
