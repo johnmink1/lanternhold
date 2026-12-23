@@ -75,6 +75,8 @@ House rules:
 - Dates: opens 24 Dec 05:00 UTC, closes 29 Dec 05:00 UTC, stall open to 1 Jan 05:00 UTC, countdown chip from 21 Dec. To run it again, change the dates and `XMAS.id` (a new id starts a new road but drops wear and canes, so carry `own` and `wear` over first).
 - State `s.xmas` (kept through Rekindle and New Playthrough). `on` = walking the road; `s.floor`/`foeIdx` never move. Foes: 80% to 95% of the deepest floor this run, minus 5% per two falls in a row. Not in Hardcore.
 - Baseline (sim, floors 22 to 148): the road takes about 40 to 55 minutes for a party that farms its floor well; gold is about 1.0x and hero XP 0.4x to 0.65x of that party's best farming floor (`XMAS_GOLD` 1.4 brings gold to par).
+- Story (John): the party finds an open rift, and it takes them to the Christmas world; it brings them home at the end.
+- Extras (John, 22 Dec evening ET: "can you make it a fun event?"): mini-games after stops 2/6/10 (snowball fight) and 3/7/11 (Grump chase), 4 paid a day, pay capped in `xmPlay`; Naughty or Nice choices after stops 1/3/5/7/9 (`xmPick`); one ornament per stop and a tree to hang them on (`xmHang`); daily presents that improve (`xmGift`). Later ideas that need AWS: presents to friends, one shared tree for all players.
 - Wear is a third part of the look key, `hue~outfit~wear+wear`. Other players do not see it: infra/lambda/looks.js would need a small field for that.
 - "Loot Grump" is our own character. Keep him away from the Grinch in looks, name and text.
 

@@ -1,4 +1,4 @@
-/* lh-build 202612230246 */
+/* lh-build 202612230251 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1692,7 +1692,8 @@
   ];
   // Festival pets: looks only, no bonus, not in the collection count. art = the sprite they share, hue = its tint.
   const PET_LOOKS = { frost: { id: 'frost', egg: 'Frost egg', pet: 'Frost Owlet', art: 'shade', hue: 170, fest: 'night26' },
-    deer: { id: 'deer', egg: 'Jingle egg', pet: 'Reindeer Calf', art: 'deer', hue: 0, fest: 'xmas26' } };
+    deer: { id: 'deer', egg: 'Jingle egg', pet: 'Reindeer Calf', art: 'deer', hue: 0, fest: 'xmas26' },
+    snow: { id: 'snow', egg: 'Snow egg', pet: 'Snowling Pup', art: 'snow', hue: 0, fest: 'xmas26b' } };
   const PET_RAR = [
     { id: 'common', n: 'Common', h: 1, grow: 2 }, { id: 'fine', n: 'Uncommon', h: 3, grow: 6 }, { id: 'rare', n: 'Rare', h: 6, grow: 12 },
     { id: 'epic', n: 'Epic', h: 12, grow: 24 }, { id: 'legend', n: 'Legendary', h: 24, grow: 72 },
@@ -4551,25 +4552,32 @@
   const xmCh = stop => XMAS_CH[Math.min(2, Math.floor((Math.max(1, stop) - 1) / 4))];
   const xmBossStop = stop => stop % 4 === 0;
   const XMAS_STORY = {
-    start: { t: 'The Lights Go Out', l: [['Narrator', 'lamp', 'Christmas Eve in Lanternhold. The great tree stands in the square with twelve lanterns on it. At the first bell, all twelve go dark.'],
-      ['Nutmeg', 'gingerbread', 'It was the Coal King! He sent his grumps up from the Works. They took the lights and every present under the tree.'],
-      ['Old Thessaly', 'lamp', 'Then we take them back. There is a road behind the tree that only opens at Christmas. Twelve stops, twelve lights. Dress warm.']] },
+    start: { t: 'A Rift in the Snow', l: [['Narrator', 'lamp', 'Deep in the dark, snow is falling where no snow can fall. It blows out of a rift, hanging open in the wall, and it smells of cinnamon.'],
+      ['Old Thessaly', 'lamp', 'I have never seen a rift glow like that one. Stay back, all of you. It is starting to pull...'],
+      ['Narrator', 'xrift', 'The rift takes the whole party at once. There is a rush of cold and the sound of bells, and then you are standing on a snowy road, in another world.'],
+      ['Nutmeg', 'gingerbread', 'You came through! It is Christmas here, or it was. The Coal King sent his grumps to steal the twelve lights off our great tree, and the presents too.'],
+      ['Nutmeg', 'gingerbread', 'Without the lights the rift will not hold. Help us bring them home, and it will take you back to yours.']] },
     4: { t: 'Four Lights Home', l: [['Old Frostbelly', 'snowman', 'Oof. Fair is fair. I only took this job because nobody ever builds me a friend.'],
-      ['Nutmeg', 'gingerbread', 'We can fix that! There is a whole square full of children up there. Here, he dropped this hat. It suits you.']] },
+      ['Nutmeg', 'gingerbread', 'We can fix that! There is a whole village of children up the road. Here, he dropped this hat. It suits you.']] },
     8: { t: 'Eight Lights Home', l: [['Captain Crackjaw', 'nutcracker', 'The King winds us up and we march. Nobody asked us where. Follow the coal smoke, delvers.'],
       ['Nutmeg', 'gingerbread', 'He gave us his scarf! Four more lights, and the last one is the star.']] },
     12: { t: 'The Star on the Tree', l: [['The Coal King', 'coalking', 'Every year they hang a stocking for me, and every year it is coal. I thought, if I had the lights, someone might visit.'],
-      ['Old Thessaly', 'lamp', 'Somebody did. Come up to the square. There is soup, and there is room.'],
-      ['Narrator', 'lamp', 'Twelve lanterns burn on the tree again. The star goes up last, and the Coal King holds the ladder. Merry Christmas, Lanternhold.']] },
+      ['Nutmeg', 'gingerbread', 'Somebody did! Come up to the village. There is soup, and there is room.'],
+      ['Narrator', 'lamp', 'Twelve lanterns burn on the tree again. The star goes up last, and the Coal King holds the ladder.'],
+      ['Nutmeg', 'gingerbread', 'Look, the rift is glowing again. It will take you home now. Come back and see us while it is open!'],
+      ['Narrator', 'xrift', 'A rush of cold, the sound of bells, and the stone of the Deep under your boots. There is still snow in your hair. Merry Christmas, Lanternhold.']] },
   };
   // Festive wear: worn over any outfit and gear, one each for head, neck and back. Looks only. 0 canes = a road reward.
   const XMAS_WEAR = [
     { id: 'santa', at: 'head', name: 'Santa Hat', cost: 0, from: 4 }, { id: 'elf', at: 'head', name: 'Elf Cap', cost: 40 }, { id: 'antlers', at: 'head', name: 'Reindeer Antlers', cost: 60 },
     { id: 'holly', at: 'head', name: 'Holly Crown', cost: 60 }, { id: 'halo', at: 'head', name: 'Tree-Top Star', cost: 90 },
+    { id: 'snowhead', at: 'head', name: 'Snowman Head', cost: 90 }, { id: 'gold', at: 'head', name: 'Golden Santa Hat', cost: 0, how: 'Hang all 12 ornaments' },
+    { id: 'candles', at: 'head', name: 'Candle Crown', cost: 0, how: 'Make the Nice list' }, { id: 'horns', at: 'head', name: 'Coal Horns', cost: 0, how: 'Make the Naughty list' },
+    { id: 'nose', at: 'face', name: 'Glowing Red Nose', cost: 0, how: 'The special daily present' },
     { id: 'scarf', at: 'neck', name: 'Candy Stripe Scarf', cost: 0, from: 8 }, { id: 'bells', at: 'neck', name: 'Jingle Bells', cost: 40 }, { id: 'lights', at: 'neck', name: 'String of Lights', cost: 80 },
-    { id: 'sack', at: 'back', name: 'Sack of Presents', cost: 80 }, { id: 'cape', at: 'back', name: 'Santa’s Cape', cost: 120 }, { id: 'wings', at: 'back', name: 'Snow Angel Wings', cost: 150 },
+    { id: 'sack', at: 'back', name: 'Sack of Presents', cost: 80 }, { id: 'ginger', at: 'back', name: 'Gingerbread Shield', cost: 70 }, { id: 'cape', at: 'back', name: 'Santa’s Cape', cost: 120 }, { id: 'wings', at: 'back', name: 'Snow Angel Wings', cost: 150 },
   ];
-  const XMAS_AT = ['head', 'neck', 'back'];
+  const XMAS_AT = ['head', 'face', 'neck', 'back'];
   const xmWearById = id => XMAS_WEAR.find(w => w.id === id) || null;
   const XTONICS = [
     { id: 'x_cocoa',  name: 'Hot Cocoa',        icon: 'shield', k: 'php',  v: 0.20, min: 30, x: 15, desc: '+20% party health for 30 minutes.' },
@@ -4581,6 +4589,7 @@
     { id: 'snowball', name: 'Snowball', icon: 'star', cost: 5, desc: 'Throw it at any foe outside world boss fights: it cannot strike for ' + XMAS_SNOW_S + ' seconds. One throw every ' + XMAS_SNOW_COOL + ' seconds.' },
     { id: 'present', name: 'Wrapped Present', icon: 'bag', cost: 15, desc: 'Open it for a treat, Snowballs, Dust or a piece of gear. ' + XMAS_PRESENT_DAY + ' a day.' },
     { id: 'deer', name: 'Jingle Egg', icon: 'egg', cost: 100, once: 1, desc: 'Hatches into a Reindeer Calf, a looks-only pet that walks with your party.' },
+    { id: 'snow', name: 'Snow Egg', icon: 'egg', cost: 80, once: 1, desc: 'Hatches into a Snowling Pup, a looks-only pet.' },
   ];
   // The Evergreen Star: the reward for the whole road. A bound amulet that carries one Curio-style effect (it is not a
   // Curio: it does not count on Pip's shelf and pays no collection bonus).
@@ -4589,16 +4598,17 @@
     const x = s.xmas = s.xmas && typeof s.xmas === 'object' && s.xmas.id === XMAS.id ? s.xmas : { id: XMAS.id };
     if (!(x.stop >= 1)) x.stop = 1; x.n = x.n | 0; x.canes = Math.max(0, Math.floor(x.canes || 0)); x.runs = x.runs | 0;
     if (!x.own || typeof x.own !== 'object') x.own = {}; if (!x.wear || typeof x.wear !== 'object') x.wear = {}; if (!x.first || typeof x.first !== 'object') x.first = {};
+    for (const k of ['orn', 'hung', 'picks']) if (!x[k] || typeof x[k] !== 'object') x[k] = {}; if (!Array.isArray(x.games)) x.games = [];
     return x;
   }
   const xmOn = (s, now) => !!(s && s.xmas && s.xmas.on && !s.hc && xmOpen(now || s.clock));
-  const xmDay = (s, now) => { const x = xmOf(s), d = pipDay(now || s.clock); if (!x.day || x.day.d !== d) x.day = { d, c: 0, p: 0, g: 0 }; return x.day; };
+  const xmDay = (s, now) => { const x = xmOf(s), d = pipDay(now || s.clock); if (!x.day || x.day.d !== d) x.day = { d, c: 0, p: 0, g: 0, m: 0 }; return x.day; };
   // The road's strength: 80% to 95% of the deepest floor this run, a little easier after every second fall in a row.
   const xmFloor = s => { const x = xmOf(s); return Math.max(1, Math.min(STORY_END, Math.floor((s.maxFloor || 1) * (0.8 + 0.15 * (Math.min(XMAS_STOPS, x.stop) - 1) / (XMAS_STOPS - 1)) * Math.pow(0.95, Math.min(8, Math.floor((x.falls || 0) / 2)))))); };
   const xmNeed = stop => xmBossStop(stop) ? XMAS_FOES + 1 : XMAS_FOES;
   function xmStart(s, now) {
     now = now || Date.now(); if (!s.hero || s.hc || !xmOpen(now)) return false;
-    const x = xmOf(s); if (x.stop > XMAS_STOPS) { x.stop = 1; x.n = 0; }
+    const x = xmOf(s); if (x.stop > XMAS_STOPS) { x.stop = 1; x.n = 0; x.picks = {}; }
     if (s.foe && s.foe.cage) cageFled(s);
     x.on = 1; s.foe = null; s.foeSwing = 0; s.lantern = 0; s.enchAt = 0; s.shopK = null; return true;
   }
@@ -4621,6 +4631,7 @@
     let c = foe.grump ? 5 : !foe.boss && r() < XMAS_CANE ? 1 : 0;
     c = Math.min(c, Math.max(0, XMAS_CANE_DAY - day.c));
     if (c) { day.c += c; x.canes += c; events && events.push({ type: 'xcane', n: c }); if (day.c >= XMAS_CANE_DAY) events && events.push({ type: 'xcanecap' }); }
+    if (!x.orn[x.stop] && (r() < XMAS_ORN || x.n + 1 >= xmNeed(x.stop))) { x.orn[x.stop] = 1; events && events.push({ type: 'xorn', n: x.stop }); }
     s.foe = null; s.foeSwing = 0; s.foeGap = (now || Date.now()) + FOE_GAP * 1000; x.falls = 0; x.n++;
     if (x.n >= xmNeed(x.stop)) xmStop(s, now, events);
   }
@@ -4631,7 +4642,8 @@
       const w = XMAS_WEAR.find(q => q.from === n); if (w && !x.own[w.id]) { x.own[w.id] = now || Date.now(); got.wear = w.id; }
       if (n === XMAS_STOPS) { got.star = xmStar(s, now); s.feats[XMAS.id] = s.feats[XMAS.id] || Date.now(); }
     }
-    x.stop = n + 1; x.n = 0;
+    const gk = XMAS_GAME_AT[n]; if (gk && xmDay(s, now).m + x.games.length < XMAS_GAME_DAY) { x.games.push(gk); got.game = gk; }
+    x.stop = n + 1; x.n = 0; if (XMAS_ASK[n]) got.ask = 1;
     events && events.push(Object.assign({ type: 'xstop', stop: n, first }, got));
     if (n >= XMAS_STOPS) { x.runs++; xmLeave(s); events && events.push({ type: 'xdone', first }); }
   }
@@ -4645,11 +4657,47 @@
   const xmStarHeld = s => s.bag.some(it => it.cu === XSTAR.id);
   function xmStar(s, now) { const x = xmOf(s); if (xmStarHeld(s)) return false; x.star = x.star || now || Date.now(); s.bag.push(makeCurio(s, XSTAR.id)); return true; }
   const xmRetake = s => !!(s.xmas && s.xmas.star) && !s.hc && !xmStarHeld(s) && xmStar(s);
-  // One free present a day while the road is open: candy canes and a treat.
+  // One free present a day while the road is open. Each one is better than the last; the fifth, or any opened on the
+  // event's last day, holds the Glowing Red Nose, so a missed day never locks anyone out of it.
   const xmGiftReady = (s, now) => !!s.hero && !s.hc && xmOpen(now) && !xmDay(s, now).g;
   function xmGift(s, now, rng) {
-    if (!xmGiftReady(s, now)) return null; const x = xmOf(s), t = XTONICS[Math.floor((rng || Math.random)() * XTONICS.length)];
-    xmDay(s, now).g = 1; x.canes += XMAS_GIFT; s.items = s.items || {}; s.items[t.id] = (s.items[t.id] || 0) + 1; return { canes: XMAS_GIFT, tonic: t };
+    if (!xmGiftReady(s, now)) return null; const r = rng || Math.random, x = xmOf(s), n = x.gd = Math.min(5, (x.gd | 0) + 1), canes = XMAS_GIFT + 10 * (n - 1), got = [];
+    xmDay(s, now).g = 1; x.canes += canes; s.items = s.items || {};
+    for (let i = 0; i < Math.ceil(n / 2); i++) { const t = XTONICS[Math.floor(r() * XTONICS.length)]; s.items[t.id] = (s.items[t.id] || 0) + 1; got.push(t.name); }
+    if (n >= 2) { s.items.snowball = (s.items.snowball || 0) + n; got.push(n + ' Snowballs'); }
+    const nose = !x.own.nose && (n >= 5 || (now || Date.now()) >= XMAS.to - 864e5); if (nose) { x.own.nose = now || Date.now(); got.push('the Glowing Red Nose'); }
+    return { canes, got, n, nose };
+  }
+  // Mini-games: clearing some stops leaves one waiting in x.games until it is played. XMAS_GAME_DAY a day pay out.
+  const XMAS_ORN = 0.02, XMAS_GAME_DAY = 4, XMAS_GAME_AT = { 2: 'fight', 3: 'chase', 6: 'fight', 7: 'chase', 10: 'fight', 11: 'chase' }, XMAS_GAME_S = 20, XMAS_FIGHT_MAX = 25, XMAS_CHASE_HITS = 4, XMAS_CHASE_MAX = 5;
+  function xmPlay(s, k, score, now, rng, events) {
+    const x = xmOf(s), i = x.games.indexOf(k); if (i < 0 || s.hc) return null; x.games.splice(i, 1); xmDay(s, now).m++; s.items = s.items || {};
+    score = Math.max(0, Math.floor(score) || 0);
+    if (k === 'fight') { const c = Math.min(XMAS_FIGHT_MAX, score); x.canes += c; return { canes: c, got: [] }; }
+    const got = []; for (let q = 0; q < Math.min(XMAS_CHASE_MAX, Math.floor(score / XMAS_CHASE_HITS)); q++) got.push(xmPresent(s, rng, events)); return { canes: 0, got };
+  }
+  // Naughty or Nice: a choice opens when its stop is cleared. Five answers in one walk settle which list you are on.
+  const XMAS_NAUGHTY = 12, XMAS_ASK = {
+    1: { q: 'A snowling sniffles by the road, shivering beside a purse of candy canes.', nice: 'Share your cocoa', naughty: 'Swipe the purse' },
+    3: { q: 'A sleigh full of presents is stuck in a snowdrift.', nice: 'Dig it out', naughty: 'Help yourself' },
+    5: { q: 'Nutmeg’s cousin has built a gingerbread house. It smells wonderful.', nice: 'Help ice the roof', naughty: 'Eat the chimney' },
+    7: { q: 'A row of tin soldiers has wound down in the snow.', nice: 'Wind them up', naughty: 'Wind them backwards' },
+    9: { q: 'A coal imp has fallen asleep on watch. It is snoring.', nice: 'Tuck it in', naughty: 'Draw a moustache on it' },
+  };
+  const xmAsk = s => { const x = xmOf(s), k = Object.keys(XMAS_ASK).find(n => +n < x.stop && !x.picks[n]); return k ? +k : 0; };
+  function xmPick(s, n, w, now, rng) {
+    if (s.hc || !n || xmAsk(s) !== n || (w !== 'nice' && w !== 'naughty')) return null; const x = xmOf(s), o = { w }; x.picks[n] = w;
+    if (w === 'nice') { const t = XTONICS[Math.floor((rng || Math.random)() * XTONICS.length)]; s.items = s.items || {}; s.items[t.id] = (s.items[t.id] || 0) + 1; o.tonic = t; } else { x.canes += XMAS_NAUGHTY; o.canes = XMAS_NAUGHTY; }
+    const all = Object.keys(XMAS_ASK).map(k => x.picks[k]); if (all.every(Boolean)) { o.list = all.filter(q => q === 'nice').length >= 3 ? 'nice' : 'naughty'; const id = o.list === 'nice' ? 'candles' : 'horns'; if (!x.own[id]) { x.own[id] = now || Date.now(); o.wear = id; } }
+    return o;
+  }
+  // The tree: each stop hides one ornament. x.hung[place] = ornament. Twelve hung wins the Golden Santa Hat, once.
+  const XMAS_TREE_CANES = 60;
+  function xmHang(s, place, n, now) {
+    const x = xmOf(s); if (!(place >= 1 && place <= XMAS_STOPS)) return null; if (!n) { delete x.hung[place]; return {}; }
+    if (!x.orn[n]) return null; for (const k in x.hung) if (x.hung[k] === n) delete x.hung[k]; x.hung[place] = n;
+    if (Object.keys(x.hung).length >= XMAS_STOPS && !x.own.gold) { x.own.gold = now || Date.now(); x.canes += XMAS_TREE_CANES; return { full: 1, wear: 'gold', canes: XMAS_TREE_CANES }; }
+    return {};
   }
   function xmBuy(s, id, now, rng, events) {
     now = now || Date.now(); if (!s.hero || s.hc || !xmShop(now)) return { ok: false, why: 'The stall is closed' };
@@ -4658,7 +4706,7 @@
     if (w ? x.own[id] : g && g.once && x.own[id]) return { ok: false, why: 'You already have it' };
     if (x.canes < cost) return { ok: false, why: 'Not enough candy canes' };
     if (id === 'present' && xmDay(s, now).p >= XMAS_PRESENT_DAY) return { ok: false, why: 'No more presents today' };
-    if (id === 'deer') { if (!hatchOpen(s)) return { ok: false, why: 'The Hatchery opens at hero level ' + PET_HLV }; if (!addEgg(s, 'deer', 'common', 'fest', events, now)) return { ok: false, why: 'Your egg basket is full' }; }
+    if (id === 'deer' || id === 'snow') { if (!hatchOpen(s)) return { ok: false, why: 'The Hatchery opens at hero level ' + PET_HLV }; if (!addEgg(s, id, 'common', 'fest', events, now)) return { ok: false, why: 'Your egg basket is full' }; }
     x.canes -= cost; s.items = s.items || {};
     if (w || (g && g.once)) x.own[id] = now;
     if (t || id === 'snowball') s.items[id] = (s.items[id] || 0) + 1;
@@ -6778,7 +6826,7 @@
     PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     perkList, perkNum, perkTotals,
-    XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
+    XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,

@@ -1,4 +1,4 @@
-/* lh-build 202612230246 */
+/* lh-build 202612230251 */
 /* Lanternhold illustrated sprites. Each sprite is drawn as layered SVG (outline, shading, rim light, detail),
    tinted per companion or biome, rendered once to an image and then drawn on the arena canvas. */
 (function (root) {
@@ -1650,6 +1650,11 @@
   ART.egg_glow = EGG('#2fa59a', c => [[22, 32, 3.6], [42, 24, 2.8], [48, 50, 4.2], [22, 58, 3.2], [38, 72, 2.8], [56, 70, 2]].map(([x, y, r]) => C(x, y, r * 2.2, '#ffe45a', ' opacity=".35" filter="' + c.glowF(1.6) + '"') + C(x, y, r, c.rg([['#fffbe0', 1], ['#ffe45a', 1], ['#e0a020', 1]]), ' stroke="#0c1a18" stroke-width=".8"')).join(''));
 
   // ---------- The Christmas Road (v176): festive foes, the Loot Grump, the Reindeer Calf and wear for over any gear ----------
+  // The rift that leads to the Christmas Road: a glowing tear with a snowy night on the other side.
+  ART.xrift = F(c => { const d = 'M82 6 Q96 34 112 44 Q104 58 124 82 Q110 96 116 116 Q98 128 88 156 Q74 134 54 124 Q60 104 42 84 Q58 66 50 48 Q72 36 82 6Z';
+    return C(82, 82, 72, '#9a6aff', ' opacity=".35" filter="' + c.glowF(10) + '"') + P(d, c.lg(['#0e1a3a', '#2a4a80', '#6a9ad0'], 0, 0, 0, 1), ' stroke="#d8c0ff" stroke-width="5"') + inClip(c, d, Pn('M30 112 Q60 96 84 108 Q110 98 134 112 V160 H30Z', '#eef6ff') + C(98, 46, 7, '#fff6d0') +
+      [[66, 112, 1], [102, 114, 0.8], [84, 106, 0.6]].map(([x, y, k]) => G(Pn('M0 -40 L12 -20 H6 L16 -4 H-16 L-6 -20 H-12Z', '#1c5a3a') + Pn('M0 -40 L5 -31 Q0 -34 -5 -31Z', '#ffffff'), 'translate(' + x + ' ' + y + ') scale(' + k + ')')).join('') + [[74, 40], [90, 66], [62, 72], [104, 78], [80, 86], [70, 56], [94, 32], [78, 134]].map(([x, y]) => C(x, y, 1.9, '#ffffff')).join('')) +
+      Pn(d, 'none', ' stroke="#ffffff" stroke-width="1.6"') + [[26, 40, 5], [138, 56, 4], [30, 120, 4], [134, 124, 5], [120, 22, 3.5]].map(([x, y, r]) => L_('M' + (x - r) + ' ' + y + 'h' + 2 * r + 'M' + x + ' ' + (y - r) + 'v' + 2 * r, '#e8dcff', 1.8)).join(''); });
   // The Loot Grump: our own grumpy present thief. Plum skin, striped pyjamas, a droopy nightcap and a sack of gifts.
   const giftBox = (c, x, y, w, h, col, rib, r) => G(P('M' + (-w / 2) + ' ' + (-h / 2) + ' H' + w / 2 + ' V' + h / 2 + ' H' + (-w / 2) + 'Z', c.lg([lit(col, 0.12), col, lit(col, -0.16)]), ' stroke-width="1.8"') +
     Pn('M-2.4 ' + (-h / 2 + 1) + ' H2.4 V' + (h / 2 - 1) + ' H-2.4Z M' + (-w / 2 + 1) + ' -2 H' + (w / 2 - 1) + ' V2 H' + (-w / 2 + 1) + 'Z', rib) +
@@ -1760,12 +1765,25 @@
     cape: { at: 'back', d: c => P('M40 66 Q14 104 12 150 Q60 162 108 150 Q104 104 80 66Z', redM(c)) + L_('M30 100 Q22 126 24 148 M90 100 Q98 126 96 148', '#6a1210', 2, ' opacity=".6"') + P('M11 145 Q60 158 109 145 L110 153 Q60 166 10 153Z', furM(c), ' stroke-width="1.8"'), front: c => P('M39 66 Q60 78 80 66 Q86 71 80 76 Q60 87 39 76 Q33 71 39 66Z', furM(c), ' stroke-width="1.8"') + bell(c, 60, 80, 3.6) },
     wings: { at: 'back', d: c => { const w = c.lg(['#ffffff', '#dcf0ff', '#9cc8ea']), one = P('M56 74 Q30 40 4 44 Q0 54 6 62 Q0 68 5 77 Q1 85 8 92 Q6 101 16 105 Q18 114 30 112 Q50 108 58 96Z', w) + L_('M10 60 Q28 60 48 78 M10 76 Q28 74 48 84 M13 91 Q30 88 50 90 M22 104 Q36 98 52 96', '#7ab0d8', 1.4); return C(60, 80, 56, '#cfeaff', ' opacity=".16" filter="' + c.glowF(6) + '"') + one + G(one, 'translate(119 0) scale(-1 1)') + [[8, 38], [112, 38], [2, 98], [118, 98]].map(([x, y]) => L_('M' + (x - 3) + ' ' + y + ' h6 M' + x + ' ' + (y - 3) + ' v6', '#e8f8ff', 1.2)).join(''); } },
   };
+  Object.assign(WEAR, {
+    snowhead: { at: 'head', hat: 1, d: c => Eo(1, 10, 21, 20, snowMat(c)) + L_('M-6 -9 L-10 -20 M-8 -15 L-14 -17 M5 -10 L8 -21 M7 -16 L13 -18', OUT, 4.4) + L_('M-6 -9 L-10 -20 M-8 -15 L-14 -17 M5 -10 L8 -21 M7 -16 L13 -18', '#8a5c34', 2.2) + C(-3, 5, 2.9, '#141824') + C(11, 5, 2.9, '#141824') + C(-2.2, 4, 0.9, '#ffffff') + C(11.8, 4, 0.9, '#ffffff') + P('M4 9 L24 13 L4 15Z', c.lg(['#ffb35a', '#d8641a']), ' stroke-width="1.6"') + [[-6, 18], [-1, 21.5], [5, 22.5], [11, 20.5]].map(([x, y]) => C(x, y, 1.6, '#141824')).join('') },
+    gold: { at: 'head', hat: 1, d: c => { const g = c.lg(['#fff6c0', '#f5c842', '#a8701a']); return C(0, -10, 26, c.rg([['#ffe88a', 0.5], ['#ffd45a', 0.15], ['#ffd45a', 0]])) + P('M-18 -3 Q-17 -22 0 -25 Q-20 -28 -29 -12 L-25 -8 Q-21 -13 -18 -3 Q0 -10 18 -3 Q17 -20 0 -25Z', g) + L_('M4 -20 Q12 -16 14 -9', '#ffffff', 1.8, ' opacity=".8"') + P('M-20 -4 Q0 -13 20 -4 Q23 0 20 4 Q0 -4 -20 4 Q-23 0 -20 -4Z', furM(c), ' stroke-width="2"') + G(P(star5(6), g, ' stroke-width="1.4"'), 'translate(-28 -8)') + L_('M8 -22 v5 M5.5 -19.5 h5', '#ffffff', 1.1); } },
+    candles: { at: 'head', d: c => { const cn = (x, y) => C(x, y - 13, 6, '#ffd45a', ' opacity=".4" filter="' + c.glowF(2) + '"') + P('M' + (x - 2.2) + ' ' + y + ' V' + (y - 9) + ' H' + (x + 2.2) + ' V' + y + 'Z', '#fff8ea', ' stroke-width="1.3"') + P('M' + x + ' ' + (y - 16) + ' q3.4 4.4 0 6.6 q-3.4 -2.2 0 -6.6Z', '#ffb52a', ' stroke="#d8641a" stroke-width=".8"'); return cn(-13, -2) + cn(-5, -5) + cn(5, -5) + cn(13, -2) + L_('M-18 1 Q0 -11 18 1', OUT, 7) + L_('M-18 1 Q0 -11 18 1', '#2f9a52', 4.2) + [[-11, -2.6], [0, -5], [11, -2.6]].map(([x, y]) => C(x, y, 2, '#e0342c')).join(''); } },
+    horns: { at: 'head', d: c => { const b = coalBody(c), h = s => P('M' + 7 * s + ' -6 Q' + 9 * s + ' -18 ' + 21 * s + ' -22 Q' + 23 * s + ' -8 ' + 15 * s + ' -1Z', b, ' stroke-width="2"') + L_('M' + 12 * s + ' -8 L' + 15 * s + ' -12 L' + 14 * s + ' -15 L' + 18 * s + ' -18', '#ff8a2a', 1.6); return C(0, -12, 20, '#ff8a2a', ' opacity=".18" filter="' + c.glowF(4) + '"') + h(-1) + h(1) + L_('M-17 1 Q0 -12 17 1', OUT, 5.4) + L_('M-17 1 Q0 -12 17 1', '#4a4658', 2.8); } },
+    nose: { at: 'face', d: c => C(0, 0, 9, '#ff4a3a', ' opacity=".5" filter="' + c.glowF(2.6) + '"') + Eo(0, 0, 4.4, 4.2, c.rg([['#ffb0a4', 1], ['#f03a30', 1], ['#a8181a', 1]], 0.35, 0.3, 0.75), ' stroke-width="1.3"') + C(-1.4, -1.4, 1.1, '#ffffff') },
+    ginger: { at: 'back', d: c => { const g = c.lg(['#e0a060', '#b87434', '#7a4418']); return G(P('M0 -40 L34 -14 L30 34 Q0 52 -30 34 L-34 -14Z', g) + L_('M-29 -11 L0 -33 L29 -11 M-26 30 Q0 45 26 30', '#fff4e6', 3) + L_('M-29 -9 l4 6 l-5 6 l5 6 l-4 6 l5 6 l-3 6 M29 -9 l-4 6 l5 6 l-5 6 l4 6 l-5 6 l3 6', '#fff4e6', 2.2) + C(-24, -20, 3.4, '#e0342c', ' stroke="' + OUT + '" stroke-width="1"') + C(24, -20, 3.4, '#3a9a5a', ' stroke="' + OUT + '" stroke-width="1"') + C(0, -34, 3.6, '#f2c14e', ' stroke="' + OUT + '" stroke-width="1"'), 'translate(48 92) rotate(-14) scale(1.2)'); } },
+  });
+  const NOSE_AT = { tank: [64, 42], paladin: [63, 41], healer: [61, 47], rogue: [63, 45], mage: [59.5, 55], necro: [60, 53] };
+  ART.pet_snow = PF(c => { const sn = snowMat(c), bl = c.lg(['#5ab0e0', '#2a6a9a']); return [E(50, 96, 28, 3.4, '#000', ' opacity=".4"'), P('M22 74 Q8 70 10 56 Q18 58 28 66Z', sn, ' stroke-width="1.8"'), Eo(48, 76, 29, 19, sn), Eo(34, 92, 7, 5, sn, ' stroke-width="1.8"'), Eo(62, 92, 7, 5, sn, ' stroke-width="1.8"'),
+    P('M36 34 Q24 26 24 44 Q28 54 40 48Z', sn, ' stroke-width="2"'), P('M76 32 Q90 26 88 44 Q82 54 72 46Z', sn, ' stroke-width="2"'), Eo(57, 44, 25, 22, sn), P('M38 60 Q58 70 78 58 L79 65 Q58 77 37 67Z', bl, ' stroke-width="1.8"'), P('M42 66 L37 82 L46 84 L50 69Z', bl, ' stroke-width="1.8"'),
+    P('M36 30 Q38 16 57 15 Q76 16 77 30 Q56 22 36 30Z', bl, ' stroke-width="2"'), C(57, 13, 4.6, '#ffffff', ' stroke="' + OUT + '" stroke-width="1.6"'), petEye(c, 50, 42, 5.6, '#2a5a8a'), petEye(c, 70, 42, 5.6, '#2a5a8a'), P('M59 48 L74 52 L59 54Z', c.lg(['#ffb35a', '#d8641a']), ' stroke-width="1.4"'), L_('M52 58 Q58 62 65 58', '#141824', 1.6), C(46, 78, 2, '#141824'), C(56, 80, 2, '#141824')].join(''); });
+  ART.egg_snow = EGG('#9cc8ea', c => [[18, 26, 6], [48, 24, 5], [34, 46, 7], [14, 62, 5], [54, 60, 6], [34, 74, 4.5]].map(([x, y, r]) => L_('M' + (x - r) + ' ' + y + ' h' + 2 * r + ' M' + (x - r / 2) + ' ' + (y - r * 0.87) + ' l' + r + ' ' + r * 1.74 + ' M' + (x + r / 2) + ' ' + (y - r * 0.87) + ' l' + -r + ' ' + r * 1.74, '#ffffff', 1.8)).join(''));
   // [behind, in front] for a hero wearing these ids.
   function festive(name, ids, c) {
     const a = WEAR_AT[name], out = ['', '']; if (!a) return out;
     for (const id of ids) { const w = WEAR[id]; if (!w) continue;
       if (w.at === 'back') { out[0] += w.d(c); if (w.front) out[1] = G(w.front(c), 'translate(0 ' + (a[5] - 70) + ')') + out[1]; }
-      else out[1] += w.at === 'head' ? G(w.d(c), 'translate(' + a[0] + ' ' + a[1] + ') scale(' + a[2] + ')') : w.at === 'top' ? G(w.d(c), 'translate(' + a[0] + ' ' + a[3] + ')') : G(w.d(c), 'translate(' + a[4] + ' ' + a[5] + ')'); }
+      else out[1] += w.at === 'head' ? G(w.d(c), 'translate(' + a[0] + ' ' + a[1] + ') scale(' + a[2] + ')') : w.at === 'face' ? G(w.d(c), 'translate(' + NOSE_AT[name].join(' ') + ')') : w.at === 'top' ? G(w.d(c), 'translate(' + a[0] + ' ' + a[3] + ')') : G(w.d(c), 'translate(' + a[4] + ' ' + a[5] + ')'); }
     return out;
   }
 
