@@ -1,4 +1,4 @@
-/* lh-build 202612230212 */
+/* lh-build 202612230215 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -6084,7 +6084,7 @@
   function startGoblinAssault(s, now, gob) {
     if (!npPlus(s) || !gob || now >= gob.until || resting(s, now) || !alive(s).length || (s.wb && s.wb.until > now)) return false;
     const unit = foeHp(Math.max(1, s.maxFloorEver), false);
-    s.wb = { until: Math.min(gob.until, now + WB_TIME * 1000), at: now, score: 0, name: 'The Golden Loot Goblin', id: gob.id, gob: 1, cap: WB_CEIL * unit };
+    s.wb = { until: Math.min(gob.until, now + WB_TIME * 1000), at: now, score: 0, name: 'The Golden Loot Goblin', id: gob.id, gob: 1, cap: gob.cap > 0 ? gob.cap : WB_CEIL * unit }; // gob.cap: the server's cap for this hero
     s.foe = null; s.foeSwing = 0; qEv(s, 'assault', { gob: true }); return true;
   }
   const gobDash = (s, now) => !!(s.wb && s.wb.gob && ((now - s.wb.at) / 1000) % GOB_DASH >= GOB_DASH - GOB_DASH_LEN);

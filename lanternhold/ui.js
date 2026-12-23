@@ -1,4 +1,4 @@
-/* lh-build 202612230212 */
+/* lh-build 202612230215 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4282,7 +4282,7 @@
       const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin ? 'Thief' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
       { const sp = f.sp && L.SPECIALS[f.sp], mk = (f.mods || []).join(',') + '|' + (f.sp || ''); if (mk !== lastModKey) { lastModKey = mk; $('foemods').innerHTML = (sp ? '<span class="mod m-sp' + (sp.dot ? ' m-' + sp.dot : '') + '" title="' + esc(sp.desc + (sp.dot ? '. ' + (sp.dot === 'burn' ? 'Burns' : 'Poison') + ' last ' + L.DOT_FIGHTS + ' fights.' : '.')) + '">' + esc(sp.name) + '</span>' : '') + (f.mods || []).map(m => '<span class="mod m-' + m + '" title="' + esc(L.MODS[m].desc) + '">' + esc(L.MODS[m].name) + '</span>').join(''); } }
       if (f.world && S.wb && S.wb.gob) {
-        const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + S.wb.score) / hp);
+        const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + Math.min(S.wb.score, S.wb.cap || Infinity)) / hp);
         $('hpbar').style.width = left * 100 + '%'; $('wardbar').style.width = '0%';
         $('hptext').textContent = Math.ceil(left * 100) + '% left · your damage ' + fmt(Math.floor(S.wb.score)) + (L.gobDash(S, Date.now()) ? (L.gobRogue(S) ? ' · it dashes, your Rogue keeps up!' : ' · it dashed away!') : '');
       } else if (f.world && S.wb) {
@@ -8439,7 +8439,7 @@
       ['NP+ gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
         '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
         '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
-        'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards.',
+        'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards. Shards upgrade your Gilded rings: open the ring or visit the Armorer.',
         '<b>Reforge</b> (Armorer) and the <b>Dust Press</b> (Enchanter) also take gold. <b>Hold works</b> (Hold view) cost Embers to spend. The NP+ market keeps a 5% fee on sales.']],
       ['The Bestiary', 's:beetle,moth,crab', L.CREATURES.length + ' creatures, ' + L.ROSTERS[0].length + ' to a region. Each one spawns most in its home region.', [
         'Open it in the <b>Codex</b>, Journal. Creatures are listed by home region; ones you have not met show as silhouettes. Rare and very rare ones glow.',
@@ -8654,7 +8654,8 @@
       'Rekindle can now begin your next descent deeper, for Kindling: 1 for every 10 floors skipped, up to about half your deepest floor.',
       'A head-start descent pays full Embers and Kindling once you are back to 70% of your deepest floor. Before that, only the floors since your start count.',
       'Power levels past 1,000 matter again: the big power jump now comes every 100 power levels all the way to 3,000.',
-      'New weekly goals in the Quests window: three a week that you can finish on your own, for gold, Dust and 8 Kindling when you finish all three.']},
+      'New weekly goals in the Quests window: three a week that you can finish on your own, for gold, Dust and 8 Kindling when you finish all three.',
+      'Gilded shards upgrade your Gilded rings: open the ring or visit the Armorer.']},
     { v: 174, date: 'December 2026', title: 'The Skill Web', items: [
       'The skill tree is now one Skill Web shared by every class. Start on your class’s spot and forge your own path, even into other classes’ ground.',
       'Tap any node to see it. Learn path buys every node on the way.',
@@ -9738,7 +9739,7 @@
     try {
       const r = await api('POST', { id, score, ck: ck || 0, iv: iv || [] }, '/goblin/hit');
       const g = gp.st && gp.st.gob; if (g && r) { g.total = r.total; g.me = { last: Date.now(), score: ((g.me && g.me.score) || 0) + r.add }; }
-      toast('crown', fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + fmt(score) + ' damage to the Golden Loot Goblin.' + (r && r.total >= (g ? g.hp : Infinity) ? ' It’s cornered!' : ''), 'feat');
+      toast('crown', fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + fmt(r && r.add != null ? r.add : score) + ' damage to the Golden Loot Goblin.' + (r && r.total >= (g ? g.hp : Infinity) ? ' It’s cornered!' : ''), 'feat');
     } catch (e) { toast('lock', 'The assault did not count', 'The server could not record it. Try again in a moment.', 'warn'); }
     loadGulp();
   }

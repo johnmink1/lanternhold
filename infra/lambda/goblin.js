@@ -1,6 +1,6 @@
 // The Golden Loot Goblin's fight and loot (v125, NP+ only). gulp.js spawns it (w='gob#<gid>' s='#' { hp, total, cy, gu }).
 // POST /goblin/hit { id, score, ck, iv }: a 2-minute assault while it is loose, one per COOL, capped at CEIL monsters'
-// worth of the hero's deepest floor + 10 (like the world boss), with the same rhythm check.
+// worth of the hero's deepest floor (gulp.js has the same CEIL and sizes the health from it), with the same rhythm check.
 // POST /goblin/claim { id }: once it has gone. Killed (total >= hp): Gilded shards 3 + digits over 100, a ring roll of
 // 20% + 2% per morsel the player fed that cycle (weighted, up to +30%; the top three always win), Sigils 2 (+3 for the
 // top three). Escaped: 1 shard per assault, nothing else. The game picks which ring (one the player lacks).
@@ -9,8 +9,8 @@ const db = new D.DynamoDBClient({}), { BOSS: T, HEROES: H, WALLETS: W } = proces
 const res = (c, b) => ({ statusCode: c, body: JSON.stringify(b) }), S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
 const pidOf = s => crypto.createHash('sha256').update('lh:' + s).digest('hex').slice(0, 16);
 const rnd = k => parseInt(crypto.createHash('sha256').update(k).digest('hex').slice(0, 8), 16) / 4294967296;
-const COOL = 5 * 6e4, CEIL = 150, M = Math.max, mn = Math.min, CF = 'ConditionalCheckFailedException';
-const fh = f => 10 * (1.22 ** (f - 1) * 1.03 ** M(0, f - 60) * 1.04 ** M(0, f - 140)) ** .4 * 1.0108 ** (M(0, f - 15) + M(0, f - 40));
+const COOL = 5 * 6e4, CEIL = 2, M = Math.max, mn = Math.min, CF = 'ConditionalCheckFailedException';
+const fh = require('./foehp');
 const n = (i, k) => i && i[k] ? +i[k].N : 0;
 const get = async (w, s) => (await db.send(new D.GetItemCommand({ TableName: T, Key: { w: S(w), s: S(s) } }))).Item;
 exports.handler = async (e) => {
@@ -26,7 +26,7 @@ exports.handler = async (e) => {
   const w = S('gob#' + id), gu = n(ev, 'gu');
   if (e.routeKey === 'POST /goblin/hit') {
     if (now > gu + 15e3) return res(409, { error: 'gone' });
-    let sc = M(0, mn(CEIL * fh(mn(1500, n(h, 'fl') + 10)), Math.floor(+b.score || 0)));
+    let sc = M(0, mn(CEIL * fh(M(1, mn(1500, n(h, 'fl')))), Math.floor(+b.score || 0)));
     const iv = [].concat(b.iv || []).slice(0, 3e3).map(Number).filter(x => x < 1e3), k = iv.length, a = iv.reduce((p, x) => p + x, 0) / k;
     if (k > 99 && (a < 60 || iv.reduce((p, x) => p + (x - a) ** 2, 0) / k * 625 < a * a)) sc = M(0, sc - (+b.ck || 0));
     try {

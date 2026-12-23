@@ -26,7 +26,7 @@ const vet = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test
     await pg.evaluate(() => document.querySelector('#modal input[value="111"]').click()); await shot('rekindle');
     r = await pg.evaluate(() => { const S = window.LHDebug.S; document.getElementById('m-yes').click(); return { f: S.floor, m: S.maxFloor, e: S.maxFloorEver, k: S.kindling }; });
     T.ok(r.f === 111 && r.m === 111 && r.e === 231 && r.k === 6, `${size}: the descent begins at 111 for 11 of 17 Kindling (${JSON.stringify(r)})`);
-    await pg.waitForTimeout(1500); r = await pg.evaluate(() => ({ n: document.getElementById('rekindlenote').textContent, f: window.LHDebug.S.floor }));
+    await pg.evaluate(() => document.querySelector('.tabs [data-tab="rekindle"]').click()); await pg.waitForTimeout(1500); r = await pg.evaluate(() => ({ n: document.getElementById('rekindlenote').textContent, f: window.LHDebug.S.floor }));
     T.ok(/began at floor 111.*from floor 162/.test(r.n), `${size}: the Rekindle panel explains the run (${r.n})`);
     await pg.evaluate(() => { const S = window.LHDebug.S; S.notesShown = 174; S.seenNotes = 174; window.LHDebug.save(); }); await pg.reload();
     await pg.waitForFunction(() => window.LHDebug && window.LHDebug.S && window.LHDebug.S.hero, null, { timeout: 15000 });
