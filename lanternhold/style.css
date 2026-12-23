@@ -1,4 +1,4 @@
-/* lh-build 202612100014 */
+/* lh-build 202612230219 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -3369,3 +3369,11 @@ details.gcard .gmore{padding:8px 0 2px 68px}
 .wbar .chip.on{border-color:#f2c14e;color:#f2c14e}
 .winfo.empty>svg,.winfo.empty>.ic{width:20px;height:20px;flex:none}
 .winfo.empty{min-height:0}
+/* v175 head start picker in the Rekindle window */
+.hstarts{border:1px solid var(--line);border-radius:10px;padding:8px 12px 4px;margin:10px 0;text-align:left}
+.hstarts legend{padding:0 6px;font-weight:700;font-size:14px}
+.hstart{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.hstart span{flex:1;font-weight:600}
+.hstart em{display:inline-flex;align-items:center;gap:4px;font-style:normal;color:var(--muted)}
+.hstart em svg{width:16px;height:16px}
+.hstart.off{opacity:.5;cursor:default}

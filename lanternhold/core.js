@@ -1,4 +1,4 @@
-/* lh-build 202612100014 */
+/* lh-build 202612230219 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -113,6 +113,9 @@
   const memberById = id => dyn[id] || MEMBERS.find(m => m.id === id);
   const isGuest = (s, id) => !!(dyn[id] && dyn[id].guest);
   const MILESTONES = [10, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
+  // v175 (John, 23 Dec 2026, after Kyvia's "past level 1000 you get like 5% DPS every 100 levels"): the jumps used to stop
+  // at 1,000, so 100 more power levels gave x1.04 damage for 15x the gold. They now go on every 100 power levels.
+  for (let t = 1100; t <= 3000; t += 100) MILESTONES.push(t);
 
   const BIOMES = [
     { name: 'The Lamplit Cellars',     adj: ['Cellar', 'Dusty', 'Damp'],             hue: 0,   bg: ['#2a1d14', '#120c08'], accent: '#e9a447', boss: 'The Cellar Glutton',
@@ -3010,14 +3013,37 @@
   function packCount(s) { let n = 0; for (const it of s.bag) if (!wearer(s, it.uid)) n++; return n; }
   function resetSkills(s) { s.kindling = (s.kindling || 0) + skillSpent(s); s.skills = {}; }
   // Kindling earned by rekindling: 2 at the rekindle floor (75), plus 1 for every 10 floors deeper.
-  function skillPointsFor(s) { return s.maxFloor < REKINDLE_FLOOR ? 0 : 2 + Math.floor((s.maxFloor - REKINDLE_FLOOR) / 10); }
+  // After a head start, only the floors climbed since the start count until the party is back near its best (headFull).
+  function skillPointsFor(s) {
+    if (s.maxFloor < REKINDLE_FLOOR) return 0;
+    return headFull(s) ? 2 + Math.floor((s.maxFloor - REKINDLE_FLOOR) / 10) : Math.max(0, Math.floor((s.maxFloor - Math.max(s.headAt, REKINDLE_FLOOR)) / 10));
+  }
 
   function embersFor(s) {
     const f = lootF(s.maxFloor);
     if (f < REKINDLE_FLOOR) return 0;
     // v174 (John, 9 Dec 2026, Kyvia's NP+2 feedback "Embers don't feel impactful"): NP+ Rekindles pay (1 + tier)
     // times the Embers. Embers add linearly, so a 90-Ember Rekindle at 2,000 Embers was +4.4%; at NP+2 it is now +13%.
-    return Math.floor(Math.pow(f - 60, 1.25) / 10 * (1 + relicVal(s, 'heart')) * (1 + npTier(s)));
+    const raw = x => Math.pow(Math.max(0, x - 60), 1.25);
+    return Math.floor((raw(f) - (headFull(s) ? 0 : raw(s.headAt))) / 10 * (1 + relicVal(s, 'heart')) * (1 + npTier(s)));
+  }
+  // ---------- Head start (v175, John, 23 Dec 2026, Kyvia's Discord ask) ----------
+  // A Rekindle can begin the next descent deeper for Kindling: 1 per HEAD_STEP floors skipped, at most half the deepest
+  // floor of this playthrough, always the first floor of a region. Without the rule below a player could start at floor
+  // 151 and Rekindle again at once for floor 151's Embers, so a head-start descent pays in full only from HEAD_FULL of the
+  // deepest floor; before that it pays for the floors climbed since the start. (Sim: +34% to +52% Embers an hour; at 0.9 a
+  // veteran who Rekindles short of their record earned 24% less than with no head start.) Not in Hardcore: power level 1 on a deep
+  // floor would cost the whole party its gear.
+  const HEAD_STEP = 10, HEAD_MAX = 0.5, HEAD_FULL = 0.7;
+  const headFull = s => !(s.headAt > 1) || s.maxFloor >= headGoal(s);
+  const headGoal = s => Math.ceil(HEAD_FULL * (s.maxFloorEver || 1));
+  const headCost = f => Math.ceil((f - 1) / HEAD_STEP);
+  const headFloor = (s, k) => Math.max(1, Math.min(floorCap(s), Math.floor((s.maxFloorEver || 1) * k / 10) * 10 + 1));
+  const headKindling = s => (s.kindling || 0) + skillPointsFor(s);
+  // The choices the Rekindle window shows: floor 1, about a quarter and about half of the deepest floor.
+  function headStarts(s) {
+    if (s.hc) return [1];
+    return [1, headFloor(s, HEAD_MAX / 2), headFloor(s, HEAD_MAX)].filter((f, i, a) => a.indexOf(f) === i && f <= HEAD_MAX * (s.maxFloorEver || 1) + 1);
   }
 
 
@@ -5593,12 +5619,14 @@
     return { dmg, crit };
   }
 
-  function rekindle(s) {
+  // start: a floor from headStarts (paid from the Kindling held plus what this Rekindle earns); anything else is floor 1.
+  function rekindle(s, start) {
     const e = embersFor(s);
     if (e <= 0 || !canUse(s, 'rekindle')) return 0;
-    s.kindling = (s.kindling || 0) + skillPointsFor(s);
+    const at = start > 1 && headStarts(s).includes(start) && headKindling(s) >= headCost(start) ? start : 1;
+    s.kindling = headKindling(s) - headCost(at);
     s.embers += e; s.emberSpend = (s.emberSpend || 0) + e; s.stats.rekindles++; qEv(s, 'rekindle');
-    s.gold = 0; s.floor = 1; s.foeIdx = 0; s.maxFloor = 1; s.foe = null; s.lantern = 0; s.campReturn = 0; s.campUntil = 0;
+    s.gold = 0; s.floor = at; s.foeIdx = 0; s.maxFloor = at; s.headAt = at; s.foe = null; s.lantern = 0; s.campReturn = 0; s.campUntil = 0;
     // v168 fix (Chipplin, 7 Dec 2026): unpaid wages are forgiven. Rekindle cuts wages to floor-1 levels (hundreds of
     // times lower) and empties the purse, so even a few minutes of deep-floor debt counted as hours unpaid and every
     // hire walked off at once.
@@ -6056,7 +6084,7 @@
   function startGoblinAssault(s, now, gob) {
     if (!npPlus(s) || !gob || now >= gob.until || resting(s, now) || !alive(s).length || (s.wb && s.wb.until > now)) return false;
     const unit = foeHp(Math.max(1, s.maxFloorEver), false);
-    s.wb = { until: Math.min(gob.until, now + WB_TIME * 1000), at: now, score: 0, name: 'The Golden Loot Goblin', id: gob.id, gob: 1, cap: WB_CEIL * unit };
+    s.wb = { until: Math.min(gob.until, now + WB_TIME * 1000), at: now, score: 0, name: 'The Golden Loot Goblin', id: gob.id, gob: 1, cap: gob.cap > 0 ? gob.cap : WB_CEIL * unit }; // gob.cap: the server's cap for this hero
     s.foe = null; s.foeSwing = 0; qEv(s, 'assault', { gob: true }); return true;
   }
   const gobDash = (s, now) => !!(s.wb && s.wb.gob && ((now - s.wb.at) / 1000) % GOB_DASH >= GOB_DASH - GOB_DASH_LEN);
@@ -6394,6 +6422,7 @@
     const out = [];
     if (s.bounty && Array.isArray(s.bounty.list) && s.bounty.w === bountyWin()) out.push(...s.bounty.list);
     if (s.daily && Array.isArray(s.daily.q) && s.daily.day === questDay()) out.push(...s.daily.q);
+    if (s.weekly && Array.isArray(s.weekly.q) && s.weekly.w === weekNo()) out.push(...s.weekly.q);
     return out;
   }
   function qEv(s, ev, d) {
@@ -6401,7 +6430,7 @@
     d = d || {};
     for (const q of qLive(s)) {
       if (q.got || q.have >= q.n) continue;
-      const def = QBY[q.id]; if (!def || def.ev !== ev) continue;
+      const def = QBY[q.id] || WBY[q.id]; if (!def || def.ev !== ev) continue;
       try { if (def.m && !def.m(d, s, q)) continue; } catch (e) { continue; }
       let add = def.add ? def.add(d, s, q) : (d.n || 1);
       if (def.u) { const key = String(def.u(d)); q.ids = q.ids || []; if (q.ids.includes(key)) continue; q.ids.push(key); add = 1; }
@@ -6452,12 +6481,52 @@
   function claimBounty(s, b, rng) {
     const rw = bountyReward(s, b); b.got = 1;
     s.gold += rw.gold; s.dust = (s.dust || 0) + rw.dust; s.stats.bounties = (s.stats.bounties || 0) + 1;
-    s.stats.bountyGold = (s.stats.bountyGold || 0) + rw.gold;
+    s.stats.bountyGold = (s.stats.bountyGold || 0) + rw.gold; qEv(s, 'bounty');
     if ((rng || Math.random)() < 0.25) { const t = TONICS[Math.floor((rng || Math.random)() * TONICS.length)]; s.items[t.id] = (s.items[t.id] || 0) + 1; rw.tonic = t.name; }
     return rw;
   }
   function claimBountyAt(s, i, now) { const st = bountyState(s, now), b = st.list[i]; if (!b || b.got || b.have < b.n) return null; return claimBounty(s, b); }
   const bountyText = (b, s) => qText(b, s);
+  // ---------- Weekly goals (v175, John, 23 Dec 2026: "weekly goals are good as well") ----------
+  // Three goals a week, Monday to Sunday UTC: one fight, one for the Hold, one journey. All can be done alone. Each pays
+  // WEEK_MIN minutes of steady income (small enough that claiming all three at once stays inside the server's gold check)
+  // and Dust; all three also pay WEEK_KIND Kindling. Finished goals left unclaimed are paid when the week turns.
+  const WEEK_MIN = 15, WEEK_KIND = 8;
+  const weekNo = (t = Date.now()) => Math.floor((Math.floor(t / 864e5) + 3) / 7), weekStart = w => (w * 7 - 3) * 864e5;
+  const WGOALS = [
+    [{ id: 'w_kills', ev: 'kill', n: 3000, add: packN, m: qKill(f => !f.chest), t: q => 'Defeat ' + q.n.toLocaleString('en-US') + ' monsters near your deepest floor' },
+      { id: 'w_guard', ev: 'kill', n: 40, g: qAt(11), m: qKill(f => f.boss), t: q => 'Defeat ' + q.n + ' guardians near your deepest floor' },
+      { id: 'w_elite', ev: 'kill', n: 50, g: qAt(25), m: qKill(f => f.elite), t: q => 'Defeat ' + q.n + ' alliance elites near your deepest floor' }],
+    [{ id: 'w_bounty', ev: 'bounty', n: 8, t: q => 'Claim ' + q.n + ' bounties' },
+      { id: 'w_upgrade', ev: 'upgrade', n: 20, g: qAt(15), m: (d, s) => qFresh(s, d.it), t: q => 'Upgrade gear from near your deepest floor ' + q.n + ' times', go: 'armor' },
+      { id: 'w_exp', ev: 'expwin', n: 5, g: qUse('exp'), t: q => 'Win ' + q.n + ' expeditions', go: 'guild' }],
+    [{ id: 'w_floors', ev: 'floor', n: 120, m: (d, s) => qDeep(s, d.f), t: q => 'Clear ' + q.n + ' floors near your deepest' },
+      { id: 'w_rekindle', ev: 'rekindle', n: s => s.stats.rekindles ? 2 : 1, g: s => canUse(s, 'rekindle') && (s.maxFloorEver || 1) >= REKINDLE_FLOOR, t: q => q.n > 1 ? 'Rekindle ' + q.n + ' times' : 'Rekindle once' }],
+  ];
+  const WBY = {}; for (const l of WGOALS) for (const d of l) WBY[d.id] = d;
+  const weekText = q => (WBY[q.id] ? WBY[q.id].t(q) : 'A weekly goal'), weekGo = q => (WBY[q.id] || {}).go || '';
+  const weekReward = s => ({ gold: Math.max(50, Math.round(pipRate(s) * 60 * WEEK_MIN)), dust: Math.round(10 + (s.maxFloorEver || 1)) });
+  function payWeek(s, wk, q) {
+    const rw = weekReward(s); q.got = 1; s.gold += rw.gold; s.dust = (s.dust || 0) + rw.dust;
+    if (wk.q.every(x => x.got) && !wk.k) { wk.k = 1; rw.kindling = WEEK_KIND; s.kindling = (s.kindling || 0) + WEEK_KIND; s.stats.weeks = (s.stats.weeks || 0) + 1; }
+    return rw;
+  }
+  function weekState(s, now) {
+    const w = weekNo(now);
+    if (!s.hero || (s.maxFloorEver || 1) < BOUNTY_FLOOR) return { w, q: [], locked: true };
+    if (!s.weekly || s.weekly.w !== w) {
+      const old = s.weekly, paid = [];
+      if (old && Array.isArray(old.q)) for (const q of old.q) if (q.have >= q.n && !q.got) paid.push(payWeek(s, old, q));
+      const was = old && Array.isArray(old.q) ? old.q.map(q => q.id) : [];
+      s.weekly = { w, q: WGOALS.map((l, i) => {
+        const ok = l.filter(d => !d.g || qGate(s, d)), fresh = ok.filter(d => !was.includes(d.id)), pool = fresh.length ? fresh : ok, d = pool[(w + i) % pool.length];
+        return { id: d.id, n: typeof d.n === 'function' ? d.n(s) : d.n, have: 0 };
+      }) };
+      if (paid.length) s.weekly.paid = paid;
+    }
+    return s.weekly;
+  }
+  function claimWeek(s, i, now) { const wk = weekState(s, now), q = wk.q[i]; return !q || q.got || q.have < q.n ? null : payWeek(s, wk, q); }
   const bountyGo = b => (QBY[b.id] || {}).go || '';
   const bountyCat = b => (QBY[b.id] || {}).c || '';
 
@@ -6550,8 +6619,10 @@
     VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
     FEAT_PER, DEEP, DEEP_BY_CLS, DEEP_TREES, DEEP_COST, SKILL_FULL, WEB, WEB_LIST, WEB_EDGES, WEB_ADJ, WEB_START, WEB_ANG, webOwned, webPath, webPathCost, learnPath, webMigrate, legacySkill, SPEC_SLOTS, specSlots, specsLearned, toggleSpec, skTotals,
+    WEEK_KIND, WEEK_MIN, WGOALS, weekNo, weekStart, weekState, weekText, weekGo, weekReward, claimWeek,
     questCtx, qEv, QDEFS, MKT_SEEN_MS, mktPeers, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
+    HEAD_STEP, HEAD_FULL, headFull, headGoal, headCost, headKindling, headStarts,
     killFoe, damageFoe, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -1,6 +1,6 @@
 // The Golden Loot Goblin's fight and loot (v125, NP+ only). gulp.js spawns it (w='gob#<gid>' s='#' { hp, total, cy, gu }).
 // POST /goblin/hit { id, score, ck, iv }: a 2-minute assault while it is loose, one per COOL, capped at CEIL monsters'
-// worth of the hero's deepest floor + 10 (like the world boss), with the same rhythm check.
+// worth of the hero's deepest floor + 10 (gulp.js sizes the health from the same numbers), with the same rhythm check.
 // POST /goblin/claim { id }: once it has gone. Killed (total >= hp): Gilded shards 3 + digits over 100, a ring roll of
 // 20% + 2% per morsel the player fed that cycle (weighted, up to +30%; the top three always win), Sigils 2 (+3 for the
 // top three). Escaped: 1 shard per assault, nothing else. The game picks which ring (one the player lacks).
@@ -10,7 +10,7 @@ const res = (c, b) => ({ statusCode: c, body: JSON.stringify(b) }), S = v => ({ 
 const pidOf = s => crypto.createHash('sha256').update('lh:' + s).digest('hex').slice(0, 16);
 const rnd = k => parseInt(crypto.createHash('sha256').update(k).digest('hex').slice(0, 8), 16) / 4294967296;
 const COOL = 5 * 6e4, CEIL = 150, M = Math.max, mn = Math.min, CF = 'ConditionalCheckFailedException';
-const fh = f => 10 * (1.22 ** (f - 1) * 1.03 ** M(0, f - 60) * 1.04 ** M(0, f - 140)) ** .4 * 1.0108 ** (M(0, f - 15) + M(0, f - 40));
+const fh = require('./foehp');
 const n = (i, k) => i && i[k] ? +i[k].N : 0;
 const get = async (w, s) => (await db.send(new D.GetItemCommand({ TableName: T, Key: { w: S(w), s: S(s) } }))).Item;
 exports.handler = async (e) => {

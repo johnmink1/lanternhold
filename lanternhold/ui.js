@@ -1,4 +1,4 @@
-/* lh-build 202612100014 */
+/* lh-build 202612230219 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3853,6 +3853,7 @@
     $('btn-rekindle').disabled = e <= 0 || !rk;
     $('rekindlenote').textContent = !rk ? 'Rekindling opens at hero level ' + L.unlockOf('rekindle').lv + ', from floor ' + L.REKINDLE_FLOOR + ' or deeper. ' + heroName() + ' is hero level ' + L.heroLv(S) + '.'
       : S.maxFloor < L.REKINDLE_FLOOR ? 'Reach floor ' + L.REKINDLE_FLOOR + ' on this descent to rekindle. You are on floor ' + S.maxFloor + '.'
+      : !L.headFull(S) ? 'This descent began at floor ' + S.headAt + '. It pays full Embers and Kindling from floor ' + L.headGoal(S) + '; until then only the floors since your start count.'
       : 'Deeper floors give more Embers. Most delvers rekindle when progress slows down.';
     paintNp();
   }
@@ -3955,13 +3956,18 @@
       };
     });
   });
+  // v175 head start (John, 23 Dec 2026): pick the floor the next descent begins on, paid in Kindling.
   $('btn-rekindle').addEventListener('click', () => {
     const e = L.embersFor(S); if (e <= 0 || !gateUse('rekindle')) return;
-    modal('<div class="center"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><h2>Rekindle now?</h2><p>Gold, floors and training reset to the start. You keep your companions, gear, relics, story and feats, and gain <b style="color:var(--ember)">' + fmt(e) + ' Embers</b> for +' + fmt(e * 4) + '% damage and gold.</p><div class="row" style="justify-content:center"><button class="btn ghost" id="m-no">Not yet</button><button class="btn" id="m-yes">Rekindle</button></div></div>', m => {
+    const have = L.headKindling(S), starts = L.headStarts(S), goal = L.headGoal(S);
+    const row = f => { const c = L.headCost(f), off = c > have; return '<label class="hstart' + (off ? ' off' : '') + '"><input type="radio" name="hstart" value="' + f + '"' + (f === 1 ? ' checked' : '') + (off ? ' disabled' : '') + '><span>Floor ' + f + '</span><em>' + (c ? icon('flame') + c + ' Kindling' : 'Free') + '</em></label>'; };
+    const pick = starts.length < 2 ? '' : '<fieldset class="hstarts"><legend>Start the next descent at</legend>' + starts.map(row).join('') +
+      '<p class="note small">You will have ' + fmt(have) + ' Kindling. A deeper start pays full Embers from floor ' + goal + '. Rekindle before that and only the floors since your start count.</p></fieldset>';
+    modal('<div class="center"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><h2>Rekindle now?</h2><p>Gold, floors and training reset to the start. You keep your companions, gear, relics, story and feats, and gain <b style="color:var(--ember)">' + fmt(e) + ' Embers</b> for +' + fmt(e * 4) + '% damage and gold.</p>' + pick + '<div class="row" style="justify-content:center"><button class="btn ghost" id="m-no">Not yet</button><button class="btn" id="m-yes">Rekindle</button></div></div>', m => {
       m.querySelector('#m-no').onclick = closeModal;
       m.querySelector('#m-yes').onclick = () => {
-        const kind = L.skillPointsFor(S), got = L.rekindle(S); closeModal(); sfx.relic(); save();
-        toast('flame', 'The lantern burns brighter', '+' + fmt(got) + ' Embers and +' + kind + ' Kindling. The descent begins again.', 'feat');
+        const on = m.querySelector('input[name=hstart]:checked'), kind = L.skillPointsFor(S), got = L.rekindle(S, on ? +on.value : 1); closeModal(); sfx.relic(); save();
+        toast('flame', 'The lantern burns brighter', '+' + fmt(got) + ' Embers and +' + kind + ' Kindling. ' + (S.headAt > 1 ? 'The descent begins at floor ' + S.headAt + '.' : 'The descent begins again.'), 'feat');
         $('auto').checked = true; switchTab('party'); updatePanel(true); updateAbilities(true);
       };
     });
@@ -4276,7 +4282,7 @@
       const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin ? 'Thief' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
       { const sp = f.sp && L.SPECIALS[f.sp], mk = (f.mods || []).join(',') + '|' + (f.sp || ''); if (mk !== lastModKey) { lastModKey = mk; $('foemods').innerHTML = (sp ? '<span class="mod m-sp' + (sp.dot ? ' m-' + sp.dot : '') + '" title="' + esc(sp.desc + (sp.dot ? '. ' + (sp.dot === 'burn' ? 'Burns' : 'Poison') + ' last ' + L.DOT_FIGHTS + ' fights.' : '.')) + '">' + esc(sp.name) + '</span>' : '') + (f.mods || []).map(m => '<span class="mod m-' + m + '" title="' + esc(L.MODS[m].desc) + '">' + esc(L.MODS[m].name) + '</span>').join(''); } }
       if (f.world && S.wb && S.wb.gob) {
-        const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + S.wb.score) / hp);
+        const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + Math.min(S.wb.score, S.wb.cap || Infinity)) / hp);
         $('hpbar').style.width = left * 100 + '%'; $('wardbar').style.width = '0%';
         $('hptext').textContent = Math.ceil(left * 100) + '% left · your damage ' + fmt(Math.floor(S.wb.score)) + (L.gobDash(S, Date.now()) ? (L.gobRogue(S) ? ' · it dashes, your Rogue keeps up!' : ' · it dashed away!') : '');
       } else if (f.world && S.wb) {
@@ -6195,7 +6201,8 @@
   const qgoBtn = k => QGO[k] ? '<button class="btn small ghost" data-qgo="' + k + '">' + QGO[k][0] + '</button>' : '';
   const qCtx = () => { try { L.questCtx({ on: !!(CL && signedIn()), gob: !!(typeof gp !== 'undefined' && gp.st && gp.st.gob && Date.now() < gp.st.gob.until) }); } catch (e) {} };
   const bountyReady = () => { try { return L.bountyState(S, Date.now()).list.filter(b => b.have >= b.n && !b.got).length; } catch (e) { return 0; } };
-  const questsReady = () => { qCtx(); const q = L.questState(S); const got = S.daily.got; return q.filter(x => x.done && !x.got).length + (q.every(x => x.got) && !(got & 8) ? 1 : 0) + bountyReady(); };
+  const weekReady = () => { try { return L.weekState(S, Date.now()).q.filter(q => q.have >= q.n && !q.got).length; } catch (e) { return 0; } };
+  const questsReady = () => { qCtx(); const q = L.questState(S); const got = S.daily.got; return q.filter(x => x.done && !x.got).length + (q.every(x => x.got) && !(got & 8) ? 1 : 0) + bountyReady() + weekReady(); };
   function paintQuests() {
     qCtx(); const q = L.questState(S), b = $('quests'); if (!b) return;
     const n = q.filter(x => x.got).length, rd = questsReady(), all = n === 3 && !!(S.daily.got & 8);
@@ -6214,6 +6221,16 @@
     if (st.locked) return '<h3 class="sub">Bounty board</h3><p class="note small">The bounty board opens when you reach floor ' + L.BOUNTY_FLOOR + '.</p>';
     return '<h3 class="sub">Bounty board</h3><p class="note small">New bounties in ' + Math.floor(left / 36e5) + 'h ' + Math.floor(left % 36e5 / 6e4) + 'm. Built for your hero from every part of the game you have opened. Finished ones you forget to claim are paid when the board changes. Rewards: gold, Dust and sometimes a tonic.</p><ul class="quests">' + rows + '</ul>';
   }
+  // v175 weekly goals (John, 23 Dec 2026): three solo goals, Monday to Sunday UTC.
+  const weekPaid = r => '+' + fmt(r.gold) + ' gold and +' + fmt(r.dust) + ' Dust' + (r.kindling ? ', plus ' + r.kindling + ' Kindling for all three' : '') + '.';
+  function weekHtml() {
+    const wk = L.weekState(S, Date.now()); if (wk.locked) return '';
+    if (wk.paid && wk.paid.length) { toast('star', 'Weekly goals paid out', 'Finished last week: ' + weekPaid(wk.paid.reduce((a, x) => ({ gold: a.gold + x.gold, dust: a.dust + x.dust, kindling: a.kindling || x.kindling }))), 'loot'); delete wk.paid; save(); }
+    const h = Math.max(1, Math.floor((L.weekStart(wk.w + 1) - Date.now()) / 36e5)), left = h >= 48 ? Math.floor(h / 24) + ' days' : h + 'h', rw = L.weekReward(S), n = wk.q.filter(q => q.got).length;
+    return '<h3 class="sub">Weekly goals</h3><p class="note small">New goals in ' + left + '. Finish all three for ' + L.WEEK_KIND + ' Kindling' + (n === 3 ? ' (paid)' : '') + '.</p><ul class="quests">' + wk.q.map((q, i) => { const done = q.have >= q.n, go = L.weekGo(q);
+      return '<li class="quest bounty' + (q.got ? ' got' : done ? ' done' : '') + '"><div><b>' + esc(L.weekText(q)) + '</b><div class="qbar"><i style="width:' + Math.round(q.have / q.n * 100) + '%"></i></div><small>' + fmt(Math.floor(q.have)) + ' / ' + fmt(q.n) + ' · ' + fmt(rw.gold) + ' gold + ' + fmt(rw.dust) + ' Dust</small></div>' +
+        (q.got ? '<span class="qok">Paid</span>' : done ? '<button class="btn small" data-wk="' + i + '">Claim</button>' : go ? qgoBtn(go) : '') + '</li>'; }).join('') + '</ul>';
+  }
   function openQuests() {
     qCtx(); const q = L.questState(S), got = S.daily.got, allGot = q.every(x => x.got), msLeft = Date.parse(L.questDay() + 'T00:00:00Z') + 864e5 - Date.now();
     const pct = v => (Math.round(v * 10000) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '%';
@@ -6224,10 +6241,14 @@
       '<ul class="quests">' + q.map(row).join('') +
       (HCS ? '<li class="note small">Sigils belong to your account, so your Normal and Hardcore heroes share one set of daily quest Sigils.</li>' : '') + ('<li class="quest bonus' + (got & 8 ? ' got' : allGot ? ' done' : '') + '"><div><b>Finish all three</b><small>A bonus for clearing the day.</small></div>' + (got & 8 ? '<span class="qok">' + sigil + '+' + L.QUEST_BONUS + '</span>' : '<button class="btn small" data-q="3"' + (allGot ? '' : ' disabled') + '>' + sigil + ' Claim ' + L.QUEST_BONUS + '</button>') + '</li></ul>') +
       (signedIn() || HCS ? '' : '<p class="note">Sign in to claim quest rewards. Your progress still counts.</p>') +
-      bountyHtml() +
+      weekHtml() + bountyHtml() +
       ('<details class="qfold"><summary>Finding Sigils</summary><p class="note">Now and then a treasure chest or a guardian holds 1 to 3 Sigils. Your odds: <b>' + pct(L.sigilChance(S, 'chest')) + '</b> per chest and <b>' + pct(L.sigilChance(S, 'boss')) + '</b> per guardian. Every 30 floors of your deepest descent adds 0.01%, up to 0.05%, and the Kindling upgrade Sigil Sense adds 0.01% per rank. You can bank up to ' + L.SIGIL_DROP_DAY + ' found Sigils a day.</p></details>') + '<details class="qfold"><summary>Today’s limits</summary>' + limitsHtml().replace(/^<h3 class="sub">[^<]*<\/h3>/, '') + '</details>' +
       '<div class="row"><button class="btn ghost" id="dq-ok">Close</button></div>', md => {
         md.querySelector('#dq-x').onclick = closeModal; md.querySelector('#dq-ok').onclick = closeModal;
+        md.querySelectorAll('[data-wk]').forEach(btn => btn.onclick = () => {
+          const r = L.claimWeek(S, +btn.dataset.wk, Date.now()); if (!r) return;
+          sfx.relic(); save(); paintQuests(); toast('star', 'Weekly goal done', weekPaid(r), 'loot'); openQuests();
+        });
         md.querySelectorAll('[data-bty]').forEach(btn => btn.onclick = () => {
           const r = L.claimBountyAt(S, +btn.dataset.bty, Date.now()); if (!r) return;
           sfx.relic(); save(); paintQuests();
@@ -6253,6 +6274,7 @@
     try {
       const st = L.bountyState(S, Date.now());
       (st.list || []).forEach((b, i) => { if (b && !b.got && b.have >= b.n) { const r = L.claimBountyAt(S, i, Date.now()); if (r) { save(); toast('star', 'Bounty paid (auto)', '+' + fmt(r.gold) + ' gold and +' + fmt(r.dust) + ' Dust' + (r.tonic ? ', plus a ' + r.tonic : '') + '.', 'loot'); } } });
+      L.weekState(S, Date.now()).q.forEach((q, i) => { const r = L.claimWeek(S, i, Date.now()); if (r) { save(); toast('star', 'Weekly goal done (auto)', weekPaid(r), 'loot'); } });
       if (CL && signedIn() && S.daily && Array.isArray(S.daily.q)) {
         const q = L.questState(S), want = q.filter(x => x.done && !x.got).map(x => x.i);
         if (q.length === 3 && q.every(x => x.done) && !(S.daily.got & 8)) want.push(3);
@@ -8066,7 +8088,7 @@
         'Each tap hits for <b>1 + 5% of your party damage per second</b>. The Grim Whetstone relic adds 25% per level, and a critical hit does 5x. Hover the <b>i</b> in the arena corner to see your tap damage.',
         'Each floor has <b>8 monsters</b>. Clear them to go deeper.',
         'Monsters drop <b>gold</b>. Spend it to <b>train</b> your party in the Party tab. Training raises a character\'s <b>power level</b>.',
-        'Every <b>25 power levels</b> a character gets a big power jump.',
+        'Characters get a big power jump every <b>25 power levels</b>, then every 50 past 200 and every 100 past 500.',
         'New here? The <b>Next step</b> hint under the chapter goal points at the most useful thing to do now, until hero level 12. Tap it to go there.']],
       ['Power level and hero level', 'i:star', 'Two different levels. Power level is how strong each fighter is; hero level is how far your own hero has come.', [
         '<b>Power level</b>: every character in your party has one, your hero included. Raise it with gold (<b>Train</b> on the Party tab). It sets damage and health, and gear needs a power level to wear. Rekindling resets it.',
@@ -8236,6 +8258,10 @@
         'Each pays gold and Dust, sometimes a tonic too. Finished bounties you forget to claim are paid when the board changes.',
         'Gear quests (merge, upgrade, smelt, salvage) only count pieces from near your deepest floor. The quest names the item level or floor a piece needs.',
         '<b>Today\u2019s limits</b> in the Quest book (also a Dashboard tile) shows each daily cap: guardian relics, chests, events and found Sigils, how much is used and when they reset. Gold, XP, gear and Dust from fights have no daily limit.']],
+      ['Weekly goals', 'i:star', 'Three goals a week you can finish on your own. Open them from the Quests button.', [
+        'One is a fight, one is for the Hold and one is a journey. New goals arrive every Monday at midnight UTC.',
+        'Each pays gold and Dust. Finish all three for <b>' + L.WEEK_KIND + ' Kindling</b> on top.',
+        'Finished goals you forget to claim are paid when the week turns.']],
       ['The Lantern Keeper', 'i:lantern', 'When the store owner is online, every hero gets a boost.', [
         'While the Lantern Keeper is online, every hero gets <b>+' + Math.round(L.KEEPER * 100) + '%</b> damage, healing, gold, hero XP and gear finds.',
         'A gold banner over the fight shows when it is on. It ends a couple of minutes after the Keeper leaves.']],
@@ -8396,6 +8422,8 @@
         'Every Ember you earn is also yours to <b>spend</b> on Hold works and Pip’s Gilded Casket. Spending never lowers the bonus, and Embers to spend are kept through New Playthroughs. Finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more.',
         'Companions, gear, relics and your character stay; power levels reset.',
         'Embers count from floor 60, so a deeper descent pays far more. Your hero keeps their level.',
+        '<b>Head start</b>: when you Rekindle, spend Kindling to begin the next descent deeper: 1 Kindling for every ' + L.HEAD_STEP + ' floors skipped, up to about half your deepest floor.',
+        'A head-start descent pays full Embers and Kindling once you are back to ' + Math.round(L.HEAD_FULL * 100) + '% of your deepest floor. Before that, only the floors since your start count. Hardcore heroes always start at floor 1.',
         'Rekindle when progress slows down.']],
       ['Damage test', 'i:sword', 'A practice dummy on the Party tab for comparing setups.', [
         'Shows each seated member’s steady damage per second (no timed buffs), damage against guardians, share of the party’s damage, healing and health.',
@@ -8411,7 +8439,7 @@
       ['NP+ gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
         '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
         '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
-        'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards.',
+        'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards. Shards upgrade your Gilded rings: open the ring or visit the Armorer.',
         '<b>Reforge</b> (Armorer) and the <b>Dust Press</b> (Enchanter) also take gold. <b>Hold works</b> (Hold view) cost Embers to spend. The NP+ market keeps a 5% fee on sales.']],
       ['The Bestiary', 's:beetle,moth,crab', L.CREATURES.length + ' creatures, ' + L.ROSTERS[0].length + ' to a region. Each one spawns most in its home region.', [
         'Open it in the <b>Codex</b>, Journal. Creatures are listed by home region; ones you have not met show as silhouettes. Rare and very rare ones glow.',
@@ -8428,7 +8456,7 @@
         'Trade gold for Sigils with other players on the exchange.',
         '<b>Support the game</b> in the Sigil shop gives free one-time Sigils for linking your Discord or itch.io account.']],
       ['What Sigils buy', 'i:crown', 'Looks, convenience and speed-ups. Never combat power.', [
-        '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for bounties and daily quests, 4 gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
+        '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for quests and bounties, 4 gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
         '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b> class (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ', once per account).',
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
         'Buy packs with <b>Get Sigils</b> (tap the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
@@ -8500,7 +8528,7 @@
   // and four systems that were only mentioned inside other cards get a card of their own.
   { const cat = id => GUIDE.find(c => c.id === id), mv = (t, from, to) => { const a = cat(from), b = cat(to); if (!a || !b) return; const i = a.topics.findIndex(x => x[0] === t); if (i >= 0) b.topics.push(a.topics.splice(i, 1)[0]); };
     cat('camp').name = 'Camp and the Hold';
-    mv('Hold works', 'party', 'camp'); mv('The Hatchery', 'party', 'camp'); mv('Relics', 'gear', 'grow'); mv('Bounty board', 'fight', 'start'); mv('Wandering merchant', 'fight', 'camp');
+    mv('Hold works', 'party', 'camp'); mv('The Hatchery', 'party', 'camp'); mv('Relics', 'gear', 'grow'); mv('Bounty board', 'fight', 'start'); mv('Weekly goals', 'fight', 'start'); mv('Wandering merchant', 'fight', 'camp');
     cat('grow').topics.push(
       ['Hero Ascension', 'i:crown', 'Raise your own hero\u2019s rarity for much more power from the same gold.', [
         'Your hero starts <b>Rare</b>. Ascend to <b>Epic</b> after beating floor ' + L.ASCEND[0].floor + ' for ' + L.ASCEND[0].embers + ' Embers to spend, then to <b>Legendary</b> after floor ' + L.ASCEND[1].floor + ' for ' + L.ASCEND[1].embers + '.',
@@ -8622,6 +8650,13 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 175, date: 'December 2026', title: 'Head start and weekly goals', items: [
+      'Rekindle can now begin your next descent deeper, for Kindling: 1 for every 10 floors skipped, up to about half your deepest floor.',
+      'A head-start descent pays full Embers and Kindling once you are back to 70% of your deepest floor. Before that, only the floors since your start count.',
+      'Power levels past 1,000 matter again: the big power jump now comes every 100 power levels all the way to 3,000.',
+      'New weekly goals in the Quests window: three a week that you can finish on your own, for gold, Dust and 8 Kindling when you finish all three.',
+      'The Golden Loot Goblin’s health now matches the deep floors, so your damage counts.',
+      'Gilded shards upgrade your Gilded rings: open the ring or visit the Armorer.']},
     { v: 174, date: 'December 2026', title: 'The Skill Web', items: [
       'The skill tree is now one Skill Web shared by every class. Start on your class’s spot and forge your own path, even into other classes’ ground.',
       'Tap any node to see it. Learn path buys every node on the way.',
@@ -9705,7 +9740,7 @@
     try {
       const r = await api('POST', { id, score, ck: ck || 0, iv: iv || [] }, '/goblin/hit');
       const g = gp.st && gp.st.gob; if (g && r) { g.total = r.total; g.me = { last: Date.now(), score: ((g.me && g.me.score) || 0) + r.add }; }
-      toast('crown', fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + fmt(score) + ' damage to the Golden Loot Goblin.' + (r && r.total >= (g ? g.hp : Infinity) ? ' It’s cornered!' : ''), 'feat');
+      toast('crown', fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + fmt(r && r.add != null ? r.add : score) + ' damage to the Golden Loot Goblin.' + (r && r.total >= (g ? g.hp : Infinity) ? ' It’s cornered!' : ''), 'feat');
     } catch (e) { toast('lock', 'The assault did not count', 'The server could not record it. Try again in a moment.', 'warn'); }
     loadGulp();
   }
