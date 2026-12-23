@@ -1,4 +1,4 @@
-/* lh-build 202612230215 */
+/* lh-build 202612230219 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8655,6 +8655,7 @@
       'A head-start descent pays full Embers and Kindling once you are back to 70% of your deepest floor. Before that, only the floors since your start count.',
       'Power levels past 1,000 matter again: the big power jump now comes every 100 power levels all the way to 3,000.',
       'New weekly goals in the Quests window: three a week that you can finish on your own, for gold, Dust and 8 Kindling when you finish all three.',
+      'The Golden Loot Goblin’s health now matches the deep floors, so your damage counts.',
       'Gilded shards upgrade your Gilded rings: open the ring or visit the Armorer.']},
     { v: 174, date: 'December 2026', title: 'The Skill Web', items: [
       'The skill tree is now one Skill Web shared by every class. Start on your class’s spot and forge your own path, even into other classes’ ground.',

@@ -76,7 +76,7 @@ House rules:
 - Power jumps: `MILESTONES` goes on every 100 to 3,000 (was 1,000). 1,000 -> 1,100 was x1.04 hero damage for 15x the gold, now about x1.6.
 - Weekly goals: `WGOALS`, `weekState`, `claimWeek`, `s.weekly` {w, q, k, paid}, Monday 00:00 UTC, one goal from each of three lists, never last week's if another is open. Each pays 15 min of `pipRate` gold + Dust, all three 8 Kindling. Not Embers: the server caps quest Embers at 10 a day. Reset by an NP+ start.
 - Tests tests/headstart.test.js, tests/weekly.test.js, tests/ui/headstart.ui.js.
-## Golden Loot Goblin health (23 Dec 2026, server script waits for John)
+## Golden Loot Goblin health (23 Dec 2026, server run 23 Dec 02:17 UTC)
 Kyvia, Discord 15 Dec: "Golden Goblin seems broken... I didn't even scratch his health." gulp.js and goblin.js sized it on the pre-v146 foe curve (150 monsters at floor + 10), 19,000x the game's health at floor 376. Now `infra/lambda/foehp.js` copies core.js `foeHp` (deepHp included; infra/test/goblinhp.test.js keeps them equal, so change both together), and nothing else: a maxed assault stays `CEIL` 150 monsters' worth of deepest floor + 10, health `HPX` 2.5 of those per NP+ hero online. John, 23 Dec: "Fix the numbers only" (Kyvia alone still needs ~390 assaults; the offered alternative was ~3). GET /gulp sends `gob.cap`, which the client uses for the bar and the end toast. Deploy: infra/deploy/goblinhp/goblinhp.sh (CloudShell; live must be the v143 bundles). worldboss.js still has the old curve in its per-assault cap (a looser cap only; the client's own cap holds honest scores).
 
 ## Save-check re-anchor hotfix (15 Dec 2026, server only)
