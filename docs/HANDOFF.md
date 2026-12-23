@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (Christmas Road, PR #192) and v177 (Rekindle paths) are in progress. The next free number is v178. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) is in progress. The next free number is v178. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -72,13 +72,23 @@ House rules:
 
 ## v177 (John, 23 Dec 2026: "Build it as designed"): pick a path at each Rekindle
 - `PATHS` in core.js: Greed (gold x2, guardians +20% health and +25% damage), Embers (+15% Embers, lantern time -25%, healing -35%), Hunt (`dropGear` rolled twice a kill, ordinary monsters +15% health and +25% damage). `s.path` = id or ''. `rekindle(s, start, path)` pays with the old path, then sets the new one. A New Playthrough clears it (not in `NP_KEEP`).
-- `pathVal(s, key)` is the number in force; it is 0 against a world boss. `pathFoe` changes foes in `makeFoe`; chests, goblins, locks and wounded allies stay as they are.
+- `pathVal(s, key)` is the number in force; it is 0 against a world boss and on the Christmas Road (`foe.xm`). `pathFoe` changes foes in `makeFoe`; chests, goblins, locks and wounded allies stay as they are.
 - `goldBase` = gold bonuses without the path. Use it for prices, wages, Expeditions, festivals and anything built on `pipRate`; `goldMult` includes the path (kills, chests, away gold).
 - The hero card other players borrow leaves the Embers healing cut out.
 - Sim (3 seeds, 20 h on a path, then 5 h without): best floor stays within 4 of no path for a newer, a mid and a deep party. Greed gold x1.96-2.10, Embers +10-24%, Hunt gear x1.75-2.01. Healing cuts or harder hits alone cost strong parties nothing; +20-25% Embers was too strong for deep ones. Design: https://claude.ai/artifact/FBWLC5CFQTBH8TE1wGuj2M
 - Server: savecheck.js `PATH_EMBER` 1.15. John runs infra/deploy/v177/paths.sh in CloudShell BEFORE the game ships, or Embers runs from about floor 365 get flagged. It expects the 15 Dec re-anchor build (a9a3c279).
 - After release: compare how often each path is picked and how deep runs go with the two weeks before; retune if one path takes over half the picks.
 - Tests tests/paths.test.js, tests/ui/paths.ui.js, infra/test/v177.test.js.
+## v176 (Dec 2026, John: "Can we make a christmas event? Sort of a new act... only open for a few days"): the Christmas Road
+- Client only, no server step. Rules: `XMAS` block in core.js; window, chip, scenes and background: `openXmas` in ui.js; art and wear: vector.js (`WEAR`, `WEAR_AT`, `ART.grump` and the festive foes). Tests: tests/xmas.test.js, tests/ui/xmas.ui.js (sets `lh_clk` to walk the clock into the event).
+- Dates: opens 24 Dec 05:00 UTC, closes 29 Dec 05:00 UTC, stall open to 1 Jan 05:00 UTC, countdown chip from 21 Dec. To run it again, change the dates and `XMAS.id` (a new id starts a new road but drops wear and canes, so carry `own` and `wear` over first).
+- State `s.xmas` (kept through Rekindle and New Playthrough). `on` = walking the road; `s.floor`/`foeIdx` never move. Foes: 80% to 95% of the deepest floor this run, minus 5% per two falls in a row. Not in Hardcore.
+- Baseline (sim, floors 22 to 148): the road takes about 40 to 55 minutes for a party that farms its floor well; gold is about 1.0x and hero XP 0.4x to 0.65x of that party's best farming floor (`XMAS_GOLD` 1.4 brings gold to par).
+- Story (John): the party finds an open rift, and it takes them to the Christmas world; it brings them home at the end.
+- Extras (John, 22 Dec evening ET: "can you make it a fun event?"): mini-games after stops 2/6/10 (snowball fight) and 3/7/11 (Grump chase), 4 paid a day, pay capped in `xmPlay`; Naughty or Nice choices after stops 1/3/5/7/9 (`xmPick`); one ornament per stop and a tree to hang them on (`xmHang`); daily presents that improve (`xmGift`). Later ideas that need AWS: presents to friends, one shared tree for all players.
+- Wear is a third part of the look key, `hue~outfit~wear+wear`. Other players do not see it: infra/lambda/looks.js would need a small field for that.
+- "Loot Grump" is our own character. Keep him away from the Grinch in looks, name and text.
+
 ## v175 (23 Dec 2026, John: "1 and 2 for sure", "weekly goals are good as well"): head start, power jumps past 1,000, weekly goals
 - Head start (Kyvia, Discord 22 Dec): `rekindle(s, start)`, `headStarts` (floor 1, about 1/4 and 1/2 of `maxFloorEver`, always a region's first floor), `headCost` = 1 Kindling per 10 floors skipped, paid from what is held plus what the Rekindle earns. `s.headAt` = where the descent began. Full Embers and Kindling from `HEAD_FULL` (70%) of the deepest floor; before that only floors climbed since the start (`headFull`, `headGoal`), so starting deep and Rekindling at once pays nothing. Hardcore always starts at floor 1. Client only: the save check reads `maxFloorEver`, which a head start never changes.
 - Sim (bot, gear and relics set by hand, 3 h, no head start -> head start): best floor 145 43.8 -> 65.2 Embers/h; 231 NP+1 138.7 -> 185.5; 366 NP+2 315.7 -> 480.8. With `HEAD_FULL` at 0.9 the last one fell to 240.8.

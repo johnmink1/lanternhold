@@ -45,5 +45,7 @@ const none = at('');
   const a = finds(''), b = finds('hunt'); T.ok(b / a > 1.6 && b / a < 2.4, 'the Hunt finds about twice the gear (' + a + ' to ' + b + ' in 6,000 kills)');
   const src = p => L.regionLoot(at(p), 141).rows; const x = src(''), y = src('hunt');
   T.ok(x.every((r, i) => r.src.every(([, v], j) => r.flat ? y[i].src[j][1] === v : v === 0 || y[i].src[j][1] > v)), 'the map shows the better odds'); }
+{ // v176 Christmas Road foes (foe.xm) ignore every path
+  for (const p of L.PATHS) { const s = at(p.id); s.foe = { xm: 1, hp: 1, max: 1 }; T.ok(near(L.goldMult(s), L.goldBase(s)) && near(L.lanternTime(s), L.lanternTime(none)) && !L.pathVal(s, 'rolls'), p.name + ': the Christmas Road ignores it'); } }
 for (const p of L.PATHS) { const s = at(p.id); const ev = run(s, 120), bad = require('./lib').badNumbers(s); T.ok(ev.length && !bad.length, p.name + ': two minutes of fighting, no bad numbers ' + bad.slice(0, 3)); T.ok(L.perkList(s).some(x => x.id === 'path' && x.name === p.name), p.name + ' shows on the Perks tab'); }
 process.exit(T.done() ? 1 : 0);
