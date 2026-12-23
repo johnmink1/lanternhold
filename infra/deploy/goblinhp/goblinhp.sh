@@ -2,13 +2,13 @@
 # The server sized the goblin on the old foe curve, far above the game's since Acts Two to Four opened. Now it uses the
 # game's curve, and a full assault is 2 monsters' worth of the hero's deepest floor, so 3 good assaults per NP+ hero online.
 # Paste into AWS CloudShell. Only lanternhold-gulp and lanternhold-goblin change.
-# Code comes from GitHub at commit COMMIT and is checked by md5. Both live functions must be exactly the
+# Code comes from GitHub at commit 6cd8369c05fd1f12e9ea23c0e4ceb9f03d32e40d and is checked by md5. Both live functions must be exactly the
 # v143 version (or already this one) BEFORE anything changes; they are backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhgoblinhp && cd ~/lhgoblinhp
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/goblinhp/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/6cd8369c05fd1f12e9ea23c0e4ceb9f03d32e40d/infra/deploy/goblinhp/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-gulp.js "${RAW}lanternhold-gulp.js" && [ "$(md5sum < lanternhold-gulp.js | cut -c1-32)" = "4f44fe97137229a5952e48a8338d208e" ] || { echo "lanternhold-gulp: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-goblin.js "${RAW}lanternhold-goblin.js" && [ "$(md5sum < lanternhold-goblin.js | cut -c1-32)" = "46e6c74015d9bfaf1cc92e45def43836" ] || { echo "lanternhold-goblin: download failed or changed. Stopping; nothing changed."; exit 1; }

@@ -70,6 +70,9 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## Golden Loot Goblin health (23 Dec 2026, server script waits for John)
+Kyvia, Discord 15 Dec: "Golden Goblin seems broken... I didn't even scratch his health." gulp.js and goblin.js sized it on the pre-v146 foe curve (150 monsters at floor + 10), 19,000x the game's health at floor 376. Now `infra/lambda/foehp.js` copies core.js `foeHp` (deepHp included; infra/test/goblinhp.test.js keeps them equal, so change both together), and a maxed assault is `CEIL` 2 monsters' worth of the hero's own deepest floor; health stays `HPX` 2.5 maxed assaults per NP+ hero online. GET /gulp sends `gob.cap`, which the client uses for the bar and the end toast. Deploy: infra/deploy/goblinhp/goblinhp.sh (CloudShell; live must be the v143 bundles). worldboss.js still has the old curve in its per-assault cap (a looser cap only; the client's own cap holds honest scores).
+
 ## Save-check re-anchor hotfix (15 Dec 2026, server only)
 Kyvia, Discord 14 Dec: "Leaderboard doesn't seem to ever update anymore." In log mode a held save never became the reference, so one gold flag froze it for good: Kyvia from 10 Dec 10:08 UTC (+3.64T auto bounty right after a Rekindle, priced off her deep pipRate), Chipplin from 5 Dec. Their board floor (heroes.js trusted floor), Hall of Fame and daily snapshots stopped. save.js now re-anchors a save held for gold alone once the reference is 6 h old (log mode only; other flags never re-anchor; SAVECHECK=on unchanged). Test infra/test/reanchor.test.js. Deploy: infra/deploy/reanchor/reanchor.sh (CloudShell, pinned 4aef1ed, live must be v174 dc69ed84).
 
