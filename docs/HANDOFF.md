@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 is the release in progress (23 Dec 2026); v174 went live 10 Dec 2026. The next release is v176. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road) must be live before 24 Dec 2026 05:00 UTC, when the event opens. The next release after it is v177. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -69,6 +69,14 @@ House rules:
 - Never show a bare "Level": say "power level" (training) or "hero level" (XP).
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
+
+## v176 (Dec 2026, John: "Can we make a christmas event? Sort of a new act... only open for a few days"): the Christmas Road
+- Client only, no server step. Rules: `XMAS` block in core.js; window, chip, scenes and background: `openXmas` in ui.js; art and wear: vector.js (`WEAR`, `WEAR_AT`, `ART.grump` and the festive foes). Tests: tests/xmas.test.js, tests/ui/xmas.ui.js (sets `lh_clk` to walk the clock into the event).
+- Dates: opens 24 Dec 05:00 UTC, closes 29 Dec 05:00 UTC, stall open to 1 Jan 05:00 UTC, countdown chip from 21 Dec. To run it again, change the dates and `XMAS.id` (a new id starts a new road but drops wear and canes, so carry `own` and `wear` over first).
+- State `s.xmas` (kept through Rekindle and New Playthrough). `on` = walking the road; `s.floor`/`foeIdx` never move. Foes: 80% to 95% of the deepest floor this run, minus 5% per two falls in a row. Not in Hardcore.
+- Baseline (sim, floors 22 to 148): the road takes about 40 to 55 minutes for a party that farms its floor well; gold is about 1.0x and hero XP 0.4x to 0.65x of that party's best farming floor (`XMAS_GOLD` 1.4 brings gold to par).
+- Wear is a third part of the look key, `hue~outfit~wear+wear`. Other players do not see it: infra/lambda/looks.js would need a small field for that.
+- "Loot Grump" is our own character. Keep him away from the Grinch in looks, name and text.
 
 ## v175 (23 Dec 2026, John: "1 and 2 for sure", "weekly goals are good as well"): head start, power jumps past 1,000, weekly goals
 - Head start (Kyvia, Discord 22 Dec): `rekindle(s, start)`, `headStarts` (floor 1, about 1/4 and 1/2 of `maxFloorEver`, always a region's first floor), `headCost` = 1 Kindling per 10 floors skipped, paid from what is held plus what the Rekindle earns. `s.headAt` = where the descent began. Full Embers and Kindling from `HEAD_FULL` (70%) of the deepest floor; before that only floors climbed since the start (`headFull`, `headGoal`), so starting deep and Rekindling at once pays nothing. Hardcore always starts at floor 1. Client only: the save check reads `maxFloorEver`, which a head start never changes.

@@ -1,4 +1,4 @@
-/* lh-build 202612230219 */
+/* lh-build 202612230239 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2752,7 +2752,7 @@
   // XP against that kind, up to +10%. Kinds follow the Bestiary pages (foe_<sprite>, or 'boss' for guardians).
   // Counts live in s.bk; an ambush pack counts each foe in it. World bosses and wounded companions don't count.
   const BEAST_STEP = 500, BEAST_PER = 0.01, BEAST_MAX = 10;
-  const beastKey = foe => !foe || foe.world || foe.wounded ? null : foe.boss ? 'boss' : 'foe_' + foe.sprite;
+  const beastKey = foe => !foe || foe.world || foe.wounded ? null : foe.boss ? 'boss' : 'foe_' + (foe.goblin ? 'goblin' : foe.sprite); // the Loot Grump counts as the Loot Goblin
   const beastTier = (s, key) => Math.min(BEAST_MAX, Math.floor(((s.bk && s.bk[key]) || 0) / BEAST_STEP));
   const beastBonus = (s, foe) => { const k = beastKey(foe); return k ? beastTier(s, k) * BEAST_PER : 0; };
   function gainXp(s, foe, events) {
@@ -4536,6 +4536,7 @@
   // stall. Nothing here needs the server. Not open to Hardcore heroes (a wipe there costs gear and lives).
   const XMAS = { id: 'xmas26', name: 'The Christmas Road', from: Date.UTC(2026, 11, 24, 5), to: Date.UTC(2026, 11, 29, 5), shopTo: Date.UTC(2027, 0, 1, 5) };
   const XMAS_STOPS = 12, XMAS_FOES = 100, XMAS_CANE = 0.2, XMAS_CANE_DAY = 120, XMAS_FIRST = 20, XMAS_BOSS_CANES = 40, XMAS_GIFT = 30, XMAS_PRESENT_DAY = 5;
+  const XMAS_GOLD = 1.4; // about what the party's best farming floor pays (see docs/HANDOFF.md)
   const XMAS_SNOW_S = 6, XMAS_SNOW_COOL = 30, XMAS_GRUMP = 0.02;
   const xmOpen = now => { now = now || Date.now(); return now >= XMAS.from && now < XMAS.to; };
   const xmShop = now => { now = now || Date.now(); return now >= XMAS.from && now < XMAS.shopTo; };
@@ -4606,11 +4607,11 @@
     const r = rng || Math.random, x = xmOf(s), f = xmFloor(s), ch = xmCh(x.stop), boss = xmBossStop(x.stop) && x.n >= XMAS_FOES;
     const grump = !boss && r() < XMAS_GRUMP, p = boss ? ch.boss : grump ? ['grump', 'Loot Grump'] : ch.foes[Math.floor(r() * ch.foes.length)];
     const hp = foeHp(f, boss) * (grump ? 2.5 : 1) * npFoeHp(s, f), atk = foeDps(f, boss) * FOE_SWING * npFoeAtk(s, f);
-    return { xm: 1, grump: grump ? 1 : 0, name: p[1], sprite: p[0], boss, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp, max: hp, hue: 0, sc: boss && ch !== XMAS_CH[2] ? 1.5 : 1, ov: '', atk, mods: [], ward: 0, wardAt: 0, sp: boss ? ch.boss[2] : null, spAt: 0, spWind: null };
+    return { xm: 1, grump: grump ? 1 : 0, name: p[1], sprite: p[0], boss, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp, max: hp, hue: 0, sc: !boss ? 1 : ch === XMAS_CH[2] ? 0.9 : 1.35, ov: '', atk, mods: [], ward: 0, wardAt: 0, sp: boss ? ch.boss[2] : null, spAt: 0, spWind: null };
   }
   function xmKill(s, now, rng, events) {
     const r = rng || Math.random, foe = s.foe, x = xmOf(s), f = xmFloor(s), day = xmDay(s, now), fl = s.floor;
-    let g = foeGold(lootF(f), foe.boss) * goldMult(s) * npGold(s) * (foe.grump ? 3 : 1);
+    let g = foeGold(lootF(f), foe.boss) * goldMult(s) * npGold(s) * (foe.grump ? 3 : 1) * XMAS_GOLD;
     s.gold += g; s.stats.goldEarned += g; s.stats.kills++; if (foe.boss) s.stats.bossKills++;
     qEv(s, 'kill', { foe, f, clean: !s.qdown, spare: 0 }); qEv(s, 'gold', { f, n: g });
     if (s.dots) for (const id in s.dots) if (--s.dots[id].n <= 0) delete s.dots[id];
@@ -5027,7 +5028,7 @@
     const xp = gainXp(s, foe, events);
     // first: this kill opens the way down (not a repeat kill while farming a floor already cleared)
     events && events.push({ type: 'kill', gold: g, xp, foe, first: !!foe.boss && s.floor >= s.maxFloor });
-    unlockLore(s, foe.boss ? 'boss' : 'foe_' + foe.sprite, events);
+    unlockLore(s, foe.boss ? 'boss' : 'foe_' + (foe.goblin ? 'goblin' : foe.sprite), events);
     if (foe.cid && !foe.world) { s.bx = s.bx || {}; if (!s.bx[foe.cid]) events && events.push({ type: 'newbeast', cid: foe.cid }); s.bx[foe.cid] = (s.bx[foe.cid] || 0) + (foe.pack || 1); }
     { const bk = beastKey(foe); if (bk) { s.bk = s.bk || {}; const t0 = beastTier(s, bk); s.bk[bk] = (s.bk[bk] || 0) + (foe.pack || 1); const t1 = beastTier(s, bk); if (t1 > t0) { qEv(s, 'beast'); events && events.push({ type: 'beast', key: bk, tier: t1 }); } } }
     if (foe.boss && f % 10 === 0 && f <= STORY_END) unlockLore(s, 'g' + (Math.floor((f - 1) / 10) % BIOMES.length), events);

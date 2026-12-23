@@ -1,4 +1,4 @@
-/* lh-build 202612230219 */
+/* lh-build 202612230239 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1293,11 +1293,11 @@
       case 'sigil': flog('loot', 'Found <b>' + e.n + ' Sigils</b>'); break;
       case 'egg': flog('loot', 'Found an <b class="r-' + e.egg.r + '" style="color:var(--rc)">' + petRarN(e.egg.r) + ' ' + esc(L.petKind(e.egg.k).egg) + '</b>'); break;
       case 'relic': flog('loot', 'Relic: <b>' + esc(e.relic.name) + '</b>' + (e.level > 1 ? ' (level ' + e.level + ')' : '')); break;
-      case 'goblinflee': flog('loot', '<b class="bad">The Loot Goblin escaped</b>' + (e.item ? ' with ' + esc(L.gearName(e.item)) : '')); break;
+      case 'goblinflee': flog('loot', '<b class="bad">The ' + L.gobName() + ' escaped</b>' + (e.item ? ' with ' + esc(L.gearName(e.item)) : '')); break;
       case 'lock': flog('fight', e.rogue ? nm(e.rogue) + ' kneels at a <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> and starts picking the lock' : 'A <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> bars the way, but nobody in the party can pick it. Bring a Rogue.'); break;
       case 'lockpass': flog('fight', 'The party walks past the ' + (e.k === 'door' ? 'locked door' : 'locked chest')); break;
       case 'lockopen': flog('loot', (e.id ? nm(e.id) : 'Your Rogue') + ' opens the ' + (e.k === 'door' ? 'door' : 'chest') + ': <b class="good">' + (e.gold ? fmt(e.gold) + ' gold' : fmt(e.dust) + ' Dust') + '</b>' + (e.sigil ? ' and a <b>Sigil</b>' : '')); break;
-      case 'goblinkill': flog('loot', '<b class="good">Loot Goblin slain</b>' + (e.item ? ', ' + esc(L.gearName(e.item)) + ' recovered' : '')); break;
+      case 'goblinkill': flog('loot', '<b class="good">' + L.gobName() + ' slain</b>' + (e.item ? ', ' + esc(L.gearName(e.item)) + ' recovered' : '')); break;
       case 'herolevel': flog('party', nm('you') + ' reaches <b>hero level ' + e.lv + '</b>'); break;
     }
   }
@@ -1467,10 +1467,10 @@
         if (e.gob) sendGoblin(e.gob, e.score, e.fell, e.ck, e.iv); else sendAssault(e.score, e.fell, e.ck, e.iv);
       } else if (e.type === 'goblinflee') {
         sfx.fail(); floatText(e.item ? 'Stolen!' : 'Escaped!', 'crit', 0.5, 0.3);
-        if (e.item) toast('bag', e.again ? 'He got away again' : 'The Loot Goblin stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.' + (e.left < 0.995 ? ' He keeps his wounds: ' + Math.max(1, Math.round(e.left * 100)) + '% health left.' : ''), 'warn');
+        if (e.item) toast('bag', e.again ? 'He got away again' : 'The ' + L.gobName() + ' stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.' + (e.left < 0.995 ? ' He keeps his wounds: ' + Math.max(1, Math.round(e.left * 100)) + '% health left.' : ''), 'warn');
       } else if (e.type === 'goblinkill') {
         sfx.relic(); floatText(e.item ? 'Got it back!' : 'Goblin slain!', 'skill', FOE_X, 0.2);
-        toast('bag', e.item ? 'You got it back' : 'Loot Goblin slain', e.item ? L.gearName(e.item) + ' is back in your pack, and the goblin dropped a fat purse of gold.' : 'It dropped a fat purse of gold. Your pack is safe.', 'feat');
+        toast('bag', e.item ? 'You got it back' : L.gobName() + ' slain', e.item ? L.gearName(e.item) + ' is back in your pack, and the goblin dropped a fat purse of gold.' : 'It dropped a fat purse of gold. Your pack is safe.', 'feat');
       } else if (e.type === 'mercy') {
         sfx.relic(); floatText(e.kind === 'wounded' ? 'A wounded medic!' : 'A captive medic!', 'skill', 0.5, 0.2);
         if (e.kind === 'wounded') toast('cross', 'A Mercy Corps companion is hurt', esc(e.who) + ' lies wounded on the path. Your healers will mend them; Lantern Hymn and your taps help too. Heal them to full within ' + L.AID_TIME + ' seconds for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.', 'feat');
@@ -4272,7 +4272,7 @@
     $('floor').textContent = S.floor;
     const xm = L.xmOn(S, Date.now()) ? S.xmas : null, xmc = xm && L.xmCh(xm.stop);
     $('floor').previousElementSibling.textContent = xm ? 'Stop' : 'Floor'; if (xm) $('floor').textContent = Math.min(12, xm.stop);
-    $('biome').textContent = xm ? L.XMAS.name + ' · ' + xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
+    $('biome').textContent = xm ? xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
     document.documentElement.style.setProperty('--accent', xm ? xmc.accent : b.accent);
     $('prev').disabled = !!xm || S.floor <= 1;
     $('next').disabled = !!xm || S.floor >= S.maxFloor;
@@ -4663,9 +4663,9 @@
 
   // ---------- Loot Goblin ----------
   function goblinArrives(f) {
-    sfx.boss(); floatText('Loot Goblin!', 'crit', 0.5, 0.3);
-    if (f.goblin === 2) toast('bag', 'There he is!', 'The Loot Goblin has ' + L.gearName(S.goblin.item) + '. Bring him down in ' + L.GOBLIN_TIME + ' seconds to get it back.', 'feat');
-    else toast('bag', 'A Loot Goblin!', 'Kill it within ' + L.GOBLIN_TIME + ' seconds or it steals an item from your pack. Strike fast and use your abilities. Worn gear is safe.', 'feat');
+    sfx.boss(); floatText('' + L.gobName() + '!', 'crit', 0.5, 0.3);
+    if (f.goblin === 2) toast('bag', 'There he is!', 'The ' + L.gobName() + ' has ' + L.gearName(S.goblin.item) + '. Bring him down in ' + L.GOBLIN_TIME + ' seconds to get it back.', 'feat');
+    else toast('bag', 'A ' + L.gobName() + '!', 'Kill it within ' + L.GOBLIN_TIME + ' seconds or it steals an item from your pack. Strike fast and use your abilities. Worn gear is safe.', 'feat');
   }
   let gobKey = '';
   function paintGoblinHunt() {
@@ -4675,7 +4675,7 @@
   }
   $('gobhunt').addEventListener('click', () => {
     const g = S.goblin; if (!g) return;
-    if (S.maxFloor >= g.floor) { if (S.floor !== g.floor) { L.gotoFloor(S, g.floor); S.campReturn = 0; updateStage(); toast('map', 'Floor ' + g.floor, 'Find the Loot Goblin and bring him down.', ''); } }
+    if (S.maxFloor >= g.floor) { if (S.floor !== g.floor) { L.gotoFloor(S, g.floor); S.campReturn = 0; updateStage(); toast('map', 'Floor ' + g.floor, 'Find the ' + L.gobName() + ' and bring him down.', ''); } }
     else toast('map', 'Keep descending', 'Reach floor ' + g.floor + ' and the goblin will show himself.', '');
   });
   // ---------- The Christmas Road (v176; rules in core.js XMAS) ----------
@@ -4687,7 +4687,7 @@
   const xmHas = () => !!(S.xmas && S.xmas.own && L.XMAS_WEAR.some(w => S.xmas.own[w.id]));
   const xmUp = () => !!S.hero && !S.hc && (L.xmShop() || (Date.now() < L.XMAS.from && Date.now() > L.XMAS.from - 3 * 864e5));
   const xmWait = () => { const d = Math.max(0, L.XMAS.from - Date.now()), h = Math.floor(d / 36e5); return h >= 24 ? Math.floor(h / 24) + 'd ' + h % 24 + 'h' : h ? h + 'h ' + Math.floor(d / 6e4) % 60 + 'm' : Math.ceil(d / 6e4) + 'm'; };
-  const xmDate = t => new Date(t - 1).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  const xmDate = t => new Date(t - 1).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' }); // the event runs on Eastern days
   function paintXmChip() {
     const el = $('xmchip'); if (!el) return; const up = xmUp(), on = L.xmOn(S, Date.now()), open = L.xmOpen(), x = up ? L.xmOf(S) : null;
     const gift = up && open && L.xmGiftReady(S, Date.now()), t = !up ? '' : on ? 'Stop ' + Math.min(12, x.stop) + ' of 12' : open ? 'Christmas Road' : Date.now() < L.XMAS.from ? 'Opens in ' + xmWait() : 'Candy cane stall';
@@ -4698,13 +4698,13 @@
   $('xmchip').addEventListener('click', e => { e.stopPropagation(); openXmas(); });
   function xmRoadHtml() {
     const now = Date.now(), x = L.xmOf(S), on = L.xmOn(S, now), open = L.xmOpen(now), stop = Math.min(12, x.stop), ch = L.xmCh(stop), done = x.stop > 12;
-    if (!open) return '<div class="xmcard"><p>' + (now < L.XMAS.from ? 'The road behind the great tree opens in <b>' + xmWait() + '</b> and stays open until ' + xmDate(L.XMAS.to) + '.' : 'The Christmas Road has closed for the year. The stall stays open until ' + xmDate(L.XMAS.shopTo) + ', so spend your last candy canes.') + '</p></div>' + xmStoryHtml();
+    if (!open) return '<div class="xmcard"><p>' + (now < L.XMAS.from ? 'The road behind the great tree opens in <b>' + xmWait() + '</b> and stays open through ' + xmDate(L.XMAS.to) + '.' : 'The Christmas Road has closed for the year. The stall stays open through ' + xmDate(L.XMAS.shopTo) + ', so spend your last candy canes.') + '</p></div>' + xmStoryHtml();
     let h = '<ol class="xmroad">' + L.XMAS_CH.map((c, ci) => '<li><b>' + c.name + '</b><span>' + [1, 2, 3, 4].map(i => { const n = ci * 4 + i, dn = n < x.stop, cur = n === x.stop; return '<i class="' + (dn ? 'lit' : cur ? 'cur' : '') + (i === 4 ? ' bs' : '') + '" title="Stop ' + n + (i === 4 ? ': ' + c.boss[1] : '') + '"></i>'; }).join('') + '</span></li>').join('') + '</ol>';
     h += '<div class="xmcard">' + (done ? '<p><b>All twelve lights are home.</b> Walk the road again for more candy canes, gold and gear. First-time rewards come once.</p>' :
       '<p><b>Stop ' + stop + ': ' + ch.name + '</b> · ' + Math.min(x.n, L.XMAS_FOES) + ' / ' + L.XMAS_FOES + ' foes' + (L.xmBossStop(stop) ? ', then <b>' + ch.boss[1] + '</b>' : '') + '</p>') +
       '<div class="row">' + (on ? '<button class="btn ghost" data-xm="leave">Back to floor ' + S.floor + '</button>' : '<button class="btn" data-xm="go">' + (done ? 'Walk it again' : x.stop > 1 || x.n ? 'Back to the road' : 'Take the road') + '</button>') +
-      (L.xmGiftReady(S, now) ? '<button class="btn small gift" data-xm="gift">Open today’s present</button>' : '') + '</div></div>';
-    h += '<p class="note">Open until ' + xmDate(L.XMAS.to) + '. Candy canes from foes today: ' + L.xmDay(S, now).c + ' / ' + L.XMAS_CANE_DAY + '.</p>' +
+      (L.xmGiftReady(S, now) ? '<button class="btn small" data-xm="gift">Open today’s present</button>' : '') + '</div></div>';
+    h += '<p class="note">Open through ' + xmDate(L.XMAS.to) + ' (Eastern). Candy canes from foes today: ' + L.xmDay(S, now).c + ' / ' + L.XMAS_CANE_DAY + '.</p>' +
       '<details class="howto"><summary>How the road works</summary><p>The road matches your party: its foes are a little weaker than your deepest floor this run, so new and old heroes can all finish it. Your place in the Deep is kept while you are away. If the party falls it tries the same stop again, and the stop gets easier. While the game is closed your party earns gold at its normal floor.</p><p>First time through: 20 candy canes per stop, 40 more per boss, the Santa Hat (stop 4), the Candy Stripe Scarf (stop 8) and, at the end, the Evergreen Star amulet (' + L.XSTAR.fx + ') and a feat. Everything you earn is yours to keep.</p></details>';
     return h + xmStoryHtml();
   }
@@ -4783,7 +4783,7 @@
       if (e.first && L.XMAS_STORY[e.stop]) (function go(n) { if (sceneOpen || !$('modal').hidden) { if (n < 120) setTimeout(() => go(n + 1), 1500); } else xmScene(e.stop); })(0); // waits for an open window to close
     } else if (e.type === 'xdone') { bgKey = ''; toast('crown', 'The Christmas Road is done', 'Your party is back on floor ' + S.floor + '. You can walk the road again any time it is open.', 'feat'); }
     else if (e.type === 'xwipe') { sfx.fail(); toast('lock', 'Your party fell', 'They warm up and try stop ' + e.stop + ' again.', 'warn'); }
-    else if (e.type === 'xclosed') { bgKey = ''; toast('star', 'The Christmas Road has closed', 'Your party is back on floor ' + S.floor + '. The stall stays open until ' + xmDate(L.XMAS.shopTo) + '.', ''); }
+    else if (e.type === 'xclosed') { bgKey = ''; toast('star', 'The Christmas Road has closed', 'Your party is back on floor ' + S.floor + '. The stall stays open through ' + xmDate(L.XMAS.shopTo) + '.', ''); }
     else if (e.type === 'snowball') { sfx.hit(); foeAnim.flash = tAnim + 0.15; foeAnim.shake = tAnim + 0.2; floatText('Snowball!', 'skill', FOE_X, 0.25); burst(W * FOE_X, H * 0.55, 22, ['#ffffff', '#dcefff', '#a9d4f0'], 45); }
     else return false;
     return true;
@@ -8342,6 +8342,14 @@
       ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
         '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
         'Like region sets, they are bound to your Hold.']],
+      ['The Christmas Road', 'i:star', 'A short holiday act beside the Deep, open Dec 24 to 28, 2026 (Eastern time). Tap the Christmas Road button in the fight window.', [
+        'Twelve stops of ' + L.XMAS_FOES + ' foes, with a boss on every fourth. The foes match your party, so new and deep heroes can all finish. Your floor in the Deep is kept while you walk it.',
+        'If your party falls it tries the same stop again, and the stop gets a little easier. Bosses here have no lantern timer.',
+        'Foes drop candy canes, up to ' + L.XMAS_CANE_DAY + ' a day. Stops and bosses pay more the first time, and a free present waits each day.',
+        'Spend candy canes at the stall: Christmas wear, treats that boost your party for 30 minutes, Snowballs, Wrapped Presents and a Jingle Egg for the Hatchery.',
+        'Christmas wear goes over any outfit and gear, on any companion, and never changes stats. Change it under Dress up, or with Christmas wear in the Gear tab.',
+        'Finishing the road gives an amulet with ' + L.XSTAR.fx + ' and a looks-only feat.',
+        'Everything you earn is yours to keep. The stall stays open through Dec 31 to spend what is left. Hardcore heroes sit this one out.']],
       ['Festivals', 'i:star', 'Four week-long festivals through the year: the Longest Night (Dec 19 to 27), the Thaw (March), the Midsummer Ember Games (June) and the Harvest of the Bone Orchard (October).', [
         'While one runs, its three-step quest line sits at the top of the Guild tab. It counts from the first time you play during the festival.',
         'Finish it for a purse of gold and Dust and a looks-only festival feat (the Longest Night also gives a Frost egg, a looks-only Hatchery pet). During the Thaw, eels also drop spring gifts of Dust.',
@@ -8800,6 +8808,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 176, date: 'December 2026', title: 'The Christmas Road', items: [
+      'A holiday act, open Dec 24 to 28 (Eastern): twelve stops, festive foes and three bosses, matched to your party. Tap Christmas Road in the fight window.',
+      'Earn candy canes and spend them at the stall on treats, Snowballs, presents and a reindeer egg.',
+      'Christmas wear: hats, scarves, capes and more that go over any outfit and gear, for every companion. Yours to keep.',
+      'Finish the road for a special amulet and a feat.',
+      'The Loot Goblin has dressed up for the season.']},
     { v: 175, date: 'December 2026', title: 'Head start and weekly goals', items: [
       'Rekindle can now begin your next descent deeper, for Kindling: 1 for every 10 floors skipped, up to about half your deepest floor.',
       'A head-start descent pays full Embers and Kindling once you are back to 70% of your deepest floor. Before that, only the floors since your start count.',

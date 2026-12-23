@@ -1,4 +1,4 @@
-/* lh-build 202612230219 */
+/* lh-build 202612230239 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -3385,8 +3385,8 @@ details.gcard .gmore{padding:8px 0 2px 68px}
 .cane{display:inline-flex;align-items:center;gap:5px;font-weight:800;white-space:nowrap}.cane svg{width:11px;height:15px;flex:none;filter:drop-shadow(0 0 1px #000)}
 .xmtop{position:sticky;top:-1px;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;background:var(--panel)}
 .xmmsg{margin:0 0 8px;padding:8px 12px;border-radius:10px;border:1px solid #5ac07a66;background:#5ac07a1a}
-.xmroad{list-style:none;margin:6px 0 10px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-radius:14px;border:1px solid var(--line2);background:linear-gradient(180deg,#0e1a30,#1a2c46 70%,#c9dcec 71%,#8fa9c0)}
-.xmroad li{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-bottom:22px}.xmroad b{font-size:12.5px;color:#fff;min-height:2.4em;display:flex;align-items:center}
+.xmroad{list-style:none;margin:6px 0 10px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-radius:14px;border:1px solid var(--line2);background:linear-gradient(180deg,#0e1a30,#24405f)}
+.xmroad li{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-bottom:6px}.xmroad b{font-size:12.5px;color:#fff;min-height:2.4em;display:flex;align-items:center}
 .xmroad span{display:flex;gap:7px;align-items:center}.xmroad i{width:12px;height:12px;border-radius:50%;background:#2a3648;border:2px solid #55677e}
 .xmroad i.bs{width:17px;height:17px}.xmroad i.lit{background:#ffd45a;border-color:#fff3c0;box-shadow:0 0 9px #ffc83a}.xmroad i.cur{border-color:#ff7a6a;animation:xmcur 1.4s infinite}
 @keyframes xmcur{50%{box-shadow:0 0 0 4px #ff7a6a44}}@media (prefers-reduced-motion:reduce){.xmroad i.cur{animation:none}}
@@ -3400,3 +3400,5 @@ details.gcard .gmore{padding:8px 0 2px 68px}
 .spk.xmspk{overflow:hidden}.spk.xmspk img{width:100%;height:100%;object-fit:contain}
 .tonic .sball{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dcecf8 55%,#9cbcd6)}
 body.xmup .nextrow{top:51px}/* the wide Christmas chip takes the top row, the next-step tip sits under it */
+.xmas .whoseg{flex-direction:row}.xmas .whoseg .whochip{width:auto}
+body.xmup .merchant{left:auto;right:12px;top:14%}
