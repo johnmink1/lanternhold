@@ -1,4 +1,4 @@
-/* lh-build 202612230219 */
+/* lh-build 202612230250 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1615,6 +1615,29 @@
   }
   const pierceOf = (s, id) => { const m = memberById(id), bp = cardOf(s, id); return Math.min(1, (bp ? bp.pc || 0 : wearVal(s, id, 'pierce')) + (m && m.cls === 'rogue' ? ROGUE_PIERCE : 0)); };
   function npMarkMult(s, id) { const m = memberById(id); return m ? npMarkCls(s, m.cls, pierceOf(s, id)) : 1; }
+  // ---------- Rekindle paths (v177, John, 23 Dec 2026: "Build it as designed") ----------
+  // Each Rekindle can set out on one path until the next: s.path = its id, or '' for none. Every path trades one reward
+  // for a harder run. World bosses, the Ember Ring and Expeditions ignore them. Tuned by simulation: 20 h on any path left
+  // a party within 4 floors of none (docs/HANDOFF.md), so a change here needs a new run of that simulation.
+  const PATHS = [
+    { id: 'greed', name: 'Path of Greed', icon: 'coin', color: '#f5c242', gold: 1, bossHp: 0.2, bossAtk: 0.25,
+      up: 'Twice the gold, also while you are away', down: 'Guardians have 20% more health and hit 25% harder', tip: 'Bring your hardest hitters' },
+    { id: 'ember', name: 'Path of Embers', icon: 'flame', color: '#ff8a3d', ember: 0.15, heal: 0.35, oil: 0.25,
+      up: '15% more Embers from this run', down: '25% less lantern time and 35% weaker healing', tip: 'Bring a Tank and lantern gear' },
+    { id: 'hunt', name: 'Path of the Hunt', icon: 'bow', color: '#8fcf6a', rolls: 1, foeHp: 0.15, foeAtk: 0.25,
+      up: 'Every kill rolls for gear twice, set pieces included', down: 'Ordinary monsters have 15% more health and hit 25% harder', tip: 'Bring a Tank and a Healer' },
+  ];
+  const pathById = id => PATHS.find(p => p.id === id) || null;
+  const pathOf = s => (s && s.path && pathById(s.path)) || null;
+  // One number of the path in force right now; 0 with no path or against a world boss.
+  const pathVal = (s, k) => { const p = pathOf(s); return p && !(s.foe && s.foe.world) ? p[k] || 0 : 0; };
+  const pathHeal = s => 1 - pathVal(s, 'heal');
+  function pathFoe(s, foe) {
+    if (!foe || !pathOf(s) || foe.world || foe.wounded || foe.lock || foe.chest || foe.goblin) return foe;
+    const p = pathOf(s), h = 1 + ((foe.boss ? p.bossHp : p.foeHp) || 0);
+    foe.hp *= h; foe.max *= h; foe.atk *= 1 + ((foe.boss ? p.bossAtk : p.foeAtk) || 0);
+    return foe;
+  }
   const npHealCut = s => (s.foe && !s.foe.world && s.foe.mods && s.foe.mods.includes('plague') ? 1 - NP_PLAGUE : 1);
   function healPerSec(s, id) { return healPerSec0(s, id) * npHealCut(s); }
   function healPerSec0(s, id) {
@@ -1625,9 +1648,9 @@
   // v132: the Training Grounds table uses this, so a healer who was down or stunned when it opened no longer shows "-".
   function steadyHeal(s, id) {
     if (!id || !lvl(s, id)) return 0;
-    const bp = cardOf(s, id); if (bp) return CLASSES[memberById(id).cls].heal ? (bp.hl || 0) * guestK(s, id) : 0;
+    const bp = cardOf(s, id); if (bp) return CLASSES[memberById(id).cls].heal ? (bp.hl || 0) * guestK(s, id) * pathHeal(s) : 0;
     const m = memberById(id), hb = m && CLASSES[m.cls].heal; if (!hb) return 0;
-    return (hb * scale(s, id) * gearMult(s, id, 'heal') * (1 + wearVal(s, id, 'heal')) * (1 + relicVal(s, 'censer')) * (1 + petVal(s, 'pheal')) * (1 + EMBER_HP * s.embers) * (1 + FEAT_PER * featCount(s)) * sidePerk(s, 'heal') * (1 + campBonus(s, 'heal')) * (1 + sk(s, 'pheal') + (id === 'you' ? sk(s, 'heal') : 0))) * keeperMult(s);
+    return (hb * scale(s, id) * gearMult(s, id, 'heal') * (1 + wearVal(s, id, 'heal')) * (1 + relicVal(s, 'censer')) * (1 + petVal(s, 'pheal')) * (1 + EMBER_HP * s.embers) * (1 + FEAT_PER * featCount(s)) * sidePerk(s, 'heal') * (1 + campBonus(s, 'heal')) * (1 + sk(s, 'pheal') + (id === 'you' ? sk(s, 'heal') : 0))) * keeperMult(s) * pathHeal(s);
   }
   // Mana and stamina (John, 2026-11-24). Healers, mages and necromancers run on mana; rogues and tanks on stamina.
   // Every ability costs some. A healer also spends mana to heal: run dry and it stops healing and only attacks
@@ -1642,9 +1665,11 @@
   function clickDamage(s, now) { return (1 + totalDps(s, now) * 0.05) * (1 + relicVal(s, 'whet')); }
   // What one tap hits for from the party's steady damage (no timed buffs), for the Training Grounds (v132).
   function steadyClick(s) { let d = 0; for (const id of s.party) d += steadyDps(s, id); return (1 + d * 0.05) * (1 + relicVal(s, 'whet')); }
-  function goldMult(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'gold')) * (1 + gearGold(s)) * (1 + kup(s, 'purse')) * (1 + relicVal(s, 'locket')) * sidePerk(s, 'gold') * (1 + campBonus(s, 'gold')) * (1 + sk(s, 'gold')); }
+  const goldMult = s => goldBase(s) * (1 + pathVal(s, 'gold'));
+  // Gold bonuses without the Rekindle path: for prices, wages, quest rewards, Expeditions and festivals.
+  function goldBase(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'gold')) * (1 + gearGold(s)) * (1 + kup(s, 'purse')) * (1 + relicVal(s, 'locket')) * sidePerk(s, 'gold') * (1 + campBonus(s, 'gold')) * (1 + sk(s, 'gold')); }
   function critChance(s) { return 0.04 + relicVal(s, 'dice') + petVal(s, 'crit') + sk(s, 'crit') + (fxOnW(s, 'die') ? 0.06 : 0) + (fxOnW(s, 'g1') ? 0.03 : 0); }
-  function lanternTime(s) { return BASE_LANTERN + kup(s, 'oil') + relicVal(s, 'lamp') + petVal(s, 'lamp') + campBonus(s, 'lamp') + sk(s, 'lantern') + (fxOnW(s, 'glass') ? 10 : 0); }
+  function lanternTime(s) { return (BASE_LANTERN + kup(s, 'oil') + relicVal(s, 'lamp') + petVal(s, 'lamp') + campBonus(s, 'lamp') + sk(s, 'lantern') + (fxOnW(s, 'glass') ? 10 : 0)) * (1 - pathVal(s, 'oil')); }
   // Capped (v124 fix): the Moth-wing Charm had no cap, so a hero who kept re-beating the Lampmother stacked it past
   // 97 levels and every fight became a Treasure Chest (Chipplin, 25 Nov 2026: +380M gold a second at floor 149/150).
   // v125 (John, 25 Nov 2026: "Chests should have a really low spawn rate... All events should have a low spawn rate.
@@ -2394,7 +2419,7 @@
     if (d <= 0) return 0;
     let f = Math.max(1, s.maxFloor - 1);
     if (isBossFloor(f)) f = Math.max(1, f - 1);
-    return Math.min(4, d / (foeHp(f, false) * npFoeHp(s, f))) * foeGold(lootF(f), false) * goldMult(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell'));
+    return Math.min(4, d / (foeHp(f, false) * npFoeHp(s, f))) * foeGold(lootF(f), false) * goldBase(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell'));
   }
   const incCache = new WeakMap();
   function npcIncomeMin(s, now) {
@@ -2933,7 +2958,7 @@
     const fx = ab.fx; s.fx = s.fx || {};
     for (const k of ['shield', 'vuln', 'fury', 'rally']) if (fx[k]) s.fx[k] = { v: fx[k], until: st.until };
     if (fx.pouch) { const g = Math.max(0, pipRate(s) * fx.pouch); s.gold += g; s.stats.goldEarned = (s.stats.goldEarned || 0) + g; events && events.push({ type: 'pouch', gold: g }); }
-    if (fx.heal) healParty(s, fx.heal, true);
+    if (fx.heal) healParty(s, fx.heal * pathHeal(s), true);
     if (fx.cleanse) { s.poison = {}; s.dots = {}; s.cc = {}; }
     if (fx.strip && s.foe) s.foe.ward = 0;
     let d = 0;
@@ -3025,7 +3050,7 @@
     // v174 (John, 9 Dec 2026, Kyvia's NP+2 feedback "Embers don't feel impactful"): NP+ Rekindles pay (1 + tier)
     // times the Embers. Embers add linearly, so a 90-Ember Rekindle at 2,000 Embers was +4.4%; at NP+2 it is now +13%.
     const raw = x => Math.pow(Math.max(0, x - 60), 1.25);
-    return Math.floor((raw(f) - (headFull(s) ? 0 : raw(s.headAt))) / 10 * (1 + relicVal(s, 'heart')) * (1 + npTier(s)));
+    return Math.floor((raw(f) - (headFull(s) ? 0 : raw(s.headAt))) / 10 * (1 + relicVal(s, 'heart')) * (1 + npTier(s)) * (1 + ((pathOf(s) || {}).ember || 0)));
   }
   // ---------- Head start (v175, John, 23 Dec 2026, Kyvia's Discord ask) ----------
   // A Rekindle can begin the next descent deeper for Kindling: 1 per HEAD_STEP floors skipped, at most half the deepest
@@ -3430,6 +3455,7 @@
     if (top >= 10) rows.push({ id: 'relic', rar: 'relic', name: 'Relic', note: 'Guardian first clears are far better', src: [['Boss', 0.03], ['First clear', 0.35]], flat: true });
     rows.push({ id: 'sigil', rar: 'sigil', name: 'Sigils (1 to 3)', note: 'Up to ' + SIGIL_DROP_DAY + ' found a day', src: [['Boss', c(sigilChance(s, 'boss'))], ['Chest', c(sigilChance(s, 'chest'))]], flat: true });
     if (top >= GOBLIN_FLOOR) rows.push({ id: 'sack', rar: 'goblin', name: 'Loot Goblin’s Sack', note: 'Goblins show up in ' + (GOBLIN_CHANCE * 100).toFixed(1) + '% of fights from floor ' + GOBLIN_FLOOR, src: [['Goblin kill', GOBLIN_SACK_CHANCE]], flat: true });
+    if ((pathOf(s) || {}).rolls) for (const r of rows) if (!r.flat) r.src = r.src.map(([n, p]) => [n, 1 - (1 - p) * (1 - p)]);
     return { bonus: lb, floor: mid, rows, rates: { chest: c(chestChance(s)), elite: ELITE_CHANCE, pack: PACK_CHANCE, goblin: GOBLIN_CHANCE } };
   }
   // Auto-scrap (John, 2026-11-23): drops of the ticked rarities are scrapped on pickup for gold and Dust.
@@ -4232,7 +4258,7 @@
   function expReward(s, o, ids) {
     const d = expDiff(o), f = Math.max(1, o.f), sq = Math.sqrt(o.h), rk = 1 + Math.max(0, ...ids.map(id => expRank(s, id).rw));
     return {
-      gold: foeGold(f, false) * goldMult(s) * npGold(s) * 8 * d.rw * sq * rk * (o.k === 'contract' ? 1.5 : 1),
+      gold: foeGold(f, false) * goldBase(s) * npGold(s) * 8 * d.rw * sq * rk * (o.k === 'contract' ? 1.5 : 1),
       dust: Math.round((10 + f * 1.2) * 0.6 * d.rw * sq * rk * npBonus(s)),
       xp: 2 * d.rw * sq * rk,
       gear: Math.min(1, 0.25 + 0.1 * d.rw), rset: d.rw >= 4 ? 0.02 * d.rw : 0,
@@ -4374,7 +4400,7 @@
   function buildCard(s) {
     if (!s.hero || !lvl(s, 'you')) return null;
     const f = friendMult(s) * keeperMult(s);
-    return { d: steadyDps(s, 'you') / f, h: maxHpOf(s, 'you'), hl: CLASSES[heroCls(s)] && CLASSES[heroCls(s)].heal ? healPerSec0(s, 'you') / f : 0, pc: pierceOf(s, 'you'), t: npTier(s) };
+    return { d: steadyDps(s, 'you') / f, h: maxHpOf(s, 'you'), hl: CLASSES[heroCls(s)] && CLASSES[heroCls(s)].heal ? healPerSec0(s, 'you') / f / pathHeal(s) : 0, pc: pierceOf(s, 'you'), t: npTier(s) };
   }
   // A newer card or level for a hero already in your party (from the Players Guild). The game asks for fresh cards
   // every GUEST_REFRESH and on each camp return (John, 26 Nov 2026: no more dismiss and re-invite to update them).
@@ -4473,7 +4499,7 @@
   function makeFoe(s, rng) {
     const foe0 = makeFoe0(s, rng), foe = foe0 ? wlFoe(s, foe0, s.floor, s.clock || Date.now()) : foe0, mh = npFoeHp(s, s.floor), ma = npFoeAtk(s, s.floor);
     if (mh > 1 && foe && !foe.world && !foe.wounded && !foe.lock) { foe.hp *= mh; foe.max *= mh; foe.atk *= ma; if (!foe.chest && !foe.goblin) npMark(s, foe, rng); }
-    return foe;
+    return pathFoe(s, foe);
   }
   // NP+ marks: from NP+2 a share of monsters (15% per tier past 1, at most 75%) carries one mark, two from NP+6.
   // Guardians always carry one, two from NP+5, three from NP+8. Stoneskin and Spellproof never come together.
@@ -4517,7 +4543,7 @@
   function festClaim(s, now) {
     const x = festState(s, now); if (!x || !x.all || x.st.done) return null;
     x.st.done = now || Date.now();
-    const gold = foeGold(lootF(Math.max(1, s.maxFloorEver || 1)), true) * goldMult(s) * npGold(s) * 20, dust = Math.round(50 + (s.maxFloorEver || 1) * 2);
+    const gold = foeGold(lootF(Math.max(1, s.maxFloorEver || 1)), true) * goldBase(s) * npGold(s) * 20, dust = Math.round(50 + (s.maxFloorEver || 1) * 2);
     s.gold += gold; s.stats.goldEarned += gold; s.dust = (s.dust || 0) + dust;
     s.feats[x.f.feat] = Date.now();
     const egg = eggFest(s, x.f.id, null, now);
@@ -4788,7 +4814,7 @@
   function drain(s, dmg) {
     // Life drain: each Necromancer turns a sliver of the party's damage into healing for itself only (John, 30 Nov 2026:
     // "the life drain should only heal the necro"; it used to heal the whole party, from the first Necromancer only).
-    const amt = dmg * CLASSES.necro.drain * 0.05;
+    const amt = dmg * CLASSES.necro.drain * 0.05 * pathHeal(s);
     for (const id of s.party) if (id && !s.down[id] && memberById(id).cls === 'necro') s.hp[id] = Math.min(maxHpOf(s, id), (s.hp[id] || 0) + amt);
   }
 
@@ -4866,6 +4892,7 @@
     { const bk = beastKey(foe); if (bk) { s.bk = s.bk || {}; const t0 = beastTier(s, bk); s.bk[bk] = (s.bk[bk] || 0) + (foe.pack || 1); const t1 = beastTier(s, bk); if (t1 > t0) { qEv(s, 'beast'); events && events.push({ type: 'beast', key: bk, tier: t1 }); } } }
     if (foe.boss && f % 10 === 0 && f <= STORY_END) unlockLore(s, 'g' + (Math.floor((f - 1) / 10) % BIOMES.length), events);
     dropGear(s, foe, rng, events);
+    if (!foe.world && pathVal(s, 'rolls')) dropGear(s, foe, rng, events); // the Hunt: a second roll
     dropSigils(s, foe, rng, events);
     if ((foe.boss && !foe.world) || foe.chest) eggFind(s, foe.chest ? 'chest' : 'boss', f, rng, events, now);
     s.foe = null; s.foeSwing = 0; if (!foe.goblin) s.foeGap = (now || Date.now()) + FOE_GAP * 1000;
@@ -5255,7 +5282,7 @@
     s.abil[id] = st; qEv(s, 'cast', { cls: m.cls });
     if (m.cls === 'healer') {
       if (s.dots && Object.keys(s.dots).length) qEv(s, 'cleanse');
-      healParty(s, 0.45 * pw, true);
+      healParty(s, 0.45 * pw * pathHeal(s), true);
       if (s.foe && s.foe.wounded) s.foe.hp = Math.min(s.foe.max, s.foe.hp + s.foe.max * AID_HYMN * pw);
       s.dots = {};
       const fallen = hcRaiseCost(s, id, s.party.filter(x => x && s.down[x]).slice(0, (sb >= 3 ? 5 : 1) + (me ? sk(s, 'revive') : 0)), events);
@@ -5271,7 +5298,7 @@
       // each Necromancer raises their own: a second necro's cast no longer replaces the first one's skeletons (Kyvia, Discord 30 Nov)
       s.minions = s.minions.filter(x => x.by !== id && x.until > now && x.hp > 0).concat(Array.from({ length: (sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) }, () => ({ dps: each, hp, max: hp, until: st.until, by: id })));
     } else if (m.cls === 'paladin') {
-      healParty(s, OATH_HEAL * pw, true);
+      healParty(s, OATH_HEAL * pw * pathHeal(s), true);
       s.fx = s.fx || {}; const v = sb >= 3 ? OATH_SET : OATH_SHIELD, cur = s.fx.shield;
       if (!cur || cur.until <= now || cur.v <= v) s.fx.shield = { v, until: st.until };
     }
@@ -5506,9 +5533,9 @@
     }
     if (s.foe && s.foe.wounded && mercyAided(s, now, events)) return;
     // v173 deep tree: party regen, a share of max health a second (capped at 2%), cut like healing on NP+.
-    { const rg = Math.min(0.02, sk(s, 'hregen')) * npHealCut(s); if (rg > 0) for (const id of s.party) { if (!id || s.down[id]) continue; const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + mx * rg * dt); } }
+    { const rg = Math.min(0.02, sk(s, 'hregen')) * npHealCut(s) * pathHeal(s); if (rg > 0) for (const id of s.party) { if (!id || s.down[id]) continue; const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + mx * rg * dt); } }
     // life steal: a share of each hero's own damage heals that hero
-    for (const id of s.party) { if (!id || s.down[id]) continue; const ls = wearVal(s, id, 'leech') * npHealCut(s); if (ls > 0) { const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + memberDps(s, id, now) * ls * dt); } }
+    for (const id of s.party) { if (!id || s.down[id]) continue; const ls = wearVal(s, id, 'leech') * npHealCut(s) * pathHeal(s); if (ls > 0) { const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + memberDps(s, id, now) * ls * dt); } }
     // abilities
     if (s.autoCast) for (const id of s.party) if (id && !s.down[id] && !ccOf(s, id, now) && (memberById(id).cls === 'healer' ? !oom(s, id) && resOf(s, id) > 0 : resOf(s, id) >= AB_COST)) { const st = s.abil[id]; if ((!st || st.readyAt <= now) && wantsCast(s, id, now)) castAbility(s, id, now, events); }
     if (s.autoCast && !s.down.you && !ccOf(s, 'you', now)) for (const ab of heroSpecs(s)) { if (resOf(s, 'you') < SPEC_COST) break; const st = s.abil['you:' + ab.id]; if ((!st || st.readyAt <= now) && wantsSpec(s, ab, now)) castSpec(s, ab.id, now, events); }
@@ -5620,12 +5647,13 @@
   }
 
   // start: a floor from headStarts (paid from the Kindling held plus what this Rekindle earns); anything else is floor 1.
-  function rekindle(s, start) {
+  // path: the id of a Rekindle path for the new run; anything else is no path. This Rekindle's Embers use the old one.
+  function rekindle(s, start, path) {
     const e = embersFor(s);
     if (e <= 0 || !canUse(s, 'rekindle')) return 0;
     const at = start > 1 && headStarts(s).includes(start) && headKindling(s) >= headCost(start) ? start : 1;
     s.kindling = headKindling(s) - headCost(at);
-    s.embers += e; s.emberSpend = (s.emberSpend || 0) + e; s.stats.rekindles++; qEv(s, 'rekindle');
+    s.embers += e; s.emberSpend = (s.emberSpend || 0) + e; s.stats.rekindles++; qEv(s, 'rekindle'); s.path = pathById(path) ? path : '';
     s.gold = 0; s.floor = at; s.foeIdx = 0; s.maxFloor = at; s.headAt = at; s.foe = null; s.lantern = 0; s.campReturn = 0; s.campUntil = 0;
     // v168 fix (Chipplin, 7 Dec 2026): unpaid wages are forgiven. Rekindle cuts wages to floor-1 levels (hundreds of
     // times lower) and empties the purse, so even a few minutes of deep-floor debt counted as hours unpaid and every
@@ -5845,13 +5873,13 @@
   const PIP_TAU = 3 * 3600e3, PIP_STEP = 10e3, PIP_GAP = 60e3, PIP_READY = 1800e3;
   function acctGoldPerSec(s) {
     const f0 = Math.max(1, (s.maxFloor || 1) - 1), f = isBossFloor(f0) ? Math.max(1, f0 - 1) : f0;
-    return AWAY_KPS * foeGold(lootF(f), false) * goldMult(s) * npGold(s) / ((1 + gearGold(s)) * (1 + campBonus(s, 'gold'))) * 0.5 * (1 + relicVal(s, 'bell'));
+    return AWAY_KPS * foeGold(lootF(f), false) * goldBase(s) * npGold(s) / ((1 + gearGold(s)) * (1 + campBonus(s, 'gold'))) * 0.5 * (1 + relicVal(s, 'bell'));
   }
   function pipOf(s) { const p = s.pip || (s.pip = { n: 0, spent: 0, opened: 0 }); if (p.pk || p.lk) { delete p.pk; delete p.lk; delete p.pkAt; } return p; }
   function samplePipIncome(s, now) {
     const p = pipOf(s), t = npTier(s), a = p.avg;
     if (a && a.k === 2 && a.t === t && now >= a.at && now - a.at < PIP_STEP) return;
-    const v = offlineGoldPerSec(s); if (!(v >= 0) || !isFinite(v)) return;
+    const v = offlineGoldPerSec(s) / (1 + pathVal(s, 'gold')); if (!(v >= 0) || !isFinite(v)) return;
     if (!a || a.k !== 2 || a.t !== t || !(a.v > 0)) { p.avg = { k: 2, t, v, at: now, n: 0 }; return; }
     const dt = Math.min(PIP_GAP, Math.max(0, now - a.at)), k = 1 - Math.exp(-dt / PIP_TAU);
     a.v += (v - a.v) * k; a.n += dt; a.at = now;
@@ -6564,6 +6592,9 @@
     const np = npTier(s);
     add('np', 'New Playthrough', 'refresh', np ? ['pdps', 'php', 'gold'].map(k => st(k, NP_PER * np, null, 'NP+' + np)) : []);
     add('keeper', 'Lantern Keeper', 'lantern', keeperOn(s) ? ['pdps', 'pheal', 'gold', 'xp', 'loot'].map(k => st(k, KEEPER, null, 'While the Keeper is online')) : []);
+    const pa = pathOf(s);
+    add('path', pa ? pa.name : '', pa ? pa.icon : '', pa ? [st('gold', pa.gold || 0), { n: 'Embers from this run', k: 'ember', v: pa.ember || 0, u: '%' }, st('pheal', -(pa.heal || 0)), { n: 'Lantern time', k: 'lamp', v: -(pa.oil || 0), u: '%' },
+      pa.rolls ? { n: 'Gear', t: pa.up } : null, pa.bossHp || pa.foeHp ? { n: 'Harder foes', t: pa.down } : null] : []);
     add('kindle', 'Kindling upgrades', 'flare', KINDLE_UPS.map(u => { const r = (s.kup || {})[u.id] || 0, f = KUP_FX[u.id]; return r && f ? { n: u.name, d: cap(f[1]) + ' · rank ' + r + '/' + u.max, k: u.id === 'edge' ? 'pdps' : u.id === 'purse' ? 'gold' : u.id, v: kup(s, u.id), u: f[0] } : null; }));
     add('relics', 'Relics', 'relic', RELICS.map(r => { const n = (s.relics || {})[r.id] || 0, f = RELIC_FX[r.id]; if (!n || !f) return null; const v = f[2] ? Math.min(f[2], relicVal(s, r.id)) : relicVal(s, r.id);
       return { n: r.name, d: cap(f[1]) + ' · level ' + n + (f[2] && relicVal(s, r.id) >= f[2] ? ' (max)' : ''), k: { locket: 'gold', crown: 'pdps', dice: 'crit', ward: 'php', censer: 'pheal', moth: 'chest' }[r.id] || r.id, v, u: f[0] }; }));
@@ -6622,6 +6653,7 @@
     WEEK_KIND, WEEK_MIN, WGOALS, weekNo, weekStart, weekState, weekText, weekGo, weekReward, claimWeek,
     questCtx, qEv, QDEFS, MKT_SEEN_MS, mktPeers, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
+    PATHS, pathById, pathOf, pathVal, goldBase,
     HEAD_STEP, HEAD_FULL, headFull, headGoal, headCost, headKindling, headStarts,
     killFoe, damageFoe, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };

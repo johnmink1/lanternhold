@@ -1,4 +1,4 @@
-/* lh-build 202612230219 */
+/* lh-build 202612230250 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -3377,3 +3377,36 @@ details.gcard .gmore{padding:8px 0 2px 68px}
 .hstart em{display:inline-flex;align-items:center;gap:4px;font-style:normal;color:var(--muted)}
 .hstart em svg{width:16px;height:16px}
 .hstart.off{opacity:.5;cursor:default}
+/* v177 Rekindle paths: the choice window and the badge by the Map button. --pc is the path's colour. */
+.pathlead{margin:0}
+.paths{display:grid;gap:10px;margin:14px 0 4px;text-align:left}
+.pathc{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:start;width:100%;padding:12px 14px;text-align:left;color:inherit;font:inherit;background:var(--bg2);border:1px solid var(--line2);border-left:3px solid var(--pc);border-radius:12px}
+button.pathc{cursor:pointer}
+button.pathc:hover{border-color:var(--pc)}
+.pathc.on{border-color:var(--pc);box-shadow:0 0 0 1px var(--pc) inset;background:color-mix(in srgb,var(--pc) 9%,var(--bg2))}
+.pathc .ic{grid-row:1/5;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:var(--pc);background:color-mix(in srgb,var(--pc) 16%,var(--panel))}
+.pathc .ic svg{width:24px;height:24px}
+.pathc b{font-family:var(--title);font-size:17px;color:var(--pc)}
+.pathc .up,.pathc .dn{font-size:14.5px;line-height:1.35}
+.pathc .up{color:var(--good)}
+.pathc .dn{color:#ff9d8f}
+.pathc small{color:var(--muted);font-size:13px;line-height:1.35}
+.prow{display:flex;gap:10px;margin-top:14px}
+.prow .btn{flex:0 0 auto}
+.prow .btn:last-child{flex:1}
+.pathchip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--pc);border-radius:999px;color:var(--pc);background:color-mix(in srgb,var(--pc) 10%,transparent);font-weight:700;font-size:12px;white-space:nowrap;cursor:pointer}
+.pathchip[hidden]{display:none}
+.pathchip svg{width:15px;height:15px}
+@media (min-width:561px){ /* the badge shares the Map button's row when there is room */
+  .stagehead .stagebar:has(.pathchip:not([hidden])){flex-direction:row;justify-content:flex-end;align-items:center;gap:5px 8px}
+  .stagehead .stagebar:has(.pathchip:not([hidden])) .goal{flex:1 0 100%;justify-content:flex-end}
+}
+@media (max-width:720px){
+  .sheet:has(.paths){padding:18px 16px}
+  .pathc{padding:10px 12px;gap:3px 10px;grid-template-columns:36px 1fr}
+  .pathc .ic{width:36px;height:36px}
+}
+@media (max-width:560px){
+  .pathchip{width:36px;height:32px;padding:0;justify-content:center;flex:none}
+  .pathchip span{display:none}
+}

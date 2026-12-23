@@ -1,4 +1,4 @@
-/* lh-build 202612230219 */
+/* lh-build 202612230250 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3963,14 +3963,41 @@
     const row = f => { const c = L.headCost(f), off = c > have; return '<label class="hstart' + (off ? ' off' : '') + '"><input type="radio" name="hstart" value="' + f + '"' + (f === 1 ? ' checked' : '') + (off ? ' disabled' : '') + '><span>Floor ' + f + '</span><em>' + (c ? icon('flame') + c + ' Kindling' : 'Free') + '</em></label>'; };
     const pick = starts.length < 2 ? '' : '<fieldset class="hstarts"><legend>Start the next descent at</legend>' + starts.map(row).join('') +
       '<p class="note small">You will have ' + fmt(have) + ' Kindling. A deeper start pays full Embers from floor ' + goal + '. Rekindle before that and only the floors since your start count.</p></fieldset>';
-    modal('<div class="center"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><h2>Rekindle now?</h2><p>Gold, floors and training reset to the start. You keep your companions, gear, relics, story and feats, and gain <b style="color:var(--ember)">' + fmt(e) + ' Embers</b> for +' + fmt(e * 4) + '% damage and gold.</p>' + pick + '<div class="row" style="justify-content:center"><button class="btn ghost" id="m-no">Not yet</button><button class="btn" id="m-yes">Rekindle</button></div></div>', m => {
+    modal('<div class="center"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><h2>Rekindle now?</h2><p>Gold, floors and training reset to the start. You keep your companions, gear, relics, story and feats, and gain <b style="color:var(--ember)">' + fmt(e) + ' Embers</b> for +' + fmt(e * 4) + '% damage and gold.</p>' + pick + '<div class="row" style="justify-content:center"><button class="btn ghost" id="m-no">Not yet</button><button class="btn" id="m-yes">Choose a path</button></div></div>', m => {
       m.querySelector('#m-no').onclick = closeModal;
-      m.querySelector('#m-yes').onclick = () => {
-        const on = m.querySelector('input[name=hstart]:checked'), kind = L.skillPointsFor(S), got = L.rekindle(S, on ? +on.value : 1); closeModal(); sfx.relic(); save();
-        toast('flame', 'The lantern burns brighter', '+' + fmt(got) + ' Embers and +' + kind + ' Kindling. ' + (S.headAt > 1 ? 'The descent begins at floor ' + S.headAt + '.' : 'The descent begins again.'), 'feat');
-        $('auto').checked = true; switchTab('party'); updatePanel(true); updateAbilities(true);
-      };
+      m.querySelector('#m-yes').onclick = () => { const on = m.querySelector('input[name=hstart]:checked'); pathModal(on ? +on.value : 1); };
     });
+  });
+  // v177 Rekindle paths (John, 23 Dec 2026): the second window of a Rekindle. Nothing resets until a button here is
+  // pressed. Picking a card only marks it; "No path" plays exactly as before.
+  const pathCard = (p, tag, attr) => '<' + tag + ' class="pathc" style="--pc:' + p.color + '"' + (attr || '') + '><span class="ic">' + icon(p.icon) + '</span><b>' + p.name + '</b><span class="up">' + p.up + '</span><span class="dn">' + p.down + '</span><small>' + p.tip + '</small></' + tag + '>';
+  function pathModal(start) {
+    let pick = null;
+    modal('<div class="center"><h2>Choose your path</h2><p class="pathlead">It lasts until your next Rekindle.</p></div><div class="paths" role="radiogroup" aria-label="Paths">' +
+      L.PATHS.map(p => pathCard(p, 'button', ' type="button" role="radio" aria-checked="false" data-path="' + p.id + '"')).join('') +
+      '</div><div class="prow"><button class="btn ghost" id="m-nopath">No path</button><button class="btn" id="m-path" disabled>Rekindle</button></div>', m => {
+      const go = id => {
+        const kind = L.skillPointsFor(S), got = L.rekindle(S, start, id), p = L.pathOf(S); closeModal(); if (!got) return; sfx.relic(); save();
+        toast('flame', 'The lantern burns brighter', '+' + fmt(got) + ' Embers and +' + kind + ' Kindling. ' + (S.headAt > 1 ? 'The descent begins at floor ' + S.headAt : 'The descent begins again') + (p ? ' on the ' + p.name + '.' : '.'), 'feat');
+        $('auto').checked = true; switchTab('party'); updatePanel(true); updateAbilities(true); paintPath();
+      };
+      m.querySelectorAll('[data-path]').forEach(b => { b.onclick = () => {
+        pick = b.dataset.path; m.querySelector('#m-path').disabled = false;
+        m.querySelectorAll('[data-path]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+      }; });
+      m.querySelector('#m-nopath').onclick = () => go('');
+      m.querySelector('#m-path').onclick = () => { if (pick) go(pick); };
+    });
+  }
+  // The badge beside the Map button: which path this run is on. Tapping it shows what the path gives and costs.
+  function paintPath() {
+    const b = $('pathchip'), p = L.pathOf(S), k = p ? p.id : ''; if (!b || b.dataset.k === k) return;
+    b.dataset.k = k; b.hidden = !p; if (!p) return;
+    b.style.setProperty('--pc', p.color); b.setAttribute('aria-label', p.name); b.innerHTML = icon(p.icon) + '<span>' + p.name + '</span>';
+  }
+  $('pathchip').addEventListener('click', () => {
+    const p = L.pathOf(S); if (!p) return;
+    modal('<div class="center"><h2>Your path</h2><p class="pathlead">It lasts until your next Rekindle.</p></div><div class="paths">' + pathCard(p, 'div') + '</div><p class="note small">World bosses, the Ember Ring and Expeditions ignore it.</p><div class="row" style="justify-content:center"><button class="btn" id="m-no">Close</button></div>', m => { m.querySelector('#m-no').onclick = closeModal; });
   });
 
   // ---------- skill tree and Kindling ----------
@@ -4260,6 +4287,7 @@
   // When Acts Two to Four open, in the player's own time zone (Fri 4 Dec 2026, midnight Eastern).
   function actTwoWhen() { const d = new Date(L.ACT_TWO_AT); return d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
   function updateStage() {
+    paintPath();
     const b = L.biomeOf(S.floor), cyc = L.depthCycle(S.floor);
     $('floor').textContent = S.floor;
     $('biome').textContent = S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
@@ -8424,6 +8452,8 @@
         'Embers count from floor 60, so a deeper descent pays far more. Your hero keeps their level.',
         '<b>Head start</b>: when you Rekindle, spend Kindling to begin the next descent deeper: 1 Kindling for every ' + L.HEAD_STEP + ' floors skipped, up to about half your deepest floor.',
         'A head-start descent pays full Embers and Kindling once you are back to ' + Math.round(L.HEAD_FULL * 100) + '% of your deepest floor. Before that, only the floors since your start count. Hardcore heroes always start at floor 1.',
+        '<b>Paths</b>: at each Rekindle you can also choose a path for the next descent. ' + L.PATHS.map(p => 'The <b>' + p.name + '</b>: ' + p.up.charAt(0).toLowerCase() + p.up.slice(1) + ', but ' + p.down.charAt(0).toLowerCase() + p.down.slice(1) + '.').join(' '),
+        'A path lasts until your next Rekindle, and the badge by the Map button shows it. <b>No path</b> plays as usual. World bosses, the Ember Ring and Expeditions ignore paths.',
         'Rekindle when progress slows down.']],
       ['Damage test', 'i:sword', 'A practice dummy on the Party tab for comparing setups.', [
         'Shows each seated member’s steady damage per second (no timed buffs), damage against guardians, share of the party’s damage, healing and health.',
@@ -8650,6 +8680,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 177, date: 'December 2026', title: 'Choose your path', items: [
+      'Each Rekindle now lets you choose a path for the next descent. Every path has a reward and a cost, and lasts until you Rekindle again.',
+      'Path of Greed: twice the gold, but tougher guardians.',
+      'Path of Embers: 15% more Embers, but less lantern time and weaker healing.',
+      'Path of the Hunt: every kill rolls for gear twice, but monsters are tougher.',
+      'Pick No path to play as before. A badge by the Map button shows the path you are on.']},
     { v: 175, date: 'December 2026', title: 'Head start and weekly goals', items: [
       'Rekindle can now begin your next descent deeper, for Kindling: 1 for every 10 floors skipped, up to about half your deepest floor.',
       'A head-start descent pays full Embers and Kindling once you are back to 70% of your deepest floor. Before that, only the floors since your start count.',
