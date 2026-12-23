@@ -24,7 +24,7 @@ const vet = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test
     T.ok(r.open && r.on === '1' && r.o.join('|') === 'Floor 1Free|Floor 51' + '5 Kindling|Floor 111' + '11 Kindling', `${size}: three starts, floor 1 picked (${r.o.join(' | ')})`);
     T.ok(/full Embers from floor 162/.test(r.txt), `${size}: says where full Embers begin`);
     await pg.evaluate(() => document.querySelector('#modal input[value="111"]').click()); await shot('rekindle');
-    r = await pg.evaluate(() => { const S = window.LHDebug.S; document.getElementById('m-yes').click(); return { f: S.floor, m: S.maxFloor, e: S.maxFloorEver, k: S.kindling }; });
+    r = await pg.evaluate(() => { const S = window.LHDebug.S; document.getElementById('m-yes').click(); document.getElementById('m-nopath').click(); return { f: S.floor, m: S.maxFloor, e: S.maxFloorEver, k: S.kindling }; });
     T.ok(r.f === 111 && r.m === 111 && r.e === 231 && r.k === 6, `${size}: the descent begins at 111 for 11 of 17 Kindling (${JSON.stringify(r)})`);
     await pg.evaluate(() => document.querySelector('.tabs [data-tab="rekindle"]').click()); await pg.waitForTimeout(1500); r = await pg.evaluate(() => ({ n: document.getElementById('rekindlenote').textContent, f: window.LHDebug.S.floor }));
     T.ok(/began at floor 111.*from floor 162/.test(r.n), `${size}: the Rekindle panel explains the run (${r.n})`);
