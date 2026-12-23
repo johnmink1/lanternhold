@@ -939,6 +939,7 @@
     { id: 'end',   name: 'The Breaking',      desc: 'Finish the story at the Nyx Heart', test: s => storyDone(s) },
     // The Crystal: looks only (John picked it 30 Nov 2026), so these never add the +1% feat damage.
     { id: 'fest_night', name: 'Keeper of the Longest Night', desc: 'Finish the Longest Night festival', look: true, test: () => false },
+    { id: 'xmas26', name: 'Twelve Lights', desc: 'Finish the Christmas Road, 2026', look: true, test: () => false },
     { id: 'fest_thaw', name: 'First Thaw', desc: 'Finish the Thaw festival', look: true, test: () => false },
     { id: 'fest_summer', name: 'Ember Games Champion', desc: 'Finish the Midsummer Ember Games', look: true, test: () => false },
     { id: 'fest_harvest', name: 'Last Harvest', desc: 'Finish the Harvest of the Bone Orchard', look: true, test: () => false },
@@ -1544,14 +1545,14 @@
   function maxHpOf(s, id) {
     const bp = cardOf(s, id); if (bp) return Math.max(1, bp.h * guestK(s, id, 'h'));
     const m = memberById(id);
-    return Math.max(1, CLASSES[m.cls].hp * scale(s, id) * (1 + relicVal(s, 'ward')) * (1 + petVal(s, 'php')) * (1 + masteryVal(s, 'hp')) * (1 + EMBER_HP * s.embers) * npBonus(s) * gearMult(s, id, 'hp') * sidePerk(s, 'hp') * (1 + campBonus(s, 'hp')) * (1 + sk(s, 'php') + (id === 'you' ? sk(s, 'hp') : 0)) * (1 + renoVal(s, 'hp') + (fxOnW(s, 'globe') ? 0.05 : 0) + (fxOnW(s, 'g2') ? 0.05 : 0)));
+    return Math.max(1, CLASSES[m.cls].hp * scale(s, id) * (1 + relicVal(s, 'ward')) * (1 + petVal(s, 'php')) * (1 + masteryVal(s, 'hp')) * (1 + EMBER_HP * s.embers) * npBonus(s) * gearMult(s, id, 'hp') * sidePerk(s, 'hp') * (1 + campBonus(s, 'hp')) * (1 + sk(s, 'php') + (id === 'you' ? sk(s, 'hp') : 0)) * (1 + renoVal(s, 'hp') + (fxOnW(s, 'globe') ? 0.05 : 0) + (fxOnW(s, 'g2') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)));
   }
   // The Lantern Keeper (John, 2026-11-24): while the store owner's verified account is online, every hero gets
   // +KEEPER to damage, healing, gold, hero XP and gear finds. The page learns it from the server (s.keeper.until).
   const KEEPER = 0.25;
   const keeperOn = s => !!(s.keeper && s.keeper.until > (s.clock || Date.now()));
   const keeperMult = s => keeperOn(s) ? 1 + KEEPER : 1;
-  function partyMult(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + petVal(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0)); }
+  function partyMult(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + petVal(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)); }
   // Your own hero hits harder as a tank or healer, so every class can carry a run at a similar pace.
   const HERO_DPS = { tank: 3, healer: 5, paladin: 2 };
   function memberDps(s, id, now) {
@@ -1690,7 +1691,8 @@
     { id: 'glow', egg: 'Glow egg', pet: 'Glow-newt', k: 'lamp', u: 's', v: [1, 2, 3, 4, 6], what: 'lantern time on guardians' },
   ];
   // Festival pets: looks only, no bonus, not in the collection count. art = the sprite they share, hue = its tint.
-  const PET_LOOKS = { frost: { id: 'frost', egg: 'Frost egg', pet: 'Frost Owlet', art: 'shade', hue: 170, fest: 'night26' } };
+  const PET_LOOKS = { frost: { id: 'frost', egg: 'Frost egg', pet: 'Frost Owlet', art: 'shade', hue: 170, fest: 'night26' },
+    deer: { id: 'deer', egg: 'Jingle egg', pet: 'Reindeer Calf', art: 'deer', hue: 0, fest: 'xmas26' } };
   const PET_RAR = [
     { id: 'common', n: 'Common', h: 1, grow: 2 }, { id: 'fine', n: 'Uncommon', h: 3, grow: 6 }, { id: 'rare', n: 'Rare', h: 6, grow: 12 },
     { id: 'epic', n: 'Epic', h: 12, grow: 24 }, { id: 'legend', n: 'Legendary', h: 24, grow: 72 },
@@ -2791,7 +2793,7 @@
     { id: 't_loot',   name: 'Seeker’s Charm',      icon: 'key',    k: 'loot',  v: 0.15, min: 15, mult: 4,   desc: '+15% gear drops for 15 minutes.' },
     { id: 't_xp',     name: 'Scholar’s Ink',       icon: 'book',   k: 'xp',    v: 0.25, min: 15, mult: 3,   desc: '+25% hero XP for 15 minutes.' },
   ];
-  const tonicById = id => TONICS.find(t => t.id === id);
+  const tonicById = id => TONICS.find(t => t.id === id) || XTONICS.find(t => t.id === id);
   const tonicLeft = (s, id, now) => Math.max(0, (((s.tonic || {})[id] || 0) - (now || Date.now())) / 1000);
   // Lantern Surge: whenever anyone buys a Sigil pack, every player gets +25% gold and +25% hero XP for a while (server clock, s.surge).
   const SURGE_FX = { gold: 0.25, xp: 0.25 };
@@ -2800,6 +2802,7 @@
     const now = Date.now(); let t = (surgeOn(s) ? SURGE_FX[key] || 0 : 0) + (mercyXpOn(s, now) ? RESCUE_FX[key] || 0 : 0) + (mercyAidOn(s, now) ? AID_FX[key] || 0 : 0);
     if (!s.tonic) return t;
     for (const x of TONICS) if (x.k === key && (s.tonic[x.id] || 0) > now) t += x.v;
+    for (const x of XTONICS) if (x.k === key && (s.tonic[x.id] || 0) > now) t += x.v;
     return t;
   }
   function drinkTonic(s, id, now) {
@@ -4471,6 +4474,7 @@
   }
   // NP+: every foe outside the shared world boss fight is tougher and hits harder (npFoeHp / npFoeAtk).
   function makeFoe(s, rng) {
+    if (xmOn(s) && !(s.wb && s.wb.until > (s.clock || Date.now()))) return xmFoe(s, rng);
     const foe0 = makeFoe0(s, rng), foe = foe0 ? wlFoe(s, foe0, s.floor, s.clock || Date.now()) : foe0, mh = npFoeHp(s, s.floor), ma = npFoeAtk(s, s.floor);
     if (mh > 1 && foe && !foe.world && !foe.wounded && !foe.lock) { foe.hp *= mh; foe.max *= mh; foe.atk *= ma; if (!foe.chest && !foe.goblin) npMark(s, foe, rng); }
     return foe;
@@ -4523,6 +4527,167 @@
     const egg = eggFest(s, x.f.id, null, now);
     return { gold, dust, feat: x.f.feat, egg };
   }
+  // ---------- The Christmas Road (John, 22 Dec 2026: "a new act that players can run through that's christmas themed that
+  // is only open for a few days", with cosmetics worn over gear, potions and special items) ----------
+  // A side road off the dive: XMAS_STOPS stops of XMAS_FOES foes, a boss on every 4th. s.xmas.on = the party walks it now;
+  // s.floor, foeIdx and the story never move, so leaving puts the party back where it was. Foes are as strong as a floor
+  // just short of the party's deepest this run (xmFloor), so new and deep heroes meet the same challenge, and each kill
+  // pays gold, hero XP and gear as that floor does. Candy canes (s.xmas.canes) buy looks, treats and presents at the
+  // stall. Nothing here needs the server. Not open to Hardcore heroes (a wipe there costs gear and lives).
+  const XMAS = { id: 'xmas26', name: 'The Christmas Road', from: Date.UTC(2026, 11, 24, 5), to: Date.UTC(2026, 11, 29, 5), shopTo: Date.UTC(2027, 0, 1, 5) };
+  const XMAS_STOPS = 12, XMAS_FOES = 100, XMAS_CANE = 0.2, XMAS_CANE_DAY = 120, XMAS_FIRST = 20, XMAS_BOSS_CANES = 40, XMAS_GIFT = 30, XMAS_PRESENT_DAY = 5;
+  const XMAS_SNOW_S = 6, XMAS_SNOW_COOL = 30, XMAS_GRUMP = 0.02;
+  const xmOpen = now => { now = now || Date.now(); return now >= XMAS.from && now < XMAS.to; };
+  const xmShop = now => { now = now || Date.now(); return now >= XMAS.from && now < XMAS.shopTo; };
+  const XMAS_CH = [
+    { name: 'Snowfall Lane', bg: ['#1c2f4c', '#0b1526'], accent: '#a8dcf0', foes: [['snowling', 'Grumbling Snowling'], ['snowling', 'Snowball Bandit'], ['gingerbread', 'Runaway Gingerbread'], ['giftmimic', 'Unwrapped Mimic']],
+      boss: ['snowman', 'Old Frostbelly', 'gorge'] },
+    { name: 'Gingerbread Row', bg: ['#3d2230', '#180c14'], accent: '#ffb3c1', foes: [['gingerbread', 'Burnt Gingerbread'], ['gingerbread', 'Icing Brute'], ['nutcracker', 'Tin Drummer'], ['giftmimic', 'Ribbon Mimic']],
+      boss: ['nutcracker', 'Captain Crackjaw', 'charge'] },
+    { name: 'The Coal Works', bg: ['#2a2230', '#0e0a12'], accent: '#ffcf6a', foes: [['nutcracker', 'Wind-up Guard'], ['coalimp', 'Coal Imp'], ['coalimp', 'Soot Snatcher'], ['snowling', 'Sooty Snowling'], ['giftmimic', 'Stolen Present']],
+      boss: ['coalking', 'The Coal King', 'slam'] },
+  ];
+  const xmCh = stop => XMAS_CH[Math.min(2, Math.floor((Math.max(1, stop) - 1) / 4))];
+  const xmBossStop = stop => stop % 4 === 0;
+  const XMAS_STORY = {
+    start: { t: 'The Lights Go Out', l: [['Narrator', 'lamp', 'Christmas Eve in Lanternhold. The great tree stands in the square with twelve lanterns on it. At the first bell, all twelve go dark.'],
+      ['Nutmeg', 'gingerbread', 'It was the Coal King! He sent his grumps up from the Works. They took the lights and every present under the tree.'],
+      ['Old Thessaly', 'lamp', 'Then we take them back. There is a road behind the tree that only opens at Christmas. Twelve stops, twelve lights. Dress warm.']] },
+    4: { t: 'Four Lights Home', l: [['Old Frostbelly', 'snowman', 'Oof. Fair is fair. I only took this job because nobody ever builds me a friend.'],
+      ['Nutmeg', 'gingerbread', 'We can fix that! There is a whole square full of children up there. Here, he dropped this hat. It suits you.']] },
+    8: { t: 'Eight Lights Home', l: [['Captain Crackjaw', 'nutcracker', 'The King winds us up and we march. Nobody asked us where. Follow the coal smoke, delvers.'],
+      ['Nutmeg', 'gingerbread', 'He gave us his scarf! Four more lights, and the last one is the star.']] },
+    12: { t: 'The Star on the Tree', l: [['The Coal King', 'coalking', 'Every year they hang a stocking for me, and every year it is coal. I thought, if I had the lights, someone might visit.'],
+      ['Old Thessaly', 'lamp', 'Somebody did. Come up to the square. There is soup, and there is room.'],
+      ['Narrator', 'lamp', 'Twelve lanterns burn on the tree again. The star goes up last, and the Coal King holds the ladder. Merry Christmas, Lanternhold.']] },
+  };
+  // Festive wear: worn over any outfit and gear, one each for head, neck and back. Looks only. 0 canes = a road reward.
+  const XMAS_WEAR = [
+    { id: 'santa', at: 'head', name: 'Santa Hat', cost: 0, from: 4 }, { id: 'elf', at: 'head', name: 'Elf Cap', cost: 40 }, { id: 'antlers', at: 'head', name: 'Reindeer Antlers', cost: 60 },
+    { id: 'holly', at: 'head', name: 'Holly Crown', cost: 60 }, { id: 'halo', at: 'head', name: 'Tree-Top Star', cost: 90 },
+    { id: 'scarf', at: 'neck', name: 'Candy Stripe Scarf', cost: 0, from: 8 }, { id: 'bells', at: 'neck', name: 'Jingle Bells', cost: 40 }, { id: 'lights', at: 'neck', name: 'String of Lights', cost: 80 },
+    { id: 'sack', at: 'back', name: 'Sack of Presents', cost: 80 }, { id: 'cape', at: 'back', name: 'Santa’s Cape', cost: 120 }, { id: 'wings', at: 'back', name: 'Snow Angel Wings', cost: 150 },
+  ];
+  const XMAS_AT = ['head', 'neck', 'back'];
+  const xmWearById = id => XMAS_WEAR.find(w => w.id === id) || null;
+  const XTONICS = [
+    { id: 'x_cocoa',  name: 'Hot Cocoa',        icon: 'shield', k: 'php',  v: 0.20, min: 30, x: 15, desc: '+20% party health for 30 minutes.' },
+    { id: 'x_ginger', name: 'Gingerbread Heart', icon: 'sword', k: 'pdps', v: 0.20, min: 30, x: 15, desc: '+20% party damage for 30 minutes.' },
+    { id: 'x_mint',   name: 'Peppermint Twist', icon: 'coin',   k: 'gold', v: 0.20, min: 30, x: 15, desc: '+20% gold for 30 minutes.' },
+    { id: 'x_cider',  name: 'Spiced Cider',     icon: 'book',   k: 'xp',   v: 0.30, min: 30, x: 15, desc: '+30% hero XP for 30 minutes.' },
+  ];
+  const XMAS_GOODS = [
+    { id: 'snowball', name: 'Snowball', icon: 'star', cost: 5, desc: 'Throw it at any foe outside world boss fights: it cannot strike for ' + XMAS_SNOW_S + ' seconds. One throw every ' + XMAS_SNOW_COOL + ' seconds.' },
+    { id: 'present', name: 'Wrapped Present', icon: 'bag', cost: 15, desc: 'Open it for a treat, Snowballs, Dust or a piece of gear. ' + XMAS_PRESENT_DAY + ' a day.' },
+    { id: 'deer', name: 'Jingle Egg', icon: 'egg', cost: 100, once: 1, desc: 'Hatches into a Reindeer Calf, a looks-only pet that walks with your party.' },
+  ];
+  // The Evergreen Star: the reward for the whole road. A bound amulet that carries one Curio-style effect (it is not a
+  // Curio: it does not count on Pip's shelf and pays no collection bonus).
+  const XSTAR = { id: 'xstar', name: 'The Evergreen Star', fx: '+5% party damage and health' };
+  function xmOf(s) {
+    const x = s.xmas = s.xmas && typeof s.xmas === 'object' && s.xmas.id === XMAS.id ? s.xmas : { id: XMAS.id };
+    if (!(x.stop >= 1)) x.stop = 1; x.n = x.n | 0; x.canes = Math.max(0, Math.floor(x.canes || 0)); x.runs = x.runs | 0;
+    if (!x.own || typeof x.own !== 'object') x.own = {}; if (!x.wear || typeof x.wear !== 'object') x.wear = {}; if (!x.first || typeof x.first !== 'object') x.first = {};
+    return x;
+  }
+  const xmOn = (s, now) => !!(s && s.xmas && s.xmas.on && !s.hc && xmOpen(now || s.clock));
+  const xmDay = (s, now) => { const x = xmOf(s), d = pipDay(now || s.clock); if (!x.day || x.day.d !== d) x.day = { d, c: 0, p: 0, g: 0 }; return x.day; };
+  // The road's strength: 80% to 95% of the deepest floor this run, a little easier after every second fall in a row.
+  const xmFloor = s => { const x = xmOf(s); return Math.max(1, Math.min(STORY_END, Math.floor((s.maxFloor || 1) * (0.8 + 0.15 * (Math.min(XMAS_STOPS, x.stop) - 1) / (XMAS_STOPS - 1)) * Math.pow(0.95, Math.min(8, Math.floor((x.falls || 0) / 2)))))); };
+  const xmNeed = stop => xmBossStop(stop) ? XMAS_FOES + 1 : XMAS_FOES;
+  function xmStart(s, now) {
+    now = now || Date.now(); if (!s.hero || s.hc || !xmOpen(now)) return false;
+    const x = xmOf(s); if (x.stop > XMAS_STOPS) { x.stop = 1; x.n = 0; }
+    if (s.foe && s.foe.cage) cageFled(s);
+    x.on = 1; s.foe = null; s.foeSwing = 0; s.lantern = 0; s.enchAt = 0; s.shopK = null; return true;
+  }
+  function xmLeave(s) { if (!s.xmas || !s.xmas.on) return false; s.xmas.on = 0; if (!s.wb) { s.foe = null; s.foeSwing = 0; } return true; }
+  function xmFoe(s, rng) {
+    const r = rng || Math.random, x = xmOf(s), f = xmFloor(s), ch = xmCh(x.stop), boss = xmBossStop(x.stop) && x.n >= XMAS_FOES;
+    const grump = !boss && r() < XMAS_GRUMP, p = boss ? ch.boss : grump ? ['grump', 'Loot Grump'] : ch.foes[Math.floor(r() * ch.foes.length)];
+    const hp = foeHp(f, boss) * (grump ? 2.5 : 1) * npFoeHp(s, f), atk = foeDps(f, boss) * FOE_SWING * npFoeAtk(s, f);
+    return { xm: 1, grump: grump ? 1 : 0, name: p[1], sprite: p[0], boss, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp, max: hp, hue: 0, sc: boss && ch !== XMAS_CH[2] ? 1.5 : 1, ov: '', atk, mods: [], ward: 0, wardAt: 0, sp: boss ? ch.boss[2] : null, spAt: 0, spWind: null };
+  }
+  function xmKill(s, now, rng, events) {
+    const r = rng || Math.random, foe = s.foe, x = xmOf(s), f = xmFloor(s), day = xmDay(s, now), fl = s.floor;
+    let g = foeGold(lootF(f), foe.boss) * goldMult(s) * npGold(s) * (foe.grump ? 3 : 1);
+    s.gold += g; s.stats.goldEarned += g; s.stats.kills++; if (foe.boss) s.stats.bossKills++;
+    qEv(s, 'kill', { foe, f, clean: !s.qdown, spare: 0 }); qEv(s, 'gold', { f, n: g });
+    if (s.dots) for (const id in s.dots) if (--s.dots[id].n <= 0) delete s.dots[id];
+    // XP and gear are worked out as on the road's own floor.
+    let xp = 0; s.floor = f; try { xp = gainXp(s, foe, events); dropGear(s, foe, rng, events); } finally { s.floor = fl; }
+    events && events.push({ type: 'kill', gold: g, xp, foe, first: false });
+    let c = foe.grump ? 5 : !foe.boss && r() < XMAS_CANE ? 1 : 0;
+    c = Math.min(c, Math.max(0, XMAS_CANE_DAY - day.c));
+    if (c) { day.c += c; x.canes += c; events && events.push({ type: 'xcane', n: c }); if (day.c >= XMAS_CANE_DAY) events && events.push({ type: 'xcanecap' }); }
+    s.foe = null; s.foeSwing = 0; s.foeGap = (now || Date.now()) + FOE_GAP * 1000; x.falls = 0; x.n++;
+    if (x.n >= xmNeed(x.stop)) xmStop(s, now, events);
+  }
+  function xmStop(s, now, events) {
+    const x = xmOf(s), n = x.stop, first = !x.first[n], got = { canes: 0, wear: null, star: false };
+    if (first) {
+      x.first[n] = now || Date.now(); got.canes = XMAS_FIRST + (xmBossStop(n) ? XMAS_BOSS_CANES : 0); x.canes += got.canes;
+      const w = XMAS_WEAR.find(q => q.from === n); if (w && !x.own[w.id]) { x.own[w.id] = now || Date.now(); got.wear = w.id; }
+      if (n === XMAS_STOPS) { got.star = xmStar(s, now); s.feats[XMAS.id] = s.feats[XMAS.id] || Date.now(); }
+    }
+    x.stop = n + 1; x.n = 0;
+    events && events.push(Object.assign({ type: 'xstop', stop: n, first }, got));
+    if (n >= XMAS_STOPS) { x.runs++; xmLeave(s); events && events.push({ type: 'xdone', first }); }
+  }
+  function xmWipe(s, now, events) {
+    const x = xmOf(s); s.stats.wipes++; s.dots = {}; x.falls = (x.falls || 0) + 1; x.n = xmBossStop(x.stop) && x.n >= XMAS_FOES ? XMAS_FOES : Math.max(0, x.n - 10);
+    for (const id of s.party) if (id) { delete s.down[id]; s.hp[id] = maxHpOf(s, id) * 0.8; }
+    s.minions = []; s.foe = null; s.foeSwing = 0; s.foeGap = (now || Date.now()) + 3000;
+    events && events.push({ type: 'xwipe', stop: x.stop });
+  }
+  // The Evergreen Star, once. If it was scrapped or left behind by a New Playthrough it can be taken again for free.
+  const xmStarHeld = s => s.bag.some(it => it.cu === XSTAR.id);
+  function xmStar(s, now) { const x = xmOf(s); if (xmStarHeld(s)) return false; x.star = x.star || now || Date.now(); s.bag.push(makeCurio(s, XSTAR.id)); return true; }
+  const xmRetake = s => !!(s.xmas && s.xmas.star) && !s.hc && !xmStarHeld(s) && xmStar(s);
+  // One free present a day while the road is open: candy canes and a treat.
+  const xmGiftReady = (s, now) => !!s.hero && !s.hc && xmOpen(now) && !xmDay(s, now).g;
+  function xmGift(s, now, rng) {
+    if (!xmGiftReady(s, now)) return null; const x = xmOf(s), t = XTONICS[Math.floor((rng || Math.random)() * XTONICS.length)];
+    xmDay(s, now).g = 1; x.canes += XMAS_GIFT; s.items = s.items || {}; s.items[t.id] = (s.items[t.id] || 0) + 1; return { canes: XMAS_GIFT, tonic: t };
+  }
+  function xmBuy(s, id, now, rng, events) {
+    now = now || Date.now(); if (!s.hero || s.hc || !xmShop(now)) return { ok: false, why: 'The stall is closed' };
+    const x = xmOf(s), w = xmWearById(id), t = XTONICS.find(q => q.id === id), g = XMAS_GOODS.find(q => q.id === id), cost = w ? w.cost : t ? t.x : g ? g.cost : 0;
+    if (!cost) return { ok: false, why: 'Not for sale' };
+    if (w ? x.own[id] : g && g.once && x.own[id]) return { ok: false, why: 'You already have it' };
+    if (x.canes < cost) return { ok: false, why: 'Not enough candy canes' };
+    if (id === 'present' && xmDay(s, now).p >= XMAS_PRESENT_DAY) return { ok: false, why: 'No more presents today' };
+    if (id === 'deer') { if (!hatchOpen(s)) return { ok: false, why: 'The Hatchery opens at hero level ' + PET_HLV }; if (!addEgg(s, 'deer', 'common', 'fest', events, now)) return { ok: false, why: 'Your egg basket is full' }; }
+    x.canes -= cost; s.items = s.items || {};
+    if (w || (g && g.once)) x.own[id] = now;
+    if (t || id === 'snowball') s.items[id] = (s.items[id] || 0) + 1;
+    if (id === 'present') { xmDay(s, now).p++; return { ok: true, cost, present: xmPresent(s, rng, events) }; }
+    return { ok: true, cost };
+  }
+  function xmPresent(s, rng, events) {
+    const r = rng || Math.random, k = r();
+    if (k < 0.4) { const t = XTONICS[Math.floor(r() * XTONICS.length)]; s.items[t.id] = (s.items[t.id] || 0) + 1; return { k: 'tonic', name: t.name, desc: t.desc }; }
+    if (k < 0.6) { s.items.snowball = (s.items.snowball || 0) + 4; return { k: 'snow', name: '4 Snowballs' }; }
+    const f = Math.max(1, s.maxFloor || 1);
+    if (k < 0.85) { const d = 2 * lockDust(s, f); s.dust = (s.dust || 0) + d; return { k: 'dust', n: d, name: d + ' Dust' }; }
+    const it = rollGear(s, f, { boost: 1.5 }, r); return { k: 'gear', item: it, name: gearName(it), kept: packFind(s, it, events, { f, q: false }) };
+  }
+  // Wear one thing on one hero (or take it off): one each for head, neck and back.
+  function xmWear(s, who, id, on) {
+    const x = xmOf(s), w = xmWearById(id); if (!w || !x.own[id] || !who) return false;
+    const cur = (Array.isArray(x.wear[who]) ? x.wear[who] : []).filter(q => { const o = xmWearById(q); return o && o.at !== w.at; });
+    if (on !== false) cur.push(id); if (cur.length) x.wear[who] = cur; else delete x.wear[who]; return true;
+  }
+  const xmWorn = (s, who) => { const a = s && s.xmas && s.xmas.wear && s.xmas.wear[who]; return Array.isArray(a) ? XMAS_AT.map(k => a.find(q => { const w = xmWearById(q); return w && w.at === k && s.xmas.own && s.xmas.own[q]; })).filter(Boolean) : []; };
+  // Snowball: the foe in front cannot strike for a few seconds and any big move it was winding up is lost.
+  const snowLeft = (s, now) => Math.max(0, ((s.snowAt || 0) + XMAS_SNOW_COOL * 1000 - (now || Date.now())) / 1000);
+  function throwSnow(s, now, events) {
+    now = now || Date.now(); const foe = s.foe; if (!s.items || !(s.items.snowball > 0) || !foe || !foe.atk || foe.world || snowLeft(s, now) > 0) return false;
+    s.items.snowball--; s.snowAt = now; foe.chill = now + XMAS_SNOW_S * 1000; s.foeSwing = -XMAS_SNOW_S; foe.spWind = null; if (foe.spAt) foe.spAt = Math.max(foe.spAt, now) + XMAS_SNOW_S * 1000;
+    events && events.push({ type: 'snowball' }); return true;
+  }
+  // While Christmas is on, the Loot Goblin goes by another name and look (looks only; the rules are the same).
+  const gobName = now => xmOpen(now) ? 'Loot Grump' : 'Loot Goblin';
   // ---------- Warlords (roadmap Act III, built v146) ----------
   // Each week (UTC, from Thursday 00:00 like Date epoch weeks) three alliance champions hold one Act Three or Four
   // region each. On that region's 7th floor the first foe after you arrive is the Warlord: a much tougher elite with
@@ -4629,7 +4794,7 @@
     // Tough enough that idle damage alone barely gets there in time: strikes and abilities make the difference.
     const f = s.floor, max = Math.max(foeHp(f, false) * 3, totalDps(s, s.clock || Date.now()) * GOBLIN_TIME * 1.9);
     const left = carrying && s.goblin && s.goblin.hp > 0 ? Math.min(1, s.goblin.hp) : 1, hp = max * left;
-    return { name: 'Loot Goblin', sprite: 'goblin', goblin: carrying ? 2 : 1, boss: false, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp, max, hue: 0, atk: foeDps(f, false) * FOE_SWING * 0.7, mods: [], ward: 0, wardAt: 0, flee: 0 };
+    return { name: gobName(s.clock), sprite: xmOpen(s.clock) ? 'grump' : 'goblin', goblin: carrying ? 2 : 1, boss: false, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp, max, hue: 0, atk: foeDps(f, false) * FOE_SWING * 0.7, mods: [], ward: 0, wardAt: 0, flee: 0 };
   }
   // Picks what the goblin grabs: any unworn item, better ones more likely.
   function goblinGrab(s, r) {
@@ -4716,7 +4881,7 @@
     for (let r = 0; r < runs; r++) {
       const s = JSON.parse(base); let t = now; const ev = [];
       if (s.hc) { s.hc.flee = 0; s.hc.caution = 0; s.hc.pack = null; }
-      s.autoAdvance = false; s.retryAt = 0; s.campUntil = 0; s.campReturn = 0; s.wb = null; s.foeGap = 0; s.shuf = null; s.enchAt = 0; s.shopK = null;
+      s.autoAdvance = false; s.retryAt = 0; s.campUntil = 0; s.campReturn = 0; s.wb = null; s.foeGap = 0; if (s.xmas) s.xmas.on = 0; s.shuf = null; s.enchAt = 0; s.shopK = null;
       for (const id of s.party) if (id) { delete s.down[id]; s.hp[id] = maxHpOf(s, id); }
       if (kind === 'wb') { s.wbAt = 0; if (!startAssault(s, t, 'boss')) return null; }
       else { s.floor = f; s.maxFloor = Math.max(s.maxFloor || 1, f); s.foeIdx = 0; s.foe = makeFoe(s, null); if (!s.foe || !s.foe.boss) return null; }
@@ -4836,6 +5001,7 @@
     return o;
   }
   function killFoe(s, now, rng, events) {
+    if (s.foe.xm) return xmKill(s, now, rng, events);
     const foe = s.foe, f = s.floor;
     let g = foeGold(lootF(f), foe.boss) * goldMult(s) * npGold(s);
     if (foe.boss && !foe.world && f > RIFT_FROM && (rng || Math.random)() < 0.15) { s.rglass = (s.rglass || 0) + 1; events && events.push({ type: 'rglass', n: 1 }); }
@@ -4931,6 +5097,7 @@
     f = Math.max(1, Math.min(s.maxFloor, f, floorCap(s)));
     if (s.foe && s.foe.cage) cageFled(s); // the caged foe gets away when the party leaves or falls
     s.floor = f; s.foeIdx = 0; s.foe = null; s.lantern = 0; s.foeSwing = 0; s.qdown = 0;
+    if (s.xmas) s.xmas.on = 0; // travelling in the dive leaves the Christmas Road
     s.enchAt = 0; s.shopK = null; // travelling anywhere ends a shop visit (v104)
   }
 
@@ -5226,6 +5393,7 @@
     if (s.foe && s.foe.world && s.hc) { endAssault(s, events, true); return hcWipe(s, now, events); }
     if (s.foe && s.foe.world) { for (const id of s.party) if (id) { delete s.down[id]; s.hp[id] = maxHpOf(s, id) * 0.6; } s.minions = []; endAssault(s, events, true); return; }
     if (s.hc) return hcWipe(s, now, events);
+    if (xmOn(s, now)) return xmWipe(s, now, events);
     s.stats.wipes++; s.dots = {};
     events && events.push({ type: 'wipe', name: s.foe ? s.foe.name : '' });
     for (const id of s.party) if (id) { delete s.down[id]; s.hp[id] = maxHpOf(s, id) * 0.6; }
@@ -5422,6 +5590,7 @@
     if (s.wb && (now >= s.wb.until || resting(s, now))) endAssault(s, events);
     if (s.unlocked.length && !(s.traits && s.unlocked.every(id => s.traits[id]))) for (const id of s.unlocked) traitsOf(s, id);
     if (!(s.pets && s.pets.first) && s.hero && hatchOpen(s)) petFirstEgg(s, events, now);
+    if (s.xmas && s.xmas.on && !xmOpen(now)) { xmLeave(s); events && events.push({ type: 'xclosed' }); }
     if (visiting(s)) return;
     if (s.hc) hcTick(s, now, events);
     if (resting(s, now)) {
@@ -5443,8 +5612,8 @@
     if (!alive(s).length) return; // nobody to fight
     if (nexusOn(s)) return; // the Nexus Guardian holds the floor: the foe behind it waits and nothing lands
     if ((s.foeGap || 0) > now) return; // the next foe is still on its way
-    if (!s.foe) { s.foe = thistleFoe(s, now, rng) || mercyFoe(s, now, rng) || makeFoe(s, rng); if (s.foe.cage) events && events.push({ type: 'cage', name: s.foe.name }); if (s.foe.wounded || s.foe.rescue) events && events.push({ type: 'mercy', kind: s.foe.wounded ? 'wounded' : 'rescue', who: s.foe.who || s.foe.rescue }); if (s.foe.pack) events && events.push({ type: 'pack', n: s.foe.pack, name: s.foe.name }); }
-    if (s.retryAt && !s.autoAdvance && now >= s.retryAt) {
+    if (!s.foe) { s.foe = (!xmOn(s, now) && (thistleFoe(s, now, rng) || mercyFoe(s, now, rng))) || makeFoe(s, rng); if (s.foe.cage) events && events.push({ type: 'cage', name: s.foe.name }); if (s.foe.wounded || s.foe.rescue) events && events.push({ type: 'mercy', kind: s.foe.wounded ? 'wounded' : 'rescue', who: s.foe.who || s.foe.rescue }); if (s.foe.pack) events && events.push({ type: 'pack', n: s.foe.pack, name: s.foe.name }); }
+    if (s.retryAt && !s.autoAdvance && now >= s.retryAt && !xmOn(s, now)) {
       const f = s.retryF; s.retryAt = 0; s.retryF = 0;
       // v160: a party that was farming (Descend off) goes back to the floor it was farming and Descend stays off.
       if (f) { if (f !== s.floor) { gotoFloor(s, f); events && events.push({ type: 'retry', farm: s.floor }); return; } }
@@ -5463,7 +5632,7 @@
       s.foe.flee += dt;
       if (s.foe.flee >= GOBLIN_TIME + (fxOnW(s, 'mouse') ? 5 : 0)) { goblinFlee(s, rng, events); return; }
     }
-    if (s.foe.boss) {
+    if (s.foe.boss && !s.foe.xm) {
       s.lantern += dt;
       if (s.lantern >= lanternTime(s) && !s.foe.relit && postOn(s, 'grimsby')) { s.foe.relit = 1; s.lantern -= UNIQ_GRIMSBY; events && events.push({ type: 'relit' }); }
       if (s.lantern >= lanternTime(s)) {
@@ -5658,7 +5827,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets'];
   // Applies the reset in place once the server has granted tier `tier` at time `at`. Returns false if not allowed.
   // force: the server says this account is already on `tier` (another device started it), so reset to it anyway.
   function startNP(s, tier, at, force) {
@@ -5901,7 +6070,7 @@
     { id: 'globe', name: 'Snow Globe of the Hold', fx: '+5% party health' },
     { id: 'tooth', name: 'Mimic’s Baby Tooth', fx: 'Each morsel you feed Gulp counts 1.5 times toward your goblin loot bonus' },
   ];
-  const curioById = id => CURIOS.find(c => c.id === id);
+  const curioById = id => CURIOS.find(c => c.id === id) || (id === XSTAR.id ? XSTAR : undefined);
   const crateById = id => CRATES.find(c => c.id === id);
   // v161: the Gilded Casket (the Curio crate) costs Embers; the Pouch and Coffer stay gold.
   const crateEmbers = id => { const c = crateById(id); return !!(c && c.em); };
@@ -6587,10 +6756,10 @@
     add('traits', 'Companion traits', 'users', keys.map(k => st(k, traitVal(s, k))));
     const en = s.gear && s.bag ? enchTotals(s) : {};
     add('ench', 'Enchants on worn gear', 'dust', Object.keys(en).filter(k => PERK_KEY[k]).map(k => st(k, en[k])));
-    const cc = curioCount(s), worn = CURIOS.filter(q => fxOnW(s, q.id));
+    const cc = curioCount(s), worn = CURIOS.concat([XSTAR]).filter(q => fxOnW(s, q.id));
     add('gear', 'Gear, curios and rings', 'bag', [st('gold', gearGold(s), null, 'From gear')].concat(cc ? [st('pdps', curioColl(s), 'Curio collection', cc + ' of ' + CURIOS.length + ' found')] : [])
       .concat(worn.map(q => ({ n: q.name, t: q.fx }))).concat(GG_RINGS.map((g, i) => fxOnW(s, 'g' + i) ? { n: g.name, t: g.fx } : null)));
-    const tl = TONICS.filter(x => s.tonic && (s.tonic[x.id] || 0) > now).map(x => ({ n: x.name, d: 'Ends in ' + Math.ceil((s.tonic[x.id] - now) / 60000) + ' min', k: x.k, v: x.v, u: '%' }));
+    const tl = TONICS.concat(XTONICS).filter(x => s.tonic && (s.tonic[x.id] || 0) > now).map(x => ({ n: x.name, d: 'Ends in ' + Math.ceil((s.tonic[x.id] - now) / 60000) + ' min', k: x.k, v: x.v, u: '%' }));
     if (surgeOn(s)) tl.push(st('gold', SURGE_FX.gold, 'Lantern Surge', 'Gold'), st('xp', SURGE_FX.xp, 'Lantern Surge', 'Hero XP'));
     if (mercyXpOn(s, now)) tl.push(st('xp', RESCUE_FX.xp, 'Mercy Corps rescue', 'Hero XP'));
     if (mercyAidOn(s, now)) tl.push(st('pdps', AID_FX.pdps, 'Mercy Corps aid', 'Party damage'), st('pheal', AID_FX.pheal, 'Mercy Corps aid', 'Party healing'));
@@ -6608,6 +6777,7 @@
     PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     perkList, perkNum, perkTotals,
+    XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,

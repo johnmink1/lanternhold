@@ -1043,14 +1043,16 @@
     if (L.visiting(S)) { document.body.classList.remove('resting'); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
     document.body.classList.toggle('resting', L.resting(S, nowMs));
     if (L.resting(S, nowMs)) { drawCamp(nowMs); requestAnimationFrame(render); return; }
+    const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
-    const key = b.name + W + 'x' + H;
-    if (key !== bgKey) { bgCanvas = buildBackground(b, Math.floor((S.floor - 1) / 10) + 3); bgKey = key; }
+    const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
+    if (key !== bgKey) { bgCanvas = xm >= 0 ? xmBackground(xm) : buildBackground(b, Math.floor((S.floor - 1) / 10) + 3); bgKey = key; }
     ctx.drawImage(bgCanvas, 0, 0, W, H);
     const floorY = Math.round(H * 0.7);
     const breach = drawBreach(floorY), nxUp = !!(S.nx && S.nx.ph === 1);
 
-    [W * 0.17, W * 0.83].forEach((tx, i) => {
+    if (xm >= 0) xmLive(S.xmas.stop - 1);
+    else [W * 0.17, W * 0.83].forEach((tx, i) => {
       tx = Math.round(tx); const ty = Math.round(floorY * 0.42) - 3;
       const fl = Math.sin(tAnim * 13 + i * 2) + Math.sin(tAnim * 7.3 + i);
       const gr = ctx.createRadialGradient(tx, ty, 1, tx, ty, 34 + fl * 2);
@@ -1070,7 +1072,7 @@
     // foe
     const foe = S.foe, fxC = Math.round(W * FOE_X);
     if (foe && !nxUp) {
-      const fk = foe.name + foe.max + S.floor + S.foeIdx;
+      const fk = foe.name + foe.max + S.floor + (foe.xm ? 'x' + S.xmas.n : S.foeIdx);
       if (foeAnim.key !== fk) { foeAnim.key = fk; foeAnim.born = tAnim; }
       foeAnim.obj = foe; if (ghost) ghostFall(); if (swarm.show) swarmFall();
       const spr = sprite(foe.sprite, foe.chest ? 0 : foeHue(foe), tAnim < foeAnim.flash);
@@ -1253,6 +1255,7 @@
       case 'shufblock': flog('fight', nm(e.id) + ' <b class="good">holds the line</b> behind Shield Wall: the formation stays put'); break;
       case 'shufend': flog('party', 'Your line snaps back into marching order', 'shufend', 3000); break;
       case 'ambush': if (e.first) flog('fight', e.guarded ? nm(e.target) + ' guards the rear from an ambush' : '<b class="bad">Ambush!</b> ' + nm(e.target) + ' is hit from behind'); break;
+      case 'xstop': flog('fight', '<b class="good">Christmas Road:</b> stop ' + e.stop + ' cleared' + (e.canes ? ', +' + e.canes + ' candy canes' : '')); break;
       case 'mercy': flog('fight', '<b class="good">Mercy Corps:</b> ' + esc(e.who) + (e.kind === 'wounded' ? ' is wounded on the path' : ' is held captive')); break;
       case 'cage': flog('fight', '<b class="good">A caged scout!</b> Defeat ' + esc(e.name) + ' within ' + L.CAGE_TIME + 's to free him'); break;
       case 'cagefled': flog('fight', 'The caged scout’s captor got away'); break;
@@ -1434,10 +1437,11 @@
         if (e.dmg) floatText(fmt(e.dmg), 'crit', FOE_X, 0.38);
         if (e.cls === 'healer') burst(a.x, a.y, 16, ['#9be87a', '#d6ffc2'], 30);
         tone(440, 0.12, 'triangle', 0.035, 880);
+      } else if (e.type[0] === 'x' && xmEvent(e) || e.type === 'snowball' && xmEvent(e)) {
       } else if (e.type === 'kill') {
         kills++;
         const f = e.foe, seen = foeAnim.obj === f ? tAnim - foeAnim.born : 0;
-        if (!f.boss && !f.world && !f.goblin && seen < SWARM_FAST && swarmFloor()) { swarmAdd(f, e.gold || 0); kills--; }
+        if (!f.boss && !f.world && !f.goblin && !f.xm && seen < SWARM_FAST && swarmFloor()) { swarmAdd(f, e.gold || 0); kills--; }
         else if (seen < SHOW_MIN) { kills--; ghostShow(f, e.gold || 0, seen); }
         else { gold += e.gold; foeDies(f, foeAnim.cx, foeAnim.cy, foeAnim.w, foeAnim.h); }
         if (f.boss) { sfx.boss(); if (e.first && !(S.maxFloor % 10 === 0 && L.regionNeed(S, S.maxFloor + 1))) toast('crown', f.name + ' defeated', 'The way down is open.', ''); }
@@ -2008,20 +2012,23 @@
   let tonicKey = '';
   function paintTonics() {
     const now = Date.now(), box = $('tonicbar');
-    const act = L.TONICS.filter(t => L.tonicLeft(S, t.id, now) > 0), carry = L.TONICS.filter(t => !L.tonicLeft(S, t.id, now) && (S.items[t.id] || 0) > 0);
+    const TL = L.TONICS.concat(L.XTONICS), snow = !S.hc && (S.items && S.items.snowball) || 0, sl = Math.ceil(L.snowLeft(S, now));
+    const act = TL.filter(t => L.tonicLeft(S, t.id, now) > 0), carry = TL.filter(t => !L.tonicLeft(S, t.id, now) && (S.items[t.id] || 0) > 0);
     const mer = [L.mercyXpOn(S, now) && ['mx', 'Mercy rescue: +' + L.RESCUE_FX.xp * 100 + '% hero XP', S.mercyXp], L.mercyAidOn(S, now) && ['ma', 'Mercy’s Thanks: +' + L.AID_FX.pdps * 100 + '% damage and healing', S.mercyAid]].filter(Boolean);
-    const key = act.map(t => t.id + (S.items[t.id] || 0)).join() + '|' + carry.map(t => t.id + S.items[t.id]).join() + '|' + mer.map(m => m[0]).join();
-    box.hidden = !act.length && !carry.length && !mer.length;
+    const key = act.map(t => t.id + (S.items[t.id] || 0)).join() + '|' + carry.map(t => t.id + S.items[t.id]).join() + '|' + mer.map(m => m[0]).join() + '|' + snow;
+    box.hidden = !act.length && !carry.length && !mer.length && !snow;
     if (key !== tonicKey) {
       tonicKey = key;
       // An active tonic still shows how many more you carry, so a stack never seems to vanish when you drink one.
       box.innerHTML = act.map(t => '<button class="tonic on" data-tonic="' + t.id + '" title="' + esc(t.name + ': ' + t.desc) + ((S.items[t.id] || 0) > 0 ? ' Tap to drink another and add time (' + S.items[t.id] + ' left).' : '') + '">' + icon(t.icon) + '<span></span>' + ((S.items[t.id] || 0) > 0 ? '<i class="tcount">&times;' + S.items[t.id] + '</i>' : '') + '</button>').join('') +
         carry.map(t => '<button class="tonic" data-tonic="' + t.id + '" title="Drink ' + esc(t.name) + ': ' + esc(t.desc) + '">' + icon(t.icon) + '<span>&times;' + S.items[t.id] + '</span></button>').join('') +
-        mer.map(m => '<span class="tonic mercy on" data-mer="' + m[0] + '" title="' + esc(m[1]) + '">' + icon('cross') + '<span></span></span>').join('');
+        mer.map(m => '<span class="tonic mercy on" data-mer="' + m[0] + '" title="' + esc(m[1]) + '">' + icon('cross') + '<span></span></span>').join('') +
+        (snow ? '<button class="tonic snowb" data-snow title="Throw a Snowball: the foe cannot strike for ' + L.XMAS_SNOW_S + ' seconds"><i class="sball"></i><span></span></button>' : '');
     }
+    if (snow) { const q = box.querySelector('.snowb'); if (q) { q.disabled = sl > 0; q.querySelector('span').textContent = sl > 0 ? sl + 's' : '\u00d7' + snow; } }
     box.querySelectorAll('.tonic.on').forEach(b => { const m = b.dataset.mer && mer.find(x => x[0] === b.dataset.mer); b.querySelector('span').textContent = fmtTime(m ? Math.max(0, (m[2] - now) / 1000) : L.tonicLeft(S, b.dataset.tonic, now)); });
   }
-  $('tonicbar').addEventListener('click', e => { const b = e.target.closest('[data-tonic]'); if (b) drink(b.dataset.tonic); });
+  $('tonicbar').addEventListener('click', e => { if (e.target.closest('[data-snow]')) { const evs = []; if (L.throwSnow(S, Date.now(), evs)) { evs.forEach(xmEvent); paintTonics(); save(); } else toast('star', 'No one to throw at', S.foe && S.foe.world ? 'World bosses shrug off Snowballs.' : 'Wait for a foe that fights back.', ''); return; } const b = e.target.closest('[data-tonic]'); if (b) drink(b.dataset.tonic); });
   setInterval(paintTonics, 1000);
 
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -2791,7 +2798,7 @@
     })();
     let h = '<div class="doll">' +
       '<div class="dcol">' + ['head', 'neck', 'chest', 'legs'].map(slotTile).join('') + '</div>' +
-      '<div class="dmid"><div class="dfig" data-prof="' + gearWho + '" role="button" tabindex="0" title="About ' + esc(m.name) + '"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""><b>' + esc(m.name) + '</b>' + classTag(m.cls) + '</div>' + (wardOn() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn" id="g-ward" title="Outfits and lanterns">' + icon('star') + 'Wardrobe</button>' : '') +
+      '<div class="dmid"><div class="dfig" data-prof="' + gearWho + '" role="button" tabindex="0" title="About ' + esc(m.name) + '"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""><b>' + esc(m.name) + '</b>' + classTag(m.cls) + '</div>' + (wardOn() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn" id="g-ward" title="Outfits and lanterns">' + icon('star') + 'Wardrobe</button>' : '') + (xmHas() && !S.hc && !String(gearWho).startsWith('p_') ? '<button class="wdbtn xmbtn" id="g-xmas" title="Christmas wear, over any outfit">' + icon('star') + 'Christmas wear</button>' : '') +
       '<div class="dstats">' + totals + jobTiles + '</div></div>' +
       '<div class="dcol">' + ['main', 'off', 'neck2', 'feet'].map(slotTile).join('') + '</div>' +
       '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div></div>' +
@@ -2833,6 +2840,7 @@
     if (e.target.closest('#g-best')) { const n = L.equipBest(S, gearWho), k = L.lockedSlots(S, gearWho); if (n) { sfx.buy(); toast('gear-armor', 'Best gear on', n + (n === 1 ? ' piece' : ' pieces') + ' equipped on ' + L.memberById(gearWho).name + '.' + (k ? ' Skipped ' + k + ' locked ' + (k === 1 ? 'slot' : 'slots') + '.' : ''), ''); updateGear(true); updateSeats(true); } return; }
     const ul = e.target.closest('[data-unlock]'); if (ul) { unlockModal(gearWho, ul.dataset.unlock); return; }
     const ps = e.target.closest('[data-pos]'); if (ps) { slotPicker(gearWho, ps.dataset.pos); return; }
+    if (e.target.closest('#g-xmas')) { openXmas('dress', gearWho); return; }
     if (e.target.closest('#g-ward')) { openWardrobe('k', gearWho); return; }
     if (e.target.closest('.dfig')) { profileModal(gearWho); return; }
     const it = e.target.closest('[data-item]'); if (it) { if ((e.ctrlKey || e.metaKey) && linkItem(L.itemOf(S, it.dataset.item))) return; itemModal(it.dataset.item); }
@@ -4262,15 +4270,17 @@
   function updateStage() {
     const b = L.biomeOf(S.floor), cyc = L.depthCycle(S.floor);
     $('floor').textContent = S.floor;
-    $('biome').textContent = S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
-    document.documentElement.style.setProperty('--accent', b.accent);
-    $('prev').disabled = S.floor <= 1;
-    $('next').disabled = S.floor >= S.maxFloor;
+    const xm = L.xmOn(S, Date.now()) ? S.xmas : null, xmc = xm && L.xmCh(xm.stop);
+    $('floor').previousElementSibling.textContent = xm ? 'Stop' : 'Floor'; if (xm) $('floor').textContent = Math.min(12, xm.stop);
+    $('biome').textContent = xm ? L.XMAS.name + ' · ' + xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
+    document.documentElement.style.setProperty('--accent', xm ? xmc.accent : b.accent);
+    $('prev').disabled = !!xm || S.floor <= 1;
+    $('next').disabled = !!xm || S.floor >= S.maxFloor;
     const boss = L.isBossFloor(S.floor);
-    const pk = S.floor + ':' + S.foeIdx + ':' + boss;
+    const xmb = xm && L.xmBossStop(xm.stop) && xm.n >= L.XMAS_FOES, xmi = xm ? Math.floor(xm.n / L.XMAS_FOES * 10) : 0, pk = xm ? 'x' + xm.stop + ':' + (xmb ? 'b' : xmi) : S.floor + ':' + S.foeIdx + ':' + boss;
     if (pk !== lastPipKey) {
       lastPipKey = pk;
-      $('pips').innerHTML = boss ? '<i class="boss now"></i>' : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
+      $('pips').innerHTML = (xm ? xmb : boss) ? '<i class="boss now"></i>' : xm ? Array.from({ length: 10 }, (_, i) => '<i class="' + (i < xmi ? 'done' : i === xmi ? 'now' : '') + '"></i>').join('') : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
     }
     $('goalch').textContent = 'Chapter ' + L.chapterOf(S);
     { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } else if (S.maxFloorEver > L.STORY_END && !L.crystalOpen(S)) g = 'Open the Eternal Crystal in Skills > Rekindle'; else if (L.crystalOpen(S) && S.maxFloorEver > L.STORY_END) g = 'Climb the Eternal Crystal: best depth ' + ((S.crystal && S.crystal.best) || 0); if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
@@ -4279,7 +4289,7 @@
     if (f) {
       $('foename').textContent = f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
       if (f.goblin && !f.seen) { f.seen = 1; goblinArrives(f); }
-      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin ? 'Thief' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
+      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin || f.grump ? 'Thief' : f.xm && f.boss ? 'Road boss' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
       { const sp = f.sp && L.SPECIALS[f.sp], mk = (f.mods || []).join(',') + '|' + (f.sp || ''); if (mk !== lastModKey) { lastModKey = mk; $('foemods').innerHTML = (sp ? '<span class="mod m-sp' + (sp.dot ? ' m-' + sp.dot : '') + '" title="' + esc(sp.desc + (sp.dot ? '. ' + (sp.dot === 'burn' ? 'Burns' : 'Poison') + ' last ' + L.DOT_FIGHTS + ' fights.' : '.')) + '">' + esc(sp.name) + '</span>' : '') + (f.mods || []).map(m => '<span class="mod m-' + m + '" title="' + esc(L.MODS[m].desc) + '">' + esc(L.MODS[m].name) + '</span>').join(''); } }
       if (f.world && S.wb && S.wb.gob) {
         const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + Math.min(S.wb.score, S.wb.cap || Infinity)) / hp);
@@ -4295,8 +4305,8 @@
         $('hptext').textContent = f.wounded ? 'Health ' + fmt(Math.max(0, f.hp)) + ' / ' + fmt(f.max) + ' · heal them to full' : fmt(Math.max(0, f.hp)) + ' / ' + fmt(f.max) + (f.ward > 0 ? ' + ' + fmt(f.ward) + ' ward' : '') + (f.shield > 0 ? ' · Shield ' + Math.ceil(f.shield * 100) + '%: tap to break' : '');
         $('hpbar').parentNode.classList.toggle('shielded', f.shield > 0); $('hpbar').parentNode.classList.toggle('aid', !!f.wounded);
       }
-      $('lanternwrap').classList.toggle('vh', !!(!f.boss && !f.goblin && !f.world && !f.wounded)); $('lanternwrap').classList.toggle('aid', !!f.wounded); $('lanternwrap').classList.toggle('flee', !!f.goblin); $('lanternwrap').classList.toggle('wb', !!f.world); $('hpbar').parentNode.classList.toggle('wb', !!f.world);
-      { const n = (S.items && S.items.oil) || 0; $('b-oil').hidden = !f.boss || !n || S.lantern <= 0; $('b-oil').textContent = 'Pour lantern oil (' + n + ')'; }
+      $('lanternwrap').classList.toggle('vh', !!((!f.boss || f.xm) && !f.goblin && !f.world && !f.wounded)); $('lanternwrap').classList.toggle('aid', !!f.wounded); $('lanternwrap').classList.toggle('flee', !!f.goblin); $('lanternwrap').classList.toggle('wb', !!f.world); $('hpbar').parentNode.classList.toggle('wb', !!f.world);
+      { const n = (S.items && S.items.oil) || 0; $('b-oil').hidden = !f.boss || f.xm || !n || S.lantern <= 0; $('b-oil').textContent = 'Pour lantern oil (' + n + ')'; }
       if (f.world && S.wb) {
         const left = Math.max(0, (S.wb.until - Date.now()) / 1000);
         $('lanternbar').style.width = (left / L.WB_TIME * 100) + '%';
@@ -4661,13 +4671,153 @@
   function paintGoblinHunt() {
     const g = S.goblin, el = $('gobhunt'), k = g ? g.floor + '|' + g.item.uid + '|' + (S.maxFloor >= g.floor) : '';
     if (k === gobKey) return; gobKey = k; el.hidden = !g; if (!g) return;
-    el.innerHTML = icon('bag') + '<i class="cb">F' + g.floor + '</i><span>The Loot Goblin is hiding on <b>floor ' + g.floor + '</b> with your <b class="r-' + g.item.rar + '">' + esc(L.gearName(g.item)) + '</b></span>' + (S.maxFloor >= g.floor && S.floor !== g.floor ? '<em>Go there</em>' : '');
+    el.innerHTML = icon('bag') + '<i class="cb">F' + g.floor + '</i><span>The ' + L.gobName() + ' is hiding on <b>floor ' + g.floor + '</b> with your <b class="r-' + g.item.rar + '">' + esc(L.gearName(g.item)) + '</b></span>' + (S.maxFloor >= g.floor && S.floor !== g.floor ? '<em>Go there</em>' : '');
   }
   $('gobhunt').addEventListener('click', () => {
     const g = S.goblin; if (!g) return;
     if (S.maxFloor >= g.floor) { if (S.floor !== g.floor) { L.gotoFloor(S, g.floor); S.campReturn = 0; updateStage(); toast('map', 'Floor ' + g.floor, 'Find the Loot Goblin and bring him down.', ''); } }
     else toast('map', 'Keep descending', 'Reach floor ' + g.floor + ' and the goblin will show himself.', '');
   });
+  // ---------- The Christmas Road (v176; rules in core.js XMAS) ----------
+  // One window from the arena chip: the road, the candy cane stall and dressing the party. The road itself is fought in
+  // the normal arena. Looks picked here are kept in the save (S.xmas.wear), so they need no sign-in.
+  let xmTab = 'road', xmWho = 'you', xmKey = '', xmMsg = '';
+  const cane = n => '<span class="cane"><svg viewBox="0 0 16 22" aria-hidden="true"><path d="M5 20V7a4 4 0 0 1 8 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M5 20V7a4 4 0 0 1 8 0" fill="none" stroke="#e0342c" stroke-width="4" stroke-dasharray="2.6 3.2"/></svg>' + fmt(n) + '</span>';
+  const xmWearHue = (m, ids) => { const p = String(lookHue(m, true)).split('~'); return ids.length ? (p[0] || 0) + '~' + (p[1] || '') + '~' + ids.join('+') : lookHue(m, true); };
+  const xmHas = () => !!(S.xmas && S.xmas.own && L.XMAS_WEAR.some(w => S.xmas.own[w.id]));
+  const xmUp = () => !!S.hero && !S.hc && (L.xmShop() || (Date.now() < L.XMAS.from && Date.now() > L.XMAS.from - 3 * 864e5));
+  const xmWait = () => { const d = Math.max(0, L.XMAS.from - Date.now()), h = Math.floor(d / 36e5); return h >= 24 ? Math.floor(h / 24) + 'd ' + h % 24 + 'h' : h ? h + 'h ' + Math.floor(d / 6e4) % 60 + 'm' : Math.ceil(d / 6e4) + 'm'; };
+  const xmDate = t => new Date(t - 1).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  function paintXmChip() {
+    const el = $('xmchip'); if (!el) return; const up = xmUp(), on = L.xmOn(S, Date.now()), open = L.xmOpen(), x = up ? L.xmOf(S) : null;
+    const gift = up && open && L.xmGiftReady(S, Date.now()), t = !up ? '' : on ? 'Stop ' + Math.min(12, x.stop) + ' of 12' : open ? 'Christmas Road' : Date.now() < L.XMAS.from ? 'Opens in ' + xmWait() : 'Candy cane stall';
+    const k = t + gift + on; if (k === xmKey) return; xmKey = k; el.hidden = !up; document.body.classList.toggle('xmup', up); el.classList.toggle('on', on);
+    if (up) { el.innerHTML = icon('star') + '<b>' + t + '</b>' + (gift ? '<i class="dot" title="A present is waiting"></i>' : ''); el.setAttribute('aria-label', 'Christmas Road: ' + t); }
+  }
+  setInterval(paintXmChip, 1000);
+  $('xmchip').addEventListener('click', e => { e.stopPropagation(); openXmas(); });
+  function xmRoadHtml() {
+    const now = Date.now(), x = L.xmOf(S), on = L.xmOn(S, now), open = L.xmOpen(now), stop = Math.min(12, x.stop), ch = L.xmCh(stop), done = x.stop > 12;
+    if (!open) return '<div class="xmcard"><p>' + (now < L.XMAS.from ? 'The road behind the great tree opens in <b>' + xmWait() + '</b> and stays open until ' + xmDate(L.XMAS.to) + '.' : 'The Christmas Road has closed for the year. The stall stays open until ' + xmDate(L.XMAS.shopTo) + ', so spend your last candy canes.') + '</p></div>' + xmStoryHtml();
+    let h = '<ol class="xmroad">' + L.XMAS_CH.map((c, ci) => '<li><b>' + c.name + '</b><span>' + [1, 2, 3, 4].map(i => { const n = ci * 4 + i, dn = n < x.stop, cur = n === x.stop; return '<i class="' + (dn ? 'lit' : cur ? 'cur' : '') + (i === 4 ? ' bs' : '') + '" title="Stop ' + n + (i === 4 ? ': ' + c.boss[1] : '') + '"></i>'; }).join('') + '</span></li>').join('') + '</ol>';
+    h += '<div class="xmcard">' + (done ? '<p><b>All twelve lights are home.</b> Walk the road again for more candy canes, gold and gear. First-time rewards come once.</p>' :
+      '<p><b>Stop ' + stop + ': ' + ch.name + '</b> · ' + Math.min(x.n, L.XMAS_FOES) + ' / ' + L.XMAS_FOES + ' foes' + (L.xmBossStop(stop) ? ', then <b>' + ch.boss[1] + '</b>' : '') + '</p>') +
+      '<div class="row">' + (on ? '<button class="btn ghost" data-xm="leave">Back to floor ' + S.floor + '</button>' : '<button class="btn" data-xm="go">' + (done ? 'Walk it again' : x.stop > 1 || x.n ? 'Back to the road' : 'Take the road') + '</button>') +
+      (L.xmGiftReady(S, now) ? '<button class="btn small gift" data-xm="gift">Open today’s present</button>' : '') + '</div></div>';
+    h += '<p class="note">Open until ' + xmDate(L.XMAS.to) + '. Candy canes from foes today: ' + L.xmDay(S, now).c + ' / ' + L.XMAS_CANE_DAY + '.</p>' +
+      '<details class="howto"><summary>How the road works</summary><p>The road matches your party: its foes are a little weaker than your deepest floor this run, so new and old heroes can all finish it. Your place in the Deep is kept while you are away. If the party falls it tries the same stop again, and the stop gets easier. While the game is closed your party earns gold at its normal floor.</p><p>First time through: 20 candy canes per stop, 40 more per boss, the Santa Hat (stop 4), the Candy Stripe Scarf (stop 8) and, at the end, the Evergreen Star amulet (' + L.XSTAR.fx + ') and a feat. Everything you earn is yours to keep.</p></details>';
+    return h + xmStoryHtml();
+  }
+  function xmStoryHtml() {
+    const x = L.xmOf(S), k = [['start', x.seen], [4, x.first[4]], [8, x.first[8]], [12, x.first[12]]].filter(q => q[1]);
+    return (k.length ? '<div class="row xmstory">' + k.map(q => '<button class="btn small ghost" data-xmst="' + q[0] + '">' + L.XMAS_STORY[q[0]].t + '</button>').join('') + '</div>' : '') +
+      (x.star && !L.xmStarHeld(S) ? '<div class="row"><button class="btn small" data-xm="star">Take the Evergreen Star again</button></div>' : '');
+  }
+  function xmShopHtml() {
+    const now = Date.now(), x = L.xmOf(S), shut = !L.xmShop(now), m = L.memberById('you'), it = S.items || {};
+    const buy = (id, cost, own, off) => own ? '<span class="xown">Yours</span>' : '<button class="btn small" data-xmbuy="' + id + '"' + (shut || off || x.canes < cost ? ' disabled' : '') + '>' + cane(cost) + '</button>';
+    const row = (ic, id, name, desc, cost, own, off, n) => '<div class="xmrow"><span class="xic">' + ic + '</span><div><b>' + name + (n ? ' <em>&times;' + n + '</em>' : '') + '</b><small>' + desc + '</small></div>' + buy(id, cost, own, off) + '</div>';
+    const deer = petSpr('deer'), pd = L.xmDay(S, now).p;
+    return (shut ? '<p class="note">The stall opens with the road on ' + xmDate(L.XMAS.from + 1) + '. Have a look around.</p>' : '') +
+      '<h3 class="sub">To wear, over any outfit</h3><div class="cosgrid wdgrid">' + L.XMAS_WEAR.map(w => { const own = !!x.own[w.id]; return '<div class="cos wdcos"><img src="' + SP.spriteURL(m.cls, 3, xmWearHue(m, [w.id])) + '" alt=""><b>' + w.name + '</b>' + (w.from ? (own ? '<span class="xown">Yours</span>' : '<small>Clear stop ' + w.from + '</small>') : buy(w.id, w.cost, own)) + '</div>'; }).join('') + '</div>' +
+      '<h3 class="sub">Treats</h3>' + L.XTONICS.map(t => row(icon(t.icon), t.id, t.name, t.desc, t.x, false, false, it[t.id])).join('') +
+      '<h3 class="sub">Special</h3>' + L.XMAS_GOODS.map(g => row(g.id === 'deer' ? '<img src="' + petImg(deer[0], deer[1]) + '" alt="">' : icon(g.icon), g.id, g.name, g.desc + (g.id === 'present' ? ' <b>' + (L.XMAS_PRESENT_DAY - pd) + ' left.</b>' : ''), g.cost, g.once && !!x.own[g.id], g.id === 'present' && pd >= L.XMAS_PRESENT_DAY, g.id === 'snowball' ? it.snowball : 0)).join('');
+  }
+  function xmDressHtml() {
+    const x = L.xmOf(S), who = S.party.filter(Boolean).concat(S.unlocked.filter(id => !S.party.includes(id))).filter(id => !String(id).startsWith('p_') && L.memberById(id)); if (!who.includes(xmWho)) xmWho = 'you';
+    const m = L.memberById(xmWho), on = L.xmWorn(S, xmWho), LBL = { head: 'Head', neck: 'Neck', back: 'Back' };
+    if (!xmHas()) return '<div class="xmcard"><p>Nothing to wear yet. The first boss on the road drops a <b>Santa Hat</b>, and the stall has plenty more.</p></div>';
+    return '<div class="whoseg wdwho">' + who.map(id => { const q = L.memberById(id); return '<button class="whochip c-' + q.cls + (id === xmWho ? ' on' : '') + '" data-xmwho="' + id + '"><img src="' + SP.spriteURL(q.cls, 2, lookHue(q)) + '" alt=""><span>' + esc(q.name) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="wdstage xmstage"><div class="wdfig"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""></div><div class="wdcap"><b>' + esc(m.name) + '</b><small>Worn over any outfit. Looks only.</small></div></div>' +
+      L.XMAS_AT.map(at => { const l = L.XMAS_WEAR.filter(w => w.at === at && x.own[w.id]); return l.length ? '<div class="xmslot"><small>' + LBL[at] + '</small>' + l.map(w => '<button class="btn small ' + (on.includes(w.id) ? 'on' : 'ghost') + '" aria-pressed="' + on.includes(w.id) + '" data-xmwear="' + w.id + '">' + w.name + '</button>').join('') + '</div>' : ''; }).join('') +
+      (on.length ? '<div class="row"><button class="btn small ghost" data-xm="all">Put this on the whole party</button></div>' : '');
+  }
+  function xmHtml() {
+    const x = L.xmOf(S);
+    return '<div class="xmtop"><div class="seg">' + [['road', 'Road'], ['shop', 'Stall'], ['dress', 'Dress up']].map(t => '<button class="' + (xmTab === t[0] ? 'on' : '') + '" data-xmtab="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' + cane(x.canes) + '</div>' +
+      (xmMsg ? '<p class="xmmsg" role="status">' + esc(xmMsg) + '</p>' : '') + (xmTab === 'shop' ? xmShopHtml() : xmTab === 'dress' ? xmDressHtml() : xmRoadHtml());
+  }
+  function openXmas(tab, who) {
+    if (!S.hero || S.hc) return; if (tab) xmTab = tab; if (who && !String(who).startsWith('p_')) xmWho = who; xmMsg = '';
+    const paint = () => { const b = $('xmbody'); if (b) { const st = $('modalbody').scrollTop; b.innerHTML = xmHtml(); $('modalbody').scrollTop = st; } };
+    const refresh = () => { save(); paint(); updateStage(); updateSeats(true); updatePanel(true); paintXmChip(); };
+    if (L.memberById('you')) L.XMAS_WEAR.forEach(w => { try { SP.render(L.memberById('you').cls, 1, xmWearHue(L.memberById('you'), [w.id])); } catch (e) {} });
+    modal('<div class="maphead xmhead"><div><h2>' + L.XMAS.name + '</h2><small>Twelve lights were stolen from the great tree. Bring them home.</small></div><button class="iconbtn" id="xm-x" aria-label="Close">&times;</button></div><div class="xmas" id="xmbody">' + xmHtml() + '</div>', md => {
+      md.classList.add('hatchsheet');
+      md.querySelector('#xm-x').onclick = closeModal; addEventListener('lhsprites', () => { if ($('xmbody') && !$('modal').hidden) paint(); }, { once: true });
+      md.querySelector('#xmbody').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return; const d = b.dataset; xmMsg = '';
+        if (d.xmtab) { xmTab = d.xmtab; $('modalbody').scrollTop = 0; paint(); return; }
+        if (d.xmst) { closeModal(); xmScene(d.xmst, true); return; }
+        if (d.xmwho) { xmWho = d.xmwho; paint(); return; }
+        if (d.xmwear) { L.xmWear(S, xmWho, d.xmwear, !L.xmWorn(S, xmWho).includes(d.xmwear)); sfx.buy(); xmWarm(); refresh(); return; }
+        if (d.xmbuy) { const evs = [], r = L.xmBuy(S, d.xmbuy, Date.now(), null, evs), w = L.xmWearById(d.xmbuy);
+          if (!r.ok) xmMsg = r.why + '.'; else { sfx.buy(); const g = r.present; if (w) L.xmWear(S, 'you', w.id); xmMsg = g ? 'Inside: ' + g.name + (g.k === 'gear' && !g.kept ? ' (it went to scrap: your pack is full or a scrap rule caught it)' : '') + '.' : w ? 'You put on the ' + w.name + '. Change it under Dress up.' : d.xmbuy === 'deer' ? 'The Jingle Egg is in your Hatchery basket.' : 'Bought. It is with your items above the abilities.'; }
+          xmWarm(); refresh(); paintTonics(); return; }
+        if (d.xm === 'go') { if (L.resting(S, Date.now()) || (S.wb && S.wb.until > Date.now()) || L.visiting(S)) { xmMsg = 'Finish what your party is doing first (camp, a shop visit or a world boss fight).'; paint(); return; }
+          if (!L.xmStart(S, Date.now())) return; bgKey = ''; save(); closeModal(); updateStage(); paintXmChip(); const x = L.xmOf(S); if (!x.seen) { x.seen = 1; xmScene('start'); } return; }
+        if (d.xm === 'leave') { L.xmLeave(S); bgKey = ''; closeModal(); save(); updateStage(); paintXmChip(); return; }
+        if (d.xm === 'gift') { const g = L.xmGift(S, Date.now()); if (g) { sfx.relic(); xmMsg = 'Inside: ' + g.canes + ' candy canes and a ' + g.tonic.name + '.'; } refresh(); paintTonics(); return; }
+        if (d.xm === 'star') { if (L.xmRetake(S)) xmMsg = 'The Evergreen Star is back in your pack.'; refresh(); return; }
+        if (d.xm === 'all') { const on = L.xmWorn(S, xmWho); for (const id of S.party) if (id && id !== xmWho && !String(id).startsWith('p_')) { L.xmWorn(S, id).forEach(w => L.xmWear(S, id, w, false)); on.forEach(w => L.xmWear(S, id, w)); } sfx.buy(); xmWarm(); xmMsg = 'The whole party is dressed up.'; refresh(); }
+      });
+    });
+  }
+  // Art for a new look loads once, then the windows and seats that show it repaint.
+  function xmWarm() { let n = 0; S.party.forEach(id => { const m = id && L.memberById(id); if (m) try { SP.render(m.cls, 1, lookHue(m)); n++; } catch (e) {} }); if (n) addEventListener('lhsprites', () => { updateSeats(true); updatePanel(true); if ($('xmbody') && !$('modal').hidden) { const st = $('modalbody').scrollTop; $('xmbody').innerHTML = xmHtml(); $('modalbody').scrollTop = st; } }, { once: true }); }
+  function xmScene(k, replay) {
+    const b = L.XMAS_STORY[k]; if (!b || sceneOpen) return; sceneOpen = true; let i = 0; $('modal').dataset.lock = '1';
+    const show = () => { const [who, art, text] = b.l[i], last = i === b.l.length - 1;
+      modal('<div class="scene-head"><span>' + L.XMAS.name + '</span><h2>' + esc(b.t) + '</h2></div><div class="line-box"><div class="spk xmspk">' + (art === 'lamp' ? icon('lamp') : '<img src="' + SP.spriteURL(art, 3, 0) + '" alt="">') + '</div><div><b>' + esc(who) + '</b><p>' + esc(text) + '</p></div></div>' +
+        '<div class="row" style="justify-content:space-between;align-items:center"><small class="muted">' + (i + 1) + ' / ' + b.l.length + '</small><button class="btn" id="s-next">' + (last ? (replay ? 'Close' : 'Onward') : 'Continue') + '</button></div>', md => {
+        const n = md.querySelector('#s-next'); n.onclick = () => { if (last) { delete $('modal').dataset.lock; closeModal(); sceneOpen = false; save(); } else { i++; show(); } }; n.focus(); }); };
+    show();
+  }
+  // Road news from the fight loop.
+  function xmEvent(e) {
+    if (e.type === 'xcane') floatText('+' + e.n + (e.n === 1 ? ' candy cane' : ' candy canes'), 'skill', FOE_X, 0.2);
+    else if (e.type === 'xcanecap') toast('star', 'Candy cane limit reached', 'No more from foes today. Stops cleared for the first time still pay.', '');
+    else if (e.type === 'xstop') {
+      sfx.relic(); const w = e.wear && L.xmWearById(e.wear); if (w) { L.xmWear(S, 'you', w.id); xmWarm(); }
+      toast('star', 'Light ' + e.stop + ' of 12 is home', (e.canes ? '+' + e.canes + ' candy canes.' : 'On to the next stop.') + (w ? ' You earned the ' + w.name + ' and put it on.' : '') + (e.star ? ' The Evergreen Star amulet is in your pack.' : ''), 'feat');
+      if (e.first && L.XMAS_STORY[e.stop]) (function go(n) { if (sceneOpen || !$('modal').hidden) { if (n < 120) setTimeout(() => go(n + 1), 1500); } else xmScene(e.stop); })(0); // waits for an open window to close
+    } else if (e.type === 'xdone') { bgKey = ''; toast('crown', 'The Christmas Road is done', 'Your party is back on floor ' + S.floor + '. You can walk the road again any time it is open.', 'feat'); }
+    else if (e.type === 'xwipe') { sfx.fail(); toast('lock', 'Your party fell', 'They warm up and try stop ' + e.stop + ' again.', 'warn'); }
+    else if (e.type === 'xclosed') { bgKey = ''; toast('star', 'The Christmas Road has closed', 'Your party is back on floor ' + S.floor + '. The stall stays open until ' + xmDate(L.XMAS.shopTo) + '.', ''); }
+    else if (e.type === 'snowball') { sfx.hit(); foeAnim.flash = tAnim + 0.15; foeAnim.shake = tAnim + 0.2; floatText('Snowball!', 'skill', FOE_X, 0.25); burst(W * FOE_X, H * 0.55, 22, ['#ffffff', '#dcefff', '#a9d4f0'], 45); }
+    else return false;
+    return true;
+  }
+  // The road's own scenery: a snowy lane at night with pines, lit cottages (or the Works' chimneys) and strings of lights.
+  function xmBackground(ci) {
+    const ch = L.XMAS_CH[ci], [c, x] = hiCanvas(), r = rngFrom(ci * 7 + 3), fy = Math.round(H * 0.7), snow = ci === 2 ? '#b9bccb' : '#e8f2fb';
+    const g = x.createLinearGradient(0, 0, 0, fy); g.addColorStop(0, ch.bg[1]); g.addColorStop(1, ch.bg[0]); x.fillStyle = g; x.fillRect(0, 0, W, fy);
+    for (let i = 0; i < 60; i++) { x.fillStyle = '#fff'; x.globalAlpha = 0.2 + r() * 0.6; x.beginPath(); x.arc(r() * W, r() * fy * 0.6, 0.25 + r() * 0.5, 0, 7); x.fill(); } x.globalAlpha = 1;
+    if (ci < 2) { x.fillStyle = '#fbf3d8'; x.beginPath(); x.arc(W * 0.12, fy * 0.2, 5, 0, 7); x.fill(); }
+    x.fillStyle = mix(ch.bg[0], '#8fb0d0', 0.35); x.beginPath(); x.moveTo(0, fy); for (let i = 0; i <= 8; i++) x.quadraticCurveTo(W * (i - 0.5) / 8, fy * (0.5 + r() * 0.12), W * i / 8, fy * (0.64 + r() * 0.06)); x.lineTo(W, fy); x.fill();
+    const pine = (px, s) => { for (let k = 0; k < 4; k++) { const w = s * (0.18 + k * 0.1), y = fy - s + k * s * 0.22; x.fillStyle = ci === 2 ? '#1c2028' : '#12382c'; x.beginPath(); x.moveTo(px, y - s * 0.06); x.lineTo(px + w, y + s * 0.28); x.lineTo(px - w, y + s * 0.28); x.fill(); x.fillStyle = snow; x.globalAlpha = 0.8; x.beginPath(); x.moveTo(px, y - s * 0.06); x.lineTo(px + w * 0.45, y + s * 0.09); x.quadraticCurveTo(px, y + s * 0.05, px - w * 0.45, y + s * 0.09); x.fill(); x.globalAlpha = 1; } };
+    const house = (hx, w, h) => { const t = fy - h, wall = ci === 1 ? '#8a5228' : ci === 2 ? '#1a1820' : '#4a3040';
+      x.fillStyle = wall; x.fillRect(hx, t, w, h); x.fillStyle = ci === 1 ? '#5a3010' : '#241a26'; x.beginPath(); x.moveTo(hx - 3, t); x.lineTo(hx + w / 2, t - w * 0.42); x.lineTo(hx + w + 3, t); x.fill();
+      x.strokeStyle = ci === 2 ? '#6a6878' : '#fff'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(hx - 3, t); x.lineTo(hx + w / 2, t - w * 0.42); x.lineTo(hx + w + 3, t); x.stroke();
+      for (const wx of [0.18, 0.6]) { const lg = x.createRadialGradient(hx + w * (wx + 0.1), t + h * 0.38, 1, hx + w * (wx + 0.1), t + h * 0.38, w * 0.4), co = ci === 2 ? '255,110,40' : '255,205,110'; lg.addColorStop(0, 'rgba(' + co + ',.5)'); lg.addColorStop(1, 'rgba(' + co + ',0)'); x.fillStyle = lg; x.fillRect(hx - w * 0.3, t - h * 0.2, w * 1.6, h * 1.2); x.fillStyle = 'rgb(' + co + ')'; rrect(x, hx + w * wx, t + h * 0.24, w * 0.22, h * 0.28, 1); x.fill(); }
+      if (ci === 2) { x.fillStyle = '#14121a'; x.fillRect(hx + w * 0.72, t - h * 0.9, w * 0.16, h * 0.9); for (let k = 0; k < 5; k++) { x.fillStyle = '#6a6474'; x.globalAlpha = 0.28 - k * 0.04; x.beginPath(); x.arc(hx + w * 0.8 + k * 4, t - h * 0.95 - k * 5, 3 + k * 1.6, 0, 7); x.fill(); } x.globalAlpha = 1; } };
+    for (let i = 0; i < 7; i++) pine(W * (0.04 + i * 0.155 + r() * 0.04), fy * (0.34 + r() * 0.16));
+    house(W * 0.3, W * 0.11, fy * 0.26); house(W * 0.5, W * 0.1, fy * 0.32); if (ci) house(W * 0.13, W * 0.09, fy * 0.22);
+    pine(W * 0.02, fy * 0.62); pine(W * 0.97, fy * 0.7);
+    const fg = x.createLinearGradient(0, fy, 0, H); fg.addColorStop(0, snow); fg.addColorStop(1, mix(snow, ch.bg[1], 0.72)); x.fillStyle = fg; x.beginPath(); x.moveTo(0, fy); x.quadraticCurveTo(W * 0.25, fy - 4, W * 0.5, fy); x.quadraticCurveTo(W * 0.75, fy + 2, W, fy - 2); x.lineTo(W, H); x.lineTo(0, H); x.fill();
+    x.strokeStyle = 'rgba(70,100,140,.22)'; x.lineWidth = 1.2; for (let i = 0; i < 9; i++) { const y = fy + 5 + i * (H - fy) / 9; x.beginPath(); x.moveTo(r() * W * 0.6, y); x.quadraticCurveTo(W * 0.5, y + 3, W * (0.7 + r() * 0.3), y); x.stroke(); }
+    const v = x.createRadialGradient(W / 2, H * 0.55, H * 0.3, W / 2, H * 0.55, W * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+    return c;
+  }
+  const XM_BULB = ['255,90,74', '255,212,90', '90,224,138', '90,184,255', '255,138,216'];
+  function xmLive(lit) { // lights overhead (one more glows for every stop cleared) and falling snow
+    const n = 12, sag = H * 0.07; ctx.strokeStyle = 'rgba(20,50,34,.9)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(0, 3); for (let i = 1; i <= 3; i++) ctx.quadraticCurveTo(W * (i - 0.5) / 3, 3 + sag * 2, W * i / 3, 3); ctx.stroke();
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, u = (t * 3) % 1, bx = t * W, by = 4 + sag * 4 * u * (1 - u), on = i < lit, co = XM_BULB[i % 5], p = 0.75 + 0.25 * Math.sin(tAnim * 2 + i);
+      if (on) { const g = ctx.createRadialGradient(bx, by, 0.5, bx, by, 9); g.addColorStop(0, 'rgba(' + co + ',' + 0.7 * p + ')'); g.addColorStop(1, 'rgba(' + co + ',0)'); ctx.fillStyle = g; ctx.fillRect(bx - 9, by - 9, 18, 18); }
+      ctx.fillStyle = on ? 'rgb(' + co + ')' : '#3a4250'; ctx.beginPath(); ctx.ellipse(bx, by, 1.5, 2.1, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { const s = 0.4 + (i * 37 % 10) / 10, y = (i * 53.7 + tAnim * (7 + s * 9)) % (H + 6) - 3, x = (i * 91.3 + Math.sin(tAnim * 0.7 + i) * 6 + tAnim * 2) % W; ctx.globalAlpha = 0.35 + s * 0.35; ctx.beginPath(); ctx.arc(x, y, s * 0.9, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  }
+
   // ---------- players online (heroes seen in the last 3 minutes) ----------
   async function loadOnline() {
     if (!CL || document.hidden) return;
@@ -10364,10 +10514,11 @@
     return (S.wd && S.wd.k && S.wd.k[id]) || '';
   }
   // The hue argument for a member's sprite: their outfit if they wear one, else their own tint.
-  function lookHue(m) {
+  // Festive wear (v176) goes on top of either; `plain` leaves it off.
+  function lookHue(m, plain) {
     if (!m) return 0;
-    const o = outfitOf(m.id);
-    return o && SP.OUTFITS && SP.OUTFITS[o] ? '0~' + o : (m.hue || 0);
+    const o = outfitOf(m.id), base = o && SP.OUTFITS && SP.OUTFITS[o] ? '0~' + o : (m.hue || 0), w = plain ? [] : L.xmWorn(S, m.id);
+    return w.length ? base + (String(base).includes('~') ? '~' : '~~') + w.join('+') : base;
   }
   const outfitHue = o => o && SP.OUTFITS && SP.OUTFITS[o] ? '0~' + o : 0;
   // ---- war banners (b.*): drawn as inline SVG; keep ids and prices in step with CAT in infra/lambda/looks.js ----
