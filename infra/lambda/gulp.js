@@ -6,14 +6,17 @@
 // 2026: rarer, ~800 morsels a goblin, about 16-22 days with 3-4 heroes feeding 12 a day). A hit "stirs" Gulp (at most
 // one goblin per GAP); the goblin bursts out when an NP+ hero is online (seen in the last 3 minutes), within STIR.
 // It lasts LIFE with health HPX maxed assaults per NP+ hero online. The fight and loot are in goblin.js.
+// A maxed assault is CEIL monsters' worth of the hero's deepest floor + 10, on the game's curve (foehp.js). It used the
+// pre-v146 curve, ~19,000x the game's health at floor 376 (Kyvia, 15 Dec 2026). John, 23 Dec 2026: fix the curve only,
+// keep the difficulty (offered: 2 monsters' worth of the deepest floor, ~3 good assaults a hero).
 const D = require('@aws-sdk/client-dynamodb'), crypto = require('crypto');
 const db = new D.DynamoDBClient({}), { BOSS: T, HEROES: H, SAVES } = process.env;
 const trust = require('./trust'); // v140: morsels are paid with gold the server trusts (trust.js)
 const res = (c, b) => ({ statusCode: c, body: JSON.stringify(b) }), S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
 const pidOf = s => crypto.createHash('sha256').update('lh:' + s).digest('hex').slice(0, 16);
 const DAY = 12, B = 2.5e-6, K = 2.5e-6, CAPP = .02, GAP = 72 * 36e5, STIR = 48 * 36e5, LIFE = 30 * 6e4, HPX = 2.5, CEIL = 150;
-const M = Math.max, mn = Math.min, fh = f => 10 * (1.22 ** (f - 1) * 1.03 ** M(0, f - 60) * 1.04 ** M(0, f - 140)) ** .4 * 1.0108 ** (M(0, f - 15) + M(0, f - 40));
-const n = (i, k) => i && i[k] ? +i[k].N : 0;
+const M = Math.max, mn = Math.min, fh = require('./foehp');
+const n = (i, k) => i && i[k] ? +i[k].N : 0, maxed = h => CEIL * fh(mn(1500, n(h, 'fl') + 10));
 const get = async (w, s) => (await db.send(new D.GetItemCommand({ TableName: T, Key: { w: S(w), s: S(s) } }))).Item;
 const upd = (w, s, e, v, c, nm) => db.send(new D.UpdateItemCommand({ TableName: T, Key: { w: S(w), s: S(s) }, UpdateExpression: e, ExpressionAttributeValues: v, ConditionExpression: c, ExpressionAttributeNames: nm, ReturnValues: 'ALL_NEW' }));
 const tryU = async (...a) => { try { return (await upd(...a)).Attributes; } catch (x) { if (x.name === 'ConditionalCheckFailedException') return null; throw x; } };
@@ -27,7 +30,7 @@ async function tick(g, now) {
     if (now - n(g, 'stir') > STIR) return (await tryU('gulp', '#', 'REMOVE stir', undefined, 'attribute_exists(stir)')) || g;
     const on = ((await db.send(new D.ScanCommand({ TableName: H }))).Items || []).filter(h => n(h, 'np') >= 1 && now - n(h, 'seen') < 18e4 && !h.ban);
     if (!on.length) return g;
-    const id = now.toString(36), hp = HPX * on.reduce((a, h) => a + CEIL * fh(mn(1500, n(h, 'fl') + 10)), 0);
+    const id = now.toString(36), hp = HPX * on.reduce((a, h) => a + maxed(h), 0);
     const g2 = await tryU('gulp', '#', 'SET gid=:i, gu=:u REMOVE stir', { ':i': S(id), ':u': N(now + LIFE) }, 'attribute_not_exists(gid) AND attribute_exists(stir)');
     if (!g2) return get('gulp', '#');
     await upd('gob#' + id, '#', 'SET hp=:h, cy=:c, gu=:u, n=:n ADD #t :z', { ':h': N(hp), ':c': N(n(g2, 'cyc')), ':u': N(now + LIFE), ':n': N(on.length), ':z': N(0) }, undefined, { '#t': 'total' });
@@ -65,7 +68,7 @@ exports.handler = async (e) => {
   const cyc = n(g, 'cyc'), feeders = (await db.send(new D.QueryCommand({ TableName: T, KeyConditionExpression: 'w=:w', ExpressionAttributeValues: { ':w': S('gulpc#' + cyc) } }))).Items || [];
   const mine = feeders.find(i => i.s.S === me), td = await get(day, me);
   let gob = null, prev = null;
-  if (g.gid) { const id = g.gid.S, ev = await get('gob#' + id, '#'), my = await get('gob#' + id, me); gob = { id, until: n(g, 'gu'), hp: n(ev, 'hp'), total: n(ev, 'total'), me: { last: n(my, 'last'), score: n(my, 'score') } }; }
+  if (g.gid) { const id = g.gid.S, ev = await get('gob#' + id, '#'), my = await get('gob#' + id, me); gob = { id, until: n(g, 'gu'), hp: n(ev, 'hp'), total: n(ev, 'total'), cap: maxed(h), me: { last: n(my, 'last'), score: n(my, 'score') } }; }
   if (g.prev) { const id = g.prev.S, ev = await get('gob#' + id, '#'), my = await get('gob#' + id, me); prev = { id, killed: n(ev, 'total') >= n(ev, 'hp'), me: { score: n(my, 'score'), cl: !!(my && my.cl) } }; }
   return res(200, { ok: true, fed: n(g, 'fed'), m: n(g, 'm'), stir: !!g.stir, gob, prev, mine: { m: n(mine, 'm'), w: n(mine, 'wt'), today: n(td, 'n') },
     top: feeders.sort((x, y) => n(y, 'm') - n(x, 'm')).slice(0, 10).map(i => ({ name: i.nm.S, cls: i.c.S, m: n(i, 'm') })) });

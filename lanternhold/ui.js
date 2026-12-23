@@ -1,4 +1,4 @@
-/* lh-build 202612100014 */
+/* lh-build 202612230336 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1043,14 +1043,16 @@
     if (L.visiting(S)) { document.body.classList.remove('resting'); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
     document.body.classList.toggle('resting', L.resting(S, nowMs));
     if (L.resting(S, nowMs)) { drawCamp(nowMs); requestAnimationFrame(render); return; }
+    const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
-    const key = b.name + W + 'x' + H;
-    if (key !== bgKey) { bgCanvas = buildBackground(b, Math.floor((S.floor - 1) / 10) + 3); bgKey = key; }
+    const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
+    if (key !== bgKey) { bgCanvas = xm >= 0 ? xmBackground(xm) : buildBackground(b, Math.floor((S.floor - 1) / 10) + 3); bgKey = key; }
     ctx.drawImage(bgCanvas, 0, 0, W, H);
     const floorY = Math.round(H * 0.7);
     const breach = drawBreach(floorY), nxUp = !!(S.nx && S.nx.ph === 1);
 
-    [W * 0.17, W * 0.83].forEach((tx, i) => {
+    if (xm >= 0) xmLive(S.xmas.stop - 1);
+    else [W * 0.17, W * 0.83].forEach((tx, i) => {
       tx = Math.round(tx); const ty = Math.round(floorY * 0.42) - 3;
       const fl = Math.sin(tAnim * 13 + i * 2) + Math.sin(tAnim * 7.3 + i);
       const gr = ctx.createRadialGradient(tx, ty, 1, tx, ty, 34 + fl * 2);
@@ -1070,7 +1072,7 @@
     // foe
     const foe = S.foe, fxC = Math.round(W * FOE_X);
     if (foe && !nxUp) {
-      const fk = foe.name + foe.max + S.floor + S.foeIdx;
+      const fk = foe.name + foe.max + S.floor + (foe.xm ? 'x' + S.xmas.n : S.foeIdx);
       if (foeAnim.key !== fk) { foeAnim.key = fk; foeAnim.born = tAnim; }
       foeAnim.obj = foe; if (ghost) ghostFall(); if (swarm.show) swarmFall();
       const spr = sprite(foe.sprite, foe.chest ? 0 : foeHue(foe), tAnim < foeAnim.flash);
@@ -1253,6 +1255,7 @@
       case 'shufblock': flog('fight', nm(e.id) + ' <b class="good">holds the line</b> behind Shield Wall: the formation stays put'); break;
       case 'shufend': flog('party', 'Your line snaps back into marching order', 'shufend', 3000); break;
       case 'ambush': if (e.first) flog('fight', e.guarded ? nm(e.target) + ' guards the rear from an ambush' : '<b class="bad">Ambush!</b> ' + nm(e.target) + ' is hit from behind'); break;
+      case 'xstop': flog('fight', '<b class="good">Christmas Road:</b> stop ' + e.stop + ' cleared' + (e.canes ? ', +' + e.canes + ' candy canes' : '')); break;
       case 'mercy': flog('fight', '<b class="good">Mercy Corps:</b> ' + esc(e.who) + (e.kind === 'wounded' ? ' is wounded on the path' : ' is held captive')); break;
       case 'cage': flog('fight', '<b class="good">A caged scout!</b> Defeat ' + esc(e.name) + ' within ' + L.CAGE_TIME + 's to free him'); break;
       case 'cagefled': flog('fight', 'The caged scout’s captor got away'); break;
@@ -1290,11 +1293,11 @@
       case 'sigil': flog('loot', 'Found <b>' + e.n + ' Sigils</b>'); break;
       case 'egg': flog('loot', 'Found an <b class="r-' + e.egg.r + '" style="color:var(--rc)">' + petRarN(e.egg.r) + ' ' + esc(L.petKind(e.egg.k).egg) + '</b>'); break;
       case 'relic': flog('loot', 'Relic: <b>' + esc(e.relic.name) + '</b>' + (e.level > 1 ? ' (level ' + e.level + ')' : '')); break;
-      case 'goblinflee': flog('loot', '<b class="bad">The Loot Goblin escaped</b>' + (e.item ? ' with ' + esc(L.gearName(e.item)) : '')); break;
+      case 'goblinflee': flog('loot', '<b class="bad">The ' + L.gobName() + ' escaped</b>' + (e.item ? ' with ' + esc(L.gearName(e.item)) : '')); break;
       case 'lock': flog('fight', e.rogue ? nm(e.rogue) + ' kneels at a <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> and starts picking the lock' : 'A <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> bars the way, but nobody in the party can pick it. Bring a Rogue.'); break;
       case 'lockpass': flog('fight', 'The party walks past the ' + (e.k === 'door' ? 'locked door' : 'locked chest')); break;
       case 'lockopen': flog('loot', (e.id ? nm(e.id) : 'Your Rogue') + ' opens the ' + (e.k === 'door' ? 'door' : 'chest') + ': <b class="good">' + (e.gold ? fmt(e.gold) + ' gold' : fmt(e.dust) + ' Dust') + '</b>' + (e.sigil ? ' and a <b>Sigil</b>' : '')); break;
-      case 'goblinkill': flog('loot', '<b class="good">Loot Goblin slain</b>' + (e.item ? ', ' + esc(L.gearName(e.item)) + ' recovered' : '')); break;
+      case 'goblinkill': flog('loot', '<b class="good">' + L.gobName() + ' slain</b>' + (e.item ? ', ' + esc(L.gearName(e.item)) + ' recovered' : '')); break;
       case 'herolevel': flog('party', nm('you') + ' reaches <b>hero level ' + e.lv + '</b>'); break;
     }
   }
@@ -1434,10 +1437,11 @@
         if (e.dmg) floatText(fmt(e.dmg), 'crit', FOE_X, 0.38);
         if (e.cls === 'healer') burst(a.x, a.y, 16, ['#9be87a', '#d6ffc2'], 30);
         tone(440, 0.12, 'triangle', 0.035, 880);
+      } else if (e.type[0] === 'x' && xmEvent(e) || e.type === 'snowball' && xmEvent(e)) {
       } else if (e.type === 'kill') {
         kills++;
         const f = e.foe, seen = foeAnim.obj === f ? tAnim - foeAnim.born : 0;
-        if (!f.boss && !f.world && !f.goblin && seen < SWARM_FAST && swarmFloor()) { swarmAdd(f, e.gold || 0); kills--; }
+        if (!f.boss && !f.world && !f.goblin && !f.xm && seen < SWARM_FAST && swarmFloor()) { swarmAdd(f, e.gold || 0); kills--; }
         else if (seen < SHOW_MIN) { kills--; ghostShow(f, e.gold || 0, seen); }
         else { gold += e.gold; foeDies(f, foeAnim.cx, foeAnim.cy, foeAnim.w, foeAnim.h); }
         if (f.boss) { sfx.boss(); if (e.first && !(S.maxFloor % 10 === 0 && L.regionNeed(S, S.maxFloor + 1))) toast('crown', f.name + ' defeated', 'The way down is open.', ''); }
@@ -1463,10 +1467,10 @@
         if (e.gob) sendGoblin(e.gob, e.score, e.fell, e.ck, e.iv); else sendAssault(e.score, e.fell, e.ck, e.iv);
       } else if (e.type === 'goblinflee') {
         sfx.fail(); floatText(e.item ? 'Stolen!' : 'Escaped!', 'crit', 0.5, 0.3);
-        if (e.item) toast('bag', e.again ? 'He got away again' : 'The Loot Goblin stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.' + (e.left < 0.995 ? ' He keeps his wounds: ' + Math.max(1, Math.round(e.left * 100)) + '% health left.' : ''), 'warn');
+        if (e.item) toast('bag', e.again ? 'He got away again' : 'The ' + L.gobName() + ' stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.' + (e.left < 0.995 ? ' He keeps his wounds: ' + Math.max(1, Math.round(e.left * 100)) + '% health left.' : ''), 'warn');
       } else if (e.type === 'goblinkill') {
         sfx.relic(); floatText(e.item ? 'Got it back!' : 'Goblin slain!', 'skill', FOE_X, 0.2);
-        toast('bag', e.item ? 'You got it back' : 'Loot Goblin slain', e.item ? L.gearName(e.item) + ' is back in your pack, and the goblin dropped a fat purse of gold.' : 'It dropped a fat purse of gold. Your pack is safe.', 'feat');
+        toast('bag', e.item ? 'You got it back' : L.gobName() + ' slain', e.item ? L.gearName(e.item) + ' is back in your pack, and the goblin dropped a fat purse of gold.' : 'It dropped a fat purse of gold. Your pack is safe.', 'feat');
       } else if (e.type === 'mercy') {
         sfx.relic(); floatText(e.kind === 'wounded' ? 'A wounded medic!' : 'A captive medic!', 'skill', 0.5, 0.2);
         if (e.kind === 'wounded') toast('cross', 'A Mercy Corps companion is hurt', esc(e.who) + ' lies wounded on the path. Your healers will mend them; Lantern Hymn and your taps help too. Heal them to full within ' + L.AID_TIME + ' seconds for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.', 'feat');
@@ -2008,20 +2012,23 @@
   let tonicKey = '';
   function paintTonics() {
     const now = Date.now(), box = $('tonicbar');
-    const act = L.TONICS.filter(t => L.tonicLeft(S, t.id, now) > 0), carry = L.TONICS.filter(t => !L.tonicLeft(S, t.id, now) && (S.items[t.id] || 0) > 0);
+    const TL = L.TONICS.concat(L.XTONICS), snow = !S.hc && (S.items && S.items.snowball) || 0, sl = Math.ceil(L.snowLeft(S, now));
+    const act = TL.filter(t => L.tonicLeft(S, t.id, now) > 0), carry = TL.filter(t => !L.tonicLeft(S, t.id, now) && (S.items[t.id] || 0) > 0);
     const mer = [L.mercyXpOn(S, now) && ['mx', 'Mercy rescue: +' + L.RESCUE_FX.xp * 100 + '% hero XP', S.mercyXp], L.mercyAidOn(S, now) && ['ma', 'Mercy’s Thanks: +' + L.AID_FX.pdps * 100 + '% damage and healing', S.mercyAid]].filter(Boolean);
-    const key = act.map(t => t.id + (S.items[t.id] || 0)).join() + '|' + carry.map(t => t.id + S.items[t.id]).join() + '|' + mer.map(m => m[0]).join();
-    box.hidden = !act.length && !carry.length && !mer.length;
+    const key = act.map(t => t.id + (S.items[t.id] || 0)).join() + '|' + carry.map(t => t.id + S.items[t.id]).join() + '|' + mer.map(m => m[0]).join() + '|' + snow;
+    box.hidden = !act.length && !carry.length && !mer.length && !snow;
     if (key !== tonicKey) {
       tonicKey = key;
       // An active tonic still shows how many more you carry, so a stack never seems to vanish when you drink one.
       box.innerHTML = act.map(t => '<button class="tonic on" data-tonic="' + t.id + '" title="' + esc(t.name + ': ' + t.desc) + ((S.items[t.id] || 0) > 0 ? ' Tap to drink another and add time (' + S.items[t.id] + ' left).' : '') + '">' + icon(t.icon) + '<span></span>' + ((S.items[t.id] || 0) > 0 ? '<i class="tcount">&times;' + S.items[t.id] + '</i>' : '') + '</button>').join('') +
         carry.map(t => '<button class="tonic" data-tonic="' + t.id + '" title="Drink ' + esc(t.name) + ': ' + esc(t.desc) + '">' + icon(t.icon) + '<span>&times;' + S.items[t.id] + '</span></button>').join('') +
-        mer.map(m => '<span class="tonic mercy on" data-mer="' + m[0] + '" title="' + esc(m[1]) + '">' + icon('cross') + '<span></span></span>').join('');
+        mer.map(m => '<span class="tonic mercy on" data-mer="' + m[0] + '" title="' + esc(m[1]) + '">' + icon('cross') + '<span></span></span>').join('') +
+        (snow ? '<button class="tonic snowb" data-snow title="Throw a Snowball: the foe cannot strike for ' + L.XMAS_SNOW_S + ' seconds"><i class="sball"></i><span></span></button>' : '');
     }
+    if (snow) { const q = box.querySelector('.snowb'); if (q) { q.disabled = sl > 0; q.querySelector('span').textContent = sl > 0 ? sl + 's' : '\u00d7' + snow; } }
     box.querySelectorAll('.tonic.on').forEach(b => { const m = b.dataset.mer && mer.find(x => x[0] === b.dataset.mer); b.querySelector('span').textContent = fmtTime(m ? Math.max(0, (m[2] - now) / 1000) : L.tonicLeft(S, b.dataset.tonic, now)); });
   }
-  $('tonicbar').addEventListener('click', e => { const b = e.target.closest('[data-tonic]'); if (b) drink(b.dataset.tonic); });
+  $('tonicbar').addEventListener('click', e => { if (e.target.closest('[data-snow]')) { const evs = []; if (L.throwSnow(S, Date.now(), evs)) { evs.forEach(xmEvent); paintTonics(); save(); } else toast('star', 'No one to throw at', S.foe && S.foe.world ? 'World bosses shrug off Snowballs.' : 'Wait for a foe that fights back.', ''); return; } const b = e.target.closest('[data-tonic]'); if (b) drink(b.dataset.tonic); });
   setInterval(paintTonics, 1000);
 
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -2791,7 +2798,7 @@
     })();
     let h = '<div class="doll">' +
       '<div class="dcol">' + ['head', 'neck', 'chest', 'legs'].map(slotTile).join('') + '</div>' +
-      '<div class="dmid"><div class="dfig" data-prof="' + gearWho + '" role="button" tabindex="0" title="About ' + esc(m.name) + '"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""><b>' + esc(m.name) + '</b>' + classTag(m.cls) + '</div>' + (wardOn() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn" id="g-ward" title="Outfits and lanterns">' + icon('star') + 'Wardrobe</button>' : '') +
+      '<div class="dmid"><div class="dfig" data-prof="' + gearWho + '" role="button" tabindex="0" title="About ' + esc(m.name) + '"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""><b>' + esc(m.name) + '</b>' + classTag(m.cls) + '</div>' + (wardOn() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn" id="g-ward" title="Outfits and lanterns">' + icon('star') + 'Wardrobe</button>' : '') + (xmHas() && !S.hc && !String(gearWho).startsWith('p_') ? '<button class="wdbtn xmbtn" id="g-xmas" title="Christmas wear, over any outfit">' + icon('star') + 'Christmas wear</button>' : '') +
       '<div class="dstats">' + totals + jobTiles + '</div></div>' +
       '<div class="dcol">' + ['main', 'off', 'neck2', 'feet'].map(slotTile).join('') + '</div>' +
       '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div></div>' +
@@ -2833,6 +2840,7 @@
     if (e.target.closest('#g-best')) { const n = L.equipBest(S, gearWho), k = L.lockedSlots(S, gearWho); if (n) { sfx.buy(); toast('gear-armor', 'Best gear on', n + (n === 1 ? ' piece' : ' pieces') + ' equipped on ' + L.memberById(gearWho).name + '.' + (k ? ' Skipped ' + k + ' locked ' + (k === 1 ? 'slot' : 'slots') + '.' : ''), ''); updateGear(true); updateSeats(true); } return; }
     const ul = e.target.closest('[data-unlock]'); if (ul) { unlockModal(gearWho, ul.dataset.unlock); return; }
     const ps = e.target.closest('[data-pos]'); if (ps) { slotPicker(gearWho, ps.dataset.pos); return; }
+    if (e.target.closest('#g-xmas')) { openXmas('dress', gearWho); return; }
     if (e.target.closest('#g-ward')) { openWardrobe('k', gearWho); return; }
     if (e.target.closest('.dfig')) { profileModal(gearWho); return; }
     const it = e.target.closest('[data-item]'); if (it) { if ((e.ctrlKey || e.metaKey) && linkItem(L.itemOf(S, it.dataset.item))) return; itemModal(it.dataset.item); }
@@ -3853,6 +3861,7 @@
     $('btn-rekindle').disabled = e <= 0 || !rk;
     $('rekindlenote').textContent = !rk ? 'Rekindling opens at hero level ' + L.unlockOf('rekindle').lv + ', from floor ' + L.REKINDLE_FLOOR + ' or deeper. ' + heroName() + ' is hero level ' + L.heroLv(S) + '.'
       : S.maxFloor < L.REKINDLE_FLOOR ? 'Reach floor ' + L.REKINDLE_FLOOR + ' on this descent to rekindle. You are on floor ' + S.maxFloor + '.'
+      : !L.headFull(S) ? 'This descent began at floor ' + S.headAt + '. It pays full Embers and Kindling from floor ' + L.headGoal(S) + '; until then only the floors since your start count.'
       : 'Deeper floors give more Embers. Most delvers rekindle when progress slows down.';
     paintNp();
   }
@@ -3955,16 +3964,48 @@
       };
     });
   });
+  // v175 head start (John, 23 Dec 2026): pick the floor the next descent begins on, paid in Kindling.
   $('btn-rekindle').addEventListener('click', () => {
     const e = L.embersFor(S); if (e <= 0 || !gateUse('rekindle')) return;
-    modal('<div class="center"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><h2>Rekindle now?</h2><p>Gold, floors and training reset to the start. You keep your companions, gear, relics, story and feats, and gain <b style="color:var(--ember)">' + fmt(e) + ' Embers</b> for +' + fmt(e * 4) + '% damage and gold.</p><div class="row" style="justify-content:center"><button class="btn ghost" id="m-no">Not yet</button><button class="btn" id="m-yes">Rekindle</button></div></div>', m => {
+    const have = L.headKindling(S), starts = L.headStarts(S), goal = L.headGoal(S);
+    const row = f => { const c = L.headCost(f), off = c > have; return '<label class="hstart' + (off ? ' off' : '') + '"><input type="radio" name="hstart" value="' + f + '"' + (f === 1 ? ' checked' : '') + (off ? ' disabled' : '') + '><span>Floor ' + f + '</span><em>' + (c ? icon('flame') + c + ' Kindling' : 'Free') + '</em></label>'; };
+    const pick = starts.length < 2 ? '' : '<fieldset class="hstarts"><legend>Start the next descent at</legend>' + starts.map(row).join('') +
+      '<p class="note small">You will have ' + fmt(have) + ' Kindling. A deeper start pays full Embers from floor ' + goal + '. Rekindle before that and only the floors since your start count.</p></fieldset>';
+    modal('<div class="center"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><h2>Rekindle now?</h2><p>Gold, floors and training reset to the start. You keep your companions, gear, relics, story and feats, and gain <b style="color:var(--ember)">' + fmt(e) + ' Embers</b> for +' + fmt(e * 4) + '% damage and gold.</p>' + pick + '<div class="row" style="justify-content:center"><button class="btn ghost" id="m-no">Not yet</button><button class="btn" id="m-yes">Choose a path</button></div></div>', m => {
       m.querySelector('#m-no').onclick = closeModal;
-      m.querySelector('#m-yes').onclick = () => {
-        const kind = L.skillPointsFor(S), got = L.rekindle(S); closeModal(); sfx.relic(); save();
-        toast('flame', 'The lantern burns brighter', '+' + fmt(got) + ' Embers and +' + kind + ' Kindling. The descent begins again.', 'feat');
-        $('auto').checked = true; switchTab('party'); updatePanel(true); updateAbilities(true);
-      };
+      m.querySelector('#m-yes').onclick = () => { const on = m.querySelector('input[name=hstart]:checked'); pathModal(on ? +on.value : 1); };
     });
+  });
+  // v177 Rekindle paths (John, 23 Dec 2026): the second window of a Rekindle. Nothing resets until a button here is
+  // pressed. Picking a card only marks it; "No path" plays exactly as before.
+  const pathCard = (p, tag, attr) => '<' + tag + ' class="pathc" style="--pc:' + p.color + '"' + (attr || '') + '><span class="ic">' + icon(p.icon) + '</span><b>' + p.name + '</b><span class="up">' + p.up + '</span><span class="dn">' + p.down + '</span><small>' + p.tip + '</small></' + tag + '>';
+  function pathModal(start) {
+    let pick = null;
+    modal('<div class="center"><h2>Choose your path</h2><p class="pathlead">It lasts until your next Rekindle.</p></div><div class="paths" role="radiogroup" aria-label="Paths">' +
+      L.PATHS.map(p => pathCard(p, 'button', ' type="button" role="radio" aria-checked="false" data-path="' + p.id + '"')).join('') +
+      '</div><div class="prow"><button class="btn ghost" id="m-nopath">No path</button><button class="btn" id="m-path" disabled>Rekindle</button></div>', m => {
+      const go = id => {
+        const kind = L.skillPointsFor(S), got = L.rekindle(S, start, id), p = L.pathOf(S); closeModal(); if (!got) return; sfx.relic(); save();
+        toast('flame', 'The lantern burns brighter', '+' + fmt(got) + ' Embers and +' + kind + ' Kindling. ' + (S.headAt > 1 ? 'The descent begins at floor ' + S.headAt : 'The descent begins again') + (p ? ' on the ' + p.name + '.' : '.'), 'feat');
+        $('auto').checked = true; switchTab('party'); updatePanel(true); updateAbilities(true); paintPath();
+      };
+      m.querySelectorAll('[data-path]').forEach(b => { b.onclick = () => {
+        pick = b.dataset.path; m.querySelector('#m-path').disabled = false;
+        m.querySelectorAll('[data-path]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+      }; });
+      m.querySelector('#m-nopath').onclick = () => go('');
+      m.querySelector('#m-path').onclick = () => { if (pick) go(pick); };
+    });
+  }
+  // The badge beside the Map button: which path this run is on. Tapping it shows what the path gives and costs.
+  function paintPath() {
+    const b = $('pathchip'), p = L.pathOf(S), k = p ? p.id : ''; if (!b || b.dataset.k === k) return;
+    b.dataset.k = k; b.hidden = !p; if (!p) return;
+    b.style.setProperty('--pc', p.color); b.setAttribute('aria-label', p.name); b.innerHTML = icon(p.icon) + '<span>' + p.name + '</span>';
+  }
+  $('pathchip').addEventListener('click', () => {
+    const p = L.pathOf(S); if (!p) return;
+    modal('<div class="center"><h2>Your path</h2><p class="pathlead">It lasts until your next Rekindle.</p></div><div class="paths">' + pathCard(p, 'div') + '</div><p class="note small">World bosses, the Ember Ring and Expeditions ignore it.</p><div class="row" style="justify-content:center"><button class="btn" id="m-no">Close</button></div>', m => { m.querySelector('#m-no').onclick = closeModal; });
   });
 
   // ---------- skill tree and Kindling ----------
@@ -4254,17 +4295,20 @@
   // When Acts Two to Four open, in the player's own time zone (Fri 4 Dec 2026, midnight Eastern).
   function actTwoWhen() { const d = new Date(L.ACT_TWO_AT); return d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
   function updateStage() {
+    paintPath();
     const b = L.biomeOf(S.floor), cyc = L.depthCycle(S.floor);
     $('floor').textContent = S.floor;
-    $('biome').textContent = S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
-    document.documentElement.style.setProperty('--accent', b.accent);
-    $('prev').disabled = S.floor <= 1;
-    $('next').disabled = S.floor >= S.maxFloor;
+    const xm = L.xmOn(S, Date.now()) ? S.xmas : null, xmc = xm && L.xmCh(xm.stop);
+    $('floor').previousElementSibling.textContent = xm ? 'Stop' : 'Floor'; if (xm) $('floor').textContent = Math.min(12, xm.stop);
+    $('biome').textContent = xm ? xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
+    document.documentElement.style.setProperty('--accent', xm ? xmc.accent : b.accent);
+    $('prev').disabled = !!xm || S.floor <= 1;
+    $('next').disabled = !!xm || S.floor >= S.maxFloor;
     const boss = L.isBossFloor(S.floor);
-    const pk = S.floor + ':' + S.foeIdx + ':' + boss;
+    const xmb = xm && L.xmBossStop(xm.stop) && xm.n >= L.XMAS_FOES, xmi = xm ? Math.floor(xm.n / L.XMAS_FOES * 10) : 0, pk = xm ? 'x' + xm.stop + ':' + (xmb ? 'b' : xmi) : S.floor + ':' + S.foeIdx + ':' + boss;
     if (pk !== lastPipKey) {
       lastPipKey = pk;
-      $('pips').innerHTML = boss ? '<i class="boss now"></i>' : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
+      $('pips').innerHTML = (xm ? xmb : boss) ? '<i class="boss now"></i>' : xm ? Array.from({ length: 10 }, (_, i) => '<i class="' + (i < xmi ? 'done' : i === xmi ? 'now' : '') + '"></i>').join('') : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
     }
     $('goalch').textContent = 'Chapter ' + L.chapterOf(S);
     { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } else if (S.maxFloorEver > L.STORY_END && !L.crystalOpen(S)) g = 'Open the Eternal Crystal in Skills > Rekindle'; else if (L.crystalOpen(S) && S.maxFloorEver > L.STORY_END) g = 'Climb the Eternal Crystal: best depth ' + ((S.crystal && S.crystal.best) || 0); if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
@@ -4273,10 +4317,10 @@
     if (f) {
       $('foename').textContent = f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
       if (f.goblin && !f.seen) { f.seen = 1; goblinArrives(f); }
-      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin ? 'Thief' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
+      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin || f.grump ? 'Thief' : f.xm && f.boss ? 'Road boss' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
       { const sp = f.sp && L.SPECIALS[f.sp], mk = (f.mods || []).join(',') + '|' + (f.sp || ''); if (mk !== lastModKey) { lastModKey = mk; $('foemods').innerHTML = (sp ? '<span class="mod m-sp' + (sp.dot ? ' m-' + sp.dot : '') + '" title="' + esc(sp.desc + (sp.dot ? '. ' + (sp.dot === 'burn' ? 'Burns' : 'Poison') + ' last ' + L.DOT_FIGHTS + ' fights.' : '.')) + '">' + esc(sp.name) + '</span>' : '') + (f.mods || []).map(m => '<span class="mod m-' + m + '" title="' + esc(L.MODS[m].desc) + '">' + esc(L.MODS[m].name) + '</span>').join(''); } }
       if (f.world && S.wb && S.wb.gob) {
-        const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + S.wb.score) / hp);
+        const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + Math.min(S.wb.score, S.wb.cap || Infinity)) / hp);
         $('hpbar').style.width = left * 100 + '%'; $('wardbar').style.width = '0%';
         $('hptext').textContent = Math.ceil(left * 100) + '% left · your damage ' + fmt(Math.floor(S.wb.score)) + (L.gobDash(S, Date.now()) ? (L.gobRogue(S) ? ' · it dashes, your Rogue keeps up!' : ' · it dashed away!') : '');
       } else if (f.world && S.wb) {
@@ -4289,8 +4333,8 @@
         $('hptext').textContent = f.wounded ? 'Health ' + fmt(Math.max(0, f.hp)) + ' / ' + fmt(f.max) + ' · heal them to full' : fmt(Math.max(0, f.hp)) + ' / ' + fmt(f.max) + (f.ward > 0 ? ' + ' + fmt(f.ward) + ' ward' : '') + (f.shield > 0 ? ' · Shield ' + Math.ceil(f.shield * 100) + '%: tap to break' : '');
         $('hpbar').parentNode.classList.toggle('shielded', f.shield > 0); $('hpbar').parentNode.classList.toggle('aid', !!f.wounded);
       }
-      $('lanternwrap').classList.toggle('vh', !!(!f.boss && !f.goblin && !f.world && !f.wounded)); $('lanternwrap').classList.toggle('aid', !!f.wounded); $('lanternwrap').classList.toggle('flee', !!f.goblin); $('lanternwrap').classList.toggle('wb', !!f.world); $('hpbar').parentNode.classList.toggle('wb', !!f.world);
-      { const n = (S.items && S.items.oil) || 0; $('b-oil').hidden = !f.boss || !n || S.lantern <= 0; $('b-oil').textContent = 'Pour lantern oil (' + n + ')'; }
+      $('lanternwrap').classList.toggle('vh', !!((!f.boss || f.xm) && !f.goblin && !f.world && !f.wounded)); $('lanternwrap').classList.toggle('aid', !!f.wounded); $('lanternwrap').classList.toggle('flee', !!f.goblin); $('lanternwrap').classList.toggle('wb', !!f.world); $('hpbar').parentNode.classList.toggle('wb', !!f.world);
+      { const n = (S.items && S.items.oil) || 0; $('b-oil').hidden = !f.boss || f.xm || !n || S.lantern <= 0; $('b-oil').textContent = 'Pour lantern oil (' + n + ')'; }
       if (f.world && S.wb) {
         const left = Math.max(0, (S.wb.until - Date.now()) / 1000);
         $('lanternbar').style.width = (left / L.WB_TIME * 100) + '%';
@@ -4647,21 +4691,222 @@
 
   // ---------- Loot Goblin ----------
   function goblinArrives(f) {
-    sfx.boss(); floatText('Loot Goblin!', 'crit', 0.5, 0.3);
-    if (f.goblin === 2) toast('bag', 'There he is!', 'The Loot Goblin has ' + L.gearName(S.goblin.item) + '. Bring him down in ' + L.GOBLIN_TIME + ' seconds to get it back.', 'feat');
-    else toast('bag', 'A Loot Goblin!', 'Kill it within ' + L.GOBLIN_TIME + ' seconds or it steals an item from your pack. Strike fast and use your abilities. Worn gear is safe.', 'feat');
+    sfx.boss(); floatText('' + L.gobName() + '!', 'crit', 0.5, 0.3);
+    if (f.goblin === 2) toast('bag', 'There he is!', 'The ' + L.gobName() + ' has ' + L.gearName(S.goblin.item) + '. Bring him down in ' + L.GOBLIN_TIME + ' seconds to get it back.', 'feat');
+    else toast('bag', 'A ' + L.gobName() + '!', 'Kill it within ' + L.GOBLIN_TIME + ' seconds or it steals an item from your pack. Strike fast and use your abilities. Worn gear is safe.', 'feat');
   }
   let gobKey = '';
   function paintGoblinHunt() {
     const g = S.goblin, el = $('gobhunt'), k = g ? g.floor + '|' + g.item.uid + '|' + (S.maxFloor >= g.floor) : '';
     if (k === gobKey) return; gobKey = k; el.hidden = !g; if (!g) return;
-    el.innerHTML = icon('bag') + '<i class="cb">F' + g.floor + '</i><span>The Loot Goblin is hiding on <b>floor ' + g.floor + '</b> with your <b class="r-' + g.item.rar + '">' + esc(L.gearName(g.item)) + '</b></span>' + (S.maxFloor >= g.floor && S.floor !== g.floor ? '<em>Go there</em>' : '');
+    el.innerHTML = icon('bag') + '<i class="cb">F' + g.floor + '</i><span>The ' + L.gobName() + ' is hiding on <b>floor ' + g.floor + '</b> with your <b class="r-' + g.item.rar + '">' + esc(L.gearName(g.item)) + '</b></span>' + (S.maxFloor >= g.floor && S.floor !== g.floor ? '<em>Go there</em>' : '');
   }
   $('gobhunt').addEventListener('click', () => {
     const g = S.goblin; if (!g) return;
-    if (S.maxFloor >= g.floor) { if (S.floor !== g.floor) { L.gotoFloor(S, g.floor); S.campReturn = 0; updateStage(); toast('map', 'Floor ' + g.floor, 'Find the Loot Goblin and bring him down.', ''); } }
+    if (S.maxFloor >= g.floor) { if (S.floor !== g.floor) { L.gotoFloor(S, g.floor); S.campReturn = 0; updateStage(); toast('map', 'Floor ' + g.floor, 'Find the ' + L.gobName() + ' and bring him down.', ''); } }
     else toast('map', 'Keep descending', 'Reach floor ' + g.floor + ' and the goblin will show himself.', '');
   });
+  // ---------- The Christmas Road (v176; rules in core.js XMAS) ----------
+  // One window from the arena chip: the road, the candy cane stall and dressing the party. The road itself is fought in
+  // the normal arena. Looks picked here are kept in the save (S.xmas.wear), so they need no sign-in.
+  let xmTab = 'road', xmWho = 'you', xmKey = '', xmMsg = '';
+  const cane = n => '<span class="cane"><svg viewBox="0 0 16 22" aria-hidden="true"><path d="M5 20V7a4 4 0 0 1 8 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M5 20V7a4 4 0 0 1 8 0" fill="none" stroke="#e0342c" stroke-width="4" stroke-dasharray="2.6 3.2"/></svg>' + fmt(n) + '</span>';
+  const xmWearHue = (m, ids) => { const p = String(lookHue(m, true)).split('~'); return ids.length ? (p[0] || 0) + '~' + (p[1] || '') + '~' + ids.join('+') : lookHue(m, true); };
+  const xmHas = () => !!(S.xmas && S.xmas.own && L.XMAS_WEAR.some(w => S.xmas.own[w.id]));
+  const xmUp = () => !!S.hero && !S.hc && (L.xmShop() || (Date.now() < L.XMAS.from && Date.now() > L.XMAS.from - 3 * 864e5));
+  const xmWait = () => { const d = Math.max(0, L.XMAS.from - Date.now()), h = Math.floor(d / 36e5); return h >= 24 ? Math.floor(h / 24) + 'd ' + h % 24 + 'h' : h ? h + 'h ' + Math.floor(d / 6e4) % 60 + 'm' : Math.ceil(d / 6e4) + 'm'; };
+  const xmDate = t => new Date(t - 1).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' }); // the event runs on Eastern days
+  function paintXmChip() {
+    const el = $('xmchip'); if (!el) return; const up = xmUp(), on = L.xmOn(S, Date.now()), open = L.xmOpen(), x = up ? L.xmOf(S) : null;
+    const gift = up && open && L.xmGiftReady(S, Date.now()), gm = up && open && x.games[0], ask = up && open && L.xmAsk(S), t = !up ? '' : gm ? (gm === 'fight' ? 'Snowball fight!' : 'Grump chase!') : ask ? 'Naughty or Nice?' : on ? 'Stop ' + Math.min(12, x.stop) + ' of 12' : open ? 'Christmas Road' : Date.now() < L.XMAS.from ? 'Opens in ' + xmWait() : 'Candy cane stall';
+    const k = t + gift + on + (gm || ''); if (k === xmKey) return; xmKey = k; el.hidden = !up; document.body.classList.toggle('xmup', up); el.classList.toggle('on', on);
+    if (up) { el.innerHTML = icon('star') + '<b>' + t + '</b>' + (gift || gm || ask ? '<i class="dot" title="Something is waiting"></i>' : ''); el.setAttribute('aria-label', 'Christmas Road: ' + t); }
+  }
+  setInterval(paintXmChip, 1000);
+  $('xmchip').addEventListener('click', e => { e.stopPropagation(); openXmas(); });
+  function xmRoadHtml() {
+    const now = Date.now(), x = L.xmOf(S), on = L.xmOn(S, now), open = L.xmOpen(now), stop = Math.min(12, x.stop), ch = L.xmCh(stop), done = x.stop > 12;
+    if (!open) return '<div class="xmcard xmrift"><img src="' + SP.spriteURL('xrift', 4, 0) + '" alt=""><p>' + (now < L.XMAS.from ? 'A rift is stirring. It opens onto the Christmas Road in <b>' + xmWait() + '</b> and stays open through ' + xmDate(L.XMAS.to) + '.' : 'The rift to the Christmas Road has closed for the year. The stall stays open through ' + xmDate(L.XMAS.shopTo) + ', so spend your last candy canes.') + '</p></div>' + xmStoryHtml();
+    const ask = L.xmAsk(S), gm = x.games[0];
+    let h = (gm ? '<div class="xmcard xmplay"><img src="' + SP.spriteURL(gm === 'fight' ? 'snowling' : 'grump', 3, 0) + '" alt=""><div><b>' + XM_GAME[gm].n + (x.games.length > 1 ? ' (' + x.games.length + ')' : '') + '</b><small>' + XM_GAME[gm].d + '</small></div><button class="btn small" data-xmgame="' + gm + '">Play</button></div>' : '') +
+      (ask ? '<div class="xmcard xmask"><b>Naughty or Nice?</b><p>' + L.XMAS_ASK[ask].q + '</p><div class="row"><button class="btn small" data-xmpick="nice">' + L.XMAS_ASK[ask].nice + '</button><button class="btn small ghost" data-xmpick="naughty">' + L.XMAS_ASK[ask].naughty + '</button></div></div>' : '') + '<ol class="xmroad">' + L.XMAS_CH.map((c, ci) => '<li><b>' + c.name + '</b><span>' + [1, 2, 3, 4].map(i => { const n = ci * 4 + i, dn = n < x.stop, cur = n === x.stop; return '<i class="' + (dn ? 'lit' : cur ? 'cur' : '') + (i === 4 ? ' bs' : '') + '" title="Stop ' + n + (i === 4 ? ': ' + c.boss[1] : '') + '"></i>'; }).join('') + '</span></li>').join('') + '</ol>';
+    h += '<div class="xmcard">' + (done ? '<p><b>All twelve lights are home.</b> Walk the road again for more candy canes, gold and gear. First-time rewards come once.</p>' :
+      '<p><b>Stop ' + stop + ': ' + ch.name + '</b> · ' + Math.min(x.n, L.XMAS_FOES) + ' / ' + L.XMAS_FOES + ' foes' + (L.xmBossStop(stop) ? ', then <b>' + ch.boss[1] + '</b>' : '') + '</p>') +
+      '<div class="row">' + (on ? '<button class="btn ghost" data-xm="leave">Back to floor ' + S.floor + '</button>' : '<button class="btn" data-xm="go">' + (done ? 'Walk it again' : x.stop > 1 || x.n ? 'Back to the road' : 'Step into the rift') + '</button>') +
+      (L.xmGiftReady(S, now) ? '<button class="btn small" data-xm="gift">Open today’s present</button>' : '') + '</div></div>';
+    h += '<p class="note">Open through ' + xmDate(L.XMAS.to) + ' (Eastern). Candy canes from foes today: ' + L.xmDay(S, now).c + ' / ' + L.XMAS_CANE_DAY + '.</p>' +
+      '<details class="howto"><summary>How the road works</summary><p>The road matches your party: its foes are a little weaker than your deepest floor this run, so new and old heroes can all finish it. Your place in the Deep is kept while you are away. If the party falls it tries the same stop again, and the stop gets easier. While the game is closed your party earns gold at its normal floor.</p><p>First time through: 20 candy canes per stop, 40 more per boss, the Santa Hat (stop 4), the Candy Stripe Scarf (stop 8) and, at the end, the Evergreen Star amulet (' + L.XSTAR.fx + ') and a feat. Everything you earn is yours to keep.</p><p><b>Along the way:</b> clearing stops 2, 6 and 10 opens a snowball fight, and 3, 7 and 11 a chase after the Loot Grump (up to ' + L.XMAS_GAME_DAY + ' games a day). Five Naughty or Nice choices decide which list you are on, and each list has its own headwear. Walk the road again to try the other. Every stop hides an ornament for your tree. Today’s present gets better each day you open one, and the best holds a Glowing Red Nose.</p></details>';
+    return h + xmStoryHtml();
+  }
+  function xmStoryHtml() {
+    const x = L.xmOf(S), k = [['start', x.seen], [4, x.first[4]], [8, x.first[8]], [12, x.first[12]]].filter(q => q[1]);
+    return (k.length ? '<div class="row xmstory">' + k.map(q => '<button class="btn small ghost" data-xmst="' + q[0] + '">' + L.XMAS_STORY[q[0]].t + '</button>').join('') + '</div>' : '') +
+      (x.star && !L.xmStarHeld(S) ? '<div class="row"><button class="btn small" data-xm="star">Take the Evergreen Star again</button></div>' : '');
+  }
+  function xmShopHtml() {
+    const now = Date.now(), x = L.xmOf(S), shut = !L.xmShop(now), m = L.memberById('you'), it = S.items || {};
+    const buy = (id, cost, own, off) => own ? '<span class="xown">Yours</span>' : '<button class="btn small" data-xmbuy="' + id + '"' + (shut || off || x.canes < cost ? ' disabled' : '') + '>' + cane(cost) + '</button>';
+    const row = (ic, id, name, desc, cost, own, off, n) => '<div class="xmrow"><span class="xic">' + ic + '</span><div><b>' + name + (n ? ' <em>&times;' + n + '</em>' : '') + '</b><small>' + desc + '</small></div>' + buy(id, cost, own, off) + '</div>';
+    const pd = L.xmDay(S, now).p;
+    return (shut ? '<p class="note">The stall opens with the road on ' + xmDate(L.XMAS.from + 1) + '. Have a look around.</p>' : '') +
+      '<h3 class="sub">To wear, over any outfit</h3><div class="cosgrid wdgrid">' + L.XMAS_WEAR.map(w => { const own = !!x.own[w.id]; return '<div class="cos wdcos"><img src="' + SP.spriteURL(m.cls, 3, xmWearHue(m, [w.id])) + '" alt=""><b>' + w.name + '</b>' + (!w.cost ? (own ? '<span class="xown">Yours</span>' : '<small>' + (w.how || 'Clear stop ' + w.from) + '</small>') : buy(w.id, w.cost, own)) + '</div>'; }).join('') + '</div>' +
+      '<h3 class="sub">Treats</h3>' + L.XTONICS.map(t => row(icon(t.icon), t.id, t.name, t.desc, t.x, false, false, it[t.id])).join('') +
+      '<h3 class="sub">Special</h3>' + L.XMAS_GOODS.map(g => row(L.PET_LOOKS[g.id] ? '<img src="' + petImg(...petSpr(g.id)) + '" alt="">' : icon(g.icon), g.id, g.name, g.desc + (g.id === 'present' ? ' <b>' + (L.XMAS_PRESENT_DAY - pd) + ' left.</b>' : ''), g.cost, g.once && !!x.own[g.id], g.id === 'present' && pd >= L.XMAS_PRESENT_DAY, g.id === 'snowball' ? it.snowball : 0)).join('');
+  }
+  function xmDressHtml() {
+    const x = L.xmOf(S), who = S.party.filter(Boolean).concat(S.unlocked.filter(id => !S.party.includes(id))).filter(id => !String(id).startsWith('p_') && L.memberById(id)); if (!who.includes(xmWho)) xmWho = 'you';
+    const m = L.memberById(xmWho), on = L.xmWorn(S, xmWho), LBL = { head: 'Head', face: 'Face', neck: 'Neck', back: 'Back' };
+    if (!xmHas()) return '<div class="xmcard"><p>Nothing to wear yet. The first boss on the road drops a <b>Santa Hat</b>, and the stall has plenty more.</p></div>';
+    return '<div class="whoseg wdwho">' + who.map(id => { const q = L.memberById(id); return '<button class="whochip c-' + q.cls + (id === xmWho ? ' on' : '') + '" data-xmwho="' + id + '"><img src="' + SP.spriteURL(q.cls, 2, lookHue(q)) + '" alt=""><span>' + esc(q.name) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="wdstage xmstage"><div class="wdfig"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""></div><div class="wdcap"><b>' + esc(m.name) + '</b><small>Worn over any outfit. Looks only.</small></div></div>' +
+      L.XMAS_AT.map(at => { const l = L.XMAS_WEAR.filter(w => w.at === at && x.own[w.id]); return l.length ? '<div class="xmslot"><small>' + LBL[at] + '</small>' + l.map(w => '<button class="btn small ' + (on.includes(w.id) ? 'on' : 'ghost') + '" aria-pressed="' + on.includes(w.id) + '" data-xmwear="' + w.id + '">' + w.name + '</button>').join('') + '</div>' : ''; }).join('') +
+      (on.length ? '<div class="row"><button class="btn small ghost" data-xm="all">Put this on the whole party</button></div>' : '');
+  }
+  // The tree: pick an ornament, then a spot.
+  let xmOrn = 0;
+  const XM_ORN = ['Red Bauble', 'Snowflake', 'Gingerbread Star', 'Frostbelly’s Button', 'Candy Cane', 'Blue Bauble', 'Tin Drum', 'Crackjaw’s Medal', 'Coal Heart', 'Golden Bell', 'Little Lantern', 'The Twelfth Light'];
+  const XM_SPOT = [[50, 23], [40, 36], [60, 37], [33, 50], [50, 49], [67, 51], [27, 65], [43, 64], [58, 65], [74, 66], [37, 78], [63, 79]];
+  function ornSvg(n) {
+    const st = ' stroke="#0b0d14" stroke-width="1.6" stroke-linejoin="round"', cap = '<path d="M13 6h6v4h-6z" fill="#e8c860"' + st + '/><path d="M16 6V2" stroke="#e8c860" stroke-width="1.4"/>', ball = (c, x) => cap + '<circle cx="16" cy="19" r="10" fill="' + c + '"' + st + '/>' + (x || '') + '<ellipse cx="12.5" cy="15" rx="2.6" ry="3.4" fill="#fff" opacity=".55"/>',
+      star = 'M16 7l3 7.4 8 .6-6 5.2 1.9 7.8L16 23.8 9.1 28 11 20.2 5 15l8-.6z';
+    const a = [ball('#e0342c'), cap + '<path d="M16 9v20M7.3 14l17.4 10M24.7 14L7.3 24M13 10l3 3 3-3M13 28l3-3 3 3" fill="none" stroke="#dff2ff" stroke-width="2.4" stroke-linecap="round"/>', cap + '<path d="' + star + '" fill="#b87434"' + st + '/><path d="M16 12l1.8 4.4 4.6.4-3.5 3 1.1 4.6-4-2.4-4 2.4 1.1-4.6-3.5-3 4.6-.4z" fill="none" stroke="#fff4e6" stroke-width="1.3"/>', cap + '<circle cx="16" cy="19" r="9.5" fill="#2a2e3c"' + st + '/><circle cx="13" cy="16.5" r="1.7" fill="#8a90a8"/><circle cx="19" cy="16.5" r="1.7" fill="#8a90a8"/><circle cx="13" cy="21.5" r="1.7" fill="#8a90a8"/><circle cx="19" cy="21.5" r="1.7" fill="#8a90a8"/>',
+      '<path d="M12 29V13a5 5 0 0 1 10 0" fill="none" stroke="#0b0d14" stroke-width="7.4" stroke-linecap="round"/><path d="M12 29V13a5 5 0 0 1 10 0" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/><path d="M12 29V13a5 5 0 0 1 10 0" fill="none" stroke="#e0342c" stroke-width="4.6" stroke-dasharray="3 3.6"/>', ball('#3a7ad8', '<path d="M6.5 17q9.5 5 19 0M6.8 22q9.2 5 18.4 0" fill="none" stroke="#fff" stroke-width="1.6"/>'),
+      cap + '<path d="M7 13h18v13H7z" fill="#d8322a"' + st + '/><path d="M7 13l4.5 13L16 13l4.5 13L25 13" fill="none" stroke="#ffe08a" stroke-width="1.5"/><path d="M6 11h20v3H6zM6 25h20v3H6z" fill="#f2c14e"' + st + '/>', '<path d="M11 3h10l-3 11h-4z" fill="#c02a24"' + st + '/><circle cx="16" cy="20" r="8" fill="#f2c14e"' + st + '/><path d="M16 15l1.5 3.4 3.6.3-2.7 2.4.8 3.6-3.2-2-3.2 2 .8-3.6-2.7-2.4 3.6-.3z" fill="#fff6c8"/>',
+      cap + '<path d="M16 29L6.5 19q-2-7 4-8.5 4 0 5.500 4 1.500-4 5.500-4 6 1.500 4 8.500z" fill="#26242f"' + st + '/><path d="M12 15l3 4-2 4M20 16l-2 4 2 3" fill="none" stroke="#ff8a2a" stroke-width="1.8"/>', cap + '<path d="M16 9q8 1 8 11l3 5H5l3-5q0-10 8-11z" fill="#f2c14e"' + st + '/><circle cx="16" cy="27" r="2.6" fill="#a8761e"' + st + '/>', '<path d="M11 8q5-7 10 0" fill="none" stroke="#e8c860" stroke-width="1.8"/><path d="M9 8h14l-2 4H11zM9 26h14v3H9z" fill="#8a6a3a"' + st + '/><path d="M10 12h12v14H10z" fill="#ffdf8a"' + st + '/><path d="M16 14q4 5 0 9-4-4 0-9z" fill="#ff8a2a"/>', '<circle cx="16" cy="18" r="14" fill="#ffd45a" opacity=".35"/><path d="' + star + '" fill="#ffe88a"' + st + '/>'];
+    return '<svg viewBox="0 0 32 32" aria-hidden="true">' + a[n - 1] + '</svg>';
+  }
+  function xmTreeHtml() {
+    const x = L.xmOf(S), up = Object.values(x.hung), n = Object.keys(x.orn).length;
+    const tier = (y, w, h) => '<path d="M100 ' + y + 'L' + (100 + w) + ' ' + (y + h) + 'Q' + (100 + w * 0.5) + ' ' + (y + h + 9) + ' 100 ' + (y + h) + 'Q' + (100 - w * 0.5) + ' ' + (y + h + 9) + ' ' + (100 - w) + ' ' + (y + h) + 'Z" fill="url(#xmtg)" stroke="#08150f" stroke-width="2.500" stroke-linejoin="round"/><path d="M' + (100 - w * 0.8) + ' ' + (y + h * 0.86) + 'Q100 ' + (y + h * 1.16) + ' ' + (100 + w * 0.8) + ' ' + (y + h * 0.86) + '" fill="none" stroke="#e8f4ff" stroke-width="3" stroke-linecap="round" opacity=".75"/>';
+    return '<div class="xmtree' + (up.length >= 12 ? ' full' : '') + '"><svg viewBox="0 0 200 240" aria-hidden="true"><defs><linearGradient id="xmtg" x1="0" x2="1" y2="1"><stop stop-color="#3f9a5c"/><stop offset="1" stop-color="#124a2c"/></linearGradient></defs><path d="M90 200h20v26H90z" fill="#6a4422" stroke="#08150f" stroke-width="2.500"/><path d="M20 228q80-14 160 0v12H20z" fill="#dcebf7"/>' + tier(100, 78, 100) + tier(62, 58, 84) + tier(26, 38, 64) + '<path d="M100 6l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" fill="' + (up.length >= 12 ? '#ffe27a' : '#6a7486') + '" stroke="#08150f" stroke-width="2"/></svg>' +
+      XM_SPOT.map((p, i) => { const o = x.hung[i + 1]; return '<button class="xspot' + (o ? ' has' : '') + (xmOrn ? ' pick' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%" data-xmplace="' + (i + 1) + '" aria-label="' + (o ? XM_ORN[o - 1] + ', tap to take down' : 'Empty spot ' + (i + 1)) + '">' + (o ? ornSvg(o) : '') + '</button>'; }).join('') + '</div>' +
+      '<p class="note">' + (up.length >= 12 ? 'Every light is home. Move ornaments around as you like.' : n ? 'Pick an ornament, then a spot. Hang all 12 to win the Golden Santa Hat and ' + L.XMAS_TREE_CANES + ' candy canes.' : 'Every stop on the road hides one ornament. Hang all 12 to win the Golden Santa Hat.') + '</p>' +
+      '<div class="xmorns">' + XM_ORN.map((nm, i) => { const k = i + 1, f = x.orn[k], h = up.includes(k); return f ? '<button class="xorn' + (h ? ' hung' : '') + (xmOrn === k ? ' on' : '') + '" data-xmorn="' + k + '" title="' + nm + '" aria-label="' + nm + (h ? ' (on the tree)' : '') + '" aria-pressed="' + (xmOrn === k) + '">' + ornSvg(k) + '</button>' : '<span class="xorn no" title="Hidden at stop ' + k + '">' + k + '</span>'; }).join('') + '</div>';
+  }
+  // Two 20-second tap games. The score only counts through L.xmPlay, which caps what it pays.
+  const XM_GAME = { fight: { n: 'Snowball fight', d: 'Pelt the grumps, spare your friends.', h: 'Tap grumps for 1 point and gold-hatted ones for 3. Hitting Nutmeg costs 2.' }, chase: { n: 'Grump chase', d: 'Knock the presents off his sleigh.', h: 'Tap the sleigh as it swerves. Every ' + L.XMAS_CHASE_HITS + ' hits shake a present loose, up to ' + L.XMAS_CHASE_MAX + '.' } };
+  function xmGame(k) {
+    const g = XM_GAME[k]; let score = 0, t0 = 0, over = false, tm = [], sx = 50, sy = 50, tx = 50, ty = 50;
+    const stop = () => { over = true; tm.forEach(clearInterval); tm = []; };
+    $('modal').dataset.lock = '1';
+    modal('<div class="scene-head"><span>' + L.XMAS.name + '</span><h2>' + g.n + '</h2></div><div class="xmgbar"><b id="xg-s">0</b><i><u id="xg-t"></u></i></div><div class="xmg ' + k + '" id="xg"><p class="xgintro">' + g.h + '<button class="btn" id="xg-go">Start</button></p></div><div class="row"><button class="btn ghost small" id="xg-q">Later</button></div>', md => {
+      const box = md.querySelector('#xg'), pop = (x, y, txt, bad) => { const f = document.createElement('i'); f.className = 'xgpop' + (bad ? ' bad' : ''); f.style.left = x + '%'; f.style.top = y + '%'; f.textContent = txt; box.appendChild(f); setTimeout(() => f.remove(), 600); };
+      const add = n => { score = Math.max(0, score + n); md.querySelector('#xg-s').textContent = k === 'chase' ? Math.min(L.XMAS_CHASE_MAX, Math.floor(score / L.XMAS_CHASE_HITS)) + ' presents' : score; };
+      const quit = () => { stop(); delete $('modal').dataset.lock; };
+      md.querySelector('#xg-q').onclick = () => { if (t0 && !over) return done(); quit(); openXmas('road'); };
+      const done = () => { if (over) return; stop(); const evs = [], r = L.xmPlay(S, k, score, Date.now(), null, evs); delete $('modal').dataset.lock; save(); sfx.boss(); updateSeats(true); updatePanel(true); paintTonics(); paintXmChip();
+        box.innerHTML = '<p class="xgintro"><b>' + (k === 'fight' ? (score ? score + ' points! +' + (r ? r.canes : 0) + ' candy canes' : 'They got away this time.') : r && r.got.length ? 'You knocked loose: ' + r.got.map(q => esc(q.name)).join(', ') : 'He kept every present this time.') + '</b><button class="btn" id="xg-ok">Back to the road</button></p>'; md.querySelector('#xg-q').hidden = true; md.querySelector('#xg-ok').onclick = () => openXmas('road'); };
+      md.querySelector('#xg-go').onclick = () => { box.innerHTML = ''; t0 = Date.now(); md.querySelector('#xg-q').textContent = 'Stop here'; add(0);
+        tm.push(setInterval(() => { if ($('modal').hidden || !box.isConnected) { stop(); delete $('modal').dataset.lock; return; } const p = Math.min(1, (Date.now() - t0) / 1000 / L.XMAS_GAME_S); md.querySelector('#xg-t').style.width = (1 - p) * 100 + '%'; if (p >= 1) done(); }, 100));
+        if (k === 'fight') {
+          const holes = [[17, 40], [50, 36], [83, 40], [17, 82], [50, 86], [83, 82]].map(([x, y]) => { const b = document.createElement('button'); b.className = 'xghole'; b.style.left = x + '%'; b.style.top = y + '%'; b.innerHTML = '<span></span><em></em>'; b.setAttribute('aria-label', 'Snowbank'); box.appendChild(b);
+            b.addEventListener('pointerdown', e => { e.preventDefault(); hit(b, x, y); }); b.addEventListener('click', e => { if (e.detail === 0) hit(b, x, y); }); return b; });
+          const hit = (b, x, y) => { const w = b.dataset.w; if (over || !w) return; b.dataset.w = ''; b.classList.remove('up'); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 220); const n = w === 'gold' ? 3 : w === 'pal' ? -2 : 1; add(n); n < 0 ? sfx.fail() : sfx.hit(n > 1); pop(x, y - 22, n > 0 ? '+' + n : n, n < 0); };
+          const spawn = () => { const free = holes.filter(h => !h.dataset.w && !h.classList.contains('hit')); if (!free.length) return; const h = free[Math.floor(Math.random() * free.length)], r = Math.random(), w = r < 0.16 ? 'pal' : r < 0.28 ? 'gold' : 'grump', id = h.dataset.id = String(Math.random());
+            h.dataset.w = w; h.querySelector('span').innerHTML = '<img src="' + SP.spriteURL(w === 'pal' ? 'gingerbread' : 'grump', 3, 0) + '" alt="' + (w === 'pal' ? 'Nutmeg' : 'Grump') + '" draggable="false">'; h.classList.toggle('gold', w === 'gold'); h.classList.add('up'); setTimeout(() => { if (h.dataset.id === id && h.dataset.w) { h.dataset.w = ''; h.classList.remove('up'); } }, w === 'gold' ? 850 : 1200); };
+          spawn(); tm.push(setInterval(spawn, 480));
+        } else {
+          const b = document.createElement('button'); b.className = 'xgsled'; b.setAttribute('aria-label', 'The sleigh'); b.innerHTML = '<img src="' + SP.spriteURL('grump', 4, 0) + '" alt="" draggable="false"><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M8 6q-6 18 12 20h84q12-2 12-14" fill="#c02a24" stroke="#0b0d14" stroke-width="3"/><path d="M4 36h104q12-2 10-14" fill="none" stroke="#f2c14e" stroke-width="4" stroke-linecap="round"/><path d="M30 26v9M88 26v9" stroke="#f2c14e" stroke-width="4"/></svg>'; box.appendChild(b);
+          const hit = () => { if (over) return; const p0 = Math.floor(score / L.XMAS_CHASE_HITS); add(1); const p1 = Math.floor(score / L.XMAS_CHASE_HITS); sfx.hit(p1 > p0); b.classList.remove('bonk'); void b.offsetWidth; b.classList.add('bonk'); if (p1 > p0 && p1 <= L.XMAS_CHASE_MAX) { pop(sx, sy - 20, 'Present!'); if (p1 === L.XMAS_CHASE_MAX) return done(); tx = 12 + Math.random() * 76; ty = 25 + Math.random() * 55; } };
+          b.addEventListener('pointerdown', e => { e.preventDefault(); hit(); }); b.addEventListener('click', e => { if (e.detail === 0) hit(); });
+          tm.push(setInterval(() => { const dx = tx - sx, dy = ty - sy, d = Math.hypot(dx, dy), v = 1.5 + score * 0.045; if (d < 3) { tx = 12 + Math.random() * 76; ty = 25 + Math.random() * 55; } else { sx += dx / d * Math.min(d, v); sy += dy / d * Math.min(d, v); } b.style.left = sx + '%'; b.style.top = sy + '%'; b.classList.toggle('flip', dx < 0); }, 33));
+        } };
+    });
+  }
+  function xmHtml() {
+    const x = L.xmOf(S);
+    return '<div class="xmtop"><div class="seg">' + [['road', 'Road'], ['shop', 'Stall'], ['tree', 'Tree'], ['dress', 'Dress up']].map(t => '<button class="' + (xmTab === t[0] ? 'on' : '') + '" data-xmtab="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' + cane(x.canes) + '</div>' +
+      (xmMsg ? '<p class="xmmsg" role="status">' + esc(xmMsg) + '</p>' : '') + (xmTab === 'shop' ? xmShopHtml() : xmTab === 'tree' ? xmTreeHtml() : xmTab === 'dress' ? xmDressHtml() : xmRoadHtml());
+  }
+  function openXmas(tab, who) {
+    if (!S.hero || S.hc) return; if (tab) xmTab = tab; if (who && !String(who).startsWith('p_')) xmWho = who; xmMsg = '';
+    const paint = () => { const b = $('xmbody'); if (b) { const st = $('modalbody').scrollTop; b.innerHTML = xmHtml(); $('modalbody').scrollTop = st; } };
+    const refresh = () => { save(); paint(); updateStage(); updateSeats(true); updatePanel(true); paintXmChip(); };
+    if (L.memberById('you')) L.XMAS_WEAR.forEach(w => { try { SP.render(L.memberById('you').cls, 1, xmWearHue(L.memberById('you'), [w.id])); } catch (e) {} });
+    modal('<div class="maphead xmhead"><div><h2>' + L.XMAS.name + '</h2><small>A snowy world on the far side of a rift. Bring its twelve lights home.</small></div><button class="iconbtn" id="xm-x" aria-label="Close">&times;</button></div><div class="xmas" id="xmbody">' + xmHtml() + '</div>', md => {
+      md.classList.add('hatchsheet');
+      md.querySelector('#xm-x').onclick = closeModal; addEventListener('lhsprites', () => { if ($('xmbody') && !$('modal').hidden) paint(); }, { once: true });
+      md.querySelector('#xmbody').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return; const d = b.dataset; xmMsg = '';
+        if (d.xmtab) { xmTab = d.xmtab; $('modalbody').scrollTop = 0; paint(); return; }
+        if (d.xmst) { closeModal(); xmScene(d.xmst, true); return; }
+        if (d.xmgame) { xmGame(d.xmgame); return; }
+        if (d.xmpick) { const r = L.xmPick(S, L.xmAsk(S), d.xmpick, Date.now()); if (!r) return; sfx.relic(); xmMsg = (r.tonic ? 'How kind. They press a ' + r.tonic.name + ' into your hands.' : 'You rascal. +' + r.canes + ' candy canes.') + (r.list ? ' You made the ' + (r.list === 'nice' ? 'Nice' : 'Naughty') + ' list!' : '') + (r.wear ? ' You earned the ' + L.xmWearById(r.wear).name + '.' : '');
+          if (r.wear) { L.xmWear(S, 'you', r.wear); xmWarm(); } refresh(); paintTonics(); return; }
+        if (d.xmorn) { xmOrn = xmOrn === +d.xmorn ? 0 : +d.xmorn; paint(); return; }
+        if (d.xmplace) { const t = S.xmas.hung[d.xmplace], r = xmOrn ? L.xmHang(S, +d.xmplace, xmOrn, Date.now()) : t ? L.xmHang(S, +d.xmplace, 0) : null;
+          if (!r) xmMsg = 'Pick an ornament first, then a spot on the tree.'; else { sfx.buy(); xmOrn = 0; if (r.full) { sfx.boss(); L.xmWear(S, 'you', r.wear); xmWarm(); xmMsg = 'The tree is finished! +' + r.canes + ' candy canes, and the ' + L.xmWearById(r.wear).name + ' is yours.'; } } refresh(); return; }
+        if (d.xmwho) { xmWho = d.xmwho; paint(); return; }
+        if (d.xmwear) { L.xmWear(S, xmWho, d.xmwear, !L.xmWorn(S, xmWho).includes(d.xmwear)); sfx.buy(); xmWarm(); refresh(); return; }
+        if (d.xmbuy) { const evs = [], r = L.xmBuy(S, d.xmbuy, Date.now(), null, evs), w = L.xmWearById(d.xmbuy);
+          if (!r.ok) xmMsg = r.why + '.'; else { sfx.buy(); const g = r.present; if (w) L.xmWear(S, 'you', w.id); xmMsg = g ? 'Inside: ' + g.name + (g.k === 'gear' && !g.kept ? ' (it went to scrap: your pack is full or a scrap rule caught it)' : '') + '.' : w ? 'You put on the ' + w.name + '. Change it under Dress up.' : L.PET_LOOKS[d.xmbuy] ? 'The egg is in your Hatchery basket.' : 'Bought. It is with your items above the abilities.'; }
+          xmWarm(); refresh(); paintTonics(); return; }
+        if (d.xm === 'go') { if (L.resting(S, Date.now()) || (S.wb && S.wb.until > Date.now()) || L.visiting(S)) { xmMsg = 'Finish what your party is doing first (camp, a shop visit or a world boss fight).'; paint(); return; }
+          if (!L.xmStart(S, Date.now())) return; bgKey = ''; save(); closeModal(); updateStage(); paintXmChip(); const x = L.xmOf(S); if (!x.seen) { x.seen = 1; xmScene('start'); } return; }
+        if (d.xm === 'leave') { L.xmLeave(S); bgKey = ''; closeModal(); save(); updateStage(); paintXmChip(); return; }
+        if (d.xm === 'gift') { const g = L.xmGift(S, Date.now()); if (g) { sfx.relic(); xmMsg = 'Present ' + g.n + ': ' + g.canes + ' candy canes, ' + g.got.join(', ') + '.'; if (g.nose) { L.xmWear(S, 'you', 'nose'); xmWarm(); } } refresh(); paintTonics(); return; }
+        if (d.xm === 'star') { if (L.xmRetake(S)) xmMsg = 'The Evergreen Star is back in your pack.'; refresh(); return; }
+        if (d.xm === 'all') { const on = L.xmWorn(S, xmWho); for (const id of S.party) if (id && id !== xmWho && !String(id).startsWith('p_')) { L.xmWorn(S, id).forEach(w => L.xmWear(S, id, w, false)); on.forEach(w => L.xmWear(S, id, w)); } sfx.buy(); xmWarm(); xmMsg = 'The whole party is dressed up.'; refresh(); }
+      });
+    });
+  }
+  // Art for a new look loads once, then the windows and seats that show it repaint.
+  function xmWarm() { let n = 0; S.party.forEach(id => { const m = id && L.memberById(id); if (m) try { SP.render(m.cls, 1, lookHue(m)); n++; } catch (e) {} }); if (n) addEventListener('lhsprites', () => { updateSeats(true); updatePanel(true); if ($('xmbody') && !$('modal').hidden) { const st = $('modalbody').scrollTop; $('xmbody').innerHTML = xmHtml(); $('modalbody').scrollTop = st; } }, { once: true }); }
+  function xmScene(k, replay) {
+    const b = L.XMAS_STORY[k]; if (!b || sceneOpen) return; sceneOpen = true; let i = 0; $('modal').dataset.lock = '1';
+    const show = () => { const [who, art, text] = b.l[i], last = i === b.l.length - 1;
+      modal('<div class="scene-head"><span>' + L.XMAS.name + '</span><h2>' + esc(b.t) + '</h2></div><div class="line-box"><div class="spk xmspk">' + (art === 'lamp' ? icon('lamp') : '<img src="' + SP.spriteURL(art, 3, 0) + '" alt="">') + '</div><div><b>' + esc(who) + '</b><p>' + esc(text) + '</p></div></div>' +
+        '<div class="row" style="justify-content:space-between;align-items:center"><small class="muted">' + (i + 1) + ' / ' + b.l.length + '</small><button class="btn" id="s-next">' + (last ? (replay ? 'Close' : 'Onward') : 'Continue') + '</button></div>', md => {
+        const n = md.querySelector('#s-next'); n.onclick = () => { if (last) { delete $('modal').dataset.lock; closeModal(); sceneOpen = false; save(); } else { i++; show(); } }; n.focus(); }); };
+    show();
+  }
+  // Road news from the fight loop.
+  function xmEvent(e) {
+    if (e.type === 'xcane') floatText('+' + e.n + (e.n === 1 ? ' candy cane' : ' candy canes'), 'skill', FOE_X, 0.2);
+    else if (e.type === 'xorn') toast('star', 'Ornament found: ' + XM_ORN[e.n - 1], 'Hang it on your tree in the Christmas window.', 'loot');
+    else if (e.type === 'xcanecap') toast('star', 'Candy cane limit reached', 'No more from foes today. Stops cleared for the first time still pay.', '');
+    else if (e.type === 'xstop') {
+      sfx.relic(); const w = e.wear && L.xmWearById(e.wear); if (w) { L.xmWear(S, 'you', w.id); xmWarm(); }
+      toast('star', 'Light ' + e.stop + ' of 12 is home', (e.canes ? '+' + e.canes + ' candy canes.' : 'On to the next stop.') + (w ? ' You earned the ' + w.name + ' and put it on.' : '') + (e.star ? ' The Evergreen Star amulet is in your pack.' : '') + (e.game ? ' ' + XM_GAME[e.game].n + ' is ready: tap the Christmas button.' : e.ask ? ' Someone is waiting on the road: tap the Christmas button.' : ''), 'feat'); paintXmChip();
+      if (e.first && L.XMAS_STORY[e.stop]) (function go(n) { if (sceneOpen || !$('modal').hidden) { if (n < 120) setTimeout(() => go(n + 1), 1500); } else xmScene(e.stop); })(0); // waits for an open window to close
+    } else if (e.type === 'xdone') { bgKey = ''; toast('crown', 'The rift takes you home', 'Your party is back on floor ' + S.floor + '. You can walk the road again any time it is open.', 'feat'); }
+    else if (e.type === 'xwipe') { sfx.fail(); toast('lock', 'Your party fell', 'They warm up and try stop ' + e.stop + ' again.', 'warn'); }
+    else if (e.type === 'xclosed') { bgKey = ''; toast('star', 'The rift has closed', 'Your party is back on floor ' + S.floor + '. The stall stays open through ' + xmDate(L.XMAS.shopTo) + '.', ''); }
+    else if (e.type === 'snowball') { sfx.hit(); foeAnim.flash = tAnim + 0.15; foeAnim.shake = tAnim + 0.2; floatText('Snowball!', 'skill', FOE_X, 0.25); burst(W * FOE_X, H * 0.55, 22, ['#ffffff', '#dcefff', '#a9d4f0'], 45); }
+    else return false;
+    return true;
+  }
+  // The road's own scenery: a snowy lane at night with pines, lit cottages (or the Works' chimneys) and strings of lights.
+  function xmBackground(ci) {
+    const ch = L.XMAS_CH[ci], [c, x] = hiCanvas(), r = rngFrom(ci * 7 + 3), fy = Math.round(H * 0.7), snow = ci === 2 ? '#b9bccb' : '#e8f2fb';
+    const g = x.createLinearGradient(0, 0, 0, fy); g.addColorStop(0, ch.bg[1]); g.addColorStop(1, ch.bg[0]); x.fillStyle = g; x.fillRect(0, 0, W, fy);
+    for (let i = 0; i < 60; i++) { x.fillStyle = '#fff'; x.globalAlpha = 0.2 + r() * 0.6; x.beginPath(); x.arc(r() * W, r() * fy * 0.6, 0.25 + r() * 0.5, 0, 7); x.fill(); } x.globalAlpha = 1;
+    if (ci < 2) { x.fillStyle = '#fbf3d8'; x.beginPath(); x.arc(W * 0.12, fy * 0.2, 5, 0, 7); x.fill(); }
+    x.fillStyle = mix(ch.bg[0], '#8fb0d0', 0.35); x.beginPath(); x.moveTo(0, fy); for (let i = 0; i <= 8; i++) x.quadraticCurveTo(W * (i - 0.5) / 8, fy * (0.5 + r() * 0.12), W * i / 8, fy * (0.64 + r() * 0.06)); x.lineTo(W, fy); x.fill();
+    const pine = (px, s) => { for (let k = 0; k < 4; k++) { const w = s * (0.18 + k * 0.1), y = fy - s + k * s * 0.22; x.fillStyle = ci === 2 ? '#1c2028' : '#12382c'; x.beginPath(); x.moveTo(px, y - s * 0.06); x.lineTo(px + w, y + s * 0.28); x.lineTo(px - w, y + s * 0.28); x.fill(); x.fillStyle = snow; x.globalAlpha = 0.8; x.beginPath(); x.moveTo(px, y - s * 0.06); x.lineTo(px + w * 0.45, y + s * 0.09); x.quadraticCurveTo(px, y + s * 0.05, px - w * 0.45, y + s * 0.09); x.fill(); x.globalAlpha = 1; } };
+    const house = (hx, w, h) => { const t = fy - h, wall = ci === 1 ? '#8a5228' : ci === 2 ? '#1a1820' : '#4a3040';
+      x.fillStyle = wall; x.fillRect(hx, t, w, h); x.fillStyle = ci === 1 ? '#5a3010' : '#241a26'; x.beginPath(); x.moveTo(hx - 3, t); x.lineTo(hx + w / 2, t - w * 0.42); x.lineTo(hx + w + 3, t); x.fill();
+      x.strokeStyle = ci === 2 ? '#6a6878' : '#fff'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(hx - 3, t); x.lineTo(hx + w / 2, t - w * 0.42); x.lineTo(hx + w + 3, t); x.stroke();
+      for (const wx of [0.18, 0.6]) { const lg = x.createRadialGradient(hx + w * (wx + 0.1), t + h * 0.38, 1, hx + w * (wx + 0.1), t + h * 0.38, w * 0.4), co = ci === 2 ? '255,110,40' : '255,205,110'; lg.addColorStop(0, 'rgba(' + co + ',.5)'); lg.addColorStop(1, 'rgba(' + co + ',0)'); x.fillStyle = lg; x.fillRect(hx - w * 0.3, t - h * 0.2, w * 1.6, h * 1.2); x.fillStyle = 'rgb(' + co + ')'; rrect(x, hx + w * wx, t + h * 0.24, w * 0.22, h * 0.28, 1); x.fill(); }
+      if (ci === 2) { x.fillStyle = '#14121a'; x.fillRect(hx + w * 0.72, t - h * 0.9, w * 0.16, h * 0.9); for (let k = 0; k < 5; k++) { x.fillStyle = '#6a6474'; x.globalAlpha = 0.28 - k * 0.04; x.beginPath(); x.arc(hx + w * 0.8 + k * 4, t - h * 0.95 - k * 5, 3 + k * 1.6, 0, 7); x.fill(); } x.globalAlpha = 1; } };
+    for (let i = 0; i < 7; i++) pine(W * (0.04 + i * 0.155 + r() * 0.04), fy * (0.34 + r() * 0.16));
+    house(W * 0.3, W * 0.11, fy * 0.26); house(W * 0.5, W * 0.1, fy * 0.32); if (ci) house(W * 0.13, W * 0.09, fy * 0.22);
+    { const rx = W * 0.1, ry = fy * 0.62, q = x.createRadialGradient(rx, ry, 2, rx, ry, fy * 0.55); q.addColorStop(0, 'rgba(190,150,255,.55)'); q.addColorStop(1, 'rgba(150,100,255,0)'); x.fillStyle = q; x.fillRect(rx - fy * 0.55, 0, fy * 1.1, fy); const im = SP.render('xrift', 12, 0), h = fy * 0.72; if (im && im.vector) x.drawImage(im, rx - h / 2, fy - h * 0.98, h, h); } // the rift home
+    pine(W * -0.01, fy * 0.5); pine(W * 0.97, fy * 0.7);
+    const fg = x.createLinearGradient(0, fy, 0, H); fg.addColorStop(0, snow); fg.addColorStop(1, mix(snow, ch.bg[1], 0.72)); x.fillStyle = fg; x.beginPath(); x.moveTo(0, fy); x.quadraticCurveTo(W * 0.25, fy - 4, W * 0.5, fy); x.quadraticCurveTo(W * 0.75, fy + 2, W, fy - 2); x.lineTo(W, H); x.lineTo(0, H); x.fill();
+    x.strokeStyle = 'rgba(70,100,140,.22)'; x.lineWidth = 1.2; for (let i = 0; i < 9; i++) { const y = fy + 5 + i * (H - fy) / 9; x.beginPath(); x.moveTo(r() * W * 0.6, y); x.quadraticCurveTo(W * 0.5, y + 3, W * (0.7 + r() * 0.3), y); x.stroke(); }
+    const v = x.createRadialGradient(W / 2, H * 0.55, H * 0.3, W / 2, H * 0.55, W * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+    return c;
+  }
+  const XM_BULB = ['255,90,74', '255,212,90', '90,224,138', '90,184,255', '255,138,216'];
+  function xmLive(lit) { // lights overhead (one more glows for every stop cleared) and falling snow
+    const n = 12, sag = H * 0.07; ctx.strokeStyle = 'rgba(20,50,34,.9)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(0, 3); for (let i = 1; i <= 3; i++) ctx.quadraticCurveTo(W * (i - 0.5) / 3, 3 + sag * 2, W * i / 3, 3); ctx.stroke();
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, u = (t * 3) % 1, bx = t * W, by = 4 + sag * 4 * u * (1 - u), on = i < lit, co = XM_BULB[i % 5], p = 0.75 + 0.25 * Math.sin(tAnim * 2 + i);
+      if (on) { const g = ctx.createRadialGradient(bx, by, 0.5, bx, by, 9); g.addColorStop(0, 'rgba(' + co + ',' + 0.7 * p + ')'); g.addColorStop(1, 'rgba(' + co + ',0)'); ctx.fillStyle = g; ctx.fillRect(bx - 9, by - 9, 18, 18); }
+      ctx.fillStyle = on ? 'rgb(' + co + ')' : '#3a4250'; ctx.beginPath(); ctx.ellipse(bx, by, 1.5, 2.1, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { const s = 0.4 + (i * 37 % 10) / 10, y = (i * 53.7 + tAnim * (7 + s * 9)) % (H + 6) - 3, x = (i * 91.3 + Math.sin(tAnim * 0.7 + i) * 6 + tAnim * 2) % W; ctx.globalAlpha = 0.35 + s * 0.35; ctx.beginPath(); ctx.arc(x, y, s * 0.9, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  }
+
   // ---------- players online (heroes seen in the last 3 minutes) ----------
   async function loadOnline() {
     if (!CL || document.hidden) return;
@@ -6195,7 +6440,8 @@
   const qgoBtn = k => QGO[k] ? '<button class="btn small ghost" data-qgo="' + k + '">' + QGO[k][0] + '</button>' : '';
   const qCtx = () => { try { L.questCtx({ on: !!(CL && signedIn()), gob: !!(typeof gp !== 'undefined' && gp.st && gp.st.gob && Date.now() < gp.st.gob.until) }); } catch (e) {} };
   const bountyReady = () => { try { return L.bountyState(S, Date.now()).list.filter(b => b.have >= b.n && !b.got).length; } catch (e) { return 0; } };
-  const questsReady = () => { qCtx(); const q = L.questState(S); const got = S.daily.got; return q.filter(x => x.done && !x.got).length + (q.every(x => x.got) && !(got & 8) ? 1 : 0) + bountyReady(); };
+  const weekReady = () => { try { return L.weekState(S, Date.now()).q.filter(q => q.have >= q.n && !q.got).length; } catch (e) { return 0; } };
+  const questsReady = () => { qCtx(); const q = L.questState(S); const got = S.daily.got; return q.filter(x => x.done && !x.got).length + (q.every(x => x.got) && !(got & 8) ? 1 : 0) + bountyReady() + weekReady(); };
   function paintQuests() {
     qCtx(); const q = L.questState(S), b = $('quests'); if (!b) return;
     const n = q.filter(x => x.got).length, rd = questsReady(), all = n === 3 && !!(S.daily.got & 8);
@@ -6214,6 +6460,16 @@
     if (st.locked) return '<h3 class="sub">Bounty board</h3><p class="note small">The bounty board opens when you reach floor ' + L.BOUNTY_FLOOR + '.</p>';
     return '<h3 class="sub">Bounty board</h3><p class="note small">New bounties in ' + Math.floor(left / 36e5) + 'h ' + Math.floor(left % 36e5 / 6e4) + 'm. Built for your hero from every part of the game you have opened. Finished ones you forget to claim are paid when the board changes. Rewards: gold, Dust and sometimes a tonic.</p><ul class="quests">' + rows + '</ul>';
   }
+  // v175 weekly goals (John, 23 Dec 2026): three solo goals, Monday to Sunday UTC.
+  const weekPaid = r => '+' + fmt(r.gold) + ' gold and +' + fmt(r.dust) + ' Dust' + (r.kindling ? ', plus ' + r.kindling + ' Kindling for all three' : '') + '.';
+  function weekHtml() {
+    const wk = L.weekState(S, Date.now()); if (wk.locked) return '';
+    if (wk.paid && wk.paid.length) { toast('star', 'Weekly goals paid out', 'Finished last week: ' + weekPaid(wk.paid.reduce((a, x) => ({ gold: a.gold + x.gold, dust: a.dust + x.dust, kindling: a.kindling || x.kindling }))), 'loot'); delete wk.paid; save(); }
+    const h = Math.max(1, Math.floor((L.weekStart(wk.w + 1) - Date.now()) / 36e5)), left = h >= 48 ? Math.floor(h / 24) + ' days' : h + 'h', rw = L.weekReward(S), n = wk.q.filter(q => q.got).length;
+    return '<h3 class="sub">Weekly goals</h3><p class="note small">New goals in ' + left + '. Finish all three for ' + L.WEEK_KIND + ' Kindling' + (n === 3 ? ' (paid)' : '') + '.</p><ul class="quests">' + wk.q.map((q, i) => { const done = q.have >= q.n, go = L.weekGo(q);
+      return '<li class="quest bounty' + (q.got ? ' got' : done ? ' done' : '') + '"><div><b>' + esc(L.weekText(q)) + '</b><div class="qbar"><i style="width:' + Math.round(q.have / q.n * 100) + '%"></i></div><small>' + fmt(Math.floor(q.have)) + ' / ' + fmt(q.n) + ' · ' + fmt(rw.gold) + ' gold + ' + fmt(rw.dust) + ' Dust</small></div>' +
+        (q.got ? '<span class="qok">Paid</span>' : done ? '<button class="btn small" data-wk="' + i + '">Claim</button>' : go ? qgoBtn(go) : '') + '</li>'; }).join('') + '</ul>';
+  }
   function openQuests() {
     qCtx(); const q = L.questState(S), got = S.daily.got, allGot = q.every(x => x.got), msLeft = Date.parse(L.questDay() + 'T00:00:00Z') + 864e5 - Date.now();
     const pct = v => (Math.round(v * 10000) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '%';
@@ -6224,10 +6480,14 @@
       '<ul class="quests">' + q.map(row).join('') +
       (HCS ? '<li class="note small">Sigils belong to your account, so your Normal and Hardcore heroes share one set of daily quest Sigils.</li>' : '') + ('<li class="quest bonus' + (got & 8 ? ' got' : allGot ? ' done' : '') + '"><div><b>Finish all three</b><small>A bonus for clearing the day.</small></div>' + (got & 8 ? '<span class="qok">' + sigil + '+' + L.QUEST_BONUS + '</span>' : '<button class="btn small" data-q="3"' + (allGot ? '' : ' disabled') + '>' + sigil + ' Claim ' + L.QUEST_BONUS + '</button>') + '</li></ul>') +
       (signedIn() || HCS ? '' : '<p class="note">Sign in to claim quest rewards. Your progress still counts.</p>') +
-      bountyHtml() +
+      weekHtml() + bountyHtml() +
       ('<details class="qfold"><summary>Finding Sigils</summary><p class="note">Now and then a treasure chest or a guardian holds 1 to 3 Sigils. Your odds: <b>' + pct(L.sigilChance(S, 'chest')) + '</b> per chest and <b>' + pct(L.sigilChance(S, 'boss')) + '</b> per guardian. Every 30 floors of your deepest descent adds 0.01%, up to 0.05%, and the Kindling upgrade Sigil Sense adds 0.01% per rank. You can bank up to ' + L.SIGIL_DROP_DAY + ' found Sigils a day.</p></details>') + '<details class="qfold"><summary>Today’s limits</summary>' + limitsHtml().replace(/^<h3 class="sub">[^<]*<\/h3>/, '') + '</details>' +
       '<div class="row"><button class="btn ghost" id="dq-ok">Close</button></div>', md => {
         md.querySelector('#dq-x').onclick = closeModal; md.querySelector('#dq-ok').onclick = closeModal;
+        md.querySelectorAll('[data-wk]').forEach(btn => btn.onclick = () => {
+          const r = L.claimWeek(S, +btn.dataset.wk, Date.now()); if (!r) return;
+          sfx.relic(); save(); paintQuests(); toast('star', 'Weekly goal done', weekPaid(r), 'loot'); openQuests();
+        });
         md.querySelectorAll('[data-bty]').forEach(btn => btn.onclick = () => {
           const r = L.claimBountyAt(S, +btn.dataset.bty, Date.now()); if (!r) return;
           sfx.relic(); save(); paintQuests();
@@ -6253,6 +6513,7 @@
     try {
       const st = L.bountyState(S, Date.now());
       (st.list || []).forEach((b, i) => { if (b && !b.got && b.have >= b.n) { const r = L.claimBountyAt(S, i, Date.now()); if (r) { save(); toast('star', 'Bounty paid (auto)', '+' + fmt(r.gold) + ' gold and +' + fmt(r.dust) + ' Dust' + (r.tonic ? ', plus a ' + r.tonic : '') + '.', 'loot'); } } });
+      L.weekState(S, Date.now()).q.forEach((q, i) => { const r = L.claimWeek(S, i, Date.now()); if (r) { save(); toast('star', 'Weekly goal done (auto)', weekPaid(r), 'loot'); } });
       if (CL && signedIn() && S.daily && Array.isArray(S.daily.q)) {
         const q = L.questState(S), want = q.filter(x => x.done && !x.got).map(x => x.i);
         if (q.length === 3 && q.every(x => x.done) && !(S.daily.got & 8)) want.push(3);
@@ -8066,7 +8327,7 @@
         'Each tap hits for <b>1 + 5% of your party damage per second</b>. The Grim Whetstone relic adds 25% per level, and a critical hit does 5x. Hover the <b>i</b> in the arena corner to see your tap damage.',
         'Each floor has <b>8 monsters</b>. Clear them to go deeper.',
         'Monsters drop <b>gold</b>. Spend it to <b>train</b> your party in the Party tab. Training raises a character\'s <b>power level</b>.',
-        'Every <b>25 power levels</b> a character gets a big power jump.',
+        'Characters get a big power jump every <b>25 power levels</b>, then every 50 past 200 and every 100 past 500.',
         'New here? The <b>Next step</b> hint under the chapter goal points at the most useful thing to do now, until hero level 12. Tap it to go there.']],
       ['Power level and hero level', 'i:star', 'Two different levels. Power level is how strong each fighter is; hero level is how far your own hero has come.', [
         '<b>Power level</b>: every character in your party has one, your hero included. Raise it with gold (<b>Train</b> on the Party tab). It sets damage and health, and gear needs a power level to wear. Rekindling resets it.',
@@ -8170,6 +8431,17 @@
       ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
         '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
         'Like region sets, they are bound to your Hold.']],
+      ['The Christmas Road', 'i:star', 'A rift in the Deep leads to a snowy world. A short holiday act, open Dec 24 to 28, 2026 (Eastern time). Tap the Christmas Road button in the fight window.', [
+        'Twelve stops of ' + L.XMAS_FOES + ' foes, with a boss on every fourth. The foes match your party, so new and deep heroes can all finish. Your floor in the Deep is kept while you walk it.',
+        'If your party falls it tries the same stop again, and the stop gets a little easier. Bosses here have no lantern timer.',
+        'Foes drop candy canes, up to ' + L.XMAS_CANE_DAY + ' a day. Stops and bosses pay more the first time, and a free present waits each day. It gets better every time, and the special one holds a Glowing Red Nose.',
+        'Spend candy canes at the stall: Christmas wear, treats that boost your party for 30 minutes, Snowballs, Wrapped Presents and two looks-only pet eggs for the Hatchery.',
+        'Christmas wear goes over any outfit and gear, on any companion, and never changes stats. Change it under Dress up, or with Christmas wear in the Gear tab.',
+        'Clearing stops opens mini-games: snowball fights and chases after the Loot Grump, up to ' + L.XMAS_GAME_DAY + ' a day. They wait until you are ready.',
+        'Five Naughty or Nice choices along the road decide which list you are on, and each list has its own headwear.',
+        'Every stop hides an ornament. Hang all twelve on your tree for the Golden Santa Hat.',
+        'Finishing the road gives an amulet with ' + L.XSTAR.fx + ' and a looks-only feat.',
+        'Everything you earn is yours to keep. The stall stays open through Dec 31 to spend what is left. Hardcore heroes sit this one out.']],
       ['Festivals', 'i:star', 'Four week-long festivals through the year: the Longest Night (Dec 19 to 27), the Thaw (March), the Midsummer Ember Games (June) and the Harvest of the Bone Orchard (October).', [
         'While one runs, its three-step quest line sits at the top of the Guild tab. It counts from the first time you play during the festival.',
         'Finish it for a purse of gold and Dust and a looks-only festival feat (the Longest Night also gives a Frost egg, a looks-only Hatchery pet). During the Thaw, eels also drop spring gifts of Dust.',
@@ -8236,6 +8508,10 @@
         'Each pays gold and Dust, sometimes a tonic too. Finished bounties you forget to claim are paid when the board changes.',
         'Gear quests (merge, upgrade, smelt, salvage) only count pieces from near your deepest floor. The quest names the item level or floor a piece needs.',
         '<b>Today\u2019s limits</b> in the Quest book (also a Dashboard tile) shows each daily cap: guardian relics, chests, events and found Sigils, how much is used and when they reset. Gold, XP, gear and Dust from fights have no daily limit.']],
+      ['Weekly goals', 'i:star', 'Three goals a week you can finish on your own. Open them from the Quests button.', [
+        'One is a fight, one is for the Hold and one is a journey. New goals arrive every Monday at midnight UTC.',
+        'Each pays gold and Dust. Finish all three for <b>' + L.WEEK_KIND + ' Kindling</b> on top.',
+        'Finished goals you forget to claim are paid when the week turns.']],
       ['The Lantern Keeper', 'i:lantern', 'When the store owner is online, every hero gets a boost.', [
         'While the Lantern Keeper is online, every hero gets <b>+' + Math.round(L.KEEPER * 100) + '%</b> damage, healing, gold, hero XP and gear finds.',
         'A gold banner over the fight shows when it is on. It ends a couple of minutes after the Keeper leaves.']],
@@ -8396,6 +8672,10 @@
         'Every Ember you earn is also yours to <b>spend</b> on Hold works and Pip’s Gilded Casket. Spending never lowers the bonus, and Embers to spend are kept through New Playthroughs. Finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more.',
         'Companions, gear, relics and your character stay; power levels reset.',
         'Embers count from floor 60, so a deeper descent pays far more. Your hero keeps their level.',
+        '<b>Head start</b>: when you Rekindle, spend Kindling to begin the next descent deeper: 1 Kindling for every ' + L.HEAD_STEP + ' floors skipped, up to about half your deepest floor.',
+        'A head-start descent pays full Embers and Kindling once you are back to ' + Math.round(L.HEAD_FULL * 100) + '% of your deepest floor. Before that, only the floors since your start count. Hardcore heroes always start at floor 1.',
+        '<b>Paths</b>: at each Rekindle you can also choose a path for the next descent. ' + L.PATHS.map(p => 'The <b>' + p.name + '</b>: ' + p.up.charAt(0).toLowerCase() + p.up.slice(1) + ', but ' + p.down.charAt(0).toLowerCase() + p.down.slice(1) + '.').join(' '),
+        'A path lasts until your next Rekindle, and the badge by the Map button shows it. <b>No path</b> plays as usual. World bosses, the Ember Ring and Expeditions ignore paths.',
         'Rekindle when progress slows down.']],
       ['Damage test', 'i:sword', 'A practice dummy on the Party tab for comparing setups.', [
         'Shows each seated member’s steady damage per second (no timed buffs), damage against guardians, share of the party’s damage, healing and health.',
@@ -8411,7 +8691,7 @@
       ['NP+ gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
         '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
         '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
-        'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards.',
+        'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards. Shards upgrade your Gilded rings: open the ring or visit the Armorer.',
         '<b>Reforge</b> (Armorer) and the <b>Dust Press</b> (Enchanter) also take gold. <b>Hold works</b> (Hold view) cost Embers to spend. The NP+ market keeps a 5% fee on sales.']],
       ['The Bestiary', 's:beetle,moth,crab', L.CREATURES.length + ' creatures, ' + L.ROSTERS[0].length + ' to a region. Each one spawns most in its home region.', [
         'Open it in the <b>Codex</b>, Journal. Creatures are listed by home region; ones you have not met show as silhouettes. Rare and very rare ones glow.',
@@ -8428,7 +8708,7 @@
         'Trade gold for Sigils with other players on the exchange.',
         '<b>Support the game</b> in the Sigil shop gives free one-time Sigils for linking your Discord or itch.io account.']],
       ['What Sigils buy', 'i:crown', 'Looks, convenience and speed-ups. Never combat power.', [
-        '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for bounties and daily quests, 4 gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
+        '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for quests and bounties, 4 gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
         '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b> class (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ', once per account).',
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
         'Buy packs with <b>Get Sigils</b> (tap the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
@@ -8500,7 +8780,7 @@
   // and four systems that were only mentioned inside other cards get a card of their own.
   { const cat = id => GUIDE.find(c => c.id === id), mv = (t, from, to) => { const a = cat(from), b = cat(to); if (!a || !b) return; const i = a.topics.findIndex(x => x[0] === t); if (i >= 0) b.topics.push(a.topics.splice(i, 1)[0]); };
     cat('camp').name = 'Camp and the Hold';
-    mv('Hold works', 'party', 'camp'); mv('The Hatchery', 'party', 'camp'); mv('Relics', 'gear', 'grow'); mv('Bounty board', 'fight', 'start'); mv('Wandering merchant', 'fight', 'camp');
+    mv('Hold works', 'party', 'camp'); mv('The Hatchery', 'party', 'camp'); mv('Relics', 'gear', 'grow'); mv('Bounty board', 'fight', 'start'); mv('Weekly goals', 'fight', 'start'); mv('Wandering merchant', 'fight', 'camp');
     cat('grow').topics.push(
       ['Hero Ascension', 'i:crown', 'Raise your own hero\u2019s rarity for much more power from the same gold.', [
         'Your hero starts <b>Rare</b>. Ascend to <b>Epic</b> after beating floor ' + L.ASCEND[0].floor + ' for ' + L.ASCEND[0].embers + ' Embers to spend, then to <b>Legendary</b> after floor ' + L.ASCEND[1].floor + ' for ' + L.ASCEND[1].embers + '.',
@@ -8622,6 +8902,26 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 177, date: 'December 2026', title: 'Choose your path', items: [
+      'Each Rekindle now lets you choose a path for the next descent. Every path has a reward and a cost, and lasts until you Rekindle again.',
+      'Path of Greed: twice the gold, but tougher guardians.',
+      'Path of Embers: 15% more Embers, but less lantern time and weaker healing.',
+      'Path of the Hunt: every kill rolls for gear twice, but monsters are tougher.',
+      'Pick No path to play as before. A badge by the Map button shows the path you are on.']},
+    { v: 176, date: 'December 2026', title: 'The Christmas Road', items: [
+      'A rift opens onto a snowy world, Dec 24 to 28 (Eastern): twelve stops, festive foes and three bosses, matched to your party. Tap Christmas Road in the fight window.',
+      'Snowball fights, Grump chases and Naughty or Nice choices along the way, plus a tree to decorate.',
+      'Earn candy canes and spend them at the stall on treats, Snowballs, presents and two new pets.',
+      'Christmas wear: hats, scarves, capes and more that go over any outfit and gear, for every companion. Yours to keep.',
+      'Finish the road for a special amulet and a feat.',
+      'The Loot Goblin has dressed up for the season.']},
+    { v: 175, date: 'December 2026', title: 'Head start and weekly goals', items: [
+      'Rekindle can now begin your next descent deeper, for Kindling: 1 for every 10 floors skipped, up to about half your deepest floor.',
+      'A head-start descent pays full Embers and Kindling once you are back to 70% of your deepest floor. Before that, only the floors since your start count.',
+      'Power levels past 1,000 matter again: the big power jump now comes every 100 power levels all the way to 3,000.',
+      'New weekly goals in the Quests window: three a week that you can finish on your own, for gold, Dust and 8 Kindling when you finish all three.',
+      'The Golden Loot Goblin’s health now matches the deep floors, so your damage counts.',
+      'Gilded shards upgrade your Gilded rings: open the ring or visit the Armorer.']},
     { v: 174, date: 'December 2026', title: 'The Skill Web', items: [
       'The skill tree is now one Skill Web shared by every class. Start on your class’s spot and forge your own path, even into other classes’ ground.',
       'Tap any node to see it. Learn path buys every node on the way.',
@@ -9705,7 +10005,7 @@
     try {
       const r = await api('POST', { id, score, ck: ck || 0, iv: iv || [] }, '/goblin/hit');
       const g = gp.st && gp.st.gob; if (g && r) { g.total = r.total; g.me = { last: Date.now(), score: ((g.me && g.me.score) || 0) + r.add }; }
-      toast('crown', fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + fmt(score) + ' damage to the Golden Loot Goblin.' + (r && r.total >= (g ? g.hp : Infinity) ? ' It’s cornered!' : ''), 'feat');
+      toast('crown', fell ? 'Your party fell back' : 'Assault over', 'You dealt ' + fmt(r && r.add != null ? r.add : score) + ' damage to the Golden Loot Goblin.' + (r && r.total >= (g ? g.hp : Infinity) ? ' It’s cornered!' : ''), 'feat');
     } catch (e) { toast('lock', 'The assault did not count', 'The server could not record it. Try again in a moment.', 'warn'); }
     loadGulp();
   }
@@ -10329,10 +10629,11 @@
     return (S.wd && S.wd.k && S.wd.k[id]) || '';
   }
   // The hue argument for a member's sprite: their outfit if they wear one, else their own tint.
-  function lookHue(m) {
+  // Festive wear (v176) goes on top of either; `plain` leaves it off.
+  function lookHue(m, plain) {
     if (!m) return 0;
-    const o = outfitOf(m.id);
-    return o && SP.OUTFITS && SP.OUTFITS[o] ? '0~' + o : (m.hue || 0);
+    const o = outfitOf(m.id), base = o && SP.OUTFITS && SP.OUTFITS[o] ? '0~' + o : (m.hue || 0), w = plain ? [] : L.xmWorn(S, m.id);
+    return w.length ? base + (String(base).includes('~') ? '~' : '~~') + w.join('+') : base;
   }
   const outfitHue = o => o && SP.OUTFITS && SP.OUTFITS[o] ? '0~' + o : 0;
   // ---- war banners (b.*): drawn as inline SVG; keep ids and prices in step with CAT in infra/lambda/looks.js ----

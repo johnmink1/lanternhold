@@ -33,6 +33,14 @@ const RH = require('./rhythm');
 const db = new D.DynamoDBClient({});
 const { TABLE, TRADE, HEROES, WALLETS } = process.env, MODE = process.env.SAVECHECK || 'log';
 const DAY = 864e5, SNAP_DAYS = 35, HELD_DAYS = 30, BACK = 1800;
+// Hotfix 15 Dec 2026 (Kyvia, Discord: "Leaderboard doesn't seem to ever update anymore"): in log mode a held save is
+// stored but never becomes the reference, so one false gold flag froze the reference for good. Every later save was
+// measured from it with at most 73 h of income, so it was held too: Kyvia from 10 Dec 10:08 UTC (a +3.64T auto bounty
+// paid at floor 47 right after a Rekindle), Chipplin from 5 Dec. Their leaderboard floor (heroes.js trusted floor),
+// Hall of Fame records and daily snapshots stopped. Now, in log mode only, a save held for gold alone becomes the new
+// reference once the reference is REANCHOR old. The flag is still kept (held copy, Admin Held list, activity log).
+// Floor, NP+, Embers, Ascension, bag, token and buy flags never re-anchor. SAVECHECK=on is unchanged.
+const REANCHOR = 6 * 3600e3;
 const res = (c, b) => ({ statusCode: c, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 const pidOf = sub => crypto.createHash('sha256').update('lh:' + sub).digest('hex').slice(0, 16);
 const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : 0);
@@ -214,8 +222,11 @@ exports.handler = async (event) => {
     else cond += ' AND attribute_not_exists(dv)'; // hotfix 27 Nov 04:47 UTC: an old tab with no device id can't overwrite a newer save
     if (dv && !hc) { vals[':ls'] = { S: mySlot }; if (claim) upd += ', ls = :ls'; else cond += ' AND (attribute_not_exists(ls) OR ls = :ls)'; }
     // Trusted reference: an accepted, clean save becomes the new reference; a held save accepted in log mode does not.
-    const day = dayOf(now), snapToday = chk && chk.ok && chk.ck.sd !== day;
-    if (chk && chk.ok) {
+    const lastRef = ck && ck.pts && ck.pts.length ? ck.pts[ck.pts.length - 1].at : now;
+    const reanchor = !!(chk && !chk.ok && MODE === 'log' && chk.ck && chk.flags.every(f => f.k === 'gold') && now - lastRef >= REANCHOR);
+    if (reanchor) console.log('reanchor', pidOf(sub), Math.round((now - lastRef) / 3600e3) + 'h');
+    const day = dayOf(now), snapToday = chk && (chk.ok || reanchor) && chk.ck.sd !== day;
+    if (chk && (chk.ok || reanchor)) {
       if (snapToday) chk.ck.sd = day;
       upd += ', ck = :k'; vals[':k'] = { S: JSON.stringify(chk.ck) };
       if (crd) { upd += ' ADD crd :n'; vals[':n'] = { N: String(-crd) }; } // the credits it used; a sale claimed meanwhile stays
@@ -240,7 +251,7 @@ exports.handler = async (event) => {
     if (hc && claim) try { await db.send(new D.UpdateItemCommand({ TableName: TABLE, Key: { userId: { S: sub0 } }, UpdateExpression: 'SET ls = :ls', ConditionExpression: 'attribute_exists(userId)', ExpressionAttributeValues: { ':ls': { S: 'h' } } })); } catch (e) { if (e.name !== 'ConditionalCheckFailedException') console.log('live slot', e.name); }
     if (snapToday && TRADE) try { await copySave(sub, day, b.data, now, sv, 'daily'); } catch (e) { console.log('snapshot', e.name); }
     if (TRADE) try { await logSave(sub, now, sv, b, chk && !chk.ok ? chk.flags : null, rz && rz.flags); } catch (e) { console.log('activity log', e.name || e); }
-    if (HEROES && sv && !(chk && !chk.ok)) try { await putHof(sub, sv); } catch (e) { console.log('hof', e.name); }
+    if (HEROES && sv && !(chk && !chk.ok && !reanchor)) try { await putHof(sub, sv); } catch (e) { console.log('hof', e.name); }
     return res(200, { ok: true, updated: now });
   }
   if (method === 'DELETE') {

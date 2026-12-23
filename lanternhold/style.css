@@ -1,4 +1,4 @@
-/* lh-build 202612100014 */
+/* lh-build 202612230336 */
 :root{
   --bg:#04070d; --bg2:#080d17; --panel:#0b1220; --panel2:#111a2c; --line:#1f2a3d; --line2:#2a3650;
   --text:#e8eef8; --muted:#8b98ad; --dim:#5f6b80;
@@ -3369,3 +3369,86 @@ details.gcard .gmore{padding:8px 0 2px 68px}
 .wbar .chip.on{border-color:#f2c14e;color:#f2c14e}
 .winfo.empty>svg,.winfo.empty>.ic{width:20px;height:20px;flex:none}
 .winfo.empty{min-height:0}
+/* v175 head start picker in the Rekindle window */
+.hstarts{border:1px solid var(--line);border-radius:10px;padding:8px 12px 4px;margin:10px 0;text-align:left}
+.hstarts legend{padding:0 6px;font-weight:700;font-size:14px}
+.hstart{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.hstart span{flex:1;font-weight:600}
+.hstart em{display:inline-flex;align-items:center;gap:4px;font-style:normal;color:var(--muted)}
+.hstart em svg{width:16px;height:16px}
+.hstart.off{opacity:.5;cursor:default}
+/* v177 Rekindle paths: the choice window and the badge by the Map button. --pc is the path's colour. */
+.pathlead{margin:0}
+.paths{display:grid;gap:10px;margin:14px 0 4px;text-align:left}
+.pathc{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:start;width:100%;padding:12px 14px;text-align:left;color:inherit;font:inherit;background:var(--bg2);border:1px solid var(--line2);border-left:3px solid var(--pc);border-radius:12px}
+button.pathc{cursor:pointer}
+button.pathc:hover{border-color:var(--pc)}
+.pathc.on{border-color:var(--pc);box-shadow:0 0 0 1px var(--pc) inset;background:color-mix(in srgb,var(--pc) 9%,var(--bg2))}
+.pathc .ic{grid-row:1/5;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:var(--pc);background:color-mix(in srgb,var(--pc) 16%,var(--panel))}
+.pathc .ic svg{width:24px;height:24px}
+.pathc b{font-family:var(--title);font-size:17px;color:var(--pc)}
+.pathc .up,.pathc .dn{font-size:14.5px;line-height:1.35}
+.pathc .up{color:var(--good)}
+.pathc .dn{color:#ff9d8f}
+.pathc small{color:var(--muted);font-size:13px;line-height:1.35}
+.prow{display:flex;gap:10px;margin-top:14px}
+.prow .btn{flex:0 0 auto}
+.prow .btn:last-child{flex:1}
+.pathchip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--pc);border-radius:999px;color:var(--pc);background:color-mix(in srgb,var(--pc) 10%,transparent);font-weight:700;font-size:12px;white-space:nowrap;cursor:pointer}
+.pathchip[hidden]{display:none}
+.pathchip svg{width:15px;height:15px}
+@media (min-width:561px){ /* the badge shares the Map button's row when there is room */
+  .stagehead .stagebar:has(.pathchip:not([hidden])){flex-direction:row;justify-content:flex-end;align-items:center;gap:5px 8px}
+  .stagehead .stagebar:has(.pathchip:not([hidden])) .goal{flex:1 0 100%;justify-content:flex-end}
+}
+@media (max-width:720px){
+  .sheet:has(.paths){padding:18px 16px}
+  .pathc{padding:10px 12px;gap:3px 10px;grid-template-columns:36px 1fr}
+  .pathc .ic{width:36px;height:36px}
+}
+@media (max-width:560px){
+  .pathchip{width:36px;height:32px;padding:0;justify-content:center;flex:none}
+  .pathchip span{display:none}
+}
+
+/* ---------- The Christmas Road (v176) ---------- */
+.achips .xmchip{display:flex;align-items:center;gap:6px;border:1px solid #c8463c;background:linear-gradient(90deg,#3a1012,#16301f);color:#fff3e6;box-shadow:0 0 10px rgba(224,80,60,.4)}
+.achips .xmchip[hidden]{display:none}.achips .xmchip>svg{color:#ffd45a}.achips .xmchip b{font-size:12.5px}.achips .xmchip.on{border-color:#5ac07a}
+.achips .xmchip .dot{position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:#ffd45a;box-shadow:0 0 6px #ffd45a}
+.cane{display:inline-flex;align-items:center;gap:5px;font-weight:800;white-space:nowrap}.cane svg{width:11px;height:15px;flex:none;filter:drop-shadow(0 0 1px #000)}
+.xmtop{position:sticky;top:-1px;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;background:var(--panel)}
+.xmmsg{margin:0 0 8px;padding:8px 12px;border-radius:10px;border:1px solid #5ac07a66;background:#5ac07a1a}
+.xmroad{list-style:none;margin:6px 0 10px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-radius:14px;border:1px solid var(--line2);background:linear-gradient(180deg,#0e1a30,#24405f)}
+.xmroad li{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-bottom:6px}.xmroad b{font-size:12.5px;color:#fff;min-height:2.4em;display:flex;align-items:center}
+.xmroad span{display:flex;gap:7px;align-items:center}.xmroad i{width:12px;height:12px;border-radius:50%;background:#2a3648;border:2px solid #55677e}
+.xmroad i.bs{width:17px;height:17px}.xmroad i.lit{background:#ffd45a;border-color:#fff3c0;box-shadow:0 0 9px #ffc83a}.xmroad i.cur{border-color:#ff7a6a;animation:xmcur 1.4s infinite}
+@keyframes xmcur{50%{box-shadow:0 0 0 4px #ff7a6a44}}@media (prefers-reduced-motion:reduce){.xmroad i.cur{animation:none}}
+.xmcard{padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);margin-bottom:8px}.xmcard p{margin:0 0 8px}.xmcard p:last-child{margin:0}.xmcard .row{margin:0;align-items:center}
+.xmstory{flex-wrap:wrap;gap:6px}
+.xmrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.xmrow>div{flex:1;min-width:0}.xmrow small{display:block;color:var(--muted);font-size:12.5px}.xmrow em{font-style:normal;color:var(--gold)}.xmrow .btn,.wdcos .btn{flex:none}
+.xmrow .xic{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--panel2);border:1px solid var(--line2)}.xic svg{width:18px;height:18px}.xic img{width:32px;height:32px;object-fit:contain}
+.xown{color:#7ee0a5;font-weight:800;font-size:13px}.xmas .wdcos img{height:92px}
+.xmstage{height:230px;background:radial-gradient(ellipse 60% 55% at 50% 88%,rgba(255,235,200,.25),transparent 70%),linear-gradient(180deg,#0e1a30,#2a4464)}.xmstage .wdfig img{height:190px}
+.xmslot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.xmslot>small{width:42px;color:var(--muted);font-weight:700}.xmslot .btn.on{box-shadow:0 0 0 2px #ffd45a}
+.spk.xmspk{overflow:hidden}.spk.xmspk img{width:100%;height:100%;object-fit:contain}
+.tonic .sball{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dcecf8 55%,#9cbcd6)}
+body.xmup .nextrow{top:51px}/* the wide Christmas chip takes the top row, the next-step tip sits under it */
+.xmas .whoseg{flex-direction:row}.xmas .whoseg .whochip{width:auto}
+body.xmup .merchant{left:auto;right:12px;top:14%}
+/* the tree and the two tap games */
+.xmtree{position:relative;width:min(300px,100%);margin:4px auto 8px;border-radius:16px;background:radial-gradient(circle at 50% 45%,#24405f,#0c1626 75%)}.xmtree>svg{display:block;width:100%}
+.xmtree.full{box-shadow:0 0 26px rgba(255,212,90,.35)}.xspot{position:absolute;width:38px;height:38px;transform:translate(-50%,-50%);padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.xspot:not(.has)::after{content:"";width:12px;height:12px;border-radius:50%;border:2px dashed #ffffff66}.xspot.pick:not(.has)::after{border-color:#ffd45a;background:#ffd45a33}.xspot svg{width:34px;height:34px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.xmorns{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.xorn{aspect-ratio:1;border-radius:10px;border:1px solid var(--line2);background:var(--bg2);display:grid;place-items:center;padding:4px;color:var(--dim)}.xorn svg{width:100%;max-width:38px}.xorn.on{border-color:#ffd45a;box-shadow:0 0 0 2px #ffd45a55}.xorn.hung{opacity:.45}.xorn.no{border-style:dashed}
+.xmplay{display:flex;align-items:center;gap:10px;border-color:#ffd45a88}.xmplay img{width:44px;height:44px;object-fit:contain}.xmplay div{flex:1;min-width:0}.xmplay small{display:block;color:var(--muted)}.xmplay .btn{flex:none}.xmask{border-color:#5ac07a88}.xmask p{margin:4px 0 8px}
+.xmtop .seg button{padding:5px 9px}
+.xmgbar{display:flex;align-items:center;gap:10px;margin:0 0 8px}.xmgbar b{min-width:86px}.xmgbar i{flex:1;height:8px;border-radius:9px;background:var(--bg2);overflow:hidden}.xmgbar u{display:block;height:100%;background:#ffd45a}
+.xmg{position:relative;height:300px;border-radius:14px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;background:linear-gradient(180deg,#0e1a30,#2a4464 38%,#dcebf7 39%,#a9c6de)}
+.xgintro{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;text-align:center;background:rgba(8,14,26,.82);color:#fff}
+.xghole{position:absolute;width:30%;height:118px;transform:translate(-50%,-58%);padding:0;border:0;background:none;overflow:hidden;cursor:pointer;touch-action:none}
+.xghole span{position:absolute;left:0;right:0;bottom:16px;height:86px;transform:translateY(105%);transition:transform .14s ease-out;display:grid;place-items:center}.xghole.up span{transform:none}.xghole img{height:86px;pointer-events:none}.xghole.gold img{filter:drop-shadow(0 0 7px #ffd45a) sepia(1) saturate(3)}
+.xghole.hit span{transform:none;filter:brightness(2.4)}.xghole em{position:absolute;left:2%;right:2%;bottom:0;height:32px;border-radius:50% 50% 12px 12px;background:linear-gradient(180deg,#fff,#c9deef);box-shadow:0 3px 6px rgba(30,60,90,.35)}
+.xgpop{position:absolute;transform:translate(-50%,-50%);font:800 20px var(--body);color:#1c7a3c;text-shadow:0 1px 0 #fff,0 0 6px #fff;pointer-events:none;animation:xgpop .6s ease-out forwards;z-index:3}.xgpop.bad{color:#c0241e}@keyframes xgpop{to{transform:translate(-50%,-160%);opacity:0}}
+.xgsled{position:absolute;width:118px;height:118px;left:50%;top:50%;margin:-59px 0 0 -59px;padding:0;border:0;background:none;cursor:pointer;touch-action:none}.xgsled img{position:absolute;left:16px;top:0;height:88px;pointer-events:none}.xgsled svg{position:absolute;left:0;bottom:0;width:118px;pointer-events:none}.xgsled.flip>*{scale:-1 1}.xgsled.bonk{animation:xgb .16s}@keyframes xgb{50%{transform:scale(.88) rotate(-6deg)}}
+.xmrift{display:flex;align-items:center;gap:12px}.xmrift img{width:92px;height:92px;flex:none;object-fit:contain}
+.spk.xmspk{width:64px;height:64px}

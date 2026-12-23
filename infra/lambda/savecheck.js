@@ -39,6 +39,7 @@ const R = {
 const ASC = [{ f: 100, e: 200 }, { f: 200, e: 800 }], HR = { epic: 1, legendary: 2 };
 const ascCost = (a, b) => ASC.slice(a, b).reduce((t, x) => t + x.e, 0);
 const EMBER_H = 10, HOLD_H = { barracks: 12, forge: 18, tower: 24, gate: 24, maproom: 36 }, CASKET_H = 12, COFFER_H = 3;
+const PATH_EMBER = 1.15; // v177: the Path of Embers pays 15% more (core.js PATHS)
 // Most Embers one Rekindle can pay (core.js embersFor at floor 400, Ember Heart +5% a level).
 const emberMax = heart => Math.floor(Math.pow(400 - 60, 1.25) / 10 * (1 + 0.05 * Math.max(0, heart || 0)));
 // core.js foeGold for the normal foes of floor f (GOLD_SOFT_FLOOR 100, GOLD_SOFT_RATE 1.06), as log10, so the server
@@ -115,7 +116,7 @@ function check(ck, s, now, ctx) {
       if (cur.ex < ref.ex) bad('ember', 'Embers spent went down: ' + big(ref.ex) + ' to ' + big(cur.ex) + '.');
       // Embers earned since: the bonus can only grow by what the Rekindles in between could pay. A new NP+ tier resets
       // the bonus, so it counts from zero plus one Rekindle the old tier made just before the start.
-      const drk = Math.max(0, cur.rk - ref.rk), mx = emberMax(Math.max(cur.ht, ref.ht)) * (1 + Math.min(10, Math.max(cur.np | 0, ref.np | 0))); // v174: NP+ Rekindles pay x(1 + tier)
+      const drk = Math.max(0, cur.rk - ref.rk), mx = emberMax(Math.max(cur.ht, ref.ht)) * (1 + Math.min(10, Math.max(cur.np | 0, ref.np | 0))) * PATH_EMBER; // v174: NP+ Rekindles pay x(1 + tier)
       const earned = newTier ? cur.e + mx : Math.max(0, cur.e - ref.e);
       if (!newTier && earned > drk * mx + R.EMB_PAD) bad('ember', 'Gained ' + big(earned) + ' Embers from ' + drk + ' Rekindles (at most ' + big(drk * mx) + ').');
       const days = Math.floor(now / 864e5) - Math.floor(ref.at / 864e5) + 1, grow = (cur.es + cur.ex) - (ref.es + ref.ex);
@@ -190,4 +191,4 @@ function seed(rows) {
   if (ck) { for (const p of ck.pts) p.rn = p.cu = null; if (ck.hw) ck.hw.rn = ck.hw.cu = null; }
   return ck;
 }
-module.exports = { R, emberMax, check, trustedGold, seed, point, foeGold, heroLv, big, span };
+module.exports = { R, emberMax, PATH_EMBER, check, trustedGold, seed, point, foeGold, heroLv, big, span };
