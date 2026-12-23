@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) is in progress. The next free number is v178. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. The next free number is v178. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -76,7 +76,7 @@ House rules:
 - `goldBase` = gold bonuses without the path. Use it for prices, wages, Expeditions, festivals and anything built on `pipRate`; `goldMult` includes the path (kills, chests, away gold).
 - The hero card other players borrow leaves the Embers healing cut out.
 - Sim (3 seeds, 20 h on a path, then 5 h without): best floor stays within 4 of no path for a newer, a mid and a deep party. Greed gold x1.96-2.10, Embers +10-24%, Hunt gear x1.75-2.01. Healing cuts or harder hits alone cost strong parties nothing; +20-25% Embers was too strong for deep ones. Design: https://claude.ai/artifact/FBWLC5CFQTBH8TE1wGuj2M
-- Server: savecheck.js `PATH_EMBER` 1.15. John runs infra/deploy/v177/paths.sh in CloudShell BEFORE the game ships, or Embers runs from about floor 365 get flagged. It expects the 15 Dec re-anchor build (a9a3c279).
+- Server: savecheck.js `PATH_EMBER` 1.15. John runs infra/deploy/v177/paths.sh in CloudShell BEFORE the game ships, or Embers runs from about floor 365 get flagged. It expects the 15 Dec re-anchor build (a9a3c279). RUN by John 23 Dec 03:35 UTC (live = cc1fa96f). He ran it twice in one minute, so the backup lanternhold-save-202612230335.zip holds the NEW code; undo with infra/deploy/v177/undo.sh. Deploy scripts now stamp backups to the second: copy v177/build.py for the next one, not an older one.
 - After release: compare how often each path is picked and how deep runs go with the two weeks before; retune if one path takes over half the picks.
 - Tests tests/paths.test.js, tests/ui/paths.ui.js, infra/test/v177.test.js.
 ## v176 (Dec 2026, John: "Can we make a christmas event? Sort of a new act... only open for a few days"): the Christmas Road

@@ -24,7 +24,7 @@ out = ['''# Lanternhold v177 server: the save check allows the Path of Embers to
 # Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
-TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv177 && cd ~/lhv177
+TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv177 && cd ~/lhv177
 RAW=''' + raw + '''
 echo "1/3 fetching the new code"''']
 for fn, md5, live, n in rows:

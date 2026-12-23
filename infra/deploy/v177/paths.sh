@@ -6,7 +6,7 @@
 # Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
-TS=$(date -u +%Y%m%d%H%M); mkdir -p ~/lhbak ~/lhv177 && cd ~/lhv177
+TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv177 && cd ~/lhv177
 RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/aacf600bee33e66ef13ba3d19b7686d9cf956bd7/infra/deploy/v177/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "cc1fa96f62faae991589ff916c19b0bd" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
