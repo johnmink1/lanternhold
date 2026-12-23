@@ -6,16 +6,17 @@
 // 2026: rarer, ~800 morsels a goblin, about 16-22 days with 3-4 heroes feeding 12 a day). A hit "stirs" Gulp (at most
 // one goblin per GAP); the goblin bursts out when an NP+ hero is online (seen in the last 3 minutes), within STIR.
 // It lasts LIFE with health HPX maxed assaults per NP+ hero online. The fight and loot are in goblin.js.
-// A maxed assault is CEIL monsters' worth of the hero's deepest floor (foehp.js). It was 150 at floor + 10 on the pre-v146
-// curve, ~19,000x the game's health at floor 376, so nobody could scratch it (Kyvia, 15 Dec 2026).
+// A maxed assault is CEIL monsters' worth of the hero's deepest floor + 10, on the game's curve (foehp.js). It used the
+// pre-v146 curve, ~19,000x the game's health at floor 376 (Kyvia, 15 Dec 2026). John, 23 Dec 2026: fix the curve only,
+// keep the difficulty (offered: 2 monsters' worth of the deepest floor, ~3 good assaults a hero).
 const D = require('@aws-sdk/client-dynamodb'), crypto = require('crypto');
 const db = new D.DynamoDBClient({}), { BOSS: T, HEROES: H, SAVES } = process.env;
 const trust = require('./trust'); // v140: morsels are paid with gold the server trusts (trust.js)
 const res = (c, b) => ({ statusCode: c, body: JSON.stringify(b) }), S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
 const pidOf = s => crypto.createHash('sha256').update('lh:' + s).digest('hex').slice(0, 16);
-const DAY = 12, B = 2.5e-6, K = 2.5e-6, CAPP = .02, GAP = 72 * 36e5, STIR = 48 * 36e5, LIFE = 30 * 6e4, HPX = 2.5, CEIL = 2;
+const DAY = 12, B = 2.5e-6, K = 2.5e-6, CAPP = .02, GAP = 72 * 36e5, STIR = 48 * 36e5, LIFE = 30 * 6e4, HPX = 2.5, CEIL = 150;
 const M = Math.max, mn = Math.min, fh = require('./foehp');
-const n = (i, k) => i && i[k] ? +i[k].N : 0, maxed = h => CEIL * fh(M(1, mn(1500, n(h, 'fl'))));
+const n = (i, k) => i && i[k] ? +i[k].N : 0, maxed = h => CEIL * fh(mn(1500, n(h, 'fl') + 10));
 const get = async (w, s) => (await db.send(new D.GetItemCommand({ TableName: T, Key: { w: S(w), s: S(s) } }))).Item;
 const upd = (w, s, e, v, c, nm) => db.send(new D.UpdateItemCommand({ TableName: T, Key: { w: S(w), s: S(s) }, UpdateExpression: e, ExpressionAttributeValues: v, ConditionExpression: c, ExpressionAttributeNames: nm, ReturnValues: 'ALL_NEW' }));
 const tryU = async (...a) => { try { return (await upd(...a)).Attributes; } catch (x) { if (x.name === 'ConditionalCheckFailedException') return null; throw x; } };

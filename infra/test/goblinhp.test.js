@@ -1,7 +1,7 @@
 // NODE_PATH=infra/test/mock node infra/test/goblinhp.test.js
 // Kyvia, Discord 15 Dec 2026: "Golden Goblin seems broken... I didn't even scratch his health." The server sized the goblin
 // on the pre-v146 foe curve (150 monsters at floor + 10), ~19,000x the game's health at floor 376. The server's curve
-// must match core.js, and a goblin must fall to one hero whose party deals 2 monsters' worth of its deepest floor.
+// must match core.js, and the goblin's health must be 2.5 maxed assaults a hero on that curve.
 const assert = require('assert'), crypto = require('crypto');
 const G = require('../../lanternhold/core.js'), fh = require('../lambda/foehp');
 for (let f = 11; f <= 900; f++) { const r = fh(f) / G.foeHp(f, false); assert.ok(r > 0.98 && r < 1.02, `floor ${f}: server/game health ${r}`); }
@@ -30,10 +30,11 @@ async function hunt(heroes, dmg) { // everyone assaults every 5 minutes; returns
   return 0;
 }
 (async () => {
-  // Kyvia's own numbers: floor 366, about 115 trillion damage a second for the 2 minutes
-  assert.equal(await hunt([['kyvia', 366]], () => 115e12 * 120), 3, 'Kyvia alone needs 3 assaults');
-  for (const f of [160, 231, 277, 366, 420]) assert.equal(await hunt([['a', f]], x => 1e6 * G.foeHp(x, false)), 3, `floor ${f}: even a huge hit is capped, so 3 assaults`);
-  assert.equal(await hunt([['a', 366], ['b', 277]], x => 2.1 * G.foeHp(x, false)), 3, 'two heroes online, both hunting: 3 assaults each');
-  assert.equal(await hunt([['a', 366]], x => 0.5 * G.foeHp(x, false)), 0, 'a party too weak for its floor still loses it');
-  console.log('ok  Kyvia fells it in 3 assaults; no one in fewer; a weak party still loses it');
+  // the original difficulty (John, 23 Dec 2026: "Fix the numbers only"): 2.5 maxed assaults a hero, on the game's curve
+  for (const f of [100, 160, 231, 277, 366, 420]) assert.equal(await hunt([['a', f]], x => 1e6 * G.foeHp(x + 10, false)), 3, `floor ${f}: a huge hit is capped, so 3 maxed assaults`);
+  assert.equal(await hunt([['a', 366]], x => 40 * G.foeHp(x + 10, false)), 0, 'far below the cap it gets away');
+  const g = (await call(gulp, 'GET /gulp', 'a')); assert.equal(g.code, 200);
+  const hp = 2.5 * 150 * fh(376), hit = 115e12 * 120, bar = hit / hp;
+  assert.ok(bar > 0.002 && bar < 0.003, 'Kyvia (floor 366, 115T a second) takes about 0.25% a try: ' + bar);
+  console.log('ok  3 maxed assaults fell it at any depth; Kyvia takes ' + (bar * 100).toFixed(2) + '% a try (was 0.00001%)');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -19,7 +19,7 @@ raw = 'https://raw.githubusercontent.com/johnmink1/lanternhold/' + commit + '/in
 names = ' '.join(r[0] for r in rows)
 out = ['''# Lanternhold Golden Loot Goblin health fix (23 Dec 2026). Kyvia, 15 Dec: "I didn't even scratch his health."
 # The server sized the goblin on the old foe curve, far above the game's since Acts Two to Four opened. Now it uses the
-# game's curve, and a full assault is 2 monsters' worth of the hero's deepest floor, so 3 good assaults per NP+ hero online.
+# game's curve. The difficulty rule is unchanged (John, 23 Dec: "Fix the numbers only").
 # Paste into AWS CloudShell. Only lanternhold-gulp and lanternhold-goblin change.
 # Code comes from GitHub at commit ''' + commit + ''' and is checked by md5. Both live functions must be exactly the
 # v143 version (or already this one) BEFORE anything changes; they are backed up to ~/lhbak. Safe to run twice.
