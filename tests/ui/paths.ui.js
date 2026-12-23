@@ -31,7 +31,7 @@ const vet = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test
     r = await pg.evaluate(() => [window.LHDebug.S.path, window.LHDebug.S.stats.rekindles, document.getElementById('pathchip').hidden]); T.ok(r[0] === '' && r[1] === 7 && r[2], `${size}: No path rekindles and the badge goes (${r})`);
     await pg.evaluate(() => { const S = window.LHDebug.S; S.notesShown = 175; S.seenNotes = 175; window.LHDebug.save(); }); await pg.reload();
     const w = await pg.waitForFunction(() => !document.getElementById('modal').hidden && /Choose your path/.test(document.getElementById('modal').textContent), null, { timeout: 15000 }).then(() => 1, () => 0);
-    T.ok(w, `${size}: v177 What's new opens`); await shot('whats-new');
+    T.ok(w, `${size}: v177 What's new opens` + (w ? '' : ' ' + await pg.evaluate(() => JSON.stringify([window.LHDebug.S.notesShown, document.getElementById('modal').hidden, document.getElementById('modalbody').textContent.slice(0, 120)])))); await shot('whats-new');
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
   }));
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);

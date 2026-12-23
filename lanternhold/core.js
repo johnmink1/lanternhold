@@ -1,4 +1,4 @@
-/* lh-build 202612230250 */
+/* lh-build 202612230256 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1629,8 +1629,8 @@
   ];
   const pathById = id => PATHS.find(p => p.id === id) || null;
   const pathOf = s => (s && s.path && pathById(s.path)) || null;
-  // One number of the path in force right now; 0 with no path or against a world boss.
-  const pathVal = (s, k) => { const p = pathOf(s); return p && !(s.foe && s.foe.world) ? p[k] || 0 : 0; };
+  // One number of the path in force right now; 0 with no path, against a world boss or on the Christmas Road (foe.xm).
+  const pathVal = (s, k) => { const p = pathOf(s); return p && !(s.foe && (s.foe.world || s.foe.xm)) ? p[k] || 0 : 0; };
   const pathHeal = s => 1 - pathVal(s, 'heal');
   function pathFoe(s, foe) {
     if (!foe || !pathOf(s) || foe.world || foe.wounded || foe.lock || foe.chest || foe.goblin) return foe;
