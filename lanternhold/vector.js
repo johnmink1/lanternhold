@@ -1,4 +1,4 @@
-/* lh-build 202612230219 */
+/* lh-build 202612230251 */
 /* Lanternhold illustrated sprites. Each sprite is drawn as layered SVG (outline, shading, rim light, detail),
    tinted per companion or biome, rendered once to an image and then drawn on the arena canvas. */
 (function (root) {
@@ -249,12 +249,13 @@
       P('M46 50 Q48 60 52 56 Q56 62 60 58 Q64 62 68 56 Q72 60 74 50 Q76 72 66 88 Q60 96 54 88 Q44 72 46 50Z', beard),
       L_('M56 66 Q58 78 60 88 M64 66 Q63 76 62 84', '#9aa6b8', 0.9),
       P('M52 54 Q60 50 68 54 Q60 58 52 54Z', '#e8eef6'),
-      // wide hat
+      // wide hat (a festive hat takes its place)
+      ...(c.nohat ? [P('M45 46 Q42 28 60 26 Q78 28 75 46 Q72 36 60 36 Q48 36 45 46Z', beard)] : [
       P('M28 34 Q60 22 94 34 Q86 40 60 38 Q34 40 28 34Z', c.lg([lit(c.t('#2a4ea6'), 0.05), c.t('#16285c')])),
       P('M44 34 Q44 14 56 4 Q66 -6 78 -4 Q66 4 68 14 L74 34 Q60 38 44 34Z', robe),
       Pn('M62 6 Q70 10 70 20 L74 34 Q68 36 64 36 Q66 18 62 6Z', robeD, ' opacity=".45"'),
       P('M44 28 Q60 34 74 28 L75 34 Q60 40 44 34Z', trim),
-      P('M58 16 L59.4 19.6 L63 21 L59.4 22.4 L58 26 L56.6 22.4 L53 21 L56.6 19.6Z', '#fff0b8', ' stroke-width="0.8"'),
+      P('M58 16 L59.4 19.6 L63 21 L59.4 22.4 L58 26 L56.6 22.4 L53 21 L56.6 19.6Z', '#fff0b8', ' stroke-width="0.8"'),]),
     ].join('');
   } };
 
@@ -1648,10 +1649,150 @@
   ART.egg_gild = EGG('#25263a', c => featherRows(4, 6, 68, 90, 8, 'none', '#3a3c58') + L_('M4 44 Q35 58 66 44', '#f0c040', 3.6) + L_('M6 62 Q35 76 64 62', '#f0c040', 2.6) + Eo(35, 30, 5.4, 5.4, c.rg([['#fffbe0', 1], ['#f6cc4a', 1], ['#a8701a', 1]]), ' stroke-width="1.1"') + C(35, 30, 3.4, 'none', ' stroke="#a8701a" stroke-width=".7"'));
   ART.egg_glow = EGG('#2fa59a', c => [[22, 32, 3.6], [42, 24, 2.8], [48, 50, 4.2], [22, 58, 3.2], [38, 72, 2.8], [56, 70, 2]].map(([x, y, r]) => C(x, y, r * 2.2, '#ffe45a', ' opacity=".35" filter="' + c.glowF(1.6) + '"') + C(x, y, r, c.rg([['#fffbe0', 1], ['#ffe45a', 1], ['#e0a020', 1]]), ' stroke="#0c1a18" stroke-width=".8"')).join(''));
 
+  // ---------- The Christmas Road (v176): festive foes, the Loot Grump, the Reindeer Calf and wear for over any gear ----------
+  // The rift that leads to the Christmas Road: a glowing tear with a snowy night on the other side.
+  ART.xrift = F(c => { const d = 'M82 6 Q96 34 112 44 Q104 58 124 82 Q110 96 116 116 Q98 128 88 156 Q74 134 54 124 Q60 104 42 84 Q58 66 50 48 Q72 36 82 6Z';
+    return C(82, 82, 72, '#9a6aff', ' opacity=".35" filter="' + c.glowF(10) + '"') + P(d, c.lg(['#0e1a3a', '#2a4a80', '#6a9ad0'], 0, 0, 0, 1), ' stroke="#d8c0ff" stroke-width="5"') + inClip(c, d, Pn('M30 112 Q60 96 84 108 Q110 98 134 112 V160 H30Z', '#eef6ff') + C(98, 46, 7, '#fff6d0') +
+      [[66, 112, 1], [102, 114, 0.8], [84, 106, 0.6]].map(([x, y, k]) => G(Pn('M0 -40 L12 -20 H6 L16 -4 H-16 L-6 -20 H-12Z', '#1c5a3a') + Pn('M0 -40 L5 -31 Q0 -34 -5 -31Z', '#ffffff'), 'translate(' + x + ' ' + y + ') scale(' + k + ')')).join('') + [[74, 40], [90, 66], [62, 72], [104, 78], [80, 86], [70, 56], [94, 32], [78, 134]].map(([x, y]) => C(x, y, 1.9, '#ffffff')).join('')) +
+      Pn(d, 'none', ' stroke="#ffffff" stroke-width="1.6"') + [[26, 40, 5], [138, 56, 4], [30, 120, 4], [134, 124, 5], [120, 22, 3.5]].map(([x, y, r]) => L_('M' + (x - r) + ' ' + y + 'h' + 2 * r + 'M' + x + ' ' + (y - r) + 'v' + 2 * r, '#e8dcff', 1.8)).join(''); });
+  // The Loot Grump: our own grumpy present thief. Plum skin, striped pyjamas, a droopy nightcap and a sack of gifts.
+  const giftBox = (c, x, y, w, h, col, rib, r) => G(P('M' + (-w / 2) + ' ' + (-h / 2) + ' H' + w / 2 + ' V' + h / 2 + ' H' + (-w / 2) + 'Z', c.lg([lit(col, 0.12), col, lit(col, -0.16)]), ' stroke-width="1.8"') +
+    Pn('M-2.4 ' + (-h / 2 + 1) + ' H2.4 V' + (h / 2 - 1) + ' H-2.4Z M' + (-w / 2 + 1) + ' -2 H' + (w / 2 - 1) + ' V2 H' + (-w / 2 + 1) + 'Z', rib) +
+    P('M0 ' + (-h / 2) + ' q-9 -9 -10 -2 q0 4 10 2 q9 -9 10 -2 q0 4 -10 2Z', rib, ' stroke-width="1.4"'), 'translate(' + x + ' ' + y + ') rotate(' + (r || 0) + ')');
+  ART.grump = F(c => {
+    const skin = c.lg(['#c59ad8', '#8a5aa8', '#5a3476'], 0.1, 0, 0.9, 1), sack = c.lg(['#d8b98a', '#a07a4a', '#6a4a28'], 0.1, 0, 0.9, 1), pj = c.lg(['#8fd0e8', '#4a94b8', '#2a5f80']), cream = '#f4ecd8', cap = c.lg(['#f0b04a', '#c87a24', '#8a4c14']);
+    const top = 'M62 128 Q54 100 70 84 Q88 74 106 84 Q120 100 112 128 Q86 138 62 128Z';
+    return [E(80, 152, 56, 6, '#000', ' opacity=".45"'),
+      giftBox(c, 34, 46, 20, 18, '#d8423a', '#fff1c0', -14), giftBox(c, 56, 40, 18, 16, '#3a9a5a', '#ffe08a', 12), giftBox(c, 45, 30, 14, 12, '#5a7ad8', '#ffffff', 4),
+      P('M18 104 Q8 72 26 54 Q46 46 66 54 Q82 72 74 102 Q66 124 42 124 Q24 122 18 104Z', sack), P('M24 58 Q44 48 68 56 L66 62 Q44 56 26 64Z', sack, ' stroke-width="1.8"'), L_('M30 70 Q38 80 34 100 M56 68 Q60 84 54 104', '#5a3c1e', 1.4, ' opacity=".6"'),
+      P('M66 122 L62 144 L82 144 L84 126Z', pj), P('M106 122 L110 144 L90 144 L88 126Z', pj), P('M64 142 Q48 146 48 156 H82 V142Z', cream), P('M108 142 Q124 146 124 156 H90 V142Z', cream), C(54, 147, 3.4, '#d8423a'), C(118, 147, 3.4, '#d8423a'),
+      P(top, pj), inClip(c, top, [66, 78, 90, 102, 114].map(x => L_('M' + x + ' 78 Q' + (x - 4) + ' 108 ' + x + ' 138', cream, 4, ' opacity=".85"')).join('')),
+      C(88, 98, 2.6, '#f0b04a', ' stroke="' + OUT + '" stroke-width="1"'), C(87, 110, 2.6, '#f0b04a', ' stroke="' + OUT + '" stroke-width="1"'), C(88, 122, 2.6, '#f0b04a', ' stroke="' + OUT + '" stroke-width="1"'),
+      P('M70 92 Q56 96 52 82 Q50 72 58 66 L66 74 Q62 84 72 86Z', pj), Eo(60, 66, 6.5, 6, skin, ' stroke-width="2"'),
+      P('M106 92 Q120 94 128 104 L122 112 Q112 104 104 104Z', pj), giftBox(c, 136, 104, 24, 22, '#d8423a', '#fff1c0', 8), Eo(125, 109, 6.5, 6, skin, ' stroke-width="2"'),
+      P('M74 60 L46 50 L58 66 L70 68Z', skin), P('M118 58 L146 46 L134 64 L122 66Z', skin),
+      P('M68 62 Q66 38 96 36 Q126 38 126 62 Q126 84 98 87 Q70 85 68 62Z', skin),
+      P('M66 54 Q62 28 92 22 Q118 20 128 50 Q96 38 66 54Z', cap), P('M92 22 Q62 8 38 24 Q30 32 36 42 Q46 32 68 42Z', cap), C(36, 44, 6.5, cream, ' stroke="' + OUT + '" stroke-width="2"'), L_('M66 54 Q96 38 128 50', cream, 6), L_('M78 30 Q98 24 114 34', '#ffe0a0', 1.6, ' opacity=".6"'),
+      Eo(88, 62, 7, 5.6, '#fff6c0', ' stroke-width="1.6"'), Eo(111, 62, 7, 5.6, '#fff6c0', ' stroke-width="1.6"'), C(91, 63, 2.8, '#3a1a4a'), C(113, 63, 2.8, '#3a1a4a'),
+      L_('M78 54 L96 61 M121 53 L104 61', '#3a1a4a', 4), P('M99 64 Q108 66 107 73 Q100 75 96 70Z', c.lg(['#d8a8e8', '#8a5aa8']), ' stroke-width="1.4"'),
+      L_('M84 80 Q98 71 114 79', '#2a0e36', 3), P('M88 77.5 L90 72 L93 75.5Z', '#fff6d8', ' stroke-width="1"'), P('M107 75.6 L109.5 71 L112 77Z', '#fff6d8', ' stroke-width="1"'),
+      L_('M20 84 Q18 66 32 60', '#ffffff', 1.6, ' opacity=".35"')].join('');
+  });
+  const snowMat = c => c.rg([['#ffffff', 1], ['#e6f2fb', 1], ['#a9c6de', 1]], 0.38, 0.3, 0.8);
+  ART.snowling = F(c => { const sn = snowMat(c), st = c.lg(['#9a6a3e', '#5a3a20']);
+    return [E(80, 153, 46, 5, '#000', ' opacity=".4"'), L_('M46 104 L20 84 M28 90 L18 96 M26 88 L24 76', '#5a3a20', 5), Eo(80, 122, 40, 33, sn), Eo(82, 72, 30, 28, sn),
+      L_('M112 104 L138 92', '#5a3a20', 5), Eo(142, 84, 12, 12, sn), P('M56 92 Q82 106 110 92 L112 100 Q82 114 54 100Z', c.lg(['#5ab0e0', '#2a6a9a'])), P('M60 100 L52 124 L64 126 L70 104Z', c.lg(['#5ab0e0', '#2a6a9a'])),
+      P('M56 56 Q58 40 84 38 Q108 40 110 58 Q84 48 56 56Z', c.lg(['#5ab0e0', '#2a6a9a'])), C(82, 36, 6, '#ffffff', ' stroke="' + OUT + '" stroke-width="2"'), L_('M56 56 Q84 47 110 58', '#dff2ff', 5),
+      C(78, 70, 4.4, '#141824'), C(98, 70, 4.4, '#141824'), C(79.4, 68.6, 1.4, '#ffffff'), C(99.4, 68.6, 1.4, '#ffffff'), L_('M70 61 L83 66 M106 61 L94 66', '#141824', 3), P('M88 74 L118 80 L88 82Z', c.lg(['#ffb35a', '#d8641a'])), L_('M76 88 Q88 82 100 89', '#141824', 2.6),
+      C(84, 118, 3.4, '#141824'), C(84, 132, 3.4, '#141824'), L_('M50 112 Q52 98 62 94', '#ffffff', 2.4, ' opacity=".9"')].join(''); });
+  ART.snowman = F(c => { const sn = snowMat(c), coat = c.lg(['#3a3f55', '#1c2032']), red = c.lg(['#f0564a', '#a8241e']);
+    return [E(80, 153, 62, 6, '#000', ' opacity=".45"'), Eo(80, 116, 56, 40, sn), L_('M34 92 L8 66 M18 76 L6 82 M16 72 L16 60', '#5a3a20', 6), Eo(82, 74, 38, 30, sn), L_('M116 74 L142 56', '#5a3a20', 6),
+      G(P('M-3 -34 H3 V46 H-3Z', c.lg(['#9a6a3e', '#5a3a20'])) + P('M-12 -36 H12 L15 -62 H-15Z', c.lg(['#e0b060', '#a87428'])) + L_('M-8 -40 L-9 -60 M0 -40 V-60 M8 -40 L9 -60', '#6a4416', 1.6), 'translate(128 72) rotate(8) scale(.95)'),
+      P('M48 88 Q82 106 118 86 L120 96 Q82 116 46 98Z', red), P('M54 98 L46 128 L60 132 L68 104Z', red), L_('M49 120 L63 123 M52 110 L65 113', '#ffd8d0', 2.4), Eo(84, 44, 27, 25, sn),
+      P('M54 28 Q84 18 116 30 L116 36 Q84 26 54 35Z', coat), P('M64 27 L66 2 Q86 -4 106 4 L106 30 Q84 22 64 27Z', coat), P('M64.6 20 Q84 14 106 22 L106 30 Q84 22 64 27Z', red, ' stroke-width="1.6"'), Pn('M70 6 L69 18', 'none', ' stroke="#ffffff" stroke-width="2" opacity=".3"'), P('M100 16 q8 -8 14 -4 q-3 8 -14 4Z', '#3a9a5a', ' stroke-width="1.2"'), C(100, 18, 2.6, '#e0342c'),
+      C(80, 42, 4, '#141824'), C(100, 42, 4, '#141824'), C(81.4, 40.6, 1.3, '#ffffff'), C(101.4, 40.6, 1.3, '#ffffff'), L_('M72 33 L86 38 M108 33 L95 38', '#141824', 3.6), P('M88 46 L126 52 L88 56Z', c.lg(['#ffb35a', '#d8641a'])),
+      ...[[74, 57], [80, 61], [87, 62.5], [94, 61.5], [100, 58]].map(([x, y]) => C(x, y, 2.3, '#141824')), C(84, 112, 4.4, '#141824'), C(84, 128, 4.4, '#141824'),
+      L_('M34 114 Q36 94 50 88', '#ffffff', 3, ' opacity=".9"'), P('M32 138 q4 12 8 2 q4 14 9 3 q5 14 10 2', '#dcefff', ' stroke-width="1.4"')].join(''); });
+  ART.gingerbread = F(c => { const g = c.lg(['#e0a060', '#b87434', '#7a4418'], 0.1, 0, 0.9, 1), ic = '#fff4e6';
+    return [E(80, 153, 44, 5, '#000', ' opacity=".4"'),
+      P('M66 112 Q52 126 46 146 Q44 156 58 156 Q70 156 72 146 L82 126 L94 146 Q96 156 108 156 Q122 154 116 144 Q112 126 98 112 Q98 96 104 88 L126 98 Q140 100 141 88 Q140 78 128 76 L104 70 Q112 60 110 46 Q104 22 80 22 Q56 24 54 48 Q54 60 60 70 L36 80 Q22 86 26 96 Q32 106 44 100 L62 90 Q68 98 66 112Z', g),
+      L_('M32 88 l5 7 l4 -9 l5 7 M126 82 l4 8 l5 -8 l2 6 M50 142 l6 6 l5 -7 l6 6 M96 144 l6 5 l5 -7 l6 5', ic, 2.6), L_('M60 40 Q62 28 80 27 Q100 28 104 42', ic, 3), P('M104 40 Q112 34 110 46 Q110 58 104 64 Q106 50 104 40Z', '#5a3010', ' stroke-width="1.6"'),
+      C(76, 48, 5, ic), C(96, 48, 5, ic), C(78, 49, 2.6, '#2a1206'), C(98, 49, 2.6, '#2a1206'), L_('M66 38 L82 43 M106 39 L92 43', '#5a3010', 3.6), L_('M72 63 l5 -4 l5 4 l5 -4 l5 4 l5 -4', ic, 2.8),
+      C(82, 84, 4.6, '#e0342c', ' stroke="' + OUT + '" stroke-width="1.4"'), C(82, 98, 4.6, '#3a9a5a', ' stroke="' + OUT + '" stroke-width="1.4"'), C(82, 112, 4.6, '#f2c14e', ' stroke="' + OUT + '" stroke-width="1.4"'),
+      G(P('M-3 26 V-20 Q-3 -34 10 -34 Q22 -33 21 -20 L15 -20 Q15 -28 9 -28 Q3 -27 3 -20 V26Z', '#ffffff', ' stroke-width="2"') + L_('M-2 20 L2 14 M-2 8 L2 2 M-2 -4 L2 -10 M-1 -20 L4 -24 M8 -33 L10 -28 M19 -27 L15 -24', '#e0342c', 3.4), 'translate(134 84) rotate(8)'),
+      L_('M60 34 Q56 46 60 60', '#ffe0b0', 1.8, ' opacity=".5"')].join(''); });
+  ART.nutcracker = F(c => { const red = c.lg(['#f0564a', '#c02a24', '#7a1614']), wood = c.lg(['#ffe0b8', '#e8b888', '#b07a4c']), blue = c.lg(['#4a6ac0', '#22367a']), gold = c.lg(['#fff1a8', '#f2c14e', '#a8761e']), blk = c.lg(['#4a4e60', '#171a26']);
+    return [E(80, 153, 42, 5, '#000', ' opacity=".4"'), P('M62 116 L60 144 H78 L80 116Z', blue), P('M82 116 L84 144 H102 L98 116Z', blue), P('M58 138 H79 V156 H54 Q54 146 58 138Z', blk), P('M83 138 H104 Q112 146 112 156 H83Z', blk),
+      P('M56 78 Q80 70 106 78 L104 120 Q80 128 58 120Z', red), P('M56 108 Q80 116 105 108 V116 Q80 124 57 116Z', '#ffffff', ' stroke-width="1.6"'), P('M75 108 H88 V120 H75Z', gold, ' stroke-width="1.6"'), L_('M62 82 L101 108 M101 82 L62 108', '#ffffff', 3.4), ...[86, 96, 104].map(y => C(81, y, 2.6, gold, ' stroke="' + OUT + '" stroke-width="1"')),
+      P('M58 80 Q44 86 42 104 L52 110 Q56 98 64 92Z', red), Eo(47, 110, 6.5, 6.5, '#ffffff', ' stroke-width="2"'), P('M102 80 Q118 84 124 96 L116 104 Q108 96 100 94Z', red),
+      G(P('M-2.6 0 L-1.6 -58 L0 -66 L1.6 -58 L2.6 0Z', c.lg(['#ffffff', '#b8c4d4'], 0, 0, 1, 0), ' stroke-width="1.8"') + P('M-9 -2 H9 V4 H-9Z', gold, ' stroke-width="1.6"') + P('M-2.4 4 H2.4 V16 H-2.4Z', blk, ' stroke-width="1.6"'), 'translate(122 100) rotate(24)'), Eo(120, 102, 6.5, 6.5, '#ffffff', ' stroke-width="2"'),
+      P('M50 76 Q56 66 70 72 L66 82 Q56 80 48 86Z', gold), P('M112 76 Q106 66 92 72 L96 82 Q106 80 114 86Z', gold), P('M60 36 H102 V66 Q100 78 81 80 Q62 78 60 66Z', wood), Pn('M61 38 Q58 60 64 74 L56 70 Q52 50 58 36Z M101 38 Q106 58 98 74 L107 68 Q110 50 104 36Z', '#f4f6fa', ' stroke="' + OUT + '" stroke-width="1.6"'),
+      P('M66 60 H98 V72 Q82 76 66 72Z', '#ffffff', ' stroke-width="1.8"'), L_('M74 61 V73 M82 61 V74 M90 61 V73 M66 66.5 H98', '#3a2a20', 1.4), P('M66 57 Q76 50 82 56 Q90 50 100 57 Q90 62 82 59 Q74 62 66 57Z', '#f4f6fa', ' stroke-width="1.4"'),
+      C(75, 46, 4.4, '#ffffff', ' stroke="' + OUT + '" stroke-width="1.4"'), C(93, 46, 4.4, '#ffffff', ' stroke="' + OUT + '" stroke-width="1.4"'), C(76.4, 46.4, 2.2, '#1a2440'), C(94.4, 46.4, 2.2, '#1a2440'), L_('M68 39 L80 42 M100 39 L88 42', '#f4f6fa', 3.4), C(68, 54, 3.4, '#f08a7a', ' opacity=".7"'), C(98, 54, 3.4, '#f08a7a', ' opacity=".7"'),
+      P('M56 38 L58 6 Q80 0 104 6 L106 38 Q80 30 56 38Z', blk), P('M56.4 30 Q80 22 105.4 30 L106 38 Q80 30 56 38Z', gold, ' stroke-width="1.6"'), P('M81 10 L84 17 L91 18 L86 23 L87 30 L81 26 L75 30 L76 23 L71 18 L78 17Z', gold, ' stroke-width="1.4"'), P('M81 6 Q74 -6 81 -2 Q88 -6 82 6Z', red, ' stroke-width="1.6"')].join(''); });
+  ART.giftmimic = F(c => { const g = c.lg(['#5ac07a', '#2a8a4a', '#145a2c']), r = c.lg(['#f0564a', '#a8241e']), dk = '#200a12';
+    return [E(80, 153, 50, 5, '#000', ' opacity=".4"'), P('M44 148 l-6 8 h14 l2 -8Z M104 148 l-2 8 h16 l-4 -8Z', r), P('M34 96 H128 L122 150 H40Z', g), P('M72 97 H90 V150 H73Z', r, ' stroke-width="1.6"'),
+      P('M34 96 L30 70 L132 58 L128 96Z', dk), Pn('M60 94 Q86 74 104 92 Q112 100 122 112 Q110 118 100 106 Q80 96 60 94Z', '#e8627a', ' stroke="' + OUT + '" stroke-width="2"'),
+      P('M35 97 L41 84 L48 97 L55 84 L62 97 L69 85 L76 97 L83 85 L90 97 L97 85 L104 97 L111 84 L118 97 L124 85 L128 97Z', '#fff6e0', ' stroke-width="1.4"'),
+      G(P('M-52 0 H52 V-24 H-52Z', g) + P('M-9 0 H9 V-24 H-9Z', r, ' stroke-width="1.6"') + P('M-50 0 L-43 12 L-36 0 L-29 12 L-22 0 L-15 12 L-8 0 L-1 12 L6 0 L13 12 L20 0 L27 12 L34 0 L41 12 L50 0Z', '#fff6e0', ' stroke-width="1.4"') +
+        P('M0 -24 Q-32 -52 -36 -32 Q-34 -20 0 -24 Q32 -52 36 -32 Q34 -20 0 -24Z', r) + Eo(0, -25, 7, 6, r, ' stroke-width="2"') + L_('M-28 -32 Q-18 -34 -8 -26 M28 -32 Q18 -34 8 -26', '#7a1614', 1.6), 'translate(80 62) rotate(-8)'),
+      eye(c, 62, 54, 5, '#ffe45a'), eye(c, 102, 49, 5, '#ffe45a'), C(63.5, 54, 2, dk), C(103.5, 49, 2, dk)].join(''); });
+  const coalBody = (c, d) => c.rg([['#5a566a', 1], ['#2c2a38', 1], ['#12111a', 1]], 0.35, 0.28, 0.85);
+  ART.coalimp = F(c => { const b = coalBody(c), h = '#ff8a2a', g = c.glowF(2.4);
+    return [E(80, 153, 42, 5, '#000', ' opacity=".45"'), C(82, 96, 56, h, ' opacity=".12" filter="' + c.glowF(10) + '"'), P('M62 128 L56 150 L50 156 H74 L76 132Z', b), P('M98 128 L102 150 L112 156 H88 L86 132Z', b),
+      P('M44 92 L30 104 L24 122 L34 126 L42 112 L54 108Z', b), P('M42 84 L52 56 L74 46 L100 48 L118 66 L122 96 L110 126 L82 136 L56 128Z', b), L_('M58 60 L68 78 L60 96 M104 60 L98 78 L112 90 M70 126 L78 112', h, 2.6, ' filter="' + g + '"'), L_('M58 60 L68 78 L60 96 M104 60 L98 78 L112 90 M70 126 L78 112', '#ffd27a', 1.2),
+      P('M52 58 L42 34 L62 50Z', b), P('M104 52 L120 30 L114 60Z', b), eye(c, 74, 80, 5.4, h), eye(c, 100, 80, 5.4, h), L_('M64 70 L82 76 M110 70 L93 76', '#0b0a10', 4), P('M66 98 Q86 112 108 96 Q104 116 86 116 Q70 114 66 98Z', '#ff6a1a', ' stroke-width="1.8"'), P('M70 101 L75 108 L80 103.5 L86 110 L92 103 L98 108 L104 99Z', '#ffe8a0', ' stroke-width="1"'),
+      P('M112 92 L128 96 L136 108 L128 116 L118 106 L108 106Z', b), P('M124 104 L136 96 L146 102 L146 114 L134 120 L124 114Z', b), L_('M132 104 L138 110 L136 116', h, 1.8), L_('M50 78 L58 62 L72 54', '#a8a4ba', 1.8, ' opacity=".6"')].join(''); });
+  ART.coalking = F(c => { const b = coalBody(c), h = '#ff8a2a', g = c.glowF(3), red = c.lg(['#c83a34', '#8a1e1c', '#4e0f10']), fur = c.lg(['#ffffff', '#dfe6f0', '#aab6c8']), tin = c.lg(['#f4f0d8', '#c8a850', '#7a5a1a']);
+    const crack = 'M74 96 L92 114 L82 136 M150 92 L140 112 L156 130 M108 168 L118 150 L132 160 M98 62 L104 74 M146 60 L140 72';
+    return [E(120, 233, 92, 8, '#000', ' opacity=".5"'), C(120, 120, 96, h, ' opacity=".12" filter="' + c.glowF(14) + '"'),
+      P('M64 92 Q18 150 26 230 Q120 244 212 230 Q218 150 176 92Z', red), P('M26 216 Q120 234 213 216 L213 232 Q120 246 26 232Z', fur), L_('M50 130 Q40 170 44 214 M190 130 Q200 170 196 214', '#4e0f10', 2, ' opacity=".7"'), G(P('M0 0 H14 V20 Q26 22 26 30 H0Z', c.lg(['#5ac07a', '#2a8a4a']), ' stroke-width="1.6"') + P('M-2 -4 H16 V4 H-2Z', fur, ' stroke-width="1.4"'), 'translate(44 150) rotate(8)'),
+      P('M84 192 L76 222 L66 234 H112 L114 196Z', b), P('M130 196 L132 234 H180 L168 222 L160 192Z', b),
+      P('M58 116 L72 86 L104 74 L144 74 L174 90 L184 126 L172 172 L128 200 L90 194 L64 164Z', b),
+      P('M66 98 L40 116 L28 148 L42 160 L56 144 L70 132Z', b), P('M174 98 L200 108 L216 128 L206 142 L190 134 L174 134Z', b),
+      P('M54 96 Q120 56 188 96 Q194 112 180 114 Q120 82 62 114 Q48 110 54 96Z', fur), ...[[80, 96], [104, 86], [136, 86], [162, 96]].map(([x, y]) => P('M' + x + ' ' + y + ' q3 5 0 9 q-3 -4 0 -9Z', '#1a1822', ' stroke-width="0"')),
+      P('M80 62 L88 34 L112 22 L142 26 L160 46 L158 74 L138 92 L104 92 L86 80Z', b), L_(crack, h, 4, ' filter="' + g + '"'), L_(crack, '#ffd27a', 1.6),
+      eye(c, 110, 58, 6.4, h), eye(c, 142, 58, 6.4, h), L_('M96 45 L120 53 M156 45 L134 53', '#07060a', 5.5), P('M104 74 Q126 86 150 72 Q144 90 126 90 Q108 88 104 74Z', '#ff6a1a', ' stroke-width="2"'), P('M108 77 L114 84 L120 79.5 L127 86 L134 79.5 L140 84 L146 75Z', '#ffe8a0', ' stroke-width="1.1"'),
+      P('M84 38 L76 6 L96 20 L106 -2 L122 16 L138 -2 L146 18 L166 8 L158 38 Q122 24 84 38Z', tin), L_('M86 34 Q122 20 156 34', '#7a5a1a', 2), C(122, 22, 4.4, '#e0342c', ' stroke="' + OUT + '" stroke-width="1.6"'), C(98, 27, 3, '#3a9a5a', ' stroke="' + OUT + '" stroke-width="1.4"'), C(145, 27, 3, '#3a9a5a', ' stroke="' + OUT + '" stroke-width="1.4"'),
+      G(P('M-5 74 V-40 Q-5 -66 18 -66 Q42 -64 40 -40 L30 -40 Q30 -55 18 -55 Q6 -54 6 -40 V74Z', '#ffffff') + L_('M-3 66 L4 56 M-3 46 L4 36 M-3 26 L4 16 M-3 6 L4 -4 M-3 -14 L4 -24 M-2 -40 L6 -44 M8 -62 L12 -55 M26 -64 L25 -55 M38 -52 L31 -48', '#d8322a', 6), 'translate(202 138) rotate(2) scale(.85)'), Eo(202, 134, 13, 12, b), L_('M194 130 H210 M195 137 H209', '#0b0a10', 1.6),
+      L_('M66 116 L78 92 L104 80', '#b8b4ca', 2, ' opacity=".5"')].join(''); }, 240, 240);
+  ART.pet_deer = PF(c => { const fur = c.lg(['#d8a066', '#b0743c', '#7a4a22'], 0.1, 0, 0.9, 1), cr = '#f8ead0', horn = c.lg(['#a87848', '#6a4422']);
+    return [E(50, 96, 30, 3.4, '#000', ' opacity=".4"'), ...[[28, 74], [38, 76], [58, 76], [68, 74]].map(([x, y]) => P('M' + x + ' ' + y + ' h8 l-1 16 h-6Z', fur, ' stroke-width="1.8"') + P('M' + (x + 0.6) + ' 89 h7 l.6 7 h-8.2Z', '#3a2416', ' stroke-width="1.4"')).join(''),
+      P('M20 62 Q12 56 14 48 Q22 48 26 56Z', cr, ' stroke-width="1.6"'), P('M20 66 Q22 50 44 50 L66 52 Q80 56 78 72 Q74 84 50 84 Q22 84 20 66Z', fur), C(34, 60, 2, cr), C(44, 57, 2, cr), C(38, 68, 1.8, cr), Pn('M60 80 Q74 78 74 62 Q64 60 58 68Z', cr, ' opacity=".8"'),
+      P('M50 24 L44 8 L38 6 M46 14 L38 16', 'none', ' stroke="#6a4422" stroke-width="4"'), P('M72 22 L78 6 L85 5 M76 13 L85 14', 'none', ' stroke="#6a4422" stroke-width="4"'), P('M46 30 Q30 22 28 32 Q32 42 46 40Z', fur, ' stroke-width="1.8"'), P('M78 30 Q92 20 96 30 Q92 40 80 40Z', fur, ' stroke-width="1.8"'),
+      P('M44 34 Q46 20 62 20 Q80 20 82 36 Q90 44 88 52 Q82 62 66 60 Q44 58 44 34Z', fur), P('M66 46 Q84 40 88 50 Q84 61 70 60 Q62 54 66 46Z', cr, ' stroke-width="1.4"'), petEye(c, 56, 38, 5.6, '#6a3a1a'), petEye(c, 75, 37, 5.6, '#6a3a1a'),
+      C(82, 47, 8, '#ff5a4a', ' opacity=".35" filter="' + c.glowF(2.4) + '"'), Eo(82, 47, 4.6, 4, c.rg([['#ff9a8a', 1], ['#e0342c', 1], ['#a01a16', 1]], 0.4, 0.3, 0.7), ' stroke-width="1.4"'), L_('M72 56 Q78 58 82 55', '#5a2e14', 1.6),
+      P('M46 56 Q60 66 78 60 L78 66 Q60 72 44 62Z', c.lg(['#f0564a', '#a8241e']), ' stroke-width="1.6"'), C(62, 69, 4.4, c.lg(['#fff1a8', '#f2c14e', '#a8761e']), ' stroke="' + OUT + '" stroke-width="1.4"'), L_('M59.5 70 H64.5', '#5a3a10', 1.1)].join(''); });
+  ART.egg_deer = EGG('#c8322c', c => L_('M3 38 Q35 52 67 38', '#ffffff', 5) + L_('M4 60 Q35 74 66 60', '#ffffff', 5) + [[18, 24], [48, 22], [34, 32]].map(([x, y]) => L_('M' + (x - 4) + ' ' + y + ' h8 M' + x + ' ' + (y - 4) + ' v8 M' + (x - 3) + ' ' + (y - 3) + ' l6 6 M' + (x + 3) + ' ' + (y - 3) + ' l-6 6', '#fff0e6', 1.3)).join('') +
+    [14, 26, 38, 50].map((x, i) => C(x + 4, 54 + (i % 3 ? 3 : 1), 3.2, ['#f2c14e', '#5ac07a', '#6ab8f0', '#f2c14e'][i], ' stroke="#0b0d14" stroke-width="1"')).join('') + C(35, 78, 5, '#f2c14e', ' stroke="#0b0d14" stroke-width="1.4"') + L_('M32 79 H38', '#5a3a10', 1.2));
+
+  // Festive wear, drawn over (or behind) a hero in any outfit. head: [x, brim y, scale, top of head]; neck: [x, y, scale].
+  const WEAR_AT = { tank: [59, 27, 1, 12, 59, 68], paladin: [59, 25, 0.95, 10, 59, 68], healer: [59, 31, 1.12, 14, 59, 71], rogue: [61, 30, 1.18, 12, 61, 70], mage: [59.4, 38, 0.92, 30, 59, 72], necro: [59, 30, 1.18, 10, 59, 72] };
+  const bell = (c, x, y, r) => Eo(x, y, r, r, c.rg([['#fff6c8', 1], ['#f2c14e', 1], ['#a8761e', 1]], 0.35, 0.3, 0.8), ' stroke-width="1.3"') + L_('M' + (x - r * 0.6) + ' ' + (y + r * 0.25) + ' H' + (x + r * 0.6), '#5a3a10', 1.1);
+  const star5 = (r, q) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * (q || 0.45) : r; d += (i ? 'L' : 'M') + (Math.cos(a) * k).toFixed(1) + ' ' + (Math.sin(a) * k).toFixed(1); } return d + 'Z'; };
+  const furM = c => c.lg(['#ffffff', '#eef2f8', '#b4c0d0'], 0, 0, 0, 1), redM = c => c.lg(['#f4584c', '#c82a24', '#8a1816']);
+  const WEAR = {
+    santa: { at: 'head', hat: 1, d: c => P('M-18 -3 Q-17 -22 0 -25 Q-20 -28 -29 -12 L-25 -8 Q-21 -13 -18 -3 Q0 -10 18 -3 Q17 -20 0 -25Z', redM(c)) + L_('M4 -20 Q12 -16 14 -9', '#ffb0a4', 1.6, ' opacity=".7"') + P('M-20 -4 Q0 -13 20 -4 Q23 0 20 4 Q0 -4 -20 4 Q-23 0 -20 -4Z', furM(c), ' stroke-width="2"') + C(-28, -8, 5, '#ffffff', ' stroke="' + OUT + '" stroke-width="1.8"') },
+    elf: { at: 'head', hat: 1, d: c => { const gr = c.lg(['#6ad08a', '#2f9a52', '#1a6232']); return P('M-18 -2 Q-16 -18 -4 -23 Q-12 -27 -26 -21 Q-10 -30 6 -24 Q17 -17 18 -2 Q0 -9 -18 -2Z', gr) + P('M-20 -5 L20 -5 L20 1 L14 8 L8 0 L2 7 L-4 -1 L-9 7 L-14 0 L-20 7Z', redM(c), ' stroke-width="1.8"') + bell(c, -27, -20, 3.8); } },
+    antlers: { at: 'head', d: c => { const a = s => L_('M' + 9 * s + ' -6 Q' + 13 * s + ' -16 ' + 21 * s + ' -21 M' + 14 * s + ' -15 L' + 11 * s + ' -23 M' + 18 * s + ' -19 L' + 27 * s + ' -15', OUT, 7) + L_('M' + 9 * s + ' -6 Q' + 13 * s + ' -16 ' + 21 * s + ' -21 M' + 14 * s + ' -15 L' + 11 * s + ' -23 M' + 18 * s + ' -19 L' + 27 * s + ' -15', '#b07c48', 3.6) + P('M' + 13 * s + ' -4 Q' + 25 * s + ' -10 ' + 27 * s + ' -3 Q' + 23 * s + ' 4 ' + 15 * s + ' 1Z', c.lg(['#d8a066', '#8a5a2c']), ' stroke-width="1.8"');
+      return a(-1) + a(1) + L_('M-17 0 Q0 -13 17 0', OUT, 6) + L_('M-17 0 Q0 -13 17 0', '#d8322a', 3.2) + bell(c, 0, -5, 3.4); } },
+    holly: { at: 'head', d: c => { const gr = c.lg(['#5ac07a', '#2a8a4a', '#145a2c']), lf = (x, y, r) => G(P('M-7 0 Q-5 -4 -3 -3 Q-1 -6 1 -3 Q4 -5 7 0 Q4 4 1 3 Q-1 6 -3 3 Q-5 4 -7 0Z', gr, ' stroke-width="1.5"') + L_('M-5 0 H5', '#a8e8b8', 0.8), 'translate(' + x + ' ' + y + ') rotate(' + r + ')'); return lf(-18, 0, -60) + lf(18, 0, 60) + lf(-13, -5, -30) + lf(13, -5, 30) + lf(-5, -8, -14) + lf(6, -8, 14) + [[-2, -6], [2.6, -9], [3, -4.6], [-16, -4], [16, -4]].map(([x, y]) => C(x, y, 2.5, '#e0342c', ' stroke="' + OUT + '" stroke-width="1"')).join(''); } },
+    halo: { at: 'top', d: c => C(0, 0, 15, c.rg([['#fff3b0', 0.9], ['#ffd45a', 0.35], ['#ffd45a', 0]])) + P(star5(11), c.lg(['#fffbe0', '#f8d050', '#c8881a']), ' stroke-width="1.8"') + Pn('M0 -11 L0 0 L2.9 -4Z M0 0 L-10.4 -3.4 L-4.7 1.5Z M0 0 L6.5 8.9 L4.7 1.5Z', '#ffffff', ' opacity=".45"') },
+    scarf: { at: 'neck', d: c => { const t = 'M-15 -1 L-21 30 L-9 32 L-5 3Z', w = 'M-20 -6 Q0 4 20 -6 Q23 0 20 5 Q0 14 -20 5 Q-23 0 -20 -6Z'; return P(t, '#fff6ee') + inClip(c, t, L_('M-24 10 L-2 14 M-25 20 L-4 24 M-26 29 L-6 33', '#d8322a', 5)) + P(t, 'none') + L_('M-20 31 v4 M-16.5 31.5 v4 M-13 32 v4', '#d8322a', 1.6) + P(w, '#fff6ee') + inClip(c, w, L_('M-16 -8 L-19 8 M-7 -6 L-9 13 M3 -5 L1 14 M13 -7 L12 13', '#d8322a', 5)) + P(w, 'none'); } },
+    bells: { at: 'neck', d: c => P('M-19 -5 Q0 6 19 -5 L20 0 Q0 12 -20 0Z', redM(c), ' stroke-width="1.8"') + bell(c, -12, 6, 4) + bell(c, 0, 10, 4.8) + bell(c, 12, 6, 4) },
+    lights: { at: 'neck', d: c => { const cols = ['#ff5a4a', '#ffd45a', '#5ae08a', '#5ab8ff', '#ff8ad8'], pts = [[-17, 2], [-8, 9], [2, 12], [12, 8], [19, 0], [-16, 26], [-5, 33], [8, 33], [18, 25]]; return L_('M-20 -4 Q0 22 21 -5 M-19 14 Q0 44 21 13', '#1c4a2c', 2) + pts.map(([x, y], i) => C(x, y + 2, 6, cols[i % 5], ' opacity=".4" filter="' + c.glowF(2) + '"') + E(x, y + 2.4, 2.5, 3.3, cols[i % 5], ' stroke="' + OUT + '" stroke-width="1"') + C(x - 0.7, y + 1.2, 0.8, '#ffffff')).join(''); } },
+    sack: { at: 'back', d: c => giftBox(c, 20, 60, 18, 16, '#3a8ad8', '#ffffff', -12) + giftBox(c, 36, 54, 16, 14, '#3a9a5a', '#ffe08a', 10) + P('M6 112 Q-2 84 12 70 Q28 62 46 68 Q58 84 54 112 Q46 130 28 130 Q12 128 6 112Z', redM(c)) + P('M10 72 Q28 62 48 69 L46 75 Q28 69 12 78Z', furM(c), ' stroke-width="1.8"') + L_('M18 84 Q22 98 18 114', '#7a1614', 1.6, ' opacity=".6"') },
+    cape: { at: 'back', d: c => P('M40 66 Q14 104 12 150 Q60 162 108 150 Q104 104 80 66Z', redM(c)) + L_('M30 100 Q22 126 24 148 M90 100 Q98 126 96 148', '#6a1210', 2, ' opacity=".6"') + P('M11 145 Q60 158 109 145 L110 153 Q60 166 10 153Z', furM(c), ' stroke-width="1.8"'), front: c => P('M39 66 Q60 78 80 66 Q86 71 80 76 Q60 87 39 76 Q33 71 39 66Z', furM(c), ' stroke-width="1.8"') + bell(c, 60, 80, 3.6) },
+    wings: { at: 'back', d: c => { const w = c.lg(['#ffffff', '#dcf0ff', '#9cc8ea']), one = P('M56 74 Q30 40 4 44 Q0 54 6 62 Q0 68 5 77 Q1 85 8 92 Q6 101 16 105 Q18 114 30 112 Q50 108 58 96Z', w) + L_('M10 60 Q28 60 48 78 M10 76 Q28 74 48 84 M13 91 Q30 88 50 90 M22 104 Q36 98 52 96', '#7ab0d8', 1.4); return C(60, 80, 56, '#cfeaff', ' opacity=".16" filter="' + c.glowF(6) + '"') + one + G(one, 'translate(119 0) scale(-1 1)') + [[8, 38], [112, 38], [2, 98], [118, 98]].map(([x, y]) => L_('M' + (x - 3) + ' ' + y + ' h6 M' + x + ' ' + (y - 3) + ' v6', '#e8f8ff', 1.2)).join(''); } },
+  };
+  Object.assign(WEAR, {
+    snowhead: { at: 'head', hat: 1, d: c => Eo(1, 10, 21, 20, snowMat(c)) + L_('M-6 -9 L-10 -20 M-8 -15 L-14 -17 M5 -10 L8 -21 M7 -16 L13 -18', OUT, 4.4) + L_('M-6 -9 L-10 -20 M-8 -15 L-14 -17 M5 -10 L8 -21 M7 -16 L13 -18', '#8a5c34', 2.2) + C(-3, 5, 2.9, '#141824') + C(11, 5, 2.9, '#141824') + C(-2.2, 4, 0.9, '#ffffff') + C(11.8, 4, 0.9, '#ffffff') + P('M4 9 L24 13 L4 15Z', c.lg(['#ffb35a', '#d8641a']), ' stroke-width="1.6"') + [[-6, 18], [-1, 21.5], [5, 22.5], [11, 20.5]].map(([x, y]) => C(x, y, 1.6, '#141824')).join('') },
+    gold: { at: 'head', hat: 1, d: c => { const g = c.lg(['#fff6c0', '#f5c842', '#a8701a']); return C(0, -10, 26, c.rg([['#ffe88a', 0.5], ['#ffd45a', 0.15], ['#ffd45a', 0]])) + P('M-18 -3 Q-17 -22 0 -25 Q-20 -28 -29 -12 L-25 -8 Q-21 -13 -18 -3 Q0 -10 18 -3 Q17 -20 0 -25Z', g) + L_('M4 -20 Q12 -16 14 -9', '#ffffff', 1.8, ' opacity=".8"') + P('M-20 -4 Q0 -13 20 -4 Q23 0 20 4 Q0 -4 -20 4 Q-23 0 -20 -4Z', furM(c), ' stroke-width="2"') + G(P(star5(6), g, ' stroke-width="1.4"'), 'translate(-28 -8)') + L_('M8 -22 v5 M5.5 -19.5 h5', '#ffffff', 1.1); } },
+    candles: { at: 'head', d: c => { const cn = (x, y) => C(x, y - 13, 6, '#ffd45a', ' opacity=".4" filter="' + c.glowF(2) + '"') + P('M' + (x - 2.2) + ' ' + y + ' V' + (y - 9) + ' H' + (x + 2.2) + ' V' + y + 'Z', '#fff8ea', ' stroke-width="1.3"') + P('M' + x + ' ' + (y - 16) + ' q3.4 4.4 0 6.6 q-3.4 -2.2 0 -6.6Z', '#ffb52a', ' stroke="#d8641a" stroke-width=".8"'); return cn(-13, -2) + cn(-5, -5) + cn(5, -5) + cn(13, -2) + L_('M-18 1 Q0 -11 18 1', OUT, 7) + L_('M-18 1 Q0 -11 18 1', '#2f9a52', 4.2) + [[-11, -2.6], [0, -5], [11, -2.6]].map(([x, y]) => C(x, y, 2, '#e0342c')).join(''); } },
+    horns: { at: 'head', d: c => { const b = coalBody(c), h = s => P('M' + 7 * s + ' -6 Q' + 9 * s + ' -18 ' + 21 * s + ' -22 Q' + 23 * s + ' -8 ' + 15 * s + ' -1Z', b, ' stroke-width="2"') + L_('M' + 12 * s + ' -8 L' + 15 * s + ' -12 L' + 14 * s + ' -15 L' + 18 * s + ' -18', '#ff8a2a', 1.6); return C(0, -12, 20, '#ff8a2a', ' opacity=".18" filter="' + c.glowF(4) + '"') + h(-1) + h(1) + L_('M-17 1 Q0 -12 17 1', OUT, 5.4) + L_('M-17 1 Q0 -12 17 1', '#4a4658', 2.8); } },
+    nose: { at: 'face', d: c => C(0, 0, 9, '#ff4a3a', ' opacity=".5" filter="' + c.glowF(2.6) + '"') + Eo(0, 0, 4.4, 4.2, c.rg([['#ffb0a4', 1], ['#f03a30', 1], ['#a8181a', 1]], 0.35, 0.3, 0.75), ' stroke-width="1.3"') + C(-1.4, -1.4, 1.1, '#ffffff') },
+    ginger: { at: 'back', d: c => { const g = c.lg(['#e0a060', '#b87434', '#7a4418']); return G(P('M0 -40 L34 -14 L30 34 Q0 52 -30 34 L-34 -14Z', g) + L_('M-29 -11 L0 -33 L29 -11 M-26 30 Q0 45 26 30', '#fff4e6', 3) + L_('M-29 -9 l4 6 l-5 6 l5 6 l-4 6 l5 6 l-3 6 M29 -9 l-4 6 l5 6 l-5 6 l4 6 l-5 6 l3 6', '#fff4e6', 2.2) + C(-24, -20, 3.4, '#e0342c', ' stroke="' + OUT + '" stroke-width="1"') + C(24, -20, 3.4, '#3a9a5a', ' stroke="' + OUT + '" stroke-width="1"') + C(0, -34, 3.6, '#f2c14e', ' stroke="' + OUT + '" stroke-width="1"'), 'translate(48 92) rotate(-14) scale(1.2)'); } },
+  });
+  const NOSE_AT = { tank: [64, 42], paladin: [63, 41], healer: [61, 47], rogue: [63, 45], mage: [59.5, 55], necro: [60, 53] };
+  ART.pet_snow = PF(c => { const sn = snowMat(c), bl = c.lg(['#5ab0e0', '#2a6a9a']); return [E(50, 96, 28, 3.4, '#000', ' opacity=".4"'), P('M22 74 Q8 70 10 56 Q18 58 28 66Z', sn, ' stroke-width="1.8"'), Eo(48, 76, 29, 19, sn), Eo(34, 92, 7, 5, sn, ' stroke-width="1.8"'), Eo(62, 92, 7, 5, sn, ' stroke-width="1.8"'),
+    P('M36 34 Q24 26 24 44 Q28 54 40 48Z', sn, ' stroke-width="2"'), P('M76 32 Q90 26 88 44 Q82 54 72 46Z', sn, ' stroke-width="2"'), Eo(57, 44, 25, 22, sn), P('M38 60 Q58 70 78 58 L79 65 Q58 77 37 67Z', bl, ' stroke-width="1.8"'), P('M42 66 L37 82 L46 84 L50 69Z', bl, ' stroke-width="1.8"'),
+    P('M36 30 Q38 16 57 15 Q76 16 77 30 Q56 22 36 30Z', bl, ' stroke-width="2"'), C(57, 13, 4.6, '#ffffff', ' stroke="' + OUT + '" stroke-width="1.6"'), petEye(c, 50, 42, 5.6, '#2a5a8a'), petEye(c, 70, 42, 5.6, '#2a5a8a'), P('M59 48 L74 52 L59 54Z', c.lg(['#ffb35a', '#d8641a']), ' stroke-width="1.4"'), L_('M52 58 Q58 62 65 58', '#141824', 1.6), C(46, 78, 2, '#141824'), C(56, 80, 2, '#141824')].join(''); });
+  ART.egg_snow = EGG('#9cc8ea', c => [[18, 26, 6], [48, 24, 5], [34, 46, 7], [14, 62, 5], [54, 60, 6], [34, 74, 4.5]].map(([x, y, r]) => L_('M' + (x - r) + ' ' + y + ' h' + 2 * r + ' M' + (x - r / 2) + ' ' + (y - r * 0.87) + ' l' + r + ' ' + r * 1.74 + ' M' + (x + r / 2) + ' ' + (y - r * 0.87) + ' l' + -r + ' ' + r * 1.74, '#ffffff', 1.8)).join(''));
+  // [behind, in front] for a hero wearing these ids.
+  function festive(name, ids, c) {
+    const a = WEAR_AT[name], out = ['', '']; if (!a) return out;
+    for (const id of ids) { const w = WEAR[id]; if (!w) continue;
+      if (w.at === 'back') { out[0] += w.d(c); if (w.front) out[1] = G(w.front(c), 'translate(0 ' + (a[5] - 70) + ')') + out[1]; }
+      else out[1] += w.at === 'head' ? G(w.d(c), 'translate(' + a[0] + ' ' + a[1] + ') scale(' + a[2] + ')') : w.at === 'face' ? G(w.d(c), 'translate(' + NOSE_AT[name].join(' ') + ')') : w.at === 'top' ? G(w.d(c), 'translate(' + a[0] + ' ' + a[3] + ')') : G(w.d(c), 'translate(' + a[4] + ' ' + a[5] + ')'); }
+    return out;
+  }
+
+  // hue: a number, or 'hue~outfit~overlay' (creatures) or 'hue~outfit~wear+wear' (heroes, festive wear).
   function svgOf(name, hue) {
     const a = ART[name]; if (!a) return null;
     const sp = String(hue || 0).split('~'), o = OUTFITS[sp[1]];
     const c = new Ctx(o ? 0 : +sp[0] || 0); c.lant = sp[1];
+    const wear = sp[2] && WEAR_AT[name] ? sp[2].split('+').filter(w => WEAR[w]) : []; c.nohat = wear.some(w => WEAR[w].at === 'head' || WEAR[w].at === 'top');
     let inner = '<defs>' + c.defs.join('') + '</defs>', body = a.draw(c);
     if (sp[2] && OVL[sp[2]] && ANCH[name]) body += OVL[sp[2]](c, ANCH[name]);
     inner = '<defs>' + c.defs.join('') + '</defs>' + body;
@@ -1659,6 +1800,7 @@
       inner = recolor(inner, o);
       if (o.aura && a.w === 120) { const c2 = new Ctx(0), au = aura(o.aura, c2); inner = '<defs>' + c2.defs.join('') + '</defs>' + au[0] + inner + au[1]; }
     }
+    if (wear.length) { const c3 = new Ctx(0), fw = festive(name, wear, c3); inner = '<defs>' + c3.defs.join('') + '</defs>' + fw[0] + inner + fw[1]; }
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + a.w + ' ' + a.h + '" width="' + a.w * 4 + '" height="' + a.h * 4 + '">' + inner + '</svg>';
   }
   const imgs = {}, pend = {};
