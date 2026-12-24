@@ -8,7 +8,7 @@
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');
 const T = suite('lantern look');
-const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa', 'tide'); s.hxp = 3e9; s.levels.you = 700; s.maxFloor = s.maxFloorEver = 184; s.floor = 120; s.gold = 4e9; s.dust = 5200; s.embers = 640;
+const mk = L => { const s = L.newState(); s.kindling = 22; L.startGame(s, 'multi', 'mage', 'Testa', 'tide'); s.hxp = 3e9; s.levels.you = 700; s.maxFloor = s.maxFloorEver = 184; s.floor = 120; s.gold = 4e9; s.dust = 5200; s.embers = 640;
   const by = {}; L.MEMBERS.forEach(m => { if (!m.uniq && !by[m.cls]) by[m.cls] = m.id; }); ['tank', 'healer', 'rogue', 'necro'].forEach((c, i) => { if (!s.unlocked.includes(by[c])) s.unlocked.push(by[c]); s.levels[by[c]] = 700; L.seat(s, by[c], i + 1); });
   for (let i = 0; i < 24; i++) s.bag.push(L.rollGear(s, 120)); return s; };
 (async () => {
@@ -34,6 +34,13 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     const badge = +(await pg.textContent('#todoct')) || 0; await ck('#btn-todo');
     const nb = await pg.evaluate(() => [...document.querySelectorAll('#modal .notice b')].map(b => b.textContent));
     T.ok(nb.some(t => /stat point/.test(t)) && nb.some(t => /Quests/.test(t)) && badge > 0 && badge <= nb.length, `${size}: Notice Board (${badge} waiting: ${nb.join(', ')})`); await shot('board');
+    // Mute (Kyvia, 24 Dec 2026): a muted note stays on the board but leaves the red number, also after a reload; it can be undone
+    const ct = async () => +(await pg.textContent('#todoct')) || 0, mt = () => pg.locator('#modal .notice', { hasText: 'Kindling' }).locator('.tmute').click();
+    await mt(); await w(200); T.ok(await ct() === badge - 1 && await see('#modal .notice.muted'), `${size}: Mute on Kindling takes it off the number (${badge} to ${await ct()})`); await shot('mute');
+    await pg.evaluate(() => window.LHDebug.save()); await pg.reload(); await w(2500); await clear(pg); T.ok(await ct() === badge - 1, `${size}: still muted after a reload (${await ct()})`);
+    await ck('#btn-todo'); await mt(); await w(200); T.ok(await ct() === badge, `${size}: counting it again brings the number back (${await ct()})`);
+    while (await pg.locator('#modal .notice:not(.muted) .tmute').count()) { await pg.locator('#modal .notice:not(.muted) .tmute').first().click(); await w(100); } T.ok(!(await see('#todoct')), `${size}: with every note muted the red number is gone`);
+    await pg.evaluate(() => { window.LHDebug.S.todoMute = {}; });
     await pg.locator('#modal .notice', { hasText: 'stat point' }).click(); await w(300); T.ok(await see('#tab-rekindle'), `${size}: the stat point note opens Skills`);
     // Party
     await ck('.tabs [data-tab=party]', 500); await fits('Party'); const pt = await top('#seats .seat');
@@ -54,8 +61,8 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     // Tutorial: every step that can show finds what it points at, on screen
     const steps = []; for (let i = 0; i < 14; i++) {
       await pg.evaluate(i => { const S = window.LHDebug.S, m = document.getElementById('modal'); if (!m.hidden) { delete m.dataset.lock; m.hidden = true; } S.tut = { i, done: false }; }, i); await w(1600);
-      const r = await pg.evaluate(() => { const c = document.getElementById('coach'), b = c.getBoundingClientRect(); return c.hidden ? null : b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight + 1; }); if (r !== null) steps.push(r); await shot('tut' + i); }
-    T.ok(steps.length >= 9 && steps.every(Boolean), `${size}: tutorial steps show on screen (${steps.length} of 14 fit this save)`);
+      const r = await pg.evaluate(() => { const c = document.getElementById('coach'), b = c.getBoundingClientRect(); return c.hidden ? null : b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight + 1 || 'step ' + (window.LHDebug.S.tut.i + 1) + ' at ' + [b.left, b.top, b.right, b.bottom].map(Math.round); }); if (r !== null) steps.push(r); await shot('tut' + i); }
+    T.ok(steps.length >= 9 && steps.every(x => x === true), `${size}: tutorial steps show on screen (${steps.length} of 14 fit this save; off: ${steps.filter(x => x !== true).join('; ') || 'none'})`);
     await pg.evaluate(() => { window.LHDebug.S.tut.done = true; });
     T.ok(!errs.length, `${size}: no page errors (${errs.slice(0, 2).join('; ')})`); await ctx.close();
   }));

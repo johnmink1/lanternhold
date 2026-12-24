@@ -1,4 +1,4 @@
-/* lh-build 202612241737 */
+/* lh-build 202612241957 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8277,7 +8277,7 @@
     let top = r.bottom + 14, up = false;
     if (top + ch > innerHeight - 10) { top = r.top - ch - 14; up = true; }
     const left = Math.max(10, Math.min(innerWidth - cw - 10, r.left + r.width / 2 - cw / 2));
-    c.style.left = left + 'px'; c.style.top = Math.max(10, top) + 'px'; c.style.right = 'auto'; c.style.bottom = 'auto';
+    c.style.left = left + 'px'; c.style.top = Math.max(10, Math.min(innerHeight - ch - 10, top)) + 'px'; c.style.right = 'auto'; c.style.bottom = 'auto';
     c.style.setProperty('--ax', Math.max(16, Math.min(cw - 16, r.left + r.width / 2 - left)) + 'px'); c.classList.toggle('up', up);
   }
   function coachTick() {
@@ -8365,7 +8365,7 @@
         '<b>Lanternholder</b> adds 4 more hours.']],
       ['The side panel', 'i:map', 'Four tabs: Party, Gear, Skills and Town. Places that are still locked show the hero level that opens them.', [
         'On phones each tab is its own page, with a thin fight strip on top. Tap the strip or <b>Fight</b> to go back to the battle.',
-        '<b>To do</b> at the top opens the Notice Board: events, quests, points to spend and your chapter goal. <b>Menu</b> holds the rest, like Settings, Music and this Guide.',
+        '<b>To do</b> at the top opens the Notice Board: events, quests, points to spend and your chapter goal. Tap <b>Mute</b> on a note to stop it counting in the red number. <b>Menu</b> holds the rest, like Settings, Music and this Guide.',
         '<b>Town</b> has the Hold and its shops, plus the Market, Guild, PvP, Codex and your Dashboard.',
         '<b>Dashboard</b>: your own page. <b>Edit dashboard</b> adds any tile (gold, quests, party, damage meter, shops and more), moves or removes it.',
         '<b>Party</b>: who fights, and in what order. Tap the arrow on a hero for details, or <b>Tools</b> for auto-arrange, recruiting and the damage test.',
@@ -10897,25 +10897,25 @@
 
   // The Notice Board. Each row: group, title, line, button, what it does, and whether it counts on the To do badge.
   function todoRows(full) {
-    const r = [], now = Date.now(), add = (g, t, s, b, go, n) => r.push({ g, t, s, b, go, n: n ? 1 : 0 });
+    const r = [], now = Date.now(), mute = S.todoMute || {}, add = (g, t, s, b, go, n, k) => r.push({ g, t, s, b, go, k, m: !!(k && mute[k]), n: n && !(k && mute[k]) ? 1 : 0 });
     const chip = id => { const e = $(id); if (!e || e.hidden) return null; const s = e.querySelector('span'), m = e.querySelector('em'); return { s: s ? s.textContent.trim() : e.textContent.trim(), b: m ? m.textContent.trim() : '', wait: !!(m && m.classList.contains('wait')), go: () => e.click() }; };
     if (!S.hero) return r;
     if (xmUp()) { const e = $('xmchip'), t = (e.querySelector('b') || {}).textContent || '', dot = !!e.querySelector('.dot'), on = e.classList.contains('on');
-      add(0, 'Christmas Road', dot ? 'Something is waiting for you' : on ? 'You are on the road: ' + t : t === 'Christmas Road' ? 'Open through ' + xmDate(L.XMAS.to) : t, on ? 'See' : 'Go', () => openXmas(), dot); }
-    if (typeof wbState === 'function') { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now)); }
-    { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait); }
-    { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all); } }
+      add(0, 'Christmas Road', dot ? 'Something is waiting for you' : on ? 'You are on the road: ' + t : t === 'Christmas Road' ? 'Open through ' + xmDate(L.XMAS.to) : t, on ? 'See' : 'Go', () => openXmas(), dot, 'xmas'); }
+    if (typeof wbState === 'function') { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
+    { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
+    { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
     if (!$('surge').hidden) add(0, 'Lantern Surge', 'Running now. ' + $('surgect').textContent + ' left', 'See', () => $('surge').click());
     if (!$('mercy').hidden) add(0, 'Mercy’s Blessing', 'Running now. ' + $('mercyct').textContent + ' left', 'See', () => $('mercy').click());
     const view = v => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle .subseg [data-v="' + v + '"]'); if (b) b.click(); };
     const hp = L.heroPoints(S), kd = S.kindling || 0, eggs = hatchN(), mail = dTxt('mailn').replace(/\D/g, '');
-    if (hp > 0) add(1, hp + ' stat point' + (hp === 1 ? '' : 's'), 'Make your hero stronger', 'Spend', () => view('stats'), 1);
-    if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1);
-    if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1);
-    if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1);
+    if (hp > 0) add(1, hp + ' stat point' + (hp === 1 ? '' : 's'), 'Make your hero stronger', 'Spend', () => view('stats'), 1, 'stats');
+    if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1, 'kindling');
+    if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
+    if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
     if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
     const rd = questsReady(), q = L.questState(S);
-    add(2, 'Quests and bounties', rd ? rd + (rd === 1 ? ' reward is' : ' rewards are') + ' ready' : q.filter(x => x.got).length + ' of 3 daily quests done', rd ? 'Claim' : 'See', openQuests, rd);
+    add(2, 'Quests and bounties', rd ? rd + (rd === 1 ? ' reward is' : ' rewards are') + ' ready' : q.filter(x => x.got).length + ' of 3 daily quests done', rd ? 'Claim' : 'See', openQuests, rd, 'quests');
     add(2, $('goalch').textContent, $('goaltext').textContent, 'Go', () => $('goal').click());
     return r;
   }
@@ -10923,8 +10923,10 @@
   function openTodo() {
     const r = todoRows(true); let g = -1;
     modal('<div class="maphead"><div><h2>Notice Board</h2><small>Everything waiting for you, in one place.</small></div><button class="iconbtn" id="td-x" aria-label="Close">&times;</button></div>' +
-      r.map((x, i) => (x.g !== g ? ((g = x.g), '<div class="ltitle">' + TODO_G[g] + '</div>') : '') + '<div class="notice" data-todo="' + i + '"><div><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></div><button class="btn small">' + esc(x.b) + '</button></div>').join(''), md => {
+      r.map((x, i) => (x.g !== g ? ((g = x.g), '<div class="ltitle">' + TODO_G[g] + '</div>') : '') + '<div class="notice' + (x.m ? ' muted' : '') + '" data-todo="' + i + '"><div><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small>' + (x.n || x.m ? '<button class="tmute" data-tmute="' + x.k + '" aria-label="' + (x.m ? 'Count ' : 'Stop counting ') + esc(x.t) + ' in the To do number">' + (x.m ? 'Muted. Count it again' : 'Mute') + '</button>' : '') + '</div><button class="btn small">' + esc(x.b) + '</button></div>').join(''), md => {
         md.classList.add('todoboard'); md.querySelector('#td-x').onclick = closeModal;
+        // Kyvia, 24 Dec 2026: Kindling she will never spend kept the red number on. Mute keeps the note but stops counting it.
+        md.querySelectorAll('[data-tmute]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.tmute, m = S.todoMute = S.todoMute || {}; if (m[k]) delete m[k]; else m[k] = 1; save(); paintTodo(); const y = $('modalbody').scrollTop; openTodo(); $('modalbody').scrollTop = y; });
         md.querySelectorAll('[data-todo]').forEach(b => b.onclick = () => { closeModal(); r[+b.dataset.todo].go(); });
       });
   }
