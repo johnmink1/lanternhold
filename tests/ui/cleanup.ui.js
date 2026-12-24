@@ -55,7 +55,7 @@ const shot = async (pg, n, size) => { if (process.env.SHOTS) { await pg.waitForT
     const sr = await pg.evaluate(() => [...document.querySelectorAll('.gbody details.gcard')].filter(d => !d.closest('[hidden]')).map(d => d.dataset.gt));
     T.ok(sr.includes('Hero Ascension'), `${size}: searching "ascend" finds Hero Ascension (${sr.join(', ')})`);
     await shot(pg, 'guide-search', size); await clear(pg);
-    await pg.evaluate(() => { const b = document.querySelector('[data-gtopic="grow|The Eternal Crystal"]'); b.click(); }); await pg.waitForTimeout(500);
+    await pg.evaluate(() => { const b = document.querySelector('[data-gtopic="end|The Eternal Crystal"]'); b.click(); }); await pg.waitForTimeout(500);
     T.ok(await pg.evaluate(() => { const d = document.querySelector('.gbody details.gcard[open]'); return !!d && d.dataset.gt === 'The Eternal Crystal'; }), `${size}: the ? on the Crystal opens its Guide card`); await clear(pg);
     // quests order
     await pg.evaluate(() => document.getElementById('quests').click()); await pg.waitForTimeout(400);

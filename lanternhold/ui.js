@@ -1,4 +1,4 @@
-/* lh-build 202612242126 */
+/* lh-build 202612242132 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6556,7 +6556,7 @@
     const pct = v => (Math.round(v * 10000) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '%';
     const row = x => '<li class="quest' + (x.got ? ' got' : x.done ? ' done' : '') + '"><div><b>' + esc(x.text) + '</b><div class="qbar"><i style="width:' + Math.round(x.have / x.n * 100) + '%"></i></div><small>' + Math.floor(x.have).toLocaleString('en-US') + ' / ' + x.n.toLocaleString('en-US') + '</small>' + (!x.got && !x.done && x.go ? '<div class="qgorow">' + qgoBtn(x.go) + '</div>' : '') + '</div>' +
       (x.got ? '<span class="qok">' + sigil + '+' + L.QUEST_REWARD + '</span>' : '<button class="btn small" data-q="' + x.i + '"' + (x.done ? '' : ' disabled') + '>' + sigil + ' Claim ' + L.QUEST_REWARD + '</button>') + '</li>';
-    modal('<div class="maphead"><div><h2>Quests and bounties' + helpQ('start', 'Bounty board') + '</h2><small>New quests in ' + Math.max(1, Math.floor(msLeft / 36e5)) + 'h ' + Math.floor(msLeft % 36e5 / 6e4) + 'm. Picked for your hero, and never the same twice in a row.</small></div><button class="iconbtn" id="dq-x" aria-label="Close">&times;</button></div>' +
+    modal('<div class="maphead"><div><h2>Quests and bounties' + helpQ('start', 'Quests and bounties') + '</h2><small>New quests in ' + Math.max(1, Math.floor(msLeft / 36e5)) + 'h ' + Math.floor(msLeft % 36e5 / 6e4) + 'm. Picked for your hero, and never the same twice in a row.</small></div><button class="iconbtn" id="dq-x" aria-label="Close">&times;</button></div>' +
       '<h3 class="sub">Daily quests</h3>' +
       '<ul class="quests">' + q.map(row).join('') +
       (HCS ? '<li class="note small">Sigils belong to your account, so your Normal and Hardcore heroes share one set of daily quest Sigils.</li>' : '') + ('<li class="quest bonus' + (got & 8 ? ' got' : allGot ? ' done' : '') + '"><div><b>Finish all three</b><small>A bonus for clearing the day.</small></div>' + (got & 8 ? '<span class="qok">' + sigil + '+' + L.QUEST_BONUS + '</span>' : '<button class="btn small" data-q="3"' + (allGot ? '' : ' disabled') + '>' + sigil + ' Claim ' + L.QUEST_BONUS + '</button>') + '</li></ul>') +
@@ -8392,7 +8392,6 @@
     { id: 'next', tag: 'Coming next', name: 'What’s on the way', when: 'Season 1 ends Jan 24, 2027', st: 'now', pic: 'i:map',
       story: 'All four acts are open. Here is what is still coming to the Hold. Tap any line to open it.',
       items: [
-        ['star', 'The Longest Night', 'Winter festival, Dec 19 to 27', ['Lanterns hang over the Hold.', 'A short festival quest line, a looks-only feat and a Frost egg for the Hatchery.']],
         ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.']],
         ['lantern', 'Siege of the Hold', 'A weekend event for everyone', ['Warbands storm the Hold and every player defends a gate.', 'If the Hold stands, everyone shares the rewards.']],
         ['users', 'Company expeditions and traits', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
@@ -8401,6 +8400,8 @@
         ['relic', 'For everyone who played', 'Nov 22, 2027', ['A looks-only one-year feat for everyone who played the year.']],
       ] },
   ];
+  // v180 (John, 24 Dec 2026: "clean up the guide and update it"): every topic lives here, in the order a player meets it.
+  // The wiki reads this array as text, so keep all topics inside it.
   const GUIDE = [
     { id: 'start', name: 'Getting started', icon: 'lantern', topics: [
       ['The basics', 's:tank,healer,slime', 'Your party fights on its own. You tap to help, and spend gold to get stronger.', [
@@ -8408,8 +8409,16 @@
         'Each tap hits for <b>1 + 5% of your party damage per second</b>. The Grim Whetstone relic adds 25% per level, and a critical hit does 5x. Hover the <b>i</b> in the arena corner to see your tap damage.',
         'Each floor has <b>8 monsters</b>. Clear them to go deeper.',
         'Monsters drop <b>gold</b>. Spend it to <b>train</b> your party in the Party tab. Training raises a character\'s <b>power level</b>.',
-        'Characters get a big power jump every <b>25 power levels</b>, then every 50 past 200 and every 100 past 500.',
-        'New here? The <b>Next step</b> hint under the chapter goal points at the most useful thing to do now, until hero level 12. Tap it to go there.']],
+        'Characters get a big power jump every <b>25 power levels</b>, then every 50 past 200 and every 100 from 500 to 3,000.',
+        'New here? The <b>Next step</b> hint in the fight window points at the most useful thing to do now, until hero level 12. Tap it to go there.']],
+      ['Finding your way', 'i:map', 'Four tabs hold the whole game: Party, Gear, Skills and Town.', [
+        '<b>To do</b> at the top opens the Notice Board: events, quests, points to spend and your chapter goal. Tap <b>Mute</b> on a note to stop it counting in the red number.',
+        '<b>Party</b>: who fights, and in what order. Tap the arrow on a hero for details, or <b>Tools</b> for auto-arrange, recruiting and the damage test. <b>At camp</b>, inside Party, holds resting companions and camp jobs.',
+        '<b>Gear</b>: <b>Equipped</b> dresses your party and <b>Pack</b> holds everything you found. <b>Filter</b> narrows the pack and <b>Tidy up</b> holds auto-scrap and bulk actions.',
+        '<b>Skills</b>: your stats, the Skill Web, and Rekindle and NP+.',
+        '<b>Town</b>: the Hold and its shops, plus the Market, Guild, PvP, Codex and your Dashboard. Locked places show the hero level that opens them.',
+        '<b>Menu</b>: this Guide, Notifications, Settings, Music, Switch save, Discord and the Sigil shop.',
+        'On phones each tab is its own page, with a thin fight strip on top. Tap the strip or <b>Fight</b> to go back to the battle.']],
       ['Power level and hero level', 'i:star', 'Two different levels. Power level is how strong each fighter is; hero level is how far your own hero has come.', [
         '<b>Power level</b>: every character in your party has one, your hero included. Raise it with gold (<b>Train</b> on the Party tab). It sets damage and health, and gear needs a power level to wear. Rekindling resets it.',
         '<b>Hero level</b>: your own hero\'s experience level, from fighting. It gives stat points and opens new parts of the game. It is never reset.',
@@ -8418,37 +8427,29 @@
         [...new Set(L.UNLOCKS.map(u => u.lv))].sort((x, y) => x - y).map(lv => 'Hero level <b>' + lv + '</b>: ' + L.UNLOCKS.filter(u => u.lv === lv).map(u => u.name.replace(/^The /, 'the ')).join(', ')).join('. ') + '.',
         'More camp job slots open at hero levels ' + L.JOB_SLOT_LV.slice(1).join(', ') + '.',
         'Hero XP grows with depth, and guardians give the most.']],
-      ['Region trials', 'i:map', 'Each region has a trial that opens the way to the next one.', [
-        'Defeat <b>' + L.TRIAL_ELITES + ' alliance elites</b> in the region (the bannered warband foes) and beat its <b>guardian</b>.',
-        'Until then your party keeps working the region it is in. Codex, Progress shows how far along you are.']],
-      ['Region mastery', 'i:map', 'Every region has three goals. Each one finished is +1% for good.', [
-        '<b>Guardian</b>: beat the region\'s last guardian (+1% damage).',
-        '<b>Warbands</b>: defeat 20 alliance elites in the region (+1% health).',
-        '<b>Relic gear</b>: find a piece of the region\'s set (+1% gold).',
-        'Every goal also gives <b>+1% hero XP</b>, and finishing all three in a region gives <b>+2% more</b> (+5% hero XP per fully mastered region).']],
+      ['Quests and bounties', 'i:star', 'Daily quests, bounties and weekly goals. Open them all from To do.', [
+        '<b>Daily quests</b>: three a day, 1 Sigil each and 2 more for all three. Finishing all three also adds ' + L.QUEST_EMBERS + ' Embers to spend.',
+        '<b>Bounties</b>: three at a time, new every ' + L.BOUNTY_HOURS + ' hours, for gold, Dust and sometimes a tonic. <b>Go to floor</b> takes you to the right floor and stops Descend automatically.',
+        '<b>Weekly goals</b>: three every Monday at midnight UTC, all possible on your own. Each pays gold and Dust, and all three add <b>' + L.WEEK_KIND + ' Kindling</b>.',
+        'You are only offered what your hero can do right now. Finished rewards you forget to claim are paid when the board changes.',
+        'Gear quests (merge, upgrade, smelt, salvage) only count pieces from near your deepest floor. The quest names the item level or floor a piece needs.',
+        '<b>Today’s limits</b> in the same window shows each daily cap: guardian relics, chests, events and found Sigils. Gold, XP, gear and Dust from fights have no daily limit.']],
       ['While you are away', 'i:refresh', 'The game keeps earning when you close it.', [
-        'You earn <b>a quarter</b> of your usual gold for up to <b>8 hours</b>.',
-        '<b>Night Watch</b> (Skills tab) stretches that up to 3 days.',
+        'You earn <b>a quarter</b> of your usual gold for up to <b>8 hours</b>. Nothing is lost while you are gone.',
+        '<b>Night Watch</b> (Skills, Skill tree) stretches that up to 3 days.',
         '<b>Lanternholder</b> adds 4 more hours.']],
-      ['The side panel', 'i:map', 'Four tabs: Party, Gear, Skills and Town. Places that are still locked show the hero level that opens them.', [
-        'On phones each tab is its own page, with a thin fight strip on top. Tap the strip or <b>Fight</b> to go back to the battle.',
-        '<b>To do</b> at the top opens the Notice Board: events, quests, points to spend and your chapter goal. Tap <b>Mute</b> on a note to stop it counting in the red number. <b>Menu</b> holds the rest, like Settings, Music and this Guide.',
-        '<b>Town</b> has the Hold and its shops, plus the Market, Guild, PvP, Codex and your Dashboard.',
-        '<b>Dashboard</b>: your own page. <b>Edit dashboard</b> adds any tile (gold, quests, party, damage meter, shops and more), moves or removes it.',
-        '<b>Party</b>: who fights, and in what order. Tap the arrow on a hero for details, or <b>Tools</b> for auto-arrange, recruiting and the damage test.',
-        '<b>At camp</b> (inside Party): resting companions, camp jobs and training.',
-        '<b>Gear</b>: dress your characters. In the Pack, <b>Filter</b> sorts and narrows the list and <b>Tidy up</b> holds auto-scrap and bulk actions.',
-        '<b>Skills</b>: your character sheet, Skill Web and rekindling.',
-        '<b>Market</b>: buy and sell gear, mail and the Sigil exchange.',
-        '<b>Guild</b>: invite other players’ heroes into your party.',
-        '<b>PvP</b>: the Ember Ring, duels against other players’ heroes.',
-        '<b>Codex</b>: journal, relics, records and your progress.']],
-      ['Why we fight, music and settings', 'i:lantern', 'The story opening, the soundtrack and your options.', [
-        'The <b>Why we fight</b> opening plays on your first visit. Replay it any time from <b>Settings</b>.',
-        'Lanternhold is free. Once the game’s costs are covered, the proceeds go to the Mercy Corps giving: children’s hospitals, food pantries and local schools.',
-        '<b>Music</b> in the Menu opens the player: eight original tracks, skip, shuffle, volume and mute.',
-        '<b>Settings</b> (in the Menu) holds sound, which pop-ups show in the corner, your backup, <b>Replay the tutorial</b> and <b>Open the wiki</b>. On phones, music, full screen and the game version live there too.',
-        '<b>Edit layout</b> in Settings moves or hides parts of the screen, pins the damage meter or fight log under the fight, and picks which tabs sit next to Party. <b>Reset</b> puts it back.']],
+      ['Controls', 'i:help', 'Everything works with taps; keys are shortcuts.', [
+        '<b>Tap, Space or Enter</b>: strike',
+        '<b>1 to 5</b>: party abilities. <b>6 to 9</b>: your hero’s learned abilities.',
+        '<b>Ctrl+click an item</b>: link it in chat',
+        '<b>Arrows by the floor number</b>: move between floors you have reached']],
+      ['Settings, music and the story opening', 'i:lantern', 'Sound, layout, backups and your options, all in the Menu.', [
+        '<b>Settings</b> holds sound, which pop-ups show in the corner, party invites, save slots, your backup, <b>Replay the tutorial</b> and <b>Open the wiki</b>.',
+        '<b>Screen layout</b> moves or hides parts of the screen, pins the damage meter or fight log under the fight, and picks which tabs sit next to Party. <b>Reset</b> puts it back.',
+        '<b>Music</b> opens the player: eight original tracks, skip, shuffle, volume and mute.',
+        '<b>Notifications</b> keeps your last 120 pop-ups, sorted into tabs, to read again.',
+        'The <b>Why we fight</b> opening plays on your first visit. Replay it any time from Settings.',
+        'Lanternhold is free. Once the game’s costs are covered, the proceeds go to the Mercy Corps giving: children’s hospitals, food pantries and local schools.']],
       ['Hardcore mode', 'i:flame', 'A second save for players who are ready to lose companions and gear. Pick it from Switch save in the Menu or Settings.', [
         'Hardcore is its own run with its own hero. Heroes, gold and gear never move between your Normal and Hardcore saves, and you need to be signed in.',
         'A companion who falls is <b>dying for ' + L.HC_DYING + ' seconds</b>. A healer can raise them for <b>' + L.HC_RAISE + 'x the mana</b>. If nobody does, they die for good. With the healer dead, nobody is raised.',
@@ -8457,11 +8458,6 @@
         '<b>Return to camp</b> with anyone still standing and all gear comes home safe, even a dead companion\'s. Campfire workers are never at risk.',
         '<b>Cautious descent</b> (on by default) steps back a floor when someone falls and stops descending. Settings can also send the party home whenever a companion dies.',
         'Hardcore has its own leaderboard and chat tab, and its Market and Mail only trade with other Hardcore heroes. Hardcore has its own NP+ tier. World bosses can kill a Hardcore party, so check the threat level and escape in time.']],
-      ['Controls', 'i:help', 'Everything works with taps; keys are shortcuts.', [
-        '<b>Tap, Space or Enter</b>: strike',
-        '<b>1 to 5</b>: party abilities. <b>6 to 8</b>: your hero’s specializations.',
-        '<b>Ctrl+click an item</b>: link it in chat',
-        '<b>Arrows by the floor number</b>: move between floors you have reached']],
     ] },
     { id: 'party', name: 'Your party', icon: 'users', topics: [
       ['The classes', 's:tank,healer,rogue,mage,necro,paladin', 'Five seats, five roles, and a sixth class for your hero. Every class has its own ability.', [
@@ -8482,68 +8478,19 @@
         '<b>Kinship trait</b>: works while a given class is in the party (for example <i>Bone-kin: with a necromancer, +6% party health</i>).',
         '<b>Camp trait</b>: works while they rest at the campfire: a better camp job, cheaper training, more gold or faster healing.',
         'Traits come in <b>Common</b>, <b>Fine</b> (blue) and <b>Rare</b> (purple). Arrange your party to switch on as many as you can.']],
-      ['Campfire companions', 'i:flame', 'Story companions join as you go deeper and rest by the fire.', [
-        '<b>Bring along</b> seats one. <b>To campfire</b> sends one back.',
-        'Seat changes happen at <b>camp</b>.',
-        'Companions are a little weaker than other players’ heroes.']],
-      ['NPC Guild', 'i:crown', 'Hire more companions at the Guild Hall for gold or Dust, and pay them by the hour.', [
-        'Open the <b>Guild</b> tab. Six hires are on offer, and new faces arrive every <b>4 hours</b>. <b>New faces now</b> rerolls them for Dust.',
-        'Rarity: <b>Common, Uncommon, Rare, Epic, Legendary</b>. Rarer hires fight harder, work camp jobs better, cost more and draw a bigger wage. Legendaries are the lore companions of the story.',
-        'Each rarity has its own power, growth and training price. For the same gold an Epic is about 5x a Rare, a Legendary 13x or more. Your own hero starts Rare and can <b>Ascend</b> to Epic (beat floor 100, 200 Embers) and Legendary (beat floor 200, 800 Embers) from its profile.',
-        '<b>Unique Legendaries</b>: eight one-of-a-kind companions, each with an extra bonus on their own camp job. Some turn up at the Guild Hall now and then, some finish a side quest or join on the adventure, and one is caged by a monster somewhere past floor ' + L.CAGE_FLOOR + '.',
-        'Some need a hero level, a floor reached or your banner. Costs follow your gold income, so they stay fair at any depth.',
-        '<b>Sign on</b> takes a companion spot and pays a wage every hour, even while you are away. <b>2 h</b> is a short contract: paid up front, no wage, no free spot needed (up to 2 at once).',
-        'All wages together never pass your income, and wage relief comes off after that. If your gold runs dry for an hour of wages, the priciest hire sits out (no wage, no fighting) and comes back on their own once you can pay. <b>Let go</b> at the Campfire sends a hire to the bench: their gear returns to your bag, and they wait 3 days to be hired back for half price.',
-        'Hires from <b>your own faction</b> (same banner side as your hero) cost 20% less to sign on and 10% less in wages. Their card says <b>Your faction</b>.',
-        'A story companion you never hired can also be <b>let go</b> from the Campfire to free their spot. They wait at the Guild Hall as a Rare offer until the next new faces.']],
-      ['Expeditions', 'i:map', 'Send companions resting at the Campfire out on jobs from the Expedition Board (Guild tab, hero level 10).', [
-        'New jobs go up every <b>4 hours</b>. Each has a difficulty (Easy to Legendary), a length (30 minutes to a day) and a skill: <b>Might</b> (tanks, paladins), <b>Mending</b> (healers, paladins), <b>Stealth</b> (rogues), <b>Arcana</b> (mages) or <b>Spirit</b> (necromancers).',
-        'Send up to <b>3</b> companions per job and up to <b>3</b> jobs at once. Only companions resting at the fire can go; anyone on a camp job leaves it.',
-        'The team leader needs the job’s <b>gear rating</b>. Better gear, the right class, rarer companions, ranks and more team members raise the odds, shown before you send them.',
-        '<b>Success</b>: gold, hero XP, Dust and sometimes gear (Deadly and Legendary jobs can bring a region set piece). <b>Failure</b>: they come home and rest a few hours.',
-        'On <b>Deadly</b> and <b>Legendary</b> jobs a hired companion can fall and leave. Their gear stays in your bag, and for a day the <b>Mercy Corps</b> can carry them home. Story and Legendary companions never fall.',
-        'Ranks: <b>Veteran</b> after 3 wins (+5% odds), <b>Elite</b> after 10 (+10%, 10% faster), <b>Champion</b> after 25 (+15%, 25% more loot).']],
-      ['Hold works', 'i:hammer', 'From Act Two, the Hold’s tents become buildings. Open Town and tap Hold works.', [
-        '<b>The Barracks</b> (Campfire): 2 more spots at the fire. <b>The Forge</b> (Armorer): +3% party health. <b>The Enchanter’s Tower</b>: 20% less Dust to enchant at the Enchanter.',
-        '<b>The Expedition Gate</b>: one more expedition out at once. <b>The Map Room</b>: +5% expedition odds.',
-        'Each is a one-time buy with Embers to spend (' + L.HOLD_BUILD.map(x => L.emberPrice(x.h)).sort((a, b) => a - b).filter((v, i, a) => i === 0 || i === a.length - 1).join(' to ') + ' Embers), and is kept through Rekindles and New Playthroughs.']],
-      ['Rift-glass', 'i:dust', 'A crafting material from Act Three that opens a tenth enchant tier.', [
-        'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
-        'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. Open the item and press <b>Rift-glass to X</b> on the enchant.',
-        'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
-      ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
-        '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
-        'Like region sets, they are bound to your Hold.']],
-      ['The Christmas Road', 'i:star', 'A rift in the Deep leads to a snowy world. A short holiday act, open Dec 24 to 28, 2026 (Eastern time). Open To do and tap Christmas Road.', [
-        'Twelve stops of ' + L.XMAS_FOES + ' foes, with a boss on every fourth. The foes match your party, so new and deep heroes can all finish. Your floor in the Deep is kept while you walk it.',
-        'If your party falls it tries the same stop again, and the stop gets a little easier. Bosses here have no lantern timer.',
-        'Foes drop candy canes, up to ' + L.XMAS_CANE_DAY + ' a day. Stops and bosses pay more the first time, and a free present waits each day. It gets better every time, and the special one holds a Glowing Red Nose.',
-        'Spend candy canes at the stall: Christmas wear, treats that boost your party for 30 minutes, Snowballs, Wrapped Presents and two looks-only pet eggs for the Hatchery.',
-        'Christmas wear goes over any outfit and gear, on any companion, and never changes stats. Change it under Dress up, or with Christmas wear in the Gear tab.',
-        'Clearing stops opens mini-games: snowball fights and chases after the Loot Grump, up to ' + L.XMAS_GAME_DAY + ' a day. They wait until you are ready.',
-        'Five Naughty or Nice choices along the road decide which list you are on, and each list has its own headwear.',
-        'Every stop hides an ornament. Hang all twelve on your tree for the Golden Santa Hat.',
-        'Finishing the road gives an amulet with ' + L.XSTAR.fx + ' and a looks-only feat.',
-        'Everything you earn is yours to keep. The stall stays open through Dec 31 to spend what is left. Hardcore heroes sit this one out.']],
-      ['Festivals', 'i:star', 'Four week-long festivals through the year: the Longest Night (Dec 19 to 27), the Thaw (March), the Midsummer Ember Games (June) and the Harvest of the Bone Orchard (October).', [
-        'While one runs, its three-step quest line sits at the top of the Guild tab. It counts from the first time you play during the festival.',
-        'Finish it for a purse of gold and Dust and a looks-only festival feat (the Longest Night also gives a Frost egg, a looks-only Hatchery pet). During the Thaw, eels also drop spring gifts of Dust.',
-        'On Nov 22, 2027, everyone who played in the first year gets the looks-only feat One Year in the Deep.']],
-      ['The Hatchery', 'i:egg', 'Warm eggs from the Deep, hatch them, and raise a pet that walks with your party (Town, hero level 10).', [
-        'Your first egg is free. More turn up on guardians (2%), in treasure chests (1%) and on Hard, Deadly and Legendary expeditions (10%), up to 3 a day. Every world boss weekend you fight in brings one more.',
-        'Each region leans to one egg kind, and deeper floors roll rarer eggs. Legendary eggs show up from floor 231 and at world boss weekends.',
-        'Put an egg in a nest at the Hatchery (in Town). It hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151.',
-        '<b>Drakeling</b> party damage · <b>Shellback</b> party health · <b>Lantern-moth</b> healing · <b>Owlet</b> critical chance · <b>Magpie</b> gear finds · <b>Glow-newt</b> lantern time on guardians.',
-        'One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it when Grown. It grows while it fights beside you; Dust treats add half an hour each, 6 a day.',
-        'Tap your pet in the fight to open the Hatchery. Tapping it never strikes the foe.',
-        'The <b>Pet Log</b> counts every different pet you raise to Grown (kind and rarity): +0.3% party damage each, up to +9%.',
-        'Pets stay through Rekindle and New Playthrough, never give gold, and do nothing in the Ember Ring. Eggs and pets can\u2019t be traded. Hardcore heroes keep their own Hatchery.',
-        'Don\u2019t need a pet? <b>Release</b> it at the Hatchery for the same Dust as scrapping its egg. The Pet Log keeps the record and any Grown bonus.']],
-      ['Warlords', 'i:crown', 'From Act Three, three alliance Warlords hold a region each, and move every week.', [
-        'The Map of the Deep (Act III and IV tabs) shows where they stand this week. Each waits as the first foe on the 7th floor of its region.',
-        'A Warlord is a much tougher elite with extra tricks. Beat it for a big purse of gold and a strong gear drop, once per Warlord per week.']],
+      ['Your banner', 'i:flare', 'Your hero flies one of five banners, each with a perk.', [
+        'Iron Covenant <b>+15% health</b>. Radiant Ascendancy <b>+12% damage</b>. Devouring Tide <b>+15% gold</b>. Mercy Corps <b>+15% healing</b>. Unsworn <b>+5%</b> to all three.',
+        '<b>Banner kin</b>: each party member under your banner makes the perk 40% stronger.']],
+      ['NPC Guild', 'i:crown', 'Hire more companions for gold or Dust, and pay them by the hour. Town, Guild, Hire.', [
+        'Six hires are on offer and new faces arrive every <b>4 hours</b>. <b>New faces now</b> rerolls them for Dust. Prices follow your gold income, and some hires need a hero level, a floor or your banner.',
+        'Rarity: <b>Common, Uncommon, Rare, Epic, Legendary</b>. For the same gold an Epic is about 5x a Rare, and a Legendary 13x or more. Rarer hires also work camp jobs better and draw a bigger wage.',
+        '<b>Sign on</b> takes a companion spot and pays a wage every hour, even while you are away. <b>2 h</b> is a short contract: paid up front, no wage, no spot needed (up to 2 at once).',
+        'All wages together never pass your income. If your gold runs dry for an hour of wages, the priciest hire sits out and comes back once you can pay.',
+        '<b>Your faction</b>: hires under your banner cost 20% less to sign on and 10% less in wages.',
+        '<b>Let go</b> sends a hire to the bench. Their gear returns to your bag, and they can be hired back for half price for 3 days. Story companions you let go wait at the Guild Hall as a Rare offer.',
+        '<b>Unique Legendaries</b>: eight one-of-a-kind companions with an extra bonus on their own camp job. Some visit the Guild Hall, some join on the adventure, and one is caged somewhere past floor ' + L.CAGE_FLOOR + '.']],
       ['Players Guild', 'i:users', 'Fill seats with other players’ heroes. They are stronger than companions.', [
-        'Sign in, open the <b>Guild</b> tab, press <b>Invite</b>.',
+        'Sign in, open <b>Town</b>, <b>Guild</b>, <b>Players</b>, and press <b>Invite</b>.',
         'They <b>accept or decline</b>. Accepted heroes join at camp.',
         'Invites to <i>you</i> show at the top with <b>Accept</b> and <b>Decline</b>. Accepting lends a copy of your hero and earns you gold.',
         'Borrowed heroes bring their own gear, stats and skills, up to <b>2×</b> your own hero’s damage and health. They update each time you play.',
@@ -8551,9 +8498,13 @@
         'Tap a name on the board to see that hero\'s public profile.',
         '<b>Dismiss</b> on a seat lets a hero go.',
         'Rather play solo? <b>Settings, Playing with others</b> turns party invites off. Your hero shows as Solo on the board.']],
-      ['Your banner', 'i:flare', 'Your hero flies one of five banners, each with a perk.', [
-        'Iron Covenant <b>+15% health</b>. Radiant Ascendancy <b>+12% damage</b>. Devouring Tide <b>+15% gold</b>. Mercy Corps <b>+15% healing</b>. Unsworn <b>+5%</b> to all three.',
-        '<b>Banner kin</b>: each party member under your banner makes the perk 40% stronger.']],
+      ['Expeditions', 'i:map', 'Send companions resting at the Campfire out on jobs from the Expedition Board (Town, Guild, hero level 10).', [
+        'New jobs go up every <b>4 hours</b>. Each has a difficulty (Easy to Legendary), a length (30 minutes to a day) and a skill: <b>Might</b> (tanks, paladins), <b>Mending</b> (healers, paladins), <b>Stealth</b> (rogues), <b>Arcana</b> (mages) or <b>Spirit</b> (necromancers).',
+        'Send up to <b>3</b> companions per job and up to <b>3</b> jobs at once. Only companions resting at the fire can go; anyone on a camp job leaves it.',
+        'The team leader needs the job’s <b>gear rating</b>. Better gear, the right class, rarer companions, ranks and more team members raise the odds, shown before you send them.',
+        '<b>Success</b>: gold, hero XP, Dust and sometimes gear (Deadly and Legendary jobs can bring a region set piece). <b>Failure</b>: they come home and rest a few hours.',
+        'On <b>Deadly</b> and <b>Legendary</b> jobs a hired companion can fall and leave. Their gear stays in your bag, and for a day the <b>Mercy Corps</b> can carry them home. Story and Legendary companions never fall.',
+        'Ranks: <b>Veteran</b> after 3 wins (+5% odds), <b>Elite</b> after 10 (+10%, 10% faster), <b>Champion</b> after 25 (+15%, 25% more loot).']],
     ] },
     { id: 'fight', name: 'Combat', icon: 'sword', topics: [
       ['Monsters', 's:slime,rat,skeleton', 'Monsters hit back. If the whole party falls, it retreats a floor and tries again.', [
@@ -8561,6 +8512,9 @@
         'After <b>' + L.WIPE_HOLD + ' defeats in a row</b> on the same floor, the party holds one floor up and <b>Descend automatically</b> switches off. Train, then switch it back on.',
         'Far above your deepest floor, foes come in <b>swarms</b> of 3 to 5 that fall together. Gold and loot are the same as fighting them one by one.',
         '<b>Grand War soldiers</b> (with a banner) are tougher and drop more.']],
+      ['Abilities', 'i:star', 'Each party member has one ability; your hero can learn more.', [
+        'They fire by themselves. Turn that off under the arena to time them.',
+        'Keys <b>1 to 5</b> use them; <b>6 to 9</b> are abilities learned on the Skill Web, once they are on your bar.']],
       ['Mana and stamina', 'i:flare', 'Healers, mages and necromancers use mana. Rogues, tanks and paladins use stamina.', [
         'The blue bar under a hero is <b>mana</b>, the gold bar is <b>stamina</b>. Both hold ' + L.RES_MAX + ' and refill on their own: mana at ' + L.RES_REGEN.mana + ' a second, stamina at ' + L.RES_REGEN.stamina + ' a second.',
         'Abilities cost ' + L.AB_COST + ' and class specials cost ' + L.SPEC_COST + '. If a hero is short, the ability waits until the bar refills.',
@@ -8568,221 +8522,205 @@
         '<b>Lantern Hymn</b> can be sung with any mana left, and uses up to ' + L.AB_COST + ', but never while the healer is out of mana. Resting at camp fills every bar.',
         'Faster regen comes from <b>Flow</b> enchants on the hero’s own gear, and for your hero from cooldown skills.',
         'Other gear stats for the wearer: <b>Leech</b> heals the hero for part of its damage, <b>Bulwark</b> gives a chance to block a hit outright, <b>Plating</b> cuts damage taken. A hero’s profile shows its totals.']],
+      ['Guardians', 's:golem,wyrm,lich', 'Every 5th floor has a guardian. Beat it before the lantern oil runs out.', [
+        'Guardians drop better gear and, from floor 10, sometimes a relic: a 35% chance on a first clear (the kill that opens the way down, so after a region trial is done) and 3% on repeat kills.',
+        '<b>Lantern Oil</b> from the Store buys 15 more seconds.',
+        'Act One ends on floor <b>' + L.ACT_ONE_END + '</b> and the story on floor <b>' + L.STORY_END + '</b>.']],
+      ['Region trials', 'i:map', 'Each region has a trial that opens the way to the next one.', [
+        'Defeat <b>' + L.TRIAL_ELITES + ' alliance elites</b> in the region (the bannered warband foes) and beat its <b>guardian</b>.',
+        'Until then your party keeps working the region it is in. Codex, Progress shows how far along you are.']],
+      ['Special attacks', 's:wyrm,lich', 'Guardians, and some monsters past floor 8, wind up a big move every 10 seconds or so.', [
+        'A red banner names it and a <b>red ring</b> shows who it will hit: the whole party, a hero and the ones beside them, or one marked spot in your line.',
+        'Marked spots ignore your tank, so keep the back of the line healthy. Shields and a tank’s guard still soften every hit.']],
       ['Burns, poison, stuns and disarms', 'i:flare', 'Some special attacks leave more than a bruise.', [
         '<b>Burning</b> hurts heroes in cloth (healers, mages and necromancers) twice as much. Tanks in plate take a quarter less.',
         '<b>Poison</b> bites everyone a quarter harder, except necromancers, who live with rot and take only a quarter of it.',
-        'Burns and poison last ' + L.DOT_FIGHTS + ' fights. A healer\u2019s ability, Purify or the campfire clears them.',
+        'Burns and poison last ' + L.DOT_FIGHTS + ' fights. A healer’s ability, Purify or the campfire clears them.',
         '<b>Stunned</b> heroes cannot attack, heal or use abilities for ' + L.CC.stun.sec + ' seconds. Ground Slam, Tidal Crash and Belly Flop stun.',
         '<b>Disarmed</b> heroes fight barehanded for ' + L.CC.disarm.sec + ' seconds: ' + Math.round(L.CC.disarm.dmg * 100) + '% damage, half healing and no abilities, until they grab their weapon back. Shield Charge and Disarming Lash disarm.',
         'Tanks shake off stuns and disarms twice as fast, and nothing stuns or disarms a tank behind Shield Wall. Dodging or blocking the hit avoids it too.']],
+      ['Monster tricks', 's:eye,thorn', 'Deeper foes have tricks, shown as tags under their name.', [
+        '<b>Enraged</b>: hits harder when hurt. <b>Warded</b>: a shield soaks damage first.',
+        '<b>Regenerating</b>: heals over time. <b>Venomous</b>: poisons its target.',
+        '<b>Cleaving</b>: also hits whoever stands behind. <b>Swift</b>: attacks faster.']],
       ['Shielded foes', 'i:shield', 'Some monsters fight behind a shield. Tap them to break it.', [
         'From floor ' + L.SHIELD_FLOOR + ', some monsters and many guardians raise a pale blue shield. While it is up your party deals ' + Math.round(L.SHIELD_CUT * 100) + '% less damage.',
         'Every tap on the fight knocks about ' + Math.round(L.SHIELD_TAP * 100) + '% off the shield, and a critical tap twice that. About ' + Math.round(1 / L.SHIELD_TAP) + ' taps break it.',
         'If you are not tapping, the shield wears away on its own in about ' + L.SHIELD_DECAY.foe + ' seconds (' + L.SHIELD_DECAY.boss + ' for a guardian). Guardians raise it once more at half health.',
         'The health bar shows how much shield is left, and the bubble around the foe cracks as it weakens.']],
-      ['Wandering merchant', 'i:coin', 'Now and then a merchant stops beside the fight with one deal at half price.', [
-        'Only while you are playing, from floor ' + L.MERCH_FLOOR + '. The merchant stays ' + Math.round(L.MERCH_LIFE / 60) + ' minutes.',
-        'Tap the merchant to see the deal: two tonics, Campfire Draughts or Lantern Oil, or a pile of Dust, all at ' + Math.round(L.MERCH_OFF * 100) + '% off.',
-        'Buy it or let it go. Missing the merchant costs nothing.']],
-      ['Bounty board', 'i:star', 'Three bounties at a time, new every ' + L.BOUNTY_HOURS + ' hours. Open it from the Quests button.', [
-        'Bounties and daily quests come from about ' + Math.floor(L.QDEFS.length / 10) * 10 + ' kinds across the whole game: hunts and guardians, monster tricks, the Grand War, crafting at the Armorer and Enchanter, training, the Guild, Ember Ring duels, the Market, world boss weekends, and for NP+ heroes Pip, Gulp and the Hold.',
-        'You are only offered what your hero can do right now, the three on show are always from different parts of the game, and a kind you saw lately waits its turn.',
-        'Some send you back up to older floors. Tap <b>Go to floor</b> on a bounty to farm there (Descend automatically turns off). Others have a button that takes you to the right place.',
-        'Each pays gold and Dust, sometimes a tonic too. Finished bounties you forget to claim are paid when the board changes.',
-        'Gear quests (merge, upgrade, smelt, salvage) only count pieces from near your deepest floor. The quest names the item level or floor a piece needs.',
-        '<b>Today\u2019s limits</b> in the Quest book (also a Dashboard tile) shows each daily cap: guardian relics, chests, events and found Sigils, how much is used and when they reset. Gold, XP, gear and Dust from fights have no daily limit.']],
-      ['Weekly goals', 'i:star', 'Three goals a week you can finish on your own. Open them from the Quests button.', [
-        'One is a fight, one is for the Hold and one is a journey. New goals arrive every Monday at midnight UTC.',
-        'Each pays gold and Dust. Finish all three for <b>' + L.WEEK_KIND + ' Kindling</b> on top.',
-        'Finished goals you forget to claim are paid when the week turns.']],
-      ['The Lantern Keeper', 'i:lantern', 'When the store owner is online, every hero gets a boost.', [
-        'While the Lantern Keeper is online, every hero gets <b>+' + Math.round(L.KEEPER * 100) + '%</b> damage, healing, gold, hero XP and gear finds.',
-        'A gold banner over the fight shows when it is on. It ends a couple of minutes after the Keeper leaves.']],
+      ['Formation shuffle', 's:golem,wyrm', 'The guardian on every ' + L.SHUFFLE_EVERY + 'th floor (25, 50, 75 ...) can throw your line into disorder.', [
+        'A banner warns you <b>' + L.SHUFFLE_WARN + ' seconds</b> ahead. Then your heroes are mixed up for ' + L.SHUFFLE_TIME + ' seconds: your tank may end up at the back and your healer out of reach.',
+        'The line <b>snaps back</b> on its own after that, or as soon as the guardian falls. It never stays shuffled in your save.',
+        'Counter it: a <b>tank behind Shield Wall</b> when it lands holds the line and nothing moves. With auto-cast on, the tank saves Shield Wall for the shuffle. The <b>Lodestone Anchor</b> relic cuts the time by 20% per level (up to 80%).']],
+      ['Ambushes', 's:hound,bat,riftling', 'Sometimes 2 to 4 monsters team up and jump the party.', [
+        'Shown as <b>Ambush ×2</b> to <b>×4</b>. More health, harder hits, rear first.',
+        'Pays several times the gold, better gear odds and extra XP. Luck makes it bigger.']],
+      ['Locked doors and chests', 's:door,lockbox', 'From floor ' + L.LOCK_FLOOR + ', about 1 fight in 50 is a lock instead of a monster.', [
+        'Only a <b>Rogue</b> can pick it. It takes about ' + L.LOCK_TIME + ' seconds, and every tap helps. A stunned or fallen Rogue has to get up first.',
+        'A <b>door</b> hides gold (about ' + L.LOCK_GOLD + ' fights’ worth), a <b>chest</b> hides Dust, and either has a ' + Math.round(L.LOCK_SIGIL * 100) + '% chance of a <b>Sigil</b>. Found Sigils share a daily limit with chests and guardians.',
+        'No Rogue in the party? You walk past it after a few seconds.']],
+      ['Loot Goblin', 's:goblin', 'A rare thief that turns up from floor 8. Kill it within 20 seconds.', [
+        'It fights back. Strike fast and fire your abilities: idle damage alone barely gets there.',
+        'If it escapes it steals one item from your pack and hides a few floors deeper. <b>Gear you wear is never taken.</b>',
+        'A green note in the fight window shows where it hides. Reach that floor and kill it to get the item back.',
+        'Every goblin you kill drops six times the gold. About 1 in 2,000 also drops the <b>Loot Goblin’s Sack</b>: a trinket with +15% gold for your whole party, bound to your Hold.']],
       ['Ghost Lantern', 'i:lantern', 'Now and then a Ghost Lantern drifts into the fight. Tap it to shatter it for a reward.', [
         'It only appears while you are playing (from floor ' + L.GHOST_FLOOR + '), never while you are away.',
         'While it floats there it slowly saps your party’s damage or healing, up to ' + Math.round(L.GHOST_MAX * 100) + '% at most. The tag under it shows how much and how long it has left.',
         'Tap it to shatter it: you get a burst of gold, some Dust or a free tonic, and the stat comes straight back.',
         'Leave it and it fades after ' + L.GHOST_LIFE + ' seconds. Nothing is lost for good.']],
-      ['Guardians', 's:golem,wyrm,lich', 'Every 5th floor has a guardian. Beat it before the lantern oil runs out.', [
-        'Guardians drop better gear and, from floor 10, sometimes a relic: a 35% chance on a first clear (the kill that opens the way down, so after a region trial is done) and 3% on repeat kills.',
-        '<b>Lantern Oil</b> from the Store buys 15 more seconds.',
-        'Act One ends with the Lampmother on floor <b>150</b>. Act Two opens Fri Dec 4, and the story runs to floor <b>400</b>.', 'Finish the story and the <b>Eternal Crystal</b> opens in Skills > Rekindle: endless floors, each tougher than the last, with its own leaderboard.']],
-      ['Monster tricks', 's:eye,thorn', 'Deeper foes have tricks, shown as tags under their name.', [
-        '<b>Enraged</b>: hits harder when hurt. <b>Warded</b>: a shield soaks damage first.',
-        '<b>Regenerating</b>: heals over time. <b>Venomous</b>: poisons its target.',
-        '<b>Cleaving</b>: also hits whoever stands behind. <b>Swift</b>: attacks faster.']],
-      ['Special attacks', 's:wyrm,lich', 'Guardians, and some monsters past floor 8, wind up a big move every 10 seconds or so.', [
-        'A red banner names it and a <b>red ring</b> shows who it will hit: the whole party, a hero and the ones beside them, or one marked spot in your line.',
-        'Marked spots ignore your tank, so keep the back of the line healthy. Shields and a tank\u2019s guard still soften every hit.',
-        '<b>Burns</b> and <b>poison</b> keep ticking for ' + L.DOT_FIGHTS + ' fights. The badge over a hero counts them down. A healer\u2019s ability, Purify or the campfire clears them.']],
-      ['Formation shuffle', 's:golem,wyrm', 'The guardian on every ' + L.SHUFFLE_EVERY + 'th floor (25, 50, 75 ...) can throw your line into disorder.', [
-        'A banner warns you <b>' + L.SHUFFLE_WARN + ' seconds</b> ahead. Then your heroes are mixed up for ' + L.SHUFFLE_TIME + ' seconds: your tank may end up at the back and your healer out of reach.',
-        'The line <b>snaps back</b> on its own after that, or as soon as the guardian falls. It never stays shuffled in your save.',
-        'Counter it: a <b>tank behind Shield Wall</b> when it lands holds the line and nothing moves. With auto-cast on, the tank saves Shield Wall for the shuffle. The <b>Lodestone Anchor</b> relic cuts the time by 20% per level (up to 80%).']],
-      ['Locked doors and chests', 's:door,lockbox', 'From floor ' + L.LOCK_FLOOR + ', about 1 fight in 50 is a lock instead of a monster.', [
-        'Only a <b>Rogue</b> can pick it. It takes about ' + L.LOCK_TIME + ' seconds, and every tap helps. A stunned or fallen Rogue has to get up first.',
-        'A <b>door</b> hides gold (about ' + L.LOCK_GOLD + ' fights\u2019 worth), a <b>chest</b> hides Dust, and either has a ' + Math.round(L.LOCK_SIGIL * 100) + '% chance of a <b>Sigil</b>. Found Sigils share a daily limit with chests and guardians.',
-        'No Rogue in the party? You walk past it after a few seconds.']],
-      ['Ambushes', 's:hound,bat,riftling', 'Sometimes 2 to 4 monsters team up and jump the party.', [
-        'Shown as <b>Ambush ×2</b> to <b>×4</b>. More health, harder hits, rear first.',
-        'Pays several times the gold, better gear odds and extra XP. Luck makes it bigger.']],
-      ['Loot Goblin', 's:goblin', 'A rare thief that turns up from floor 8. Kill it within 20 seconds.', [
-        'It fights back. Strike fast and fire your abilities: idle damage alone barely gets there.',
-        'If it escapes it steals one item from your pack and hides a few floors deeper. <b>Gear you wear is never taken.</b>',
-        'A green note under the chapter goal shows where it hides. Reach that floor and kill it to get the item back.',
-        'Every goblin you kill drops six times the gold.']],
-      ['The Nexus Guardian', 's:sentinel', 'Answers a rhythm that never tires. Ease your strikes and it leaves.', [
-        'Strikes that come too fast for too long, or with machine-even spacing, crack the back wall. Fast human tapping does not.',
-        'If the wall breaks, the Guardian takes the stage. <b>Nothing lands on it</b>, and the foe behind it waits.',
-        'Slow down for about three seconds and it withdraws. You lose nothing but the time.']],
-      ['Ember Strain', 's:sentinel', 'Long nonstop tapping tires your strikes. Rest and they come back.', [
-        'A small ember by the tap button shows it. It appears only after many minutes of nonstop tapping and dims as you keep going.',
-        'Once it is half dark, each tap hits a little softer, down to a tenth of its strength. Your party, abilities and auto strikes are never affected.',
-        'Rest from tapping and the ember glows back, a little every second (full strength in a few minutes, even while you are away).']],
-      ['World boss weekends', 's:colossus', 'One giant Rift boss every weekend that all signed-in players fight together.', [
-        'Opens at hero level ' + L.unlockOf('boss').lv + ' for signed-in players. Runs Friday to Sunday (UTC). A purple bar on the stage shows it; tap it to join a <b>two-minute assault</b>, once every 15 minutes.',
-        'Every assault chips the shared health bar, but only your <b>best ' + L.WB_BEST + ' assaults</b> count toward your rank, Sigils and Mythic roll.',
-        'Every point of <b>real damage</b> counts, so the stronger your party, the more you chip off. Going deeper never lowers it.',
-        'The board also shows each delver\u2019s <b>personal best</b>, their best single assault ever. Moving up an NP+ tier never wipes it. Rank and rewards still use this weekend\u2019s assaults.',
-        'Each boss resists two classes (−30%) and is weak to one (+30%); the boss window shows which. It hits hard and uses a special attack.',
-        'Hired and story companions deal half damage to the boss. Your hero and other players\' heroes deal full damage, so party up with real delvers.',
-        'Everyone fills one shared health bar. Each phase broken makes the next one twice as tough.',
-        'After the weekend tap <b>Claim</b>: 3 Sigils for taking part, 1 more per phase broken (up to 5), 5 more for the top three, and a purse of gold.',
-        'Each boss guards a four-piece <b>Mythic</b> set, the strongest gear in the game, above Legendary. A drop is rare (under 3% a weekend even for the strongest delvers), so most delvers earn theirs slowly with Rift tokens (' + L.WB_TOKEN_COST + ' for a piece at the Rift Gate) and boss shards for upgrades.']],
-      ['Abilities', 'i:star', 'Each party member has one ability; your hero can learn more.', [
-        'They fire by themselves. Turn that off under the arena to time them.',
-        'Keys <b>1 to 5</b> use them; <b>6 to 9</b> are abilities learned on the Skill Web.']],
+      ['Damage test', 'i:sword', 'A practice dummy under Party, Tools, for comparing setups.', [
+        'Shows each seated member’s steady damage per second (no timed buffs), damage against guardians, share of the party’s damage, healing and health.',
+        'Press <b>Start 10 s test</b> and strike the dummy: it measures your party as it is right now, buffs included, plus your strikes. Nothing there costs or earns anything.']],
+      ['Tapping too fast or too long', 's:sentinel', 'Normal tapping never sets these off. Nonstop or machine-even tapping does.', [
+        '<b>The Nexus Guardian</b>: strikes that come too fast for too long, or with machine-even spacing, crack the back wall. If it breaks, the Guardian steps in and <b>nothing lands on it</b> while the foe behind it waits.',
+        'Slow down for about three seconds and it withdraws. You lose nothing but the time.',
+        '<b>Ember Strain</b>: after many minutes of nonstop tapping, a small ember by the tap button dims. Once it is half dark each tap hits softer, down to a tenth of its strength. Your party, abilities and auto strikes are never affected.',
+        'Rest from tapping and the ember glows back in a few minutes, even while you are away.']],
     ] },
     { id: 'gear', name: 'Gear and loot', icon: 'gear-armor', topics: [
-      ['Locking items', 'i:lock', 'Tap an item in your pack and choose Lock to protect it.', [
-        'Locked items show a small padlock and are skipped by <b>Mass scrap</b>, auto-selling when your pack is full, and the <b>Loot Goblin</b>.',
-        'You can still equip and upgrade a locked item. Unlock it to sell, send or salvage it.',
-        'Lock a piece someone is wearing to hold it in that slot. Tap the slot and choose Lock. <b>Equip best</b> then skips that slot, and the slot shows a padlock.']],
-      ['The Forge', 'i:hammer', 'Break spare gear into parts, then forge a piece with a power.', [
-        'The Forge is a tab at the <b>Armorer</b>. Common to Epic gear breaks down into parts. Rarer and deeper pieces give more.',
-        'Your <b>satchel</b> sets how many parts you can carry: 50 to start, up to 1,000. It has its own slot on your hero’s gear page. Buy the Miner’s Satchel at the Forge and find the rest.',
-        'You need a <b>recipe</b> to forge. Fine recipes are always for sale, with one Rare recipe a day. Rare ones also drop from chests, elites and guardians, Epic ones from guardians, and each Legendary one from a single guardian. Every class has two recipes of each rarity to choose between.',
-        'Forging takes ' + L.FORGE_COST.fine + ' parts for Fine, ' + L.FORGE_COST.rare + ' for Rare, ' + L.FORGE_COST.epic + ' for Epic and ' + L.FORGE_COST.legend.toLocaleString('en-US') + ' for Legendary, plus ' + L.FORGE_DUST.fine + ', ' + L.FORGE_DUST.rare + ', ' + L.FORGE_DUST.epic + ' or ' + L.FORGE_DUST.legend.toLocaleString('en-US') + ' Dust. Recipes, satchels and parts stay with you through a Rekindle and New Playthrough+.',
-        'Gear from a guardian you already beat gives a fifth of the parts. Gear bought, sent to you or found more than ' + L.FORGE_NEAR + ' floors above your deepest gives very little.',
-        'Forged gear is bound to you. Only the wearer gets its power, and two of the same power do not add up.']],
+      ['Gear basics', 's:chest', 'Gear drops from monsters, chests and guardians. Each piece fits one class and slot.', [
+        'Slots: main hand, offhand, helmet, trinket, chest, legs, feet, ring. Robes cover chest and legs.',
+        'Change gear at <b>camp</b>. <b>Equip best</b> does it in one tap.',
+        'A <b>green arrow</b> marks an upgrade. The corner number (Lv) is the power level needed.',
+        'Upgrade with gold, or turn what you do not need into gold, Dust or forge parts.']],
+      ['Rarity and sets', 'i:crown', 'Rare and epic gear is a real find, and gets likelier deeper down.', [
+        'Rarities, lowest first: <b>Common</b>, <b>Fine</b>, <b>Rare</b>, <b>Epic</b>, set pieces, <b>Legendary</b> and, above them all, <b>Mythic</b> from world boss weekends.',
+        'From floor 15, guardians can drop <b>set pieces</b>. Two or three of a set add bonuses.',
+        'A <b>Forager</b> at camp improves all drops.']],
+      ['Keeping your pack tidy', 'i:bag', 'Your pack holds 40 items to start. Tidy up in the Gear tab keeps it clear.', [
+        '<b>Auto-scrap</b> turns new drops of the rarities you tick into gold and Dust, or into <b>forge parts</b> while your satchel has room. It never touches what is already in your pack.',
+        'Set pieces, job set pieces and anything that beats what your party wears are always kept, unless you tick <b>Scrap upgrades too</b>.',
+        '<b>Bulk actions</b> hold <b>Mass scrap</b> (for gold and Dust, or for forge parts), <b>Mass sell</b> (up to 25 market listings at a time) and <b>Mass merge</b>. Worn and locked items are never touched.',
+        'When the pack is full, the weakest common item is sold automatically.',
+        'More room: Kindling adds <b>+10 slots</b> up to six times, Lanternholder adds 10, and the <b>Bag of Holding</b> (6,500 Sigils, once) makes it endless.']],
+      ['The Armorer', 'i:hammer', 'Everything that makes a piece stronger, in one shop. Open it from Town.', [
+        '<b>Upgrade</b> with gold, <b>Merge</b> two copies, or <b>Mass merge</b> your spares. Merging here cuts the risk by ' + Math.round(L.SHOP_FX.mergeCut * 100) + '%.',
+        '<b>Temper</b> raises a favourite piece to the item level that drops on your deepest floor. Rarity, set, enchants and upgrades all stay. It costs gold, more the further behind the piece is.',
+        '<b>Forge</b> breaks gear into parts and makes pieces with powers. It has its own card.',
+        '<b>Scrap for gold</b> clears out gear in bulk. <b>Reforge</b>, from NP+1, rerolls a piece’s enchants for gold.',
+        'Your party waits while you are in a shop. <b>Leave</b> takes you back to the same floor.']],
+      ['The Forge', 'i:hammer', 'Break spare gear into parts, then forge a piece with a power. A tab at the Armorer.', [
+        'Common to Epic gear breaks down into <b>parts</b>, at the Forge, from an item’s card, or with Mass scrap set to Forge parts. Rarer and deeper pieces give more. Set pieces and Legendary gear give none.', 'Guardian drops count too. A first clear gives full parts and a guardian you already beat gives a fifth. Gear bought, sent to you, found before the Forge opened, or found more than ' + L.FORGE_NEAR + ' floors above your deepest gives very little.',
+        'Your <b>satchel</b> sets how many parts you can carry: 50 to start, up to 1,000. Buy the Miner’s Satchel at the Forge and find the rest on chests, elites and guardians. It has a slot on your hero’s Gear page.',
+        'You need a <b>recipe</b> to forge. There are ' + L.RECIPES.length + ': Fine ones are always for sale, Rare ones come from chests, elites and guardians (one is for sale each day), Epic ones from guardians, and each Legendary one from a single guardian.',
+        'Cost: ' + [['fine', 'Fine'], ['rare', 'Rare'], ['epic', 'Epic'], ['legend', 'Legendary']].map(([k, n]) => '<b>' + n + '</b> ' + L.FORGE_COST[k].toLocaleString('en-US') + ' parts and ' + L.FORGE_DUST[k].toLocaleString('en-US') + ' Dust').join(', ') + '.',
+        'Forged gear is bound to you, and only the wearer gets its power. Two of the same power do not add up, but different ones do.',
+        'Parts, recipes and satchels stay with you through a Rekindle and New Playthrough+.']],
       ['Merging items', 'i:relic', 'Merge two copies of the same item into one at +1.', [
         'Open an item and choose <b>Merge</b> when you own another copy. The result is one upgrade above the higher of the two, up to +' + L.UP_MAX + '.',
-        '<b>Mass merge</b> in the Gear tab pairs up spare copies (never worn or locked ones) up to the level you pick, and shows the expected losses first.',
+        '<b>Mass merge</b> (Tidy up, or the Armorer) pairs up spare copies (never worn or locked ones) up to the level you pick, and shows the expected losses first.',
         'If the merge fails, <b>both pieces are destroyed</b>. Risk starts at 8% for +1 and climbs about 6% per level.',
         'Each point of <b>Luck</b> and <b>Intelligence</b> cuts that risk, up to half. Locked items cannot be merged.']],
       ['Enchantments', 'i:star', 'Sockets hold enchants that help your party or the hero who wears them.', [
-        'Fine items have 1 socket, rare 2, epic 3 and set pieces 2. Items from floor 30 and floor 80 on get one more each, up to 4. Common items get sockets from floor 30.',
-        'Enchants: <b>Might</b> (damage), <b>Vigor</b> (health), <b>Keen</b> (crits), <b>Fortune</b> (gold), <b>Finder</b> (gear drops), <b>Mending</b> (healing), <b>Warding</b> (less damage taken) and <b>Wick</b> (lantern time) help the whole party. Tiers run I to IX, higher from deeper floors.',
-        'Four enchants help <b>only the hero wearing the item</b>: <b>Flow</b> (mana or stamina regen, up to +100%), <b>Leech</b> (life steal, up to 8%), <b>Bulwark</b> (block chance, up to 25%) and <b>Plating</b> (defense, up to 30% less damage). Rings and trinkets roll Flow and Leech more often, armor and shields roll Bulwark and Plating more often, and weapons roll Leech.',
-        'Enchanting happens in <b>the Enchanter’s shop</b>. Press <b>Enchanter</b> on the battle screen, or Enchant on an item, and your party leaves the Deep for the shop. Pick Enchant an item, Disenchant or Scrap for Dust in the Enchanter’s speech bubble, then answer one question at a time in the counter below the scene: the item, the enchant, then confirm. <b>Leave shop</b> at the top takes you back to the same floor.',
-        '<b>Disenchant</b> destroys an item and moves one of its enchants into a socket on another item of any class. A full socket can be overwritten. At the Enchanter you can enchant worn gear too.',
-        'Moving an enchant costs <b>Dust</b>: 5 for tier I, 20 for II, 45 for III and so on (5 &times; tier&sup2;).',
+        '<b>For the whole party</b>: Might (damage), Vigor (health), Keen (crits), Fortune (gold), Finder (gear drops), Mending (healing), Warding (less damage taken) and Wick (lantern time).',
+        '<b>For the wearer only</b>: Flow (mana or stamina regen), Leech (life steal), Bulwark (block chance) and Plating (defense).',
+        'Tiers run I to IX, higher from deeper floors. Fine items have 1 socket, Rare 2, Epic 3 and sets 2, with one more from floor 30 and again from floor 80, up to 4.',
+        '<b>The Enchanter</b> in Town moves an enchant: <b>Disenchant</b> destroys an item and puts one of its enchants into a socket on another item of any class. A full socket can be overwritten, and worn gear works too.',
+        'It costs <b>Dust</b>: 5 for tier I, 20 for II, 45 for III and so on (5 &times; tier&sup2;). Every item you salvage or scrap gives Dust, more for rarer, deeper and upgraded pieces. Rekindling keeps it.',
         'Merging two items keeps the best enchants of both, as many as the result has sockets.']],
-      ['Dust', 'i:dust', 'Scrap gear to get Dust for enchanting.', [
-        'Every item you salvage or mass scrap gives Dust as well as gold. Rarer, deeper and upgraded pieces give more.',
-        'Tap your gold in the top bar to see your Dust. Rekindling keeps it.']],
       ['Region sets', 's:chest', 'Every region of the Deep has its own four-piece armor set.', [
         'Each region from the Lamplit Cellars to the Rift Threshold drops its own set: a helm, chest, legs and boots, made for whichever classes are in your party.',
         'Pieces only drop on that region’s floors, and rarely. Guardians are your best chance, then chests and elites. Plan on a long hunt for a full set.',
         'Two pieces give a bonus to one stat. Four pieces add a big damage and health bonus. Set bonuses multiply all of the wearer’s gear, so they stay strong after you rekindle and dive deeper.',
         'Deeper regions have stronger sets. Merging two copies of the same piece upgrades it, like any other gear.',
         'Region pieces are bound to your Hold and cannot be sold or sent. Auto-scrap never takes them.']],
-      ['The Loot Goblin’s Sack', 'i:bag', 'A very rare brag item from the Loot Goblin.', [
-        'Every Loot Goblin you kill has a tiny chance, about 1 in 2,000, to drop the Loot Goblin’s Sack: a trinket with +15% gold for your whole party.',
-        'When one drops, the game tells Global chat so everyone knows. It is bound to your Hold and cannot be traded.']],
-      ['Auto-scrap', 'i:dust', 'Scrap low drops the moment they are found.', [
-        'Open <b>Auto-scrap</b> in the Gear tab pack view and tick the rarities you never want to keep. New drops of those rarities turn straight into gold and Dust.',
-        'Set pieces, job set pieces and anything that beats what a companion wears are always kept, unless you tick <b>Scrap upgrades too</b>.',
-        'It only touches new drops, never what is already in your pack. The fight log lists every piece it scraps.']],
-      ['Mass scrap and Mass sell', 'i:coin', 'Clear out your pack in one go from Bulk actions in the Gear tab.', [
-        '<b>Mass scrap</b> turns the rarities you tick into gold right away.',
-        '<b>Mass sell</b> lists them on the market at their current value, up to 25 listings at a time. You get mail with the gold as each one sells.',
-        'Worn and locked items are never touched by either.']],
-      ['Gear basics', 's:chest', 'Gear drops from monsters, chests and guardians. Each piece fits one class and slot.', [
-        'Slots: main hand, offhand, helmet, trinket, chest, legs, feet, ring. Robes cover chest and legs.',
-        'Change gear at <b>camp</b>. <b>Equip best</b> does it in one tap.',
-        'A <b>green arrow</b> marks an upgrade. The corner number (Lv) is the power level needed.',
-        'Upgrade with gold, or salvage what you do not need.']],
-      ['Gear loadouts', 'i:gear-armor', 'Save what your whole party wears and put it back on in one tap.', [
-        'The <b>Loadouts</b> row is in the Gear tab, Equipped view. <b>Save</b> remembers what everyone wears now; <b>Wear</b> puts it all back on, at camp like any gear change.',
-        'Everyone gets ' + L.LOADOUT_FREE + ' loadout. Lanternholder gets ' + L.LOADOUT_PASS + '.']],
-      ['Rarity and sets', 'i:crown', 'Rare and epic gear is a real find, and gets likelier deeper down.', [
-        'Rarities: <b>Common</b>, <b>Fine</b>, <b>Rare</b>, <b>Epic</b>, set pieces, <b>Legendary</b> and, above them all, <b>Mythic</b> from world boss weekends.',
-        'From floor 15, guardians can drop <b>set pieces</b>. Two or three of a set add bonuses.',
-        'A <b>Forager</b> at camp improves all drops.']],
       ['Job gear', 'i:hammer', 'Some pieces boost a camp job (orange dot).', [
         'Fine 2%, rare 6%, epic 15% chance to roll one.',
         'Each job has a 3-piece job set from floor 20 once your hero reaches hero level ' + L.unlockOf('jset').lv + ': <b>2 pieces +40%</b>, <b>3 pieces +100%</b>.']],
-      ['Your pack', 'i:bag', 'The pack holds 40 items to start.', [
-        'Kindling adds <b>+10 slots</b> up to six times. Lanternholder adds 10.',
-        'When full, the weakest common item is sold automatically.',
-        'The <b>Bag of Holding</b> (6,500 Sigils, once) makes it endless.']],
-      ['Relics', 'i:relic', 'Permanent bonuses that guardians sometimes drop.', [
-        'Duplicates level a relic up. They stay through rekindling.']],
+      ['Gear loadouts', 'i:gear-armor', 'Save what your whole party wears and put it back on in one tap.', [
+        'The <b>Loadouts</b> row is in the Gear tab, Equipped view. <b>Save</b> remembers what everyone wears now; <b>Wear</b> puts it all back on, at camp like any gear change.',
+        'Everyone gets ' + L.LOADOUT_FREE + ' loadout. Lanternholder gets ' + L.LOADOUT_PASS + '.']],
+      ['Locking items', 'i:lock', 'Tap an item in your pack and choose Lock to protect it.', [
+        'Locked items show a small padlock and are skipped by <b>Mass scrap</b>, auto-selling when your pack is full, and the <b>Loot Goblin</b>.',
+        'You can still equip and upgrade a locked item. Unlock it to sell, send or salvage it.',
+        'Lock a piece someone is wearing to hold it in that slot. Tap the slot and choose Lock. <b>Equip best</b> then skips that slot, and the slot shows a padlock.']],
+      ['Rift-glass', 'i:dust', 'A crafting material from Act Three that opens a tenth enchant tier.', [
+        'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
+        'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. Open the item and press <b>Rift-glass to X</b> on the enchant.',
+        'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
+      ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
+        '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
+        'Like region sets, they are bound to your Hold.']],
     ] },
-    { id: 'camp', name: 'Camp', icon: 'flame', topics: [
+    { id: 'camp', name: 'Camp and the Hold', icon: 'flame', topics: [
       ['Main camp or a Draught', 'i:flame', 'Two ways to make changes in the Deep.', [
-        '<b>Main camp</b> (floor 1): swap companions, recruit, train camp companions and change gear. <b>Descend</b> restarts you at the top of the region you left, so floor 99 becomes 91.',
+        '<b>Main camp</b> (floor 1): swap companions, train camp companions and change gear. <b>Descend</b> restarts you at the top of the region you left, so floor 99 becomes 91.',
         '<b>Campfire Draught</b>: a field camp for 60 seconds. Change your party\'s gear and keep your floor. No companion swaps.',
         'The party rests and heals at either. Training party members works anywhere.']],
+      ['Campfire companions', 'i:flame', 'Story companions join as you go deeper and rest by the fire until you need them.', [
+        '<b>Bring</b> seats one in the party. <b>To campfire</b> sends one back. Seat changes happen at the main <b>camp</b> on floor 1.',
+        'Your party’s 4 companion seats never count toward the fire. The fire itself holds 4 resting companions, plus one more at hero levels 10, 20 and 30.',
+        'Up to 3 more spots can be added for ' + L.ROSTER_COST + ' Sigils each. They are yours for good.',
+        'When someone new arrives and the fire is full, let someone go to keep them, or turn them away.',
+        'Companions are a little weaker than other players’ heroes.']],
       ['How camp companions level up', 'i:star', 'Companions resting at the fire get stronger three ways.', [
         '<b>Adventure</b>: bring them into the party with <b>Bring</b>. Party members gain power as they fight and can be trained anywhere.',
         '<b>Train with gold</b>: each companion at the fire has a <b>Train</b> button under Party, At camp. It works at the main camp on floor 1.',
         '<b>Drill</b>: put <b>Marshal Greaves</b> on the Quartermaster job. Up to 3 idle companions (no camp job) each gain 1 power level an hour, up to half your strongest fighter\'s power level, even while you are away.',
         '<b>Auto-train</b> (Lanternholder pass) only spends gold on party members. A companion at the fire keeps its Auto setting and starts again when it rejoins the party.']],
-      ['The campfire roster', 'i:users', 'Your party’s 4 companion seats never count. On top of them, the campfire holds 4 resting companions, plus one more at hero levels 10, 20 and 30.', [
-        'When a new companion arrives and the fire is full, dismiss someone for good to keep them, or turn them away.',
-        'Up to 3 more spots can be added for ' + L.ROSTER_COST + ' Sigils each. They are yours for good.']],
       ['Camp jobs', 'i:hammer', 'Opens at hero level ' + L.JOB_SLOT_LV[0] + ' with one job slot; one more slot at hero levels ' + L.JOB_SLOT_LV.slice(1).join(', ') + '.', [
         '<b>Forager</b>: gear drops. <b>Runesmith</b>: damage. <b>Herbalist</b>: healing.',
         '<b>Armorer</b>: health. <b>Prospector</b>: gold. <b>Lamplighter</b>: lantern oil. <b>Quartermaster</b>: lower NPC wages, and a hire on this job draws no wage.',
         'Grows with level; <b>+50%</b> when the job suits their class. A <i>Hard worker</i> trait adds more.']],
-      ['The Store and tonics', 'i:cup', 'Tonics are small boosts for 10 or 15 minutes. Open <b>Store</b> on the camp bar.', [
+      ['The Store and tonics', 'i:cup', 'Tonics are small boosts for 10 or 15 minutes. The <b>Store</b> is in Town.', [
         'Combat: <b>+15% damage</b>, <b>+15% health</b>, <b>+20% healing</b>, <b>+5% crit</b> (gold only).',
         'Speed-ups: <b>+15% gold</b>, <b>+15% gear drops</b>, <b>+25% hero XP</b> (gold or Sigils).',
         'Different tonics stack. The same one adds time, up to an hour. Tap one above your abilities to drink.',
         '<b>Campfire Draught</b>: change gear anywhere for 60 seconds and keep your floor. <b>Lantern Oil</b>: +15 seconds against a guardian.']],
+      ['The Hatchery', 'i:egg', 'Warm eggs from the Deep, hatch them, and raise a pet that walks with your party (Town, hero level 10).', [
+        'Your first egg is free. More turn up on guardians (2%), in treasure chests (1%) and on Hard or harder expeditions (10%), up to 3 a day. Every world boss weekend you fight in brings one more. Deeper floors roll rarer eggs.',
+        'An egg in a nest hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151.',
+        '<b>Drakeling</b> party damage · <b>Shellback</b> party health · <b>Lantern-moth</b> healing · <b>Owlet</b> critical chance · <b>Magpie</b> gear finds · <b>Glow-newt</b> lantern time on guardians.',
+        'One pet walks with your party. It gives 40% of its bonus as a Hatchling, 70% when Young and all of it when Grown. It grows as it fights, and Dust treats add half an hour each, 6 a day.',
+        'The <b>Pet Log</b> adds +0.3% party damage for every different pet you raise to Grown, up to +9%.',
+        '<b>Release</b> a pet you don’t need for Dust. The Pet Log keeps the record and any Grown bonus.',
+        'Pets stay through Rekindle and New Playthrough. They can’t be traded and do nothing in the Ember Ring.']],
+      ['Hold works', 'i:hammer', 'From Act Two, the Hold’s tents become buildings. Open Town and tap Hold works.', [
+        '<b>The Barracks</b> (Campfire): 2 more spots at the fire. <b>The Forge</b> (Armorer): +3% party health. <b>The Enchanter’s Tower</b>: 20% less Dust to enchant at the Enchanter.',
+        '<b>The Expedition Gate</b>: one more expedition out at once. <b>The Map Room</b>: +5% expedition odds.',
+        'Each is a one-time buy with Embers to spend (' + L.HOLD_BUILD.map(x => L.emberPrice(x.h)).sort((a, b) => a - b).filter((v, i, a) => i === 0 || i === a.length - 1).join(' to ') + ' Embers), and is kept through Rekindles and New Playthroughs.']],
+      ['Wandering merchant', 'i:coin', 'Now and then a merchant stops beside the fight with one deal at half price.', [
+        'Only while you are playing, from floor ' + L.MERCH_FLOOR + '. The merchant stays ' + Math.round(L.MERCH_LIFE / 60) + ' minutes.',
+        'Tap the merchant to see the deal: two tonics, Campfire Draughts or Lantern Oil, or a pile of Dust, all at ' + Math.round(L.MERCH_OFF * 100) + '% off.',
+        'Buy it or let it go. Missing the merchant costs nothing.']],
     ] },
     { id: 'grow', name: 'Getting stronger', icon: 'star', topics: [
       ['Your character', 'i:user', 'Your hero earns XP from every fight and gets a stat point each hero level.', [
         '<b>STR</b> damage. <b>DEX</b> crits and dodge. <b>CON</b> health. <b>INT</b> ability power.',
         '<b>WIS</b> healing and faster abilities. <b>CHA</b> gold. <b>LCK</b> a little of everything.',
         'Your class <b>favours two stats</b>; points there count 50% more.',
-        'Spend points at the top of the Skills tab. A reset costs 50 Sigils.']],
+        'Spend points under Skills, Stats. A reset costs 50 Sigils.']],
       ['Skill Web and Kindling', 'i:flare', 'Rekindling earns Kindling, spent on the Skill Web.', [
-        'One web for every class. Your hero starts on its class’s spot and learns any node next to one it holds. Tap a far node and Learn path buys the cheapest way there.',
+        'Open it under Skills, Skill tree. One web for every class. Your hero starts on its class’s spot and learns any node next to one it holds. Tap a far node and Learn path buys the cheapest way there.',
         'Each class’s ground has three branches that fork into two paths: small skills, notables, abilities (keys 6 to 9) and keystones. Keystones are big trade-offs and need an Ascended hero.',
         'Walk into another class’s ground for its skills and abilities. Skills tied to one class (ability power, skeletons, revives) only work for that class.',
         'Your bar holds 3 learned abilities (4 for a Legendary hero). Tap a chip under the web to put one on or take it off.',
         'Kindling also buys pack space, extra rings and a second trinket slot.',
         'Reset the web free at camp. Change class at camp for ' + L.CLASS_CHANGE_COST + ' Kindling.']],
       ['Rekindling', 'i:lantern', 'At hero level ' + L.unlockOf('rekindle').lv + ', from floor ' + L.REKINDLE_FLOOR + ' or deeper, start again from floor 1 for permanent Embers.', [
-        'Each <b>Ember</b> adds 4% damage and gold forever.',
-        'In NP+ every Rekindle pays more Embers: twice as many in NP+1, three times in NP+2, and so on.',
-        'Every Ember you earn is also yours to <b>spend</b> on Hold works and Pip’s Gilded Casket. Spending never lowers the bonus, and Embers to spend are kept through New Playthroughs. Finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more.',
-        'Companions, gear, relics and your character stay; power levels reset.',
-        'Embers count from floor 60, so a deeper descent pays far more. Your hero keeps their level.',
-        '<b>Head start</b>: when you Rekindle, spend Kindling to begin the next descent deeper: 1 Kindling for every ' + L.HEAD_STEP + ' floors skipped, up to about half your deepest floor.',
-        'A head-start descent pays full Embers and Kindling once you are back to ' + Math.round(L.HEAD_FULL * 100) + '% of your deepest floor. Before that, only the floors since your start count. Hardcore heroes always start at floor 1.',
-        '<b>Paths</b>: at each Rekindle you can also choose a path for the next descent. ' + L.PATHS.map(p => 'The <b>' + p.name + '</b>: ' + p.up.charAt(0).toLowerCase() + p.up.slice(1) + ', but ' + p.down.charAt(0).toLowerCase() + p.down.slice(1) + '.').join(' '),
-        'A path lasts until your next Rekindle, and the badge by the Map button shows it. <b>No path</b> plays as usual. World bosses, the Ember Ring and Expeditions ignore paths.',
-        'Rekindle when progress slows down.']],
-      ['Damage test', 'i:sword', 'A practice dummy on the Party tab for comparing setups.', [
-        'Shows each seated member’s steady damage per second (no timed buffs), damage against guardians, share of the party’s damage, healing and health.',
-        'Press <b>Start 10 s test</b> and strike the dummy: it measures your party as it is right now, buffs included, plus your strikes. Nothing there costs or earns anything.']],
-      ['New Playthrough (NP+)', 'i:star', 'After the floor 150 guardian, start the whole story again at a harder tier for Sigils and a badge.', [
-        'Open it from <b>Skills</b>, Rekindle view, once the Lampmother on floor 150 falls. Tiers go from <b>NP+1</b> to <b>NP+10</b>, at most one a week.',
-        'Each start pays <b>+25 Sigils</b> and shows your tier as a badge on your profile, the Players Guild board and in chat.',
-        'Per tier: monsters <b>+25%</b> health and damage, gear drops at <b>+10%</b> item level, and you keep <b>+2%</b> damage, health and gold for good.',
-        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear, Embers, relics, companions, hires and the story. <b>Kept</b>: everything bought with Sigils, your profile, journal lore, feats, Ember Ring rating and Rift tokens.',
-        'Trading is per tier: you see and buy only your tier’s market, mail only goes to heroes on your tier, trading opens 24 hours after you start, and gear from an earlier tier can not be worn. Your old listings, offers and unclaimed mail are cleared when you start.',
-        'Each tier is a real climb: monsters get tougher the deeper you go, foes drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
-        'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.']],
-      ['NP+ gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
-        '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
-        '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
-        'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards. Shards upgrade your Gilded rings: open the ring or visit the Armorer.',
-        '<b>Reforge</b> (Armorer) and the <b>Dust Press</b> (Enchanter) also take gold. <b>Hold works</b> (Hold view) cost Embers to spend. The NP+ market keeps a 5% fee on sales.']],
+        'Each <b>Ember</b> adds 4% damage and gold forever. Embers count from floor 60, so a deeper descent pays far more. Rekindle when progress slows down.',
+        'Power levels, gold and floors reset. Companions, gear, relics, Dust, hero level and your character stay.',
+        'Every Ember is also yours to <b>spend</b> on Hold works, Ascension and Pip’s Gilded Casket. Spending never lowers the bonus.',
+        '<b>Head start</b>: begin the next descent deeper for 1 Kindling per ' + L.HEAD_STEP + ' floors skipped, up to about half your deepest floor. It pays full Embers and Kindling once you are back to ' + Math.round(L.HEAD_FULL * 100) + '% of your deepest floor. Not in Hardcore.',
+        '<b>Paths</b>, if you want one, last until your next Rekindle. ' + L.PATHS.map(p => 'The <b>' + p.name + '</b>: ' + p.up.charAt(0).toLowerCase() + p.up.slice(1) + ', but ' + p.down.charAt(0).toLowerCase() + p.down.slice(1) + '.').join(' '),
+        'In NP+ every Rekindle pays more Embers: twice as many in NP+1, three times in NP+2, and so on.']],
+      ['Hero Ascension', 'i:crown', 'Raise your own hero’s rarity for much more power from the same gold.', [
+        'Your hero starts <b>Rare</b>. Ascend to <b>Epic</b> after beating floor ' + L.ASCEND[0].floor + ' for ' + L.ASCEND[0].embers + ' Embers to spend, then to <b>Legendary</b> after floor ' + L.ASCEND[1].floor + ' for ' + L.ASCEND[1].embers + '.',
+        'Open your hero (tap your portrait), My hero, Rarity. The button says what is still missing.',
+        'Your power level number drops when you Ascend, but your damage and health do not: the same gold now buys a stronger rarity. Worn gear stays on.',
+        'Ascension is kept through Rekindles and New Playthroughs.']],
+      ['Relics', 'i:relic', 'Permanent bonuses that guardians sometimes drop.', [
+        'From floor 10, a guardian has a 35% chance on a first clear and 3% on repeat kills. Repeat kills give up to ' + L.EV_DAY.relic + ' a day.', 'Duplicates level a relic up. They stay through rekindling, and Codex, Relics lists yours.']],
+      ['Region mastery', 'i:map', 'Every region has three goals. Each one finished is +1% for good.', [
+        '<b>Guardian</b>: beat the region\'s last guardian (+1% damage).',
+        '<b>Warbands</b>: defeat 20 alliance elites in the region (+1% health).',
+        '<b>Relic gear</b>: find a piece of the region\'s set (+1% gold).',
+        'Every goal also gives <b>+1% hero XP</b>, and finishing all three in a region gives <b>+2% more</b> (+5% hero XP per fully mastered region).']],
+      ['Your Perks', 'i:star', 'Every bonus you have, with its number, in one list.', [
+        'Open your hero, then the <b>Perks</b> tab. Your biggest totals sit at the top: damage, health, gold, hero XP, critical chance and gear finds.',
+        'Below them, a folding card for each source: feats, Embers, relics, your banner, Hold works, pets, companion traits and more.',
+        'Bonuses from different sources multiply together.']],
       ['The Bestiary', 's:beetle,moth,crab', L.CREATURES.length + ' creatures, ' + L.ROSTERS[0].length + ' to a region. Each one spawns most in its home region.', [
         'Open it in the <b>Codex</b>, Journal. Creatures are listed by home region; ones you have not met show as silhouettes. Rare and very rare ones glow.',
         'Tap <b>Details</b> on a creature you have met: picture, home, spawn odds and size. Its strength and special attack are revealed after a few defeats, and its field notes after more.',
@@ -8791,20 +8729,72 @@
         'Replay scenes in the <b>Journal</b>.',
         'The <b>Map of the Deep</b> shows every region and lets you travel to floors you have reached. Each region’s dossier lists its <b>possible loot</b> with your real odds per kill, after your drop bonuses.']],
     ] },
-    { id: 'sigils', name: 'Sigils and perks', icon: 'star', topics: [
+    { id: 'events', name: 'Events', icon: 'flare', topics: [
+      ['World boss weekends', 's:colossus', 'One giant Rift boss every weekend that all signed-in players fight together.', [
+        'Opens at hero level ' + L.unlockOf('boss').lv + '. Runs Friday to Sunday (UTC). Tap the purple bar on the stage to join a <b>two-minute assault</b>, once every 15 minutes.',
+        'Your damage is real, so a stronger party chips off more. Every assault hurts the shared health bar, but only your <b>best ' + L.WB_BEST + '</b> count toward your rank, Sigils and Mythic roll.',
+        'Each boss resists two classes (−30%) and is weak to one (+30%). Hired and story companions deal half damage; your hero and other players’ heroes deal full damage.',
+        'Each phase everyone breaks makes the next one twice as tough.',
+        'Afterward tap <b>Claim</b>: 3 Sigils for taking part, 1 more per phase broken (up to 5), 5 more for the top three, and a purse of gold.',
+        'Each boss guards a four-piece <b>Mythic</b> set, the strongest gear in the game. Drops are rare (under 3% a weekend), so most delvers earn pieces with Rift tokens (' + L.WB_TOKEN_COST + ' each at the Rift Gate) and upgrade them with boss shards.',
+        'The board also shows each delver’s <b>personal best</b> assault, which never resets.']],
+      ['The Christmas Road', 'i:star', 'A rift leads to a snowy world. Open Dec 24 to 28, 2026 (Eastern time). Open To do and tap Christmas Road.', [
+        'Twelve stops of ' + L.XMAS_FOES + ' foes, with a boss on every fourth. The foes match your party, and your floor in the Deep is kept while you walk it. A stop gets a little easier each time you fall.',
+        'Foes drop candy canes, up to ' + L.XMAS_CANE_DAY + ' a day. Stops and bosses pay more the first time, and a free present waits each day.',
+        'Spend them at the stall on Christmas wear, 30-minute treats, Snowballs, Wrapped Presents and two looks-only pet eggs. The stall stays open through Dec 31.',
+        'Christmas wear goes over any outfit and gear, on any companion, and never changes stats. Put it on under Dress up.',
+        'Clearing stops opens mini-games, up to ' + L.XMAS_GAME_DAY + ' a day. Five Naughty or Nice choices decide which headwear you earn, and the twelve hidden ornaments earn the Golden Santa Hat.',
+        'Finishing the road gives an amulet with ' + L.XSTAR.fx + ' and a looks-only feat. Everything you earn is yours to keep. Hardcore heroes sit this one out.']],
+      ['Festivals', 'i:star', 'Four week-long festivals through the year: the Longest Night (Dec 19 to 27), the Thaw (March), the Midsummer Ember Games (June) and the Harvest of the Bone Orchard (October).', [
+        'While one runs, its three-step quest line shows in To do and at the top of the Guild. It counts from the first time you play during the festival.',
+        'Finish it for a purse of gold and Dust and a looks-only festival feat (the Longest Night also gives a Frost egg, a looks-only Hatchery pet). During the Thaw, eels also drop spring gifts of Dust.',
+        'On Nov 22, 2027, everyone who played in the first year gets the looks-only feat One Year in the Deep.']],
+      ['Warlords', 'i:crown', 'From Act Three, three alliance Warlords hold a region each, and move every week.', [
+        'The Map of the Deep (Act III and IV tabs) shows where they stand this week. Each waits as the first foe on the 7th floor of its region.',
+        'A Warlord is a much tougher elite with extra tricks. Beat it for a big purse of gold and a strong gear drop, once per Warlord per week.']],
+      ['The Lantern Keeper', 'i:lantern', 'When the store owner is online, every hero gets a boost.', [
+        'While the Lantern Keeper is online, every hero gets <b>+' + Math.round(L.KEEPER * 100) + '%</b> damage, healing, gold, hero XP and gear finds.',
+        'A gold banner over the fight shows when it is on. It ends a couple of minutes after the Keeper leaves.']],
+    ] },
+    { id: 'end', name: 'After the story', icon: 'crown', topics: [
+      ['New Playthrough (NP+)', 'i:star', 'Once the story ends on floor ' + L.STORY_END + ', start it again at a harder tier for Sigils, a badge and lasting power.', [
+        'Open it from <b>Skills</b>, Rekindle & NP+. Tiers go from <b>NP+1</b> to <b>NP+10</b>, at most one a week.',
+        'Each start pays <b>+' + L.NP_SIGILS + ' Sigils</b>, and each tier gives <b>+2%</b> damage, health and gold for good. Gear drops at <b>+10%</b> item level per tier.',
+        'Monsters gain <b>+25%</b> health and damage per tier and get tougher the deeper you go. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
+        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear, the Ember bonus, relics, companions, hires and the story.',
+        '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets, forge recipes, parts and satchels, your profile, journal lore, feats, Ember Ring rating and Rift tokens.',
+        'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
+        'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.']],
+      ['NP+: Pip, Gulp and gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
+        '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
+        '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
+        'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards. Shards upgrade your Gilded rings: open the ring or visit the Armorer.',
+        '<b>Reforge</b> (Armorer) and the <b>Dust Press</b> (Enchanter) also take gold. <b>Hold works</b> (Town) cost Embers to spend. The NP+ market keeps a 5% fee on sales.']],
+      ['The Eternal Crystal', 'i:relic', 'After the story ends, an endless climb for glory.', [
+        'Once you finish the story, Skills, Rekindle & NP+ shows the Crystal as a third choice beside Rekindle and a New Playthrough.',
+        'Crystal floors go on forever, each harder than the last, with a new monster trick every 25 crystal floors.',
+        'Nothing resets, and the Crystal adds no power. Your best crystal depth goes on the Eternal leaderboard (Codex, Leaderboard).']],
+    ] },
+    { id: 'sigils', name: 'Sigils and perks', icon: 'coin', topics: [
       ['Earning Sigils', 'i:star', 'You can earn Sigils without spending money.', [
         '<b>Daily quests</b> (To do): 1 Sigil each, 2 more for all three.',
         'Chests and guardians sometimes hold 1 to 3.',
         'Trade gold for Sigils with other players on the exchange.',
         '<b>Support the game</b> in the Sigil shop gives free one-time Sigils for linking your Discord or itch.io account.']],
       ['What Sigils buy', 'i:crown', 'Looks, convenience and speed-ups. Never combat power.', [
-        '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for quests and bounties, 4 gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
+        '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for quests and bounties, ' + L.LOADOUT_PASS + ' gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
         '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b> class (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ', once per account).',
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
-        'Buy packs with <b>Get Sigils</b> (tap the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
+        'Buy packs with <b>Get Sigils</b> (Menu, or the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
         '<b>Gift Lanternholder</b>: open another player’s profile from the Players Guild and give them 30 days for 500 Sigils.',
         'Sigils can also be sold to other players for gold on the Sigil exchange in the Market, or bought there with gold.',
         'Every pack bought lights a <b>Lantern Surge</b> for all players: +25% gold and XP. Tick the shout-out box and your hero’s name shows with it.']],
+      ['The Wardrobe', 'i:star', 'Outfits, lanterns and war banners, looks only.', [
+        'Open it from the <b>Wardrobe</b> button in the Gear tab, from your portrait, or from the Quartermaster.',
+        'Outfits recolor a hero from helm to boots; the rarest add an aura. Buy one once and dress any hero in your company in it.',
+        'Lantern styles change the lantern beside your lead hero and the light around your party.',
+        'War banners fly on a pole behind your party and show on your hero in the Ember Ring, the standings, the Players Guild and next to your name in chat.',
+        'Other players see your hero’s outfit in the Players Guild, as a guest in their party and in the Ember Ring. Nothing here changes power.']],
       ['Mercy’s Blessing', 'i:cross', 'Real donations to the Grand War’s Mercy Corps bless every player.', [
         '<b>+10% gold</b>, <b>+10% health</b>, <b>+20% healing</b> while it burns.',
         'Each $10, 5 food items or toy adds 2 hours, up to 7 days.',
@@ -8828,67 +8818,38 @@
         'Sign in to use the Players Guild, the Market, the Ember Ring, world boss weekends and Sigils.',
         'Each hero name belongs to one player. If yours is already taken, the game asks you to pick another.',
         'One device plays at a time. Open the game somewhere else and the first one pauses with <b>Play here</b>, so your save never splits.']],
-      ['Discord', 'i:discord', 'Join us on the Grand War Discord.', [
-        'Tap the Discord button at the top, or <a href="https://discord.gg/6G7E7rhGFu" target="_blank" rel="noopener">join here</a>.',
-        'The Lanternhold section has channels to chat with other delvers, report bugs and suggest features.']],
-      ['Chat', 'i:chat', 'Global, Trade, Party and Banner channels.', [
-        'Press <b>Chat</b> at the bottom right to open the window, and the dash to tuck it away again. A bubble on the button counts unread messages.',
-        '<b>Whispers</b> are private chats, one per player. Each conversation is a tab along the top of the Whispers channel: their messages on the left, yours on the right. Tap <b>+</b> to start a new one, or tap a name in any channel and choose Whisper.',
-        'Banner chat reaches only players under your banner.',
-        'Ctrl+click an item to link it. Tap a name to mute or report. No links, and be kind.',
-        'Missed a pop-up? The <b>bell</b> at the top keeps your last 120 notifications, sorted into tabs (Loot, Fights, Progress, Players), to read again.']],
-      ['Trading Post', 'i:bag', 'Buy and sell gear for gold, or mail it to a player.', [
-        '<b>Sell</b>: tap an item in Gear, choose <b>Sell on market</b>. Listings last a week.',
-        '<b>Mail</b>: send to someone you recruited or chatted with, as a gift or for a price.',
-        'Gold and gear have no real-money value.']],
-      ['The Ember Ring (PvP)', 'i:duel', 'Duel other players\u2019 heroes, or fight their teams, for Laurels and rating.', [
-        'Opens at hero level ' + L.unlockOf('ring').lv + '. Open the <b>PvP</b> tab (Town on phones) and press <b>Duel</b>. Only your own hero fights. Each class starts with its own Ring health and attack (tanks sturdier, rogues and mages sharper); dungeon gear and power, companions, tonics and Sigils never count.',
-        'Each class has the <b>advantage</b> over two classes (+4% damage) and is <b>countered</b> by two (4% less). The Paladin has neither. Learn <b>Ring skills</b> with Laurels and pick 2 abilities and 2 passives for your loadout.',
-        'Rematches against the same hero within a day pay less each time, so spread your duels around.',
-        '<b>Ring seasons</b> last a calendar month (Season 1 runs to the end of December). The top 3 duelists win the Ember Champion title and frame, the top 25 the Season Laurel emblem. Then every rating moves halfway back to 1,000.',
-        '10 challenges, one back every 30 minutes. Wins give rating and Laurels, losses a few Laurels; your hero also defends while you are away. A full kit is a long climb.',
-        'Laurels buy the <b>Ringwarden kit</b>: PvP gear that works only in the Ring. With all five pieces at +15, <b>Ring Mastery</b> ranks add 1% Ring health and attack each, up to 10. <b>Edge</b> adds damage to other heroes: Edge 100 is +25%, 300 is +50%. <b>Resolve</b> softens their blows: Resolve 100 blocks 12.5%, 300 blocks 25%, and it never blocks more than half. Each point adds a little less than the one before. Tap a Ring number to see what yours does.',
-        '<b>Team battles</b> (Team view): your hero and two of your own companions against another player\u2019s team. Borrowed player heroes can\u2019t join. The front fighter takes most of the blows. Companions wear their own <b>companion Ring kit</b>, bought with Laurels. A win pays 10 Laurels, a loss 4.']],
       ['Your profile', 'i:user', 'Your hero sheet, and the card other players see.', [
         'Tap your portrait. <b>My hero</b> shows power level, steady damage, health and deepest floor up top, with sections you can fold open.',
         '<b>Public profile</b> lets you choose what other players see, with a live preview. Name, class, power level and looks always show.',
         '<b>Customize profile</b>: frame, title, color, banner, emblems and a bio.']],
-      ['Hall of Fame', 'i:crown', 'Records from across the Reach.', [
-        'Open <b>Codex</b>, Leaderboard, Hall of Fame: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more.',
-        'The <b>Embers</b> tab ranks the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.',
-        'On the feats board, a tie goes to whoever reached that count first.']],
-      ['The Wardrobe', 'i:star', 'Outfits, lanterns and war banners, looks only.', [
-        'Open it from the <b>Wardrobe</b> button in the Gear tab, from your portrait, or from the Quartermaster.',
-        'Outfits recolor a hero from helm to boots; the rarest add an aura. Buy one once and dress any hero in your company in it.',
-        'Lantern styles change the lantern beside your lead hero and the light around your party.',
-        'War banners fly on a pole behind your party and show on your hero in the Ember Ring, the standings, the Players Guild and next to your name in chat.',
-        'Other players see your hero\u2019s outfit in the Players Guild, as a guest in their party and in the Ember Ring. Nothing here changes power.']],
+      ['Chat', 'i:chat', 'Global, Trade, Party and Banner channels.', [
+        'Press <b>Chat</b> to open the window, and the dash to tuck it away again. A bubble on the button counts unread messages.',
+        '<b>Whispers</b> are private chats, one per player. Each conversation is a tab along the top of the Whispers channel: their messages on the left, yours on the right. Tap <b>+</b> to start a new one, or tap a name in any channel and choose Whisper.',
+        'Banner chat reaches only players under your banner.',
+        'Ctrl+click an item to link it. Tap a name to mute or report. No links, and be kind.']],
+      ['Trading Post', 'i:bag', 'Buy and sell gear for gold, or mail it to a player.', [
+        'Open <b>Town</b>, <b>Market</b>. It opens for signed-in players.', '<b>Sell</b>: tap an item in Gear, choose <b>Sell on market</b>. Listings last a week.',
+        '<b>Mail</b>: send to someone you recruited or chatted with, as a gift or for a price.',
+        'Gold and gear have no real-money value.']],
+      ['The Ember Ring (PvP)', 'i:duel', 'Duel other players’ heroes, or fight their teams, for Laurels and rating. Opens at hero level ' + L.unlockOf('ring').lv + '.', [
+        'Open <b>Town</b>, <b>PvP</b> and press <b>Duel</b>. Only your own hero fights, with its class’s Ring health and attack. Dungeon gear and power, companions, tonics and Sigils never count.',
+        'You hold 10 challenges, one back every 30 minutes. Wins give rating and Laurels, losses a few Laurels. Your hero also defends while you are away. Rematches within a day pay less each time.',
+        'Each class has the <b>advantage</b> over two classes (+4% damage) and is <b>countered</b> by two (4% less). The Paladin has neither.',
+        'Laurels buy <b>Ring skills</b> (2 abilities and 2 passives in your loadout) and the <b>Ringwarden kit</b>, gear that works only in the Ring. <b>Edge</b> adds damage to other heroes and <b>Resolve</b> softens their blows. Tap a Ring number to see what yours does.',
+        'With all five kit pieces at +15, <b>Ring Mastery</b> ranks add 1% Ring health and attack each, up to 10.',
+        '<b>Team battles</b>: your hero and two of your own companions against another player’s team. The front fighter takes most of the blows. Companions wear their own Ring kit. A win pays 10 Laurels, a loss 4.',
+        '<b>Ring seasons</b> last a calendar month. The top 3 win the Ember Champion title and frame, the top 25 the Season Laurel emblem. Then every rating moves halfway back to 1,000.']],
+      ['Leaderboards and Hall of Fame', 'i:crown', 'Where the standings live: Codex, Leaderboard.', [
+        'Five boards: <b>Deepest</b> floor, <b>Hardcore</b>, <b>Eternal</b> (crystal depth), <b>Embers</b> (top 10 by Embers earned, all time) and the <b>Hall of Fame</b>.',
+        'The Hall of Fame holds records: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more. On the feats board, a tie goes to whoever reached that count first.',
+        'Spending Embers or starting a New Playthrough never lowers your place on the Embers board.',
+        'The Ember Ring has its own standings under PvP, and each world boss weekend has its own board in the world boss window.']],
+      ['Discord', 'i:discord', 'Join us on the Grand War Discord.', [
+        'Open <b>Menu</b>, <b>Discord</b>, or <a href="https://discord.gg/6G7E7rhGFu" target="_blank" rel="noopener">join here</a>.',
+        'The Lanternhold section has channels to chat with other delvers, report bugs and suggest features.']],
     ] },
     { id: 'roadmap', name: 'Coming next', icon: 'map', topics: [] },
   ];
-  // Cleanup audit (John, 7 Dec 2026): a few topics move to where players look for them, Camp becomes Camp and the Hold,
-  // and four systems that were only mentioned inside other cards get a card of their own.
-  { const cat = id => GUIDE.find(c => c.id === id), mv = (t, from, to) => { const a = cat(from), b = cat(to); if (!a || !b) return; const i = a.topics.findIndex(x => x[0] === t); if (i >= 0) b.topics.push(a.topics.splice(i, 1)[0]); };
-    cat('camp').name = 'Camp and the Hold';
-    mv('Hold works', 'party', 'camp'); mv('The Hatchery', 'party', 'camp'); mv('Relics', 'gear', 'grow'); mv('Bounty board', 'fight', 'start'); mv('Weekly goals', 'fight', 'start'); mv('Wandering merchant', 'fight', 'camp');
-    cat('grow').topics.push(
-      ['Hero Ascension', 'i:crown', 'Raise your own hero\u2019s rarity for much more power from the same gold.', [
-        'Your hero starts <b>Rare</b>. Ascend to <b>Epic</b> after beating floor ' + L.ASCEND[0].floor + ' for ' + L.ASCEND[0].embers + ' Embers to spend, then to <b>Legendary</b> after floor ' + L.ASCEND[1].floor + ' for ' + L.ASCEND[1].embers + '.',
-        'Open your hero (tap your portrait), My hero, Rarity. The button says what is still missing.',
-        'Your power level number drops when you Ascend, but your damage and health do not: the same gold now buys a stronger rarity. Worn gear stays on.',
-        'Ascension is kept through Rekindles and New Playthroughs.']],
-      ['The Eternal Crystal', 'i:relic', 'After the story ends, an endless climb for glory.', [
-        'Once you finish the story, Skills, Rekindle and NP+ shows the Crystal as a third choice beside Rekindle and a New Playthrough.',
-        'Crystal floors go on forever, each harder than the last, with a new monster trick every 25 crystal floors.',
-        'Nothing resets, and the Crystal adds no power. Your best crystal depth goes on the Eternal leaderboard (Codex, Leaderboard).']],
-      ['Your Perks', 'i:star', 'Every bonus you have, with its number, in one list.', [
-        'Open your hero, then the <b>Perks</b> tab. Your biggest totals sit at the top: damage, health, gold, hero XP, critical chance and gear finds.',
-        'Below them, a folding card for each source: feats, Embers, relics, your banner, Hold works, pets, companion traits and more.',
-        'Bonuses from different sources multiply together.']]);
-    cat('social').topics.push(['Leaderboards', 'i:crown', 'Where the standings live.', [
-      'Codex, Leaderboard has five boards: <b>Deepest</b> floor, <b>Hardcore</b>, <b>Eternal</b> (crystal depth), <b>Embers</b> (top 10 by Embers earned, all time) and the <b>Hall of Fame</b> (feats and more).',
-      'The Ember Ring has its own standings on the PvP tab, and each world boss weekend has its own board in the world boss window.']]);
-  }
   // A small "?" that opens the Guide at one topic: helpQ('camp', 'The Hatchery').
   function helpQ(cat, t) { return '<button class="helpq" data-gtopic="' + cat + '|' + esc(t) + '" aria-label="How this works" data-tip="How this works">?</button>'; }
   document.addEventListener('click', e => { const b = e.target.closest('[data-gtopic]'); if (!b) return; e.preventDefault(); const [c, t] = b.dataset.gtopic.split('|'); openGuide(c, t); });
@@ -8926,6 +8887,7 @@
   }
   function openGuide(cat, topic) {
     if (typeof cat === 'string') guideCat = cat;
+    { const h = topic && GUIDE.find(c => c.topics.some(p => p[0] === topic)); if (h) guideCat = h.id; }
     const c = GUIDE.find(x => x.id === guideCat) || GUIDE[0];
     modal('<div class="maphead"><div><h2>Delver’s Guide</h2><small>Pick a topic.</small></div><button class="iconbtn" id="g-x" aria-label="Close guide">&times;</button></div>' +
       '<div class="gwrap"><nav class="gnav">' + GUIDE.map(x => '<button class="' + (x.id === c.id ? 'on' : '') + '" data-gcat="' + x.id + '">' + icon(x.icon) + '<span>' + x.name + '</span></button>').join('') + '</nav>' +
@@ -8992,6 +8954,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 180, date: 'December 2026', title: 'A cleaner Guide', items: [
+      'The Guide is up to date, shorter and sorted into clearer groups, with new cards for the Armorer and the Forge.',
+      'Mass scrap can now break gear down into forge parts. Pick Forge parts at the top.',
+      'The Forge and its satchels now say which gear gives parts.',
+    ] },
     { v: 179, date: 'December 2026', title: 'The Forge', items: [
       'New Forge tab at the Armorer: break spare gear into parts, then use parts and Dust to forge pieces with powers.',
       '40 recipes to buy or find. Rarer ones are much harder to find.',
