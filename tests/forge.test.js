@@ -3,7 +3,7 @@
 // finds roll once a minute, every power does something, and saves keep it all through Rekindle and NP+.
 const { L, rng, COMP, party, badNumbers, suite } = require('./lib');
 const T = suite('forge');
-const mk = o => { const s = party('mage', [COMP.tank, COMP.healer, COMP.rogue, COMP.necro], Object.assign({ floor: 100, lv: 600 }, o)); s.gold = 1e18; return s; };
+const mk = o => { const s = party('mage', [COMP.tank, COMP.healer, COMP.rogue, COMP.necro], Object.assign({ floor: 100, lv: 600 }, o)); s.gold = 1e18; s.dust = 1e6; return s; };
 const add = (s, o) => { const it = Object.assign({ uid: 'x' + s.bag.length + Math.random(), cls: 'mage', slot: 'ring', rar: 'common', ilvl: 100, up: 0, t: 0, en: '', fp: 1 }, o); s.bag.push(it); return it; };
 { // parts
   const s = mk(), f = L.forgeOf(s);
@@ -29,20 +29,44 @@ const add = (s, o) => { const it = Object.assign({ uid: 'x' + s.bag.length + Mat
   T.ok(L.recipeShop(s, now + 1000).map(x => x.id).join() === shop.map(x => x.id).join(), 'the daily Rare does not reroll');
   T.ok(!L.buyRecipe(s, 'mage3', now) && L.forgeWhy(s, 'mage3') === 'recipe' && !L.forgeItem(s, 'mage3'), 'a Legendary recipe cannot be bought or forged unknown');
   f.k.mage3 = 1; f.p = 50; T.ok(L.forgeWhy(s, 'mage3') === 'satchel', 'a Legendary needs a bigger satchel'); f.own.deep = 1; L.wearSatchel(s, 'deep'); T.ok(L.forgeWhy(s, 'mage3') === 'parts', 'then the parts'); f.p = 1000;
-  const it = L.forgeItem(s, 'mage3'); T.ok(it && it.lk && it.ilvl === L.temperTo(s) && f.p === 0 && L.gearName(it) === 'Eye of the Storm', 'forging spends the parts and makes a locked, named piece');
+  s.dust = 1499; T.ok(L.forgeWhy(s, 'mage3') === 'dust' && !L.forgeItem(s, 'mage3') && f.p === 1000, 'and 1,500 Dust; short of it nothing is spent'); s.dust = 1600;
+  const it = L.forgeItem(s, 'mage3'); T.ok(s.dust === 100, 'forging spends the Dust'); T.ok(it && it.lk && it.ilvl === L.temperTo(s) && f.p === 0 && L.gearName(it) === 'Eye of the Storm', 'forging spends the parts and makes a locked, named piece');
   T.ok(L.partsOf(s, it) === 0, 'forged gear does not break down');
 }
 { // every power does something when worn, and nothing breaks
   const cast = (rc, on) => {
-    const s = party(rc.cls || 'mage', [], { floor: 100, lv: 600 }), f = L.forgeOf(s); s.gold = 1e18; f.own.deep = 1; f.on = 'deep'; f.k[rc.id] = 1; f.p = 1000;
+    const s = party(rc.cls || 'mage', [], { floor: 100, lv: 600 }), f = L.forgeOf(s); s.gold = 1e18; s.dust = 1e6; f.own.deep = 1; f.on = 'deep'; f.k[rc.id] = 1; f.p = 1000;
     const it = L.forgeItem(s, rc.id, rng(3)); it.en = ''; it.ilvl = 1; T.ok(L.equip(s, 'you', it.uid), rc.id + ' can be worn'); if (!on) delete it.pw;
-    const now = 1e12, g0 = L.partsOf(s, add(s, { rar: 'epic' })); s.foe = { hp: 1e12, max: 1e12, atk: 0, name: 'Dummy', sprite: 'rat', boss: true }; s.hp.you = 1; s.res = { you: 100 };
+    const now = 1e12, g0 = L.partsOf(s, add(s, { rar: 'epic' })); s.foe = { hp: 1e12, max: 1e12, atk: 0, name: 'Dummy', sprite: 'rat', boss: true }; s.hp.you = 1; s.res = { you: 100 }; if (rc.k.exec) s.foe.hp = 4e11; if (rc.k.third) s.abil.you = { readyAt: 0, until: 0, n: 2 };
+    if (rc.k.raise) { [COMP.tank, COMP.rogue, COMP.necro].forEach((x, i) => { if (!s.unlocked.includes(x)) s.unlocked.push(x); s.levels[x] = 600; L.seat(s, x, i + 1); s.down[x] = 1; }); }
     const lamp = L.lanternTime ? L.lanternTime(s) : 0, gold = L.goldMult(s); L.castAbility(s, 'you', now, []); const a = s.abil.you || {};
-    return JSON.stringify([a.until, a.readyAt, Math.round(s.hp.you), (s.minions || []).map(m => Math.round(m.dps)), s.fx, Math.round(L.totalDps(s, now + 100)), Math.round(1e12 - s.foe.hp), g0, lamp, gold]);
+    return JSON.stringify([a.until, a.readyAt, Math.round(s.hp.you), (s.minions || []).map(m => [Math.round(m.dps), Math.round(m.hp)]), Math.round(s.res.you), s.fx, Math.round(L.totalDps(s, now + 100)), Math.round(s.foe.hp), Object.keys(s.down).length, Math.round(L.memberDps(s, 'you', now + 9e5)), g0, lamp, gold]);
   };
   const M = Math.random; Math.random = () => 0.5;
   for (const rc of L.RECIPES) if (rc.id !== 'seeker') T.ok(cast(rc, true) !== cast(rc, false), `${rc.name}: ${rc.fx}`);
   Math.random = M; const s = mk(); s.bag.push({ uid: 'q', cls: 'mage', slot: 'neck', rar: 'fine', pw: 'seeker', ilvl: 1, up: 0, t: 0, en: '' }); s.gear.you = { neck: 'q' }; T.ok(L.powParty(s, 'loot') === 0.05, 'Seeker’s Eye counts for the party');
+}
+{ // the second set of powers does what its card says
+  const go = (id, o) => {
+    const rc = L.RECIPE_BY[id], M = Math.random; Math.random = () => 0.5; o = o || {};
+    const run = on => { const s = party(rc.cls, [COMP.tank, COMP.healer, COMP.rogue].filter(x => x), { floor: 100, lv: 600 }), f = L.forgeOf(s); f.own.deep = 1; f.on = 'deep'; s.dust = 1e6; f.k[id] = 1; f.p = 1000; s.bag = []; s.gear = {};
+      const it = L.forgeItem(s, id, rng(3)); it.en = ''; it.ilvl = 1; L.equip(s, 'you', it.uid); if (!on) delete it.pw;
+      s.foe = { hp: (o.hp || 1) * 1e13, max: 1e13, atk: 0, name: 'Dummy', sprite: 'rat', boss: true }; s.minions = []; s.res = { you: 100 }; for (const x of s.party) if (x) s.hp[x] = 1;
+      const others = s.party.filter(x => x && x !== 'you'); if (o.down) others.forEach(x => { s.down[x] = 1; });
+      let now = 1e12; const hits = []; for (let i = 0; i < (o.casts || 1); i++) { const h = s.foe.hp; L.castAbility(s, 'you', now, []); hits.push(h - s.foe.hp); now += 60e3; s.res.you = 100; }
+      const s2 = { s, hits, down: others.filter(x => s.down[x]).length, at: 1e12 + 100 }; return s2; };
+    const r = [run(true), run(false)]; Math.random = M; return r; };
+  const near = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
+  { const [a, b] = go('rogue4', { hp: 0.4 }), [c, d] = go('rogue4'); T.ok(near(a.hits[0], b.hits[0] * 1.4) && near(c.hits[0], d.hits[0]), 'Last Cut: 40% more only below half health'); }
+  { const [a, b] = go('rogue6', { casts: 6 }); T.ok(a.hits.every((h, i) => near(h, b.hits[i] * (i % 3 === 2 ? 2 : 1))), 'The Third Shadow: every third Backstab is double'); }
+  { const [a, b] = go('healer6', { down: 1 }); T.ok(b.down - a.down === 2, `Bellkeeper’s Scepter lifts two more (${b.down} left down, then ${a.down})`); }
+  { const [a, b] = go('paladin6', { down: 1 }); T.ok(b.down - a.down === 1, 'Kept Promise lifts one ally'); }
+  { const [a, b] = go('mage4'); T.ok(a.hits[0] > 0 && b.hits[0] === 0, 'First Spark strikes as the storm opens'); }
+  { const [a, b] = go('mage6'); T.ok(near(L.memberDps(a.s, 'you', 1e12 + 9e5), L.memberDps(b.s, 'you', 1e12 + 9e5) * 1.5) && near(L.memberDps(a.s, 'you', a.at), L.memberDps(b.s, 'you', b.at)), 'Everburning Coal works only between storms'); }
+  { const [a, b] = go('necro6'); T.ok(near(L.memberDps(a.s, 'you', a.at), L.memberDps(b.s, 'you', b.at) * 1.6) && near(L.memberDps(a.s, 'you', a.at + 9e6), L.memberDps(b.s, 'you', b.at + 9e6)), 'the Ledger counts standing skeletons'); }
+  for (const id of ['mage6', 'necro6']) { const [a, b] = go(id); T.ok(L.steadyPartyDps(a.s) > L.steadyPartyDps(b.s), id + ' counts for away income'); }
+  T.ok(L.RECIPES.length === 40 && ['rare', 'epic', 'legend'].every(r => L.HERO_CLASSES.every(c => L.RECIPES.filter(x => x.cls === c && x.rar === r).length === 2)), 'two recipes per class and rarity');
+  T.ok(L.RECIPES.filter(x => x.rar === 'legend').every(x => x.g % 5 === 0 && L.isBossFloor(x.g)) && new Set(L.RECIPES.filter(x => x.g).map(x => x.g)).size === 12, 'twelve Legendary recipes on twelve guardian floors');
 }
 { // finds: once a minute, only from the right foes, and certain after twice the odds
   const s = mk(), f = L.forgeOf(s), no = () => 0.999, boss = { boss: true }; let now = 1e12; s.floor = 120;
@@ -51,7 +75,7 @@ const add = (s, o) => { const it = Object.assign({ uid: 'x' + s.bag.length + Mat
   T.ok(L.forgeHunt(s, boss, 120).some(h => h.key === 'legend' && h.recipes[0].id === 'mage3') && !L.forgeHunt(s, boss, 115).some(h => h.key === 'legend'), 'a Legendary recipe drops only from its own guardian');
   T.ok(!L.forgeHunt(s, { chest: 1 }, 120).some(h => h.key !== 'rare' && h.key !== 'runed'), 'chests only give Rare finds');
   f.mi = { rare: 359 }; const ev = []; L.forgeFind(s, boss, no, ev, now + 2e6); T.ok(ev.some(e => e.type === 'recipe'), 'the 360th miss in a row finds a Rare recipe');
-  const q = mk({ floor: 60 }), r = rng(4); let n = 0; for (let i = 0; i < 6000; i++) { const e = []; L.forgeFind(q, { chest: 1 }, r, e, 1e12 + i * 60e3); n += e.filter(x => x.type === 'recipe').length; } T.ok(n === 5 && L.forgeHunt(q, { chest: 1 }, 60).length === 0, `a party finds its own five Rare recipes, then no more (${n})`);
+  const q = mk({ floor: 60 }), r = rng(4); let n = 0; for (let i = 0; i < 6000; i++) { const e = []; L.forgeFind(q, { chest: 1 }, r, e, 1e12 + i * 60e3); n += e.filter(x => x.type === 'recipe').length; } T.ok(n === 10 && L.forgeHunt(q, { chest: 1 }, 60).length === 0, `a party finds its own ten Rare recipes, then no more (${n})`);
 }
 { // saves
   const s = mk(), f = L.forgeOf(s); Object.assign(f, { p: 33.5, on: 'runed', g: 90 }); f.own.runed = 1; f.k.rogue3 = 5; s.bag.push({ uid: 'z', cls: 'rogue', slot: 'main', ty: 'dagger', rar: 'legend', pw: 'rogue3', ilvl: 9, up: 0, t: 0, en: '', lk: 1 });

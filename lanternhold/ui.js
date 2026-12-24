@@ -3015,7 +3015,7 @@
       '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="color:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
       '<button class="btn small" data-fg="break"' + (l.length && room > 0 ? '' : ' disabled') + '>' + (room <= 0 ? 'Satchel is full' : l.length ? 'Break down ' + l.length + ' for ' + partNum(Math.min(sum, room)) + ' parts' : 'No spare gear') + '</button></div>' +
       '<p class="ewhint">Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. It stops when the satchel is full.</p>' +
-      '<div class="ltitle">Recipes you know</div>' + (known.length ? known.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
+      '<div class="ltitle">Recipes you know</div>' + (known.length ? known.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
       '<p class="ewhint">Forged at item level ' + L.temperTo(S) + ', what gear drops at on your deepest floor.</p>' +
       (sale.length || miner ? '<div class="ltitle">For sale</div>' + (miner ? fgRow(miner.rar, satchelArt('miner'), miner.name, '<em>' + rarName(miner.rar) + '</em> satchel, holds ' + miner.cap + '<span class="fgpw">' + miner.fx + '</span>', priced(L.satchelPrice(S, 'miner'), 'data-fgbag="miner"')) : '') +
         sale.map(rc => fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + (rc.rar === 'rare' ? ', today only' : '') + '<span class="fgpw">' + rc.fx + '</span>', priced(L.recipePrice(S, rc.id), 'data-fgbuy="' + rc.id + '"'))).join('') : '') +
@@ -3027,7 +3027,7 @@
     if (d.fg === 'satchels') return openSatchels();
     const after = done => { AW.done = done; save(); updateGear(true); updateSeats(true); sfx.relic(); shopBurst(); paintEnchPanel(true); };
     if (d.fg === 'break') { const r = L.breakMany(S, Object.keys(fgRar).filter(k => fgRar[k])); if (!r.n) return; craftLog('hammer', 'Broken down at the Forge', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' of gear.', [partNum(r.got) + ' parts'], []); return after('Broke down ' + r.n + (r.n === 1 ? ' piece' : ' pieces') + ' for ' + partNum(r.got) + ' parts.'); }
-    if (d.fgmake) { const it = L.forgeItem(S, d.fgmake); if (!it) return; craftLog('hammer', 'Forged at the Armorer', L.gearName(it) + ' was forged.', [L.gearName(it), L.recipeOf(it).fx], [partNum(L.FORGE_COST[it.rar]) + ' parts'], 'feat'); after(esc(L.gearName(it)) + ' is in your pack, locked so nothing scraps it.'); return itemModal(it.uid); }
+    if (d.fgmake) { const it = L.forgeItem(S, d.fgmake); if (!it) return; craftLog('hammer', 'Forged at the Armorer', L.gearName(it) + ' was forged.', [L.gearName(it), L.recipeOf(it).fx], [partNum(L.FORGE_COST[it.rar]) + ' parts', partNum(L.FORGE_DUST[it.rar]) + ' Dust'], 'feat'); after(esc(L.gearName(it)) + ' is in your pack, locked so nothing scraps it.'); return itemModal(it.uid); }
     if (d.fgbuy) { const c = L.recipePrice(S, d.fgbuy); if (!L.buyRecipe(S, d.fgbuy, Date.now())) return; const rc = L.RECIPE_BY[d.fgbuy]; craftLog('book', 'Recipe bought', rc.name, [rc.name], [craftCost(c, 'gold')]); return after('You learned ' + esc(rc.name) + '.'); }
     if (d.fgbag) { const c = L.satchelPrice(S, d.fgbag); if (!L.buySatchel(S, d.fgbag)) return; const b = L.satchelById(d.fgbag); craftLog('bag', 'Satchel bought', b.name, [b.name], [craftCost(c, 'gold')]); return after('You bought the ' + esc(b.name) + '.'); }
   }
@@ -3099,7 +3099,7 @@
     const gold = '<span class="epdust">' + icon('coin') + '<b>' + fmt(S.gold) + '</b> gold</span>';
     const tabs = '<div class="ewtabs forge" role="tablist">' + [['up', 'Upgrade'], ['merge', 'Merge'], ['mass', 'Mass merge'], ['tp', 'Temper'], ['smelt', 'Scrap for gold'], ['fg', 'Forge']].concat(L.npPlus(S) ? [['rf', 'Reforge']] : []).map(([k, n]) => '<button role="tab" class="' + (AW.mode === k ? 'on' : '') + '" data-awmode="' + k + '">' + n + '</button>').join('') + '</div>';
     const perk = '<p class="shopperk">' + icon('star') + '<span>Armorer’s forge: every merge here carries ' + Math.round(L.SHOP_FX.mergeCut * 100) + '% less risk than merging in the field.</span></p>';
-    const head = '<div class="ephead"><b>The Armorer’s counter</b>' + gold + '</div>' + tabs + (AW.done ? '<div class="ewdone">' + icon('star') + '<span>' + AW.done + '</span></div>' : '');
+    const head = '<div class="ephead"><b>The Armorer’s counter</b>' + (AW.mode === 'fg' ? '<span class="epdust">' + icon('dust') + '<b>' + fmt(S.dust || 0) + '</b> Dust</span>' : '') + gold + '</div>' + tabs + (AW.done ? '<div class="ewdone">' + icon('star') + '<span>' + AW.done + '</span></div>' : '');
     const A = AW.a && L.itemOf(S, AW.a), B = AW.b && L.itemOf(S, AW.b);
     if (AW.a && !A) AW.a = null; if (AW.b && !B) AW.b = null;
     const byWorn = (a, b) => (!!L.wearer(S, b.uid) - !!L.wearer(S, a.uid)) || (L.itemScore(b) - L.itemScore(a));
@@ -8657,8 +8657,8 @@
       ['The Forge', 'i:hammer', 'Break spare gear into parts, then forge a piece with a power.', [
         'The Forge is a tab at the <b>Armorer</b>. Common to Epic gear breaks down into parts. Rarer and deeper pieces give more.',
         'Your <b>satchel</b> sets how many parts you can carry: 50 to start, up to 1,000. It has its own slot on your hero’s gear page. Buy the Miner’s Satchel at the Forge and find the rest.',
-        'You need a <b>recipe</b> to forge. Fine recipes are always for sale, with one Rare recipe a day. Rare ones also drop from chests, elites and guardians, Epic ones from guardians, and each Legendary one from a single guardian.',
-        'Forging takes ' + L.FORGE_COST.fine + ' parts for Fine, ' + L.FORGE_COST.rare + ' for Rare, ' + L.FORGE_COST.epic + ' for Epic and ' + L.FORGE_COST.legend.toLocaleString('en-US') + ' for Legendary. Recipes, satchels and parts stay with you through a Rekindle and New Playthrough+.',
+        'You need a <b>recipe</b> to forge. Fine recipes are always for sale, with one Rare recipe a day. Rare ones also drop from chests, elites and guardians, Epic ones from guardians, and each Legendary one from a single guardian. Every class has two recipes of each rarity to choose between.',
+        'Forging takes ' + L.FORGE_COST.fine + ' parts for Fine, ' + L.FORGE_COST.rare + ' for Rare, ' + L.FORGE_COST.epic + ' for Epic and ' + L.FORGE_COST.legend.toLocaleString('en-US') + ' for Legendary, plus ' + L.FORGE_DUST.fine + ', ' + L.FORGE_DUST.rare + ', ' + L.FORGE_DUST.epic + ' or ' + L.FORGE_DUST.legend.toLocaleString('en-US') + ' Dust. Recipes, satchels and parts stay with you through a Rekindle and New Playthrough+.',
         'Gear from a guardian you already beat gives a fifth of the parts. Gear bought, sent to you or found more than ' + L.FORGE_NEAR + ' floors above your deepest gives very little.',
         'Forged gear is bound to you. Only the wearer gets its power, and two of the same power do not add up.']],
       ['Merging items', 'i:relic', 'Merge two copies of the same item into one at +1.', [
@@ -8989,8 +8989,8 @@
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
     { v: 179, date: 'December 2026', title: 'The Forge', items: [
-      'New Forge tab at the Armorer: break spare gear into parts and forge pieces with powers.',
-      '22 recipes to buy or find. Rarer ones are much harder to find.',
+      'New Forge tab at the Armorer: break spare gear into parts, then use parts and Dust to forge pieces with powers.',
+      '40 recipes to buy or find. Rarer ones are much harder to find.',
       'New satchel slot for your hero. It sets how many parts you can carry. Five to collect.',
       'Auto-scrap can now turn drops into forge parts.',
     ] },

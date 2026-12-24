@@ -1564,6 +1564,8 @@
     if (id === 'you') { d *= (HERO_DPS[m.cls] || 1) * Math.max(0.05, 1 + sk(s, 'dps')); const fu = fxOn(s, 'fury', now); if (fu) d *= fu; }
     { const ra = fxOn(s, 'rally', now || Date.now()); if (ra) d *= 1 + ra; }
     if (m.cls === 'mage' && abilityActive(s, id, now)) d *= ((setBonus(s, id) >= 3 ? 6 : 4) + powVal(s, id, 'storm')) * (id === 'you' ? 1 + sk(s, 'power') : 1);
+    else if (m.cls === 'mage') d *= 1 + powVal(s, id, 'ember');
+    else if (m.cls === 'necro') { const v = powVal(s, id, 'lead'); if (v) d *= 1 + v * s.minions.filter(x => x.by === id && x.until > now && x.hp > 0).length; }
     d *= (1 + wearVal(s, id, 'crit') + (m.cls === 'healer' ? 0 : wearVal(s, id, 'power'))) * (s.foe && (s.foe.boss || s.foe.world) ? 1 + wearVal(s, id, 'boss') : 1);
     const cc = s.cc && ccOf(s, id, now); if (cc) d *= cc.k === 'stun' ? 0 : CC.disarm.dmg;
     return d * (1 - ghostSap(s, 'dps', now)) * wbMult(s, id);
@@ -5490,6 +5492,9 @@
     gotoFloor(s, Math.max(1, s.floor - 1));
   }
 
+  function liftAll(s, fallen, events) {
+    for (const f of fallen) { delete s.down[f]; s.hp[f] = maxHpOf(s, f) * 0.5; s.stats.revives++; qEv(s, 'revive'); events && events.push({ type: 'revive', id: f }); }
+  }
   function castAbility(s, id, now, events) {
     if (s.cc && ccOf(s, id, now)) { events && events.push({ type: 'ccblock', id, k: ccOf(s, id, now).k }); return false; }
     if (!id || s.down[id] || !lvl(s, id)) return false;
@@ -5498,7 +5503,7 @@
     if (st.readyAt > now) return false;
     // a healer's Lantern Hymn takes whatever mana is left, up to the cost, but never while it is out of mana
     const hymnOk = memberById(id).cls === 'healer' && !oom(s, id) && resOf(s, id) > 0;
-    if (hymnOk) s.res[id] = Math.max(0, resOf(s, id) - AB_COST);
+    if (hymnOk) s.res[id] = Math.max(0, resOf(s, id) - AB_COST * (1 - powVal(s, id, 'cost')));
     else if (!spendRes(s, id, AB_COST)) { events && events.push({ type: 'nores', id, k: resKind(id) }); return false; }
     const sb = setBonus(s, id), me = id === 'you', pw = (me ? 1 + sk(s, 'power') : 1) * (1 + powVal(s, id, 'pow'));
     st.readyAt = now + ab.cd * 1000 * (m.cls === 'rogue' && sb >= 3 ? 0.6 : 1) * (me ? 1 - Math.min(0.5, sk(s, 'cd')) : 1) * (1 - powVal(s, id, 'cd'));
@@ -5509,23 +5514,28 @@
       healParty(s, 0.45 * pw * pathHeal(s), true);
       if (s.foe && s.foe.wounded) s.foe.hp = Math.min(s.foe.max, s.foe.hp + s.foe.max * AID_HYMN * pw);
       s.dots = {};
-      const fallen = hcRaiseCost(s, id, s.party.filter(x => x && s.down[x]).slice(0, (sb >= 3 ? 5 : 1) + (me ? sk(s, 'revive') : 0)), events);
-      for (const f of fallen) { delete s.down[f]; s.hp[f] = maxHpOf(s, f) * 0.5; s.stats.revives++; qEv(s, 'revive'); events && events.push({ type: 'revive', id: f }); }
+      const fallen = hcRaiseCost(s, id, s.party.filter(x => x && s.down[x]).slice(0, (sb >= 3 ? 5 : 1) + (me ? sk(s, 'revive') : 0) + powVal(s, id, 'raise')), events);
+      liftAll(s, fallen, events);
     } else if (m.cls === 'rogue') {
-      const d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 12 * pw * wbMult(s, id);
+      let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 12 * pw * wbMult(s, id);
+      if (s.foe && s.foe.hp < s.foe.max * 0.5) d *= 1 + powVal(s, id, 'exec');
+      { const th = powVal(s, id, 'third'); if (th && (st.n = ((st.n | 0) + 1) % 3) === 0) d *= 1 + th; }
       events && events.push({ type: 'ability', id, cls: m.cls, dmg: d });
       damageFoe(s, d, now, null, events, id);
       { const tw = powVal(s, id, 'twice'); if (tw && s.foe && s.foe.hp > 0) damageFoe(s, d * tw, now, null, events, id); }
       return true;
     } else if (m.cls === 'necro') {
       const each = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 0.6 * (sb >= 2 ? 1.3 : 1) * pw * wbMult(s, id);
-      const hp = maxHpOf(s, id) * 0.5;
+      const hp = maxHpOf(s, id) * 0.5 * (1 + powVal(s, id, 'bone'));
       // each Necromancer raises their own: a second necro's cast no longer replaces the first one's skeletons (Kyvia, Discord 30 Nov)
       s.minions = s.minions.filter(x => x.by !== id && x.until > now && x.hp > 0).concat(Array.from({ length: (sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) + powVal(s, id, 'min') }, () => ({ dps: each, hp, max: hp, until: st.until, by: id })));
     } else if (m.cls === 'paladin') {
       healParty(s, OATH_HEAL * pw * pathHeal(s), true);
       s.fx = s.fx || {}; const v = (sb >= 3 ? OATH_SET : OATH_SHIELD) + powVal(s, id, 'shield'), cur = s.fx.shield;
       if (!cur || cur.until <= now || cur.v <= v) s.fx.shield = { v, until: st.until };
+      const lift = powVal(s, id, 'raise'); if (lift) liftAll(s, hcRaiseCost(s, id, s.party.filter(x => x && s.down[x]).slice(0, lift), events), events);
+    } else if (m.cls === 'mage') {
+      const b = powVal(s, id, 'burst'); if (b) damageFoe(s, steadyDps(s, id) * b, now, null, events, id);
     }
     events && events.push({ type: 'ability', id, cls: m.cls });
     if (m.cls === 'healer' && s.foe && s.foe.wounded) mercyAided(s, now, events);
@@ -6008,8 +6018,9 @@
       const m = memberById(id); if (!m) continue;
       let x = steadyDps(s, id);
       const sb = setBonus(s, id), me = id === 'you', up = abilityUptime(s, id);
-      if (m.cls === 'mage') x *= 1 + (((sb >= 3 ? 6 : 4) + powVal(s, id, 'storm')) * (me ? 1 + sk(s, 'power') : 1) - 1) * up;
+      if (m.cls === 'mage') x *= 1 + (((sb >= 3 ? 6 : 4) + powVal(s, id, 'storm')) * (me ? 1 + sk(s, 'power') : 1) - 1) * up + powVal(s, id, 'ember') * (1 - up);
       if (m.cls === 'necro') {
+        x *= 1 + powVal(s, id, 'lead') * ((sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) + powVal(s, id, 'min')) * up;
         const each = CLASSES.necro.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 0.6 * (sb >= 2 ? 1.3 : 1) * (me ? 1 + sk(s, 'power') : 1) * (1 + powVal(s, id, 'pow'));
         x += each * ((sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) + powVal(s, id, 'min')) * up;
       }
@@ -6256,7 +6267,9 @@
   // fights (simulated 24 Dec 2026), so their gear is worth FORGE_REPEAT of the parts. Far floors and anything unmarked
   // (bought, mailed, from a crate, or found before v179) give FORGE_FAR, or a strong party on an easy floor made 1,000
   // parts an hour and gold could be turned straight into parts.
-  const FORGE_PARTS = { common: 1, fine: 2, rare: 5, epic: 12 }, FORGE_COST = { fine: 40, rare: 150, epic: 300, legend: 1000 }, FORGE_REPEAT = 0.2, FORGE_FAR = 0.05, FORGE_NEAR = 50;
+  const FORGE_PARTS = { common: 1, fine: 2, rare: 5, epic: 12 }, FORGE_COST = { fine: 40, rare: 150, epic: 300, legend: 1000 }, FORGE_DUST = { fine: 50, rare: 200, epic: 500, legend: 1500 }, FORGE_REPEAT = 0.2, FORGE_FAR = 0.05, FORGE_NEAR = 50;
+  // Forging also takes Dust (John, 24 Dec 2026: "can we factor in dust for it?"). A party gets 200 to 450 Dust an hour deep down
+  // and thousands farming; the parts stay the longer wait. A tier 10 enchant costs 500.
   const SATCHELS = [
     { id: 'worn', name: 'Worn Pouch', rar: 'common', cap: 50, fx: 'Everyone starts with this one' },
     { id: 'miner', name: 'Miner’s Satchel', rar: 'fine', cap: 150, gear: 0.1, fx: '+10% parts from weapons and armor', h: 4, src: 'Sold at the Forge' },
@@ -6270,6 +6283,10 @@
   // k/v are the power: dur and cd (the class ability lasts longer, recovers sooner), pow (it is stronger), shield and rally
   // (it also shields the party, or lifts party damage, for t seconds), min (more skeletons), storm (added to the mage's 4x),
   // twice (a second Backstab for this share), and party-wide parts, lamp, gold and loot. g = the one guardian that drops it.
+  // The second set (24 Dec, John: "yea add them"), so each class picks between two powers per rarity: mend (the cast heals the
+  // party), vuln (the foe takes more damage for t seconds), cost (a cheaper Hymn), raise (lifts more fallen allies), exec
+  // (harder below half health), third (every third Backstab), burst (seconds of damage at once), ember (Mage damage between
+  // storms), bone (skeleton health) and lead (Necromancer damage per skeleton).
   const RECIPES = [
     { id: 'tinker', name: 'Tinker’s Band', rar: 'fine', slot: 'ring', k: { parts: 0.1 }, fx: '+10% parts from gear you break down' },
     { id: 'wick', name: 'Wickbearer’s Loop', rar: 'fine', slot: 'ring', k: { lamp: 3 }, fx: '+3s lantern time on guardians' },
@@ -6278,21 +6295,39 @@
     { id: 'tank1', name: 'Gatekeeper’s Bulwark', rar: 'rare', cls: 'tank', slot: 'off', k: { dur: 0.25 }, fx: 'Shield Wall lasts 25% longer' },
     { id: 'tank2', name: 'Plate of the Long Line', rar: 'epic', cls: 'tank', slot: 'chest', k: { shield: 0.12 }, t: 8, fx: 'Shield Wall also shields the whole party from 12% of damage' },
     { id: 'tank3', name: 'Warcaller’s Star', rar: 'legend', cls: 'tank', slot: 'main', ty: 'morningstar', g: 60, k: { rally: 0.2 }, t: 10, fx: 'Shield Wall also lifts party damage by 20% for 10s' },
+    { id: 'tank4', name: 'Rootfast Greaves', rar: 'rare', cls: 'tank', slot: 'feet', k: { cd: 0.15 }, fx: 'Shield Wall recovers 15% sooner' },
+    { id: 'tank5', name: 'Helm of the Open Gate', rar: 'epic', cls: 'tank', slot: 'head', k: { mend: 0.12 }, fx: 'Shield Wall also heals the party for 12%' },
+    { id: 'tank6', name: 'Breaker of the Siege', rar: 'legend', cls: 'tank', slot: 'off', g: 70, k: { vuln: 0.2 }, t: 10, fx: 'Shield Wall also cracks the foe’s guard: it takes 20% more damage for 10s' },
     { id: 'healer1', name: 'Choirbough', rar: 'rare', cls: 'healer', slot: 'main', ty: 'staff', k: { pow: 0.2 }, fx: 'Lantern Hymn heals 20% more' },
     { id: 'healer2', name: 'Mantle of Kindly Light', rar: 'epic', cls: 'healer', slot: 'robe', k: { shield: 0.15 }, t: 8, fx: 'Lantern Hymn also shields the party from 15% of damage for 8s' },
     { id: 'healer3', name: 'Heart of the Hymn', rar: 'legend', cls: 'healer', slot: 'neck', g: 80, k: { rally: 0.2 }, t: 10, fx: 'Lantern Hymn also lifts party damage by 20% for 10s' },
+    { id: 'healer4', name: 'Sandals of the Long Vigil', rar: 'rare', cls: 'healer', slot: 'feet', k: { cost: 0.4 }, fx: 'Lantern Hymn costs 40% less mana' },
+    { id: 'healer5', name: 'Circlet of Morning', rar: 'epic', cls: 'healer', slot: 'head', k: { cd: 0.2 }, fx: 'Lantern Hymn recovers 20% sooner' },
+    { id: 'healer6', name: 'Bellkeeper’s Scepter', rar: 'legend', cls: 'healer', slot: 'main', ty: 'scepter', g: 90, k: { raise: 2 }, fx: 'Lantern Hymn lifts 2 more fallen allies back up' },
     { id: 'rogue1', name: 'Hollow Parry', rar: 'rare', cls: 'rogue', slot: 'off', k: { pow: 0.25 }, fx: 'Backstab hits 25% harder' },
     { id: 'rogue2', name: 'Boots of the Second Shadow', rar: 'epic', cls: 'rogue', slot: 'feet', k: { cd: 0.2 }, fx: 'Backstab recovers 20% sooner' },
     { id: 'rogue3', name: 'Twice-Told Fang', rar: 'legend', cls: 'rogue', slot: 'main', ty: 'dagger', g: 100, k: { twice: 0.6 }, fx: 'Backstab strikes a second time for 60% damage' },
+    { id: 'rogue4', name: 'Loop of the Last Cut', rar: 'rare', cls: 'rogue', slot: 'ring', k: { exec: 0.4 }, fx: 'Backstab hits 40% harder on a foe below half health' },
+    { id: 'rogue5', name: 'Vial of Slow Regret', rar: 'epic', cls: 'rogue', slot: 'neck', k: { vuln: 0.12 }, t: 6, fx: 'Backstab also leaves the foe taking 12% more damage for 6s' },
+    { id: 'rogue6', name: 'The Third Shadow', rar: 'legend', cls: 'rogue', slot: 'off', g: 110, k: { third: 1 }, fx: 'Every third Backstab hits for double damage' },
     { id: 'mage1', name: 'Staff of Twin Embers', rar: 'rare', cls: 'mage', slot: 'main', ty: 'staff', k: { dur: 0.25 }, fx: 'Ember Storm burns 25% longer' },
     { id: 'mage2', name: 'Robe of the Banked Fire', rar: 'epic', cls: 'mage', slot: 'robe', k: { cd: 0.15 }, fx: 'Ember Storm recovers 15% sooner' },
     { id: 'mage3', name: 'Eye of the Storm', rar: 'legend', cls: 'mage', slot: 'off', g: 120, k: { storm: 1 }, fx: 'Ember Storm burns one step hotter: 5x damage instead of 4x' },
+    { id: 'mage4', name: 'Wand of First Spark', rar: 'rare', cls: 'mage', slot: 'main', ty: 'wand', k: { burst: 5 }, fx: 'Ember Storm opens with a strike worth 5 seconds of the Mage’s damage' },
+    { id: 'mage5', name: 'Slippers of Shared Warmth', rar: 'epic', cls: 'mage', slot: 'feet', k: { rally: 0.1 }, t: 8, fx: 'Ember Storm also lifts party damage by 10% for 8s' },
+    { id: 'mage6', name: 'Everburning Coal', rar: 'legend', cls: 'mage', slot: 'neck', g: 130, k: { ember: 0.5 }, fx: 'The Mage deals 50% more damage between Ember Storms' },
     { id: 'necro1', name: 'Gravecaller’s Knot', rar: 'rare', cls: 'necro', slot: 'neck', k: { min: 1 }, fx: 'Raise Dead calls 1 more skeleton' },
     { id: 'necro2', name: 'Shroud of the Restless', rar: 'epic', cls: 'necro', slot: 'robe', k: { pow: 0.3 }, fx: 'Skeletons hit 30% harder' },
     { id: 'necro3', name: 'Scepter of the Last Muster', rar: 'legend', cls: 'necro', slot: 'main', ty: 'scepter', g: 140, k: { min: 2, dur: 0.25 }, fx: 'Raise Dead calls 2 more skeletons, and they last 25% longer' },
+    { id: 'necro4', name: 'Ring of Old Bones', rar: 'rare', cls: 'necro', slot: 'ring', k: { bone: 0.5 }, fx: 'Skeletons have 50% more health' },
+    { id: 'necro5', name: 'Boots of the Early Grave', rar: 'epic', cls: 'necro', slot: 'feet', k: { cd: 0.2 }, fx: 'Raise Dead recovers 20% sooner' },
+    { id: 'necro6', name: 'Ledger of the Restless', rar: 'legend', cls: 'necro', slot: 'off', g: 150, k: { lead: 0.2 }, fx: 'The Necromancer deals 20% more damage for each of their skeletons' },
     { id: 'paladin1', name: 'Oathkeeper’s Aegis', rar: 'rare', cls: 'paladin', slot: 'off', k: { pow: 0.25 }, fx: 'Oath of Dawn heals 25% more' },
     { id: 'paladin2', name: 'Cuirass of First Light', rar: 'epic', cls: 'paladin', slot: 'chest', k: { shield: 0.1 }, fx: 'Oath of Dawn shields the party from 10% more damage' },
     { id: 'paladin3', name: 'Blade of the Promise', rar: 'legend', cls: 'paladin', slot: 'main', ty: 'sword', g: 160, k: { rally: 0.2 }, t: 10, fx: 'Oath of Dawn also lifts party damage by 20% for 10s' },
+    { id: 'paladin4', name: 'Dawnwalker’s Greaves', rar: 'rare', cls: 'paladin', slot: 'feet', k: { cd: 0.15 }, fx: 'Oath of Dawn recovers 15% sooner' },
+    { id: 'paladin5', name: 'Helm of the Long Dawn', rar: 'epic', cls: 'paladin', slot: 'head', k: { dur: 0.4 }, fx: 'Oath of Dawn lasts 40% longer' },
+    { id: 'paladin6', name: 'Token of the Kept Promise', rar: 'legend', cls: 'paladin', slot: 'neck', g: 170, k: { raise: 1 }, fx: 'Oath of Dawn also lifts one fallen ally back up' },
   ];
   const RECIPE_BY = Object.fromEntries(RECIPES.map(x => [x.id, x]));
   const recipeOf = it => (it && it.pw && RECIPE_BY[it.pw]) || null;
@@ -6318,12 +6353,13 @@
     let v = 0; for (const id of s.party) { const g = id && s.gear && s.gear[id]; if (!g || isGuest(s, id)) continue; for (const p in g) { const it = itemOf(s, g[p]), rc = recipeOf(it); if (rc && rc.k[key]) v = Math.max(v, rc.k[key]); } }
     return v;
   }
-  // Powers that add a shield or a rally when the wearer's class ability is cast. A stronger one already up stays.
+  // Powers that heal, or add a shield, a rally or a weak spot, when the wearer's class ability is cast. A stronger one already up stays.
   function powCast(s, id, now) {
     const g = s.gear && s.gear[id]; if (!g || isGuest(s, id)) return;
+    const mend = powVal(s, id, 'mend'); if (mend) healParty(s, mend * pathHeal(s), true);
     for (const p in g) {
       const rc = recipeOf(itemOf(s, g[p])); if (!rc || !rc.t) continue;
-      for (const k of ['shield', 'rally']) if (rc.k[k]) { s.fx = s.fx || {}; const cur = s.fx[k]; if (!cur || cur.until <= now || cur.v <= rc.k[k]) s.fx[k] = { v: rc.k[k], until: now + rc.t * 1000 }; }
+      for (const k of ['shield', 'rally', 'vuln']) if (rc.k[k]) { s.fx = s.fx || {}; const cur = s.fx[k]; if (!cur || cur.until <= now || cur.v <= rc.k[k]) s.fx[k] = { v: rc.k[k], until: now + rc.t * 1000 }; }
     }
   }
   const satchelOf = s => satchelById(forgeOf(s).on) || SATCHELS[0];
@@ -6356,12 +6392,12 @@
   }
   function forgeWhy(s, id) {
     const rc = RECIPE_BY[id], f = forgeOf(s); if (!rc || !f.k[id]) return 'recipe';
-    const c = FORGE_COST[rc.rar]; return satchelOf(s).cap < c ? 'satchel' : f.p < c ? 'parts' : packCount(s) >= bagCap(s) ? 'pack' : '';
+    const c = FORGE_COST[rc.rar]; return satchelOf(s).cap < c ? 'satchel' : f.p < c ? 'parts' : (s.dust || 0) < FORGE_DUST[rc.rar] ? 'dust' : packCount(s) >= bagCap(s) ? 'pack' : '';
   }
   function forgeItem(s, id, rng) {
     if (forgeWhy(s, id)) return null;
     const rc = RECIPE_BY[id], f = forgeOf(s), cls = rc.cls || (s.hero && s.hero.cls) || 'tank';
-    f.p = Math.round((f.p - FORGE_COST[rc.rar]) * 100) / 100; f.made++;
+    f.p = Math.round((f.p - FORGE_COST[rc.rar]) * 100) / 100; s.dust -= FORGE_DUST[rc.rar]; f.made++;
     // Locked from the start, so Equip best, mass scrap and a full pack all leave it alone.
     const it = { uid: Date.now().toString(36) + (uidSeq++), cls, slot: rc.slot, rar: rc.rar, pw: id, ilvl: temperTo(s), up: 0, t: npT(s), lk: 1 };
     if (rc.ty) it.ty = rc.ty;
@@ -7032,7 +7068,7 @@
     perkList, perkNum, perkTotals,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, forgeWhy, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
+    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, forgeWhy, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
