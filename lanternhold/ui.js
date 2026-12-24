@@ -1,4 +1,4 @@
-/* lh-build 202612242101 */
+/* lh-build 202612242126 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3014,7 +3014,7 @@
     return satchelBar('<button class="btn ghost small" data-fg="satchels">Satchels</button>') +
       '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="color:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
       '<button class="btn small" data-fg="break"' + (l.length && room > 0 ? '' : ' disabled') + '>' + (room <= 0 ? 'Satchel is full' : l.length ? 'Break down ' + l.length + ' for ' + partNum(Math.min(sum, room)) + ' parts' : 'No spare gear') + '</button></div>' +
-      '<p class="ewhint">Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. It stops when the satchel is full.</p>' +
+      '<p class="ewhint">Common to Epic gear gives parts, guardian drops included. Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. New finds give far more than gear from before the Forge opened.</p>' +
       '<div class="ltitle">Recipes you know</div>' + (known.length ? known.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
       '<p class="ewhint">Forged at item level ' + L.temperTo(S) + ', what gear drops at on your deepest floor.</p>' +
       (sale.length || miner ? '<div class="ltitle">For sale</div>' + (miner ? fgRow(miner.rar, satchelArt('miner'), miner.name, '<em>' + rarName(miner.rar) + '</em> satchel, holds ' + miner.cap + '<span class="fgpw">' + miner.fx + '</span>', priced(L.satchelPrice(S, 'miner'), 'data-fgbag="miner"')) : '') +
@@ -3790,19 +3790,23 @@
   const scrapList = () => bulkList(scrapOpts);
   const shopScrap = () => scrapList().filter(it => sfPass(it, true));
   const shopMass = () => L.massMergePlan(S, mmCap).filter(p => sfPass(p.a));
+  // v180 (Kyvia, Discord 24 Dec 2026: "Mass Scrap/Scrap does not seem to give any Parts"): Mass scrap can pay in forge parts.
+  let scrapFor = 'gold';
   function openScrap() {
     const draw = () => {
-      const list = scrapList(), gold = list.reduce((a, it) => a + L.salvageValue(it), 0);
+      const pt = scrapFor === 'parts', all = scrapList(), list = pt ? all.filter(it => L.canBreak(S, it)).sort((a, b) => L.partsOf(S, b) - L.partsOf(S, a)) : all, room = L.partsRoom(S), psum = pt ? list.reduce((a, it) => a + L.partsOf(S, it), 0) : 0, gold = list.reduce((a, it) => a + L.salvageValue(it), 0);
       const chk = (k, label, sub) => '<label class="chk"><input type="checkbox" data-opt="' + k + '"' + (scrapOpts[k] ? ' checked' : '') + '><span><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></label>';
-      modal('<h2>Mass scrap</h2><p>Salvage many pieces at once for gold and Dust. Gear someone is wearing and items you have locked are never scrapped.' + (S.bag.some(x => x.lk) ? ' You have <b>' + S.bag.filter(x => x.lk).length + '</b> locked.' : '') + '</p>' +
-        '<div class="scrapgrid">' + L.RARITY.map(r => chk(r.id, '<span class="r-' + r.id + '" style="color:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !L.wearer(S, x.uid)).length + ' unworn')).join('') + '</div>' +
+      modal('<h2>Mass scrap</h2><div class="fgchips scrapfor" role="group" aria-label="What you get">' + [['gold', 'Gold and Dust'], ['parts', 'Forge parts']].map(([k, n]) => '<button class="ewchip' + (scrapFor === k ? ' sel' : '') + '" data-sfor="' + k + '" aria-pressed="' + (scrapFor === k) + '"><b>' + n + '</b></button>').join('') + '</div><p>' + (pt ? 'Break many pieces down into parts for the Forge. Common to Epic gear gives parts; set pieces and Legendary gear do not. It stops when your satchel is full.' : 'Salvage many pieces at once for gold and Dust.') + ' Gear someone is wearing and items you have locked are never scrapped.' + (S.bag.some(x => x.lk) ? ' You have <b>' + S.bag.filter(x => x.lk).length + '</b> locked.' : '') + '</p>' +
+        '<div class="scrapgrid">' + L.RARITY.filter(r => !pt || L.FORGE_PARTS[r.id]).map(r => chk(r.id, '<span class="r-' + r.id + '" style="color:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !L.wearer(S, x.uid)).length + ' unworn')).join('') + '</div>' +
         chk('keepBest', 'Keep the best of each kind', 'Saves your strongest spare piece for every class and slot.') +
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
-        '<p class="scrapsum">' + (list.length ? 'Scraps <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> and <b>' + fmt(list.reduce((a, it) => a + L.dustValue(it), 0)) + ' Dust</b>.' : 'Nothing matches. Tick more rarities above.') + '</p>' +
-        '<div class="row"><button class="btn danger" id="s-go"' + (list.length ? '' : ' disabled') + '>Scrap ' + list.length + '</button><button class="btn ghost" id="s-x">Cancel</button></div>', md => {
+        '<p class="scrapsum">' + (pt ? (room <= 0 ? 'Your satchel is full. Forge something, or wear a bigger one.' : list.length ? 'Breaks down <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for up to <b>' + partNum(Math.min(psum, room)) + ' parts</b>. You have room for ' + partNum(Math.floor(room)) + '. Gear found before the Forge opened gives very little.' : 'Nothing here gives parts. Tick more rarities above.') : list.length ? 'Scraps <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> and <b>' + fmt(list.reduce((a, it) => a + L.dustValue(it), 0)) + ' Dust</b>.' : 'Nothing matches. Tick more rarities above.') + '</p>' +
+        '<div class="row"><button class="btn danger" id="s-go"' + (list.length && !(pt && room <= 0) ? '' : ' disabled') + '>' + (pt ? 'Break down ' : 'Scrap ') + list.length + '</button><button class="btn ghost" id="s-x">Cancel</button></div>', md => {
           md.querySelectorAll('[data-opt]').forEach(c => c.onchange = () => { scrapOpts[c.dataset.opt] = c.checked; keepScrap(); draw(); });
+          md.querySelectorAll('[data-sfor]').forEach(b => b.onclick = () => { scrapFor = b.dataset.sfor; draw(); });
           md.querySelector('#s-x').onclick = closeModal;
           md.querySelector('#s-go').onclick = () => {
+            if (pt) { const r = L.breakEach(S, list); if (!r.n) return; closeModal(); sfx.coin(); updateGear(true); save(); craftLog('hammer', 'Broken down for parts', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' of gear.', [partNum(r.got) + ' parts'], []); toast('hammer', 'Broken down', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' gave ' + partNum(r.got) + ' parts.' + (L.partsRoom(S) <= 0 ? ' Your satchel is full.' : ''), ''); return; }
             const l = scrapList(), was = l.map(craftItem); let g = 0, d = 0; for (const it of l) { d += L.dustValue(it); g += L.salvage(S, it.uid); }
             closeModal(); sfx.coin(); updateGear(true); save();
             logScrap('Scrapped ' + l.length + (l.length === 1 ? ' piece' : ' pieces'), was, g, d, 'feat');

@@ -6,6 +6,10 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix after v179: Mass scrap can pay in forge parts
+
+Kyvia, 24 Dec: "Mass Scrap/Scrap does not seem to give any Parts". Mass scrap only ever gave gold and Dust; it now has a Forge parts choice with the same rules as the Forge. Guardian drops always gave parts (95 to 97% are Common to Epic in a 6,000-kill sim); set pieces do not, and the Guardian's Satchel text now says so. No numbers changed.
+
 ## v179: the Forge and satchels (John, 24 Dec 2026; live 24 Dec 2026, PR #197)
 
 John: gear "seems to be just junk that gets dumped into a bag"; he liked gear with powers, then asked for forge recipes with a satchel slot that sets how many parts the hero carries, recipes that are found or bought and very hard to find by rarity, several satchels to buy, sell or equip, and to "keep the forge to the armorer". He approved the drawings ("looks good").
