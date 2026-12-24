@@ -1400,7 +1400,7 @@
       mode: null, hero: null, guests: [],
       unlocked: [], levels: {}, party: [null, null, null, null, null],
       hp: {}, down: {}, abil: {}, minions: [], items: { draught: 1, oil: 0 }, campUntil: 0, jobs: {},
-      skills: {}, kindling: 0, bagUps: 0, autoScrap: { on: false, r: ['common'], up: false }, unlocks: {}, kup: {}, autoTrain: {},
+      skills: {}, kindling: 0, bagUps: 0, autoScrap: { on: false, r: ['common'], up: false, pt: false }, unlocks: {}, kup: {}, autoTrain: {},
       relics: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {}, heroRar: 'rare', ladV: 1,
       bag: [], gear: {}, lore: { hold: 1 },
       story: { seen: {}, queue: [] },
@@ -1563,7 +1563,7 @@
     let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps');
     if (id === 'you') { d *= (HERO_DPS[m.cls] || 1) * Math.max(0.05, 1 + sk(s, 'dps')); const fu = fxOn(s, 'fury', now); if (fu) d *= fu; }
     { const ra = fxOn(s, 'rally', now || Date.now()); if (ra) d *= 1 + ra; }
-    if (m.cls === 'mage' && abilityActive(s, id, now)) d *= (setBonus(s, id) >= 3 ? 6 : 4) * (id === 'you' ? 1 + sk(s, 'power') : 1);
+    if (m.cls === 'mage' && abilityActive(s, id, now)) d *= ((setBonus(s, id) >= 3 ? 6 : 4) + powVal(s, id, 'storm')) * (id === 'you' ? 1 + sk(s, 'power') : 1);
     d *= (1 + wearVal(s, id, 'crit') + (m.cls === 'healer' ? 0 : wearVal(s, id, 'power'))) * (s.foe && (s.foe.boss || s.foe.world) ? 1 + wearVal(s, id, 'boss') : 1);
     const cc = s.cc && ccOf(s, id, now); if (cc) d *= cc.k === 'stun' ? 0 : CC.disarm.dmg;
     return d * (1 - ghostSap(s, 'dps', now)) * wbMult(s, id);
@@ -1670,7 +1670,7 @@
   // Gold bonuses without the Rekindle path: for prices, wages, quest rewards, Expeditions and festivals.
   function goldBase(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'gold')) * (1 + gearGold(s)) * (1 + kup(s, 'purse')) * (1 + relicVal(s, 'locket')) * sidePerk(s, 'gold') * (1 + campBonus(s, 'gold')) * (1 + sk(s, 'gold')); }
   function critChance(s) { return 0.04 + relicVal(s, 'dice') + petVal(s, 'crit') + sk(s, 'crit') + (fxOnW(s, 'die') ? 0.06 : 0) + (fxOnW(s, 'g1') ? 0.03 : 0); }
-  function lanternTime(s) { return (BASE_LANTERN + kup(s, 'oil') + relicVal(s, 'lamp') + petVal(s, 'lamp') + campBonus(s, 'lamp') + sk(s, 'lantern') + (fxOnW(s, 'glass') ? 10 : 0)) * (1 - pathVal(s, 'oil')); }
+  function lanternTime(s) { return (BASE_LANTERN + kup(s, 'oil') + relicVal(s, 'lamp') + petVal(s, 'lamp') + campBonus(s, 'lamp') + sk(s, 'lantern') + (fxOnW(s, 'glass') ? 10 : 0) + powParty(s, 'lamp')) * (1 - pathVal(s, 'oil')); }
   // Capped (v124 fix): the Moth-wing Charm had no cap, so a hero who kept re-beating the Lampmother stacked it past
   // 97 levels and every fight became a Treasure Chest (Chipplin, 25 Nov 2026: +380M gold a second at floor 149/150).
   // v125 (John, 25 Nov 2026: "Chests should have a really low spawn rate... All events should have a low spawn rate.
@@ -3283,6 +3283,7 @@
   const itemScore = it => { const w = weightOf(it); return gearPct(it) * (w.dps + w.hp); };
   function gearName(it) {
     if (it.rar === 'goblin') return 'Loot Goblin’s Sack';
+    if (recipeOf(it)) return recipeOf(it).name;
     if (it.wb === GG && GG_RINGS[it.gr]) return GG_RINGS[it.gr].name;
     if (it.cu && curioById(it.cu)) return curioById(it.cu).name;
     if (it.wb != null && WB_SETS[it.wb]) return WB_SETS[it.wb].word + ' ' + WB_SETS[it.wb].piece[it.slot === 'robe' ? 'chest' : it.slot];
@@ -3352,9 +3353,11 @@
   const BOH_COST = 6500;
   const bagCap = s => s.boh ? Infinity : GEAR_CAP + BAG_STEP * (s.bagUps || 0) + (passOn(s) ? PASS_BAG : 0);
   const SET_RANK = RARITY.findIndex(r => r.id === 'set');
-  const setLike = it => it.rset != null || !!it.aset || !!it.jset || !!it.set || RARITY.findIndex(r => r.id === it.rar) >= SET_RANK;
+  // The first win over a guardian each descent: s.forge.g is the deepest one beaten since the last Rekindle.
+  const forgeFirst = (s, foe, f) => f > (forgeOf(s).g || 0) && !foe.world;
+  const setLike = it => !!it.pw || it.rset != null || !!it.aset || !!it.jset || !!it.set || RARITY.findIndex(r => r.id === it.rar) >= SET_RANK;
   function dropGear(s, foe, rng, events) {
-    const r = rng || Math.random, f = s.floor, loot = 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0);
+    const r = rng || Math.random, f = s.floor, loot = 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0) + powParty(s, 'loot');
     let it = null;
     const rk = foe.boss ? 'boss' : foe.chest ? 'chest' : foe.elite ? 'elite' : foe.pack ? 'pack' : 'foe';
     if (!foe.goblin && r() < RSET_DROP[rk] * loot) it = rollRegionSet(s, f, r);
@@ -3369,7 +3372,7 @@
     else if (foe.elite) { if (r() < 0.15 * loot) it = rollGear(s, f, { boost: 0.5 }, r); }
     else if (r() < 0.012 * loot) it = rollGear(s, f, null, r);
     if (!it) return;
-    packFind(s, it, events, { f });
+    packFind(s, it, events, { f, fp: f < (s.maxFloorEver || 1) - FORGE_NEAR ? 9 : !foe.boss ? 1 : forgeFirst(s, foe, f) ? 2 : 3 });
   }
   // A gear find reaching the pack: monster drops, a Warlord's own drop, the goblin's sack and Expedition finds all go
   // through here (edge-case sweep, 30 Nov 2026: Expeditions sold set pieces on a full pack, a Warlord's drop vanished
@@ -3378,7 +3381,7 @@
   // Full pack (John, 30 Nov 2026): set pieces and rarer are never auto-sold. The weakest spare ordinary piece makes room;
   // if there is none, the find is left behind: not kept, not sold, no gold, and it counts toward nothing.
   function packFind(s, it, events, o) {
-    o = o || {};
+    o = o || {}; it.fp = o.fp || 1;
     const spare = x => !x.lk && !wearer(s, x.uid) && !setLike(x), weakest = l => l.sort((a, b) => gearPct(a) - gearPct(b))[0];
     const full = packCount(s) >= bagCap(s), keep = full && setLike(it) && !autoScrapHit(s, it);
     const room = keep ? weakest(s.bag.filter(x => x.rar === 'common' && spare(x))) || weakest(s.bag.filter(spare)) : null;
@@ -3386,6 +3389,8 @@
     if (it.rset != null) { s.lore['rset_' + it.rset] = Date.now(); if (it.rset < REGIONS && o.q !== false) masteryMark(s, it.rset, 4, events); }
     if (o.q !== false) qEv(s, 'loot', { it, f: o.f || s.floor });
     if (autoScrapHit(s, it)) {
+      // v179: with the Forge option on, it becomes parts while the satchel has room
+      if (s.autoScrap.pt && partsOf(s, it) > 0 && partsRoom(s) > 0) { const n = addParts(s, it); events && events.push({ type: 'autoscrap', item: it, parts: n, gold: 0, dust: 0 }); return 'scrap'; }
       const g = salvageValue(it), d = dustValue(it); s.gold += g; s.dust = (s.dust || 0) + d;
       events && events.push({ type: 'autoscrap', item: it, gold: g, dust: d }); return 'scrap';
     }
@@ -3674,7 +3679,7 @@
   // Merging (John, 2026-11-23): two copies of the same item fuse into one a level higher (+1), keeping the higher
   // item level and the better camp-job affix. Every merge can fail and destroy BOTH pieces. The risk climbs with the
   // level you are merging up to; your hero's Luck and Intelligence points shave it down (by up to half).
-  const mergeKey = it => [it.cls, it.slot, tyOf(it), it.rar, it.set || '', it.jset || '', it.rset != null ? it.rset : ''].join('|');
+  const mergeKey = it => [it.cls, it.slot, tyOf(it), it.rar, it.set || '', it.jset || '', it.rset != null ? it.rset : '', it.pw || ''].join('|');
   const mergeable = (a, b) => !!a && !!b && a !== b && a.wb == null && b.wb == null && mergeKey(a) === mergeKey(b) && Math.max(a.up, b.up) < UP_MAX;
   function mergeRisk(s, a, b) {
     const to = Math.max(a.up, b.up) + 1, base = Math.min(0.9, 0.08 + 0.06 * (to - 1));
@@ -3836,7 +3841,7 @@
   }
   // Party-wide gold find from worn gear: gold region sets and the Loot Goblin's Sack.
   function gearGold(s) {
-    let v = 0;
+    let v = powParty(s, 'gold');
     for (const id of s.party) {
       if (!id || isGuest(s, id)) continue;
       const g = equipped(s, id), c = {};
@@ -5109,6 +5114,8 @@
     dropGear(s, foe, rng, events);
     if (!foe.world && pathVal(s, 'rolls')) dropGear(s, foe, rng, events); // the Hunt: a second roll
     dropSigils(s, foe, rng, events);
+    if (foe.boss && !foe.world && forgeFirst(s, foe, f)) forgeOf(s).g = f;
+    forgeFind(s, foe, rng, events, now || Date.now());
     if ((foe.boss && !foe.world) || foe.chest) eggFind(s, foe.chest ? 'chest' : 'boss', f, rng, events, now);
     s.foe = null; s.foeSwing = 0; if (!foe.goblin) s.foeGap = (now || Date.now()) + FOE_GAP * 1000;
     if (foe.boss) {
@@ -5493,10 +5500,10 @@
     const hymnOk = memberById(id).cls === 'healer' && !oom(s, id) && resOf(s, id) > 0;
     if (hymnOk) s.res[id] = Math.max(0, resOf(s, id) - AB_COST);
     else if (!spendRes(s, id, AB_COST)) { events && events.push({ type: 'nores', id, k: resKind(id) }); return false; }
-    const sb = setBonus(s, id), me = id === 'you', pw = me ? 1 + sk(s, 'power') : 1;
-    st.readyAt = now + ab.cd * 1000 * (m.cls === 'rogue' && sb >= 3 ? 0.6 : 1) * (me ? 1 - Math.min(0.5, sk(s, 'cd')) : 1);
-    st.until = now + abilityDuration(s, ab) * 1000 * (m.cls === 'tank' && sb >= 3 ? 2 : 1) * (me ? 1 + sk(s, 'dur') : 1);
-    s.abil[id] = st; qEv(s, 'cast', { cls: m.cls });
+    const sb = setBonus(s, id), me = id === 'you', pw = (me ? 1 + sk(s, 'power') : 1) * (1 + powVal(s, id, 'pow'));
+    st.readyAt = now + ab.cd * 1000 * (m.cls === 'rogue' && sb >= 3 ? 0.6 : 1) * (me ? 1 - Math.min(0.5, sk(s, 'cd')) : 1) * (1 - powVal(s, id, 'cd'));
+    st.until = now + abilityDuration(s, ab) * 1000 * (1 + powVal(s, id, 'dur')) * (m.cls === 'tank' && sb >= 3 ? 2 : 1) * (me ? 1 + sk(s, 'dur') : 1);
+    s.abil[id] = st; qEv(s, 'cast', { cls: m.cls }); powCast(s, id, now);
     if (m.cls === 'healer') {
       if (s.dots && Object.keys(s.dots).length) qEv(s, 'cleanse');
       healParty(s, 0.45 * pw * pathHeal(s), true);
@@ -5508,15 +5515,16 @@
       const d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 12 * pw * wbMult(s, id);
       events && events.push({ type: 'ability', id, cls: m.cls, dmg: d });
       damageFoe(s, d, now, null, events, id);
+      { const tw = powVal(s, id, 'twice'); if (tw && s.foe && s.foe.hp > 0) damageFoe(s, d * tw, now, null, events, id); }
       return true;
     } else if (m.cls === 'necro') {
       const each = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 0.6 * (sb >= 2 ? 1.3 : 1) * pw * wbMult(s, id);
       const hp = maxHpOf(s, id) * 0.5;
       // each Necromancer raises their own: a second necro's cast no longer replaces the first one's skeletons (Kyvia, Discord 30 Nov)
-      s.minions = s.minions.filter(x => x.by !== id && x.until > now && x.hp > 0).concat(Array.from({ length: (sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) }, () => ({ dps: each, hp, max: hp, until: st.until, by: id })));
+      s.minions = s.minions.filter(x => x.by !== id && x.until > now && x.hp > 0).concat(Array.from({ length: (sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) + powVal(s, id, 'min') }, () => ({ dps: each, hp, max: hp, until: st.until, by: id })));
     } else if (m.cls === 'paladin') {
       healParty(s, OATH_HEAL * pw * pathHeal(s), true);
-      s.fx = s.fx || {}; const v = sb >= 3 ? OATH_SET : OATH_SHIELD, cur = s.fx.shield;
+      s.fx = s.fx || {}; const v = (sb >= 3 ? OATH_SET : OATH_SHIELD) + powVal(s, id, 'shield'), cur = s.fx.shield;
       if (!cur || cur.until <= now || cur.v <= v) s.fx.shield = { v, until: st.until };
     }
     events && events.push({ type: 'ability', id, cls: m.cls });
@@ -5876,7 +5884,7 @@
     // v168 fix (Chipplin, 7 Dec 2026): unpaid wages are forgiven. Rekindle cuts wages to floor-1 levels (hundreds of
     // times lower) and empties the purse, so even a few minutes of deep-floor debt counted as hours unpaid and every
     // hire walked off at once.
-    s.owed = 0;
+    s.owed = 0; forgeOf(s).g = 0;
     for (const id of s.unlocked) s.levels[id] = 1;
     if (s.hero) s.levels.you = 1;
     s.hp = {}; s.down = {}; s.abil = {}; s.minions = []; s.autoAdvance = true; s.retryAt = 0;
@@ -5904,7 +5912,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge'];
   // Applies the reset in place once the server has granted tier `tier` at time `at`. Returns false if not allowed.
   // force: the server says this account is already on `tier` (another device started it), so reset to it anyway.
   function startNP(s, tier, at, force) {
@@ -5990,7 +5998,7 @@
   // time they are up (duration / cooldown).
   function abilityUptime(s, id) {
     const m = memberById(id), ab = CLASSES[m.cls].ability, me = id === 'you';
-    const cd = ab.cd * (me ? 1 - Math.min(0.5, sk(s, 'cd')) : 1), dur = abilityDuration(s, ab) * (me ? 1 + sk(s, 'dur') : 1);
+    const cd = ab.cd * (me ? 1 - Math.min(0.5, sk(s, 'cd')) : 1) * (1 - powVal(s, id, 'cd')), dur = abilityDuration(s, ab) * (1 + powVal(s, id, 'dur')) * (me ? 1 + sk(s, 'dur') : 1);
     return cd > 0 ? Math.min(1, dur / cd) : 0;
   }
   function steadyPartyDps(s) {
@@ -6000,10 +6008,10 @@
       const m = memberById(id); if (!m) continue;
       let x = steadyDps(s, id);
       const sb = setBonus(s, id), me = id === 'you', up = abilityUptime(s, id);
-      if (m.cls === 'mage') x *= 1 + ((sb >= 3 ? 6 : 4) * (me ? 1 + sk(s, 'power') : 1) - 1) * up;
+      if (m.cls === 'mage') x *= 1 + (((sb >= 3 ? 6 : 4) + powVal(s, id, 'storm')) * (me ? 1 + sk(s, 'power') : 1) - 1) * up;
       if (m.cls === 'necro') {
-        const each = CLASSES.necro.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 0.6 * (sb >= 2 ? 1.3 : 1) * (me ? 1 + sk(s, 'power') : 1);
-        x += each * ((sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0)) * up;
+        const each = CLASSES.necro.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 0.6 * (sb >= 2 ? 1.3 : 1) * (me ? 1 + sk(s, 'power') : 1) * (1 + powVal(s, id, 'pow'));
+        x += each * ((sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) + powVal(s, id, 'min')) * up;
       }
       d += x;
     }
@@ -6051,7 +6059,7 @@
     s.items = Object.assign({ draught: 1, oil: 0 }, o.items || {}); s.tonic = o.tonic || {}; s.campUntil = o.campUntil || 0; s.jobs = o.jobs || {};
     // Skill trees arrived after some players had already rekindled: 2 points for each past rekindle.
     s.kup = o.kup || {}; s.autoTrain = o.autoTrain || {}; s.skills = o.skills || {}; s.kindling = o.kindling != null ? o.kindling : 2 * ((o.stats && o.stats.rekindles) || 0);
-    s.bagUps = o.bagUps || 0; s.boh = !!o.boh; s.traits = o.traits || {}; s.goblin = o.goblin && o.goblin.item ? { item: normItem(o.goblin.item), floor: o.goblin.floor || 1, at: o.goblin.at || 0, hp: o.goblin.hp > 0 ? Math.min(1, +o.goblin.hp) : 1 } : null; s.unlocks = o.unlocks || {}; s.campReturn = o.campReturn || 0; s.dust = o.dust || 0; s.autoScrap = o.autoScrap && Array.isArray(o.autoScrap.r) ? { on: !!o.autoScrap.on, r: o.autoScrap.r.filter(x => typeof x === 'string'), up: !!o.autoScrap.up } : { on: false, r: ['common'], up: false };
+    s.forge = forgeNorm(o.forge); s.bagUps = o.bagUps || 0; s.boh = !!o.boh; s.traits = o.traits || {}; s.goblin = o.goblin && o.goblin.item ? { item: normItem(o.goblin.item), floor: o.goblin.floor || 1, at: o.goblin.at || 0, hp: o.goblin.hp > 0 ? Math.min(1, +o.goblin.hp) : 1 } : null; s.unlocks = o.unlocks || {}; s.campReturn = o.campReturn || 0; s.dust = o.dust || 0; s.autoScrap = o.autoScrap && Array.isArray(o.autoScrap.r) ? { on: !!o.autoScrap.on, r: o.autoScrap.r.filter(x => typeof x === 'string'), up: !!o.autoScrap.up, pt: !!o.autoScrap.pt } : { on: false, r: ['common'], up: false };
     if (s.hero) s.mode = 'multi'; // every game is multiplayer now; story companions stay at camp
     s.bag = (o.bag || []).map(normItem); s.gear = o.gear || {};
     const OLD = { weapon: 'main', armor: 'chest', trinket: 'neck' };
@@ -6236,6 +6244,171 @@
     const was = it.ilvl; it.ilvl = temperTo(s); if (npT(s)) it.t = Math.max(it.t | 0, npT(s));
     enchDirty && enchDirty(); qEv(s, 'temper');
     return { cost, item: it, was, now: it.ilvl };
+  }
+
+  // ---------- The Forge and the satchel (v179, John, 24 Dec 2026) ----------
+  // John: a satchel slot for the hero sets how many forge parts they carry, recipes are found or bought and get much harder
+  // to find with rarity, and the Forge stays at the Armorer. Spare gear breaks down into parts; a recipe turns parts into a
+  // piece with a power that changes how its wearer fights. s.forge = { p: parts, on: worn satchel, own: { id: 1 },
+  // k: { recipe id: when learned }, at: last find roll, mi: { misses }, made, shop: { d, id } }; kept through Rekindle and NP+.
+  // Only common to epic pieces give parts. it.fp marks a real find: 1 = a fight, chest or expedition, 2 = a guardian on the
+  // way down, 3 = a guardian beaten again, 9 = more than FORGE_NEAR floors above your deepest ever. Repeat guardians pour out 60 to 900 pieces an hour against 3 to 7 from other
+  // fights (simulated 24 Dec 2026), so their gear is worth FORGE_REPEAT of the parts. Far floors and anything unmarked
+  // (bought, mailed, from a crate, or found before v179) give FORGE_FAR, or a strong party on an easy floor made 1,000
+  // parts an hour and gold could be turned straight into parts.
+  const FORGE_PARTS = { common: 1, fine: 2, rare: 5, epic: 12 }, FORGE_COST = { fine: 40, rare: 150, epic: 300, legend: 1000 }, FORGE_REPEAT = 0.2, FORGE_FAR = 0.05, FORGE_NEAR = 50;
+  const SATCHELS = [
+    { id: 'worn', name: 'Worn Pouch', rar: 'common', cap: 50, fx: 'Everyone starts with this one' },
+    { id: 'miner', name: 'Miner’s Satchel', rar: 'fine', cap: 150, gear: 0.1, fx: '+10% parts from weapons and armor', h: 4, src: 'Sold at the Forge' },
+    { id: 'runed', name: 'Runed Satchel', rar: 'rare', cap: 300, dbl: 0.05, fx: '5% chance of double parts', odds: 600, sell: 1, src: 'Chests, elites and guardians' },
+    { id: 'guard', name: 'Guardian’s Satchel', rar: 'epic', cap: 300, boss: 0.25, fx: '+25% parts from guardian gear', odds: 1800, boss1: 1, sell: 2, src: 'Guardians' },
+    { id: 'deep', name: 'Bottomless Satchel', rar: 'legend', cap: 1000, all: 0.15, fx: '+15% parts from everything', odds: 4800, boss1: 1, sell: 4, src: 'Guardians, very rarely' },
+  ];
+  // Deeper gear gives more parts, up to three times: deep fights are slower and drop far less.
+  const forgeDepth = it => Math.min(3, 1 + (it.ilvl || 0) / 100);
+  const satchelById = id => SATCHELS.find(x => x.id === id);
+  // k/v are the power: dur and cd (the class ability lasts longer, recovers sooner), pow (it is stronger), shield and rally
+  // (it also shields the party, or lifts party damage, for t seconds), min (more skeletons), storm (added to the mage's 4x),
+  // twice (a second Backstab for this share), and party-wide parts, lamp, gold and loot. g = the one guardian that drops it.
+  const RECIPES = [
+    { id: 'tinker', name: 'Tinker’s Band', rar: 'fine', slot: 'ring', k: { parts: 0.1 }, fx: '+10% parts from gear you break down' },
+    { id: 'wick', name: 'Wickbearer’s Loop', rar: 'fine', slot: 'ring', k: { lamp: 3 }, fx: '+3s lantern time on guardians' },
+    { id: 'miser', name: 'Miser’s Locket', rar: 'fine', slot: 'neck', k: { gold: 0.05 }, fx: '+5% gold' },
+    { id: 'seeker', name: 'Seeker’s Eye', rar: 'fine', slot: 'neck', k: { loot: 0.05 }, fx: '+5% gear finds' },
+    { id: 'tank1', name: 'Gatekeeper’s Bulwark', rar: 'rare', cls: 'tank', slot: 'off', k: { dur: 0.25 }, fx: 'Shield Wall lasts 25% longer' },
+    { id: 'tank2', name: 'Plate of the Long Line', rar: 'epic', cls: 'tank', slot: 'chest', k: { shield: 0.12 }, t: 8, fx: 'Shield Wall also shields the whole party from 12% of damage' },
+    { id: 'tank3', name: 'Warcaller’s Star', rar: 'legend', cls: 'tank', slot: 'main', ty: 'morningstar', g: 60, k: { rally: 0.2 }, t: 10, fx: 'Shield Wall also lifts party damage by 20% for 10s' },
+    { id: 'healer1', name: 'Choirbough', rar: 'rare', cls: 'healer', slot: 'main', ty: 'staff', k: { pow: 0.2 }, fx: 'Lantern Hymn heals 20% more' },
+    { id: 'healer2', name: 'Mantle of Kindly Light', rar: 'epic', cls: 'healer', slot: 'robe', k: { shield: 0.15 }, t: 8, fx: 'Lantern Hymn also shields the party from 15% of damage for 8s' },
+    { id: 'healer3', name: 'Heart of the Hymn', rar: 'legend', cls: 'healer', slot: 'neck', g: 80, k: { rally: 0.2 }, t: 10, fx: 'Lantern Hymn also lifts party damage by 20% for 10s' },
+    { id: 'rogue1', name: 'Hollow Parry', rar: 'rare', cls: 'rogue', slot: 'off', k: { pow: 0.25 }, fx: 'Backstab hits 25% harder' },
+    { id: 'rogue2', name: 'Boots of the Second Shadow', rar: 'epic', cls: 'rogue', slot: 'feet', k: { cd: 0.2 }, fx: 'Backstab recovers 20% sooner' },
+    { id: 'rogue3', name: 'Twice-Told Fang', rar: 'legend', cls: 'rogue', slot: 'main', ty: 'dagger', g: 100, k: { twice: 0.6 }, fx: 'Backstab strikes a second time for 60% damage' },
+    { id: 'mage1', name: 'Staff of Twin Embers', rar: 'rare', cls: 'mage', slot: 'main', ty: 'staff', k: { dur: 0.25 }, fx: 'Ember Storm burns 25% longer' },
+    { id: 'mage2', name: 'Robe of the Banked Fire', rar: 'epic', cls: 'mage', slot: 'robe', k: { cd: 0.15 }, fx: 'Ember Storm recovers 15% sooner' },
+    { id: 'mage3', name: 'Eye of the Storm', rar: 'legend', cls: 'mage', slot: 'off', g: 120, k: { storm: 1 }, fx: 'Ember Storm burns one step hotter: 5x damage instead of 4x' },
+    { id: 'necro1', name: 'Gravecaller’s Knot', rar: 'rare', cls: 'necro', slot: 'neck', k: { min: 1 }, fx: 'Raise Dead calls 1 more skeleton' },
+    { id: 'necro2', name: 'Shroud of the Restless', rar: 'epic', cls: 'necro', slot: 'robe', k: { pow: 0.3 }, fx: 'Skeletons hit 30% harder' },
+    { id: 'necro3', name: 'Scepter of the Last Muster', rar: 'legend', cls: 'necro', slot: 'main', ty: 'scepter', g: 140, k: { min: 2, dur: 0.25 }, fx: 'Raise Dead calls 2 more skeletons, and they last 25% longer' },
+    { id: 'paladin1', name: 'Oathkeeper’s Aegis', rar: 'rare', cls: 'paladin', slot: 'off', k: { pow: 0.25 }, fx: 'Oath of Dawn heals 25% more' },
+    { id: 'paladin2', name: 'Cuirass of First Light', rar: 'epic', cls: 'paladin', slot: 'chest', k: { shield: 0.1 }, fx: 'Oath of Dawn shields the party from 10% more damage' },
+    { id: 'paladin3', name: 'Blade of the Promise', rar: 'legend', cls: 'paladin', slot: 'main', ty: 'sword', g: 160, k: { rally: 0.2 }, t: 10, fx: 'Oath of Dawn also lifts party damage by 20% for 10s' },
+  ];
+  const RECIPE_BY = Object.fromEntries(RECIPES.map(x => [x.id, x]));
+  const recipeOf = it => (it && it.pw && RECIPE_BY[it.pw]) || null;
+  const forgeNew = () => ({ p: 0, on: 'worn', own: { worn: 1 }, k: {}, at: 0, mi: {}, made: 0 });
+  const forgeOf = s => s.forge || (s.forge = forgeNew());
+  function forgeNorm(o) {
+    const f = forgeNew(); if (!o || typeof o !== 'object') return f;
+    for (const x of SATCHELS) if (o.own && o.own[x.id]) f.own[x.id] = 1;
+    for (const x of RECIPES) if (o.k && o.k[x.id]) f.k[x.id] = o.k[x.id];
+    if (f.own[o.on]) f.on = o.on;
+    f.p = Math.max(0, Math.min(satchelById(f.on).cap, +o.p || 0)); f.at = +o.at || 0; f.made = o.made | 0; f.g = o.g | 0;
+    for (const k in o.mi || {}) if (o.mi[k] > 0) f.mi[k] = o.mi[k] | 0;
+    if (o.shop && RECIPE_BY[o.shop.id]) f.shop = { d: String(o.shop.d), id: o.shop.id };
+    return f;
+  }
+  // A power on one wearer, or summed over the party for the party-wide ones.
+  function powVal(s, id, key) {
+    const g = id && s.gear && s.gear[id]; if (!g || isGuest(s, id)) return 0;
+    let v = 0; for (const p in g) { const it = itemOf(s, g[p]), rc = recipeOf(it); if (rc && rc.k[key] && !(p === 'legs' && robeOn(s, id))) v = Math.max(v, rc.k[key]); }
+    return v;
+  }
+  function powParty(s, key) {
+    let v = 0; for (const id of s.party) { const g = id && s.gear && s.gear[id]; if (!g || isGuest(s, id)) continue; for (const p in g) { const it = itemOf(s, g[p]), rc = recipeOf(it); if (rc && rc.k[key]) v = Math.max(v, rc.k[key]); } }
+    return v;
+  }
+  // Powers that add a shield or a rally when the wearer's class ability is cast. A stronger one already up stays.
+  function powCast(s, id, now) {
+    const g = s.gear && s.gear[id]; if (!g || isGuest(s, id)) return;
+    for (const p in g) {
+      const rc = recipeOf(itemOf(s, g[p])); if (!rc || !rc.t) continue;
+      for (const k of ['shield', 'rally']) if (rc.k[k]) { s.fx = s.fx || {}; const cur = s.fx[k]; if (!cur || cur.until <= now || cur.v <= rc.k[k]) s.fx[k] = { v: rc.k[k], until: now + rc.t * 1000 }; }
+    }
+  }
+  const satchelOf = s => satchelById(forgeOf(s).on) || SATCHELS[0];
+  const partsRoom = s => Math.max(0, satchelOf(s).cap - forgeOf(s).p);
+  // Parts one piece gives, before the Runed Satchel's chance to double.
+  function partsOf(s, it) {
+    if (!it || !FORGE_PARTS[it.rar] || it.pw || it.cu || setLike(it)) return 0;
+    const b = satchelOf(s), jewel = it.slot === 'ring' || it.slot === 'neck';
+    const x = 1 + (b.all || 0) + (b.gear && !jewel ? b.gear : 0) + (b.boss && (it.fp === 2 || it.fp === 3) ? b.boss : 0) + powParty(s, 'parts');
+    return Math.round(FORGE_PARTS[it.rar] * forgeDepth(it) * (it.fp === 1 || it.fp === 2 ? 1 : it.fp === 3 ? FORGE_REPEAT : FORGE_FAR) * x * 100) / 100;
+  }
+  function addParts(s, it, rng) {
+    let n = partsOf(s, it); const b = satchelOf(s), f = forgeOf(s); if (b.dbl && (rng || Math.random)() < b.dbl) n *= 2;
+    const got = Math.min(n, partsRoom(s)); f.p = Math.round((f.p + got) * 100) / 100; return got;
+  }
+  const canBreak = (s, it) => partsOf(s, it) > 0 && !it.lk && !wearer(s, it.uid);
+  function breakDown(s, uid, rng) {
+    const it = itemOf(s, uid); if (!canBreak(s, it) || partsRoom(s) <= 0) return 0;
+    const n = addParts(s, it, rng); s.bag = s.bag.filter(x => x !== it); enchDirty(); return n;
+  }
+  // Spare pieces of the ticked rarities, best parts first, leaving out anything a party member would rather wear.
+  function breakList(s, rars) {
+    const keep = new Set(); for (const id of s.party) if (id && !isGuest(s, id)) { const k = bestKit(s, id); for (const p in k) keep.add(k[p].uid); }
+    return s.bag.filter(it => rars.includes(it.rar) && !it.up && canBreak(s, it) && !keep.has(it.uid)).sort((a, b) => partsOf(s, b) - partsOf(s, a));
+  }
+  // Breaks down until the satchel is full; what is left stays in the pack.
+  function breakMany(s, rars, rng) {
+    let n = 0, got = 0; for (const it of breakList(s, rars)) { if (partsRoom(s) <= 0) break; got += breakDown(s, it.uid, rng); n++; }
+    return { n, got: Math.round(got * 10) / 10 };
+  }
+  function forgeWhy(s, id) {
+    const rc = RECIPE_BY[id], f = forgeOf(s); if (!rc || !f.k[id]) return 'recipe';
+    const c = FORGE_COST[rc.rar]; return satchelOf(s).cap < c ? 'satchel' : f.p < c ? 'parts' : packCount(s) >= bagCap(s) ? 'pack' : '';
+  }
+  function forgeItem(s, id, rng) {
+    if (forgeWhy(s, id)) return null;
+    const rc = RECIPE_BY[id], f = forgeOf(s), cls = rc.cls || (s.hero && s.hero.cls) || 'tank';
+    f.p = Math.round((f.p - FORGE_COST[rc.rar]) * 100) / 100; f.made++;
+    // Locked from the start, so Equip best, mass scrap and a full pack all leave it alone.
+    const it = { uid: Date.now().toString(36) + (uidSeq++), cls, slot: rc.slot, rar: rc.rar, pw: id, ilvl: temperTo(s), up: 0, t: npT(s), lk: 1 };
+    if (rc.ty) it.ty = rc.ty;
+    rollEnch(it, rng || Math.random); s.bag.push(it); enchDirty(); return it;
+  }
+  function wearSatchel(s, id) { const f = forgeOf(s), b = satchelById(id); if (!b || !f.own[id] || f.p > b.cap) return false; f.on = id; return true; }
+  const satchelPrice = (s, id) => { const b = satchelById(id); return b && b.h ? holdPriceH(s, b.h) : 0; };
+  function buySatchel(s, id) {
+    const b = satchelById(id), f = forgeOf(s), c = satchelPrice(s, id); if (!b || !b.h || f.own[id] || s.gold < c) return false;
+    s.gold -= c; f.own[id] = 1; if (b.cap > satchelOf(s).cap) f.on = id; return true;
+  }
+  const satchelSell = (s, id) => { const b = satchelById(id); return b && b.sell ? priceH(s, b.sell) : 0; };
+  function sellSatchel(s, id) { const f = forgeOf(s), v = satchelSell(s, id); if (!v || !f.own[id] || f.on === id) return 0; delete f.own[id]; s.gold += v; return v; }
+  // The Forge sells every Fine recipe, and one Rare recipe a day.
+  const RECIPE_H = { fine: 1, rare: 8 };
+  const recipePrice = (s, id) => RECIPE_H[RECIPE_BY[id].rar] ? holdPriceH(s, RECIPE_H[RECIPE_BY[id].rar]) : 0;
+  function recipeShop(s, now) {
+    const f = forgeOf(s), d = pipDay(now || s.clock);
+    if (!f.shop || f.shop.d !== d) { const l = RECIPES.filter(x => x.rar === 'rare' && !f.k[x.id]); if (l.length) f.shop = { d, id: l[Math.floor(seeded(d + (s.created || ''))() * l.length)].id }; else delete f.shop; }
+    return RECIPES.filter(x => !f.k[x.id] && (x.rar === 'fine' || (f.shop && f.shop.id === x.id)));
+  }
+  function buyRecipe(s, id, now) {
+    if (!recipeShop(s, now).some(x => x.id === id)) return false; const c = recipePrice(s, id); if (s.gold < c) return false;
+    s.gold -= c; forgeOf(s).k[id] = now || Date.now(); return true;
+  }
+  // Finds. At most one roll a minute, on a chest, elite or guardian, so a fast party farming an easy guardian finds no more
+  // than a slow one in the deep. odds = one in this many rolls; twice as many misses in a row makes it certain.
+  const FORGE_ROLL = 60e3, RECIPE_ODDS = { rare: 180, epic: 1200, legend: 6000 }, FORGE_FROM = 10;
+  function forgeHunt(s, foe, floor) {
+    const f = forgeOf(s), cls = new Set(s.party.filter(x => x && !isGuest(s, x)).map(x => memberById(x).cls)), out = [];
+    for (const rar of ['legend', 'epic', 'rare']) {
+      if (rar !== 'rare' && !foe.boss) continue;
+      const l = RECIPES.filter(x => x.rar === rar && !f.k[x.id] && cls.has(x.cls) && (!x.g || x.g === floor));
+      if (l.length) out.push({ key: rar, odds: RECIPE_ODDS[rar], recipes: l });
+    }
+    for (const b of SATCHELS) if (b.odds && !f.own[b.id] && (!b.boss1 || foe.boss)) out.push({ key: b.id, odds: b.odds, satchel: b });
+    return out;
+  }
+  function forgeFind(s, foe, rng, events, now) {
+    if (!s.hero || foe.world || foe.goblin || !(foe.boss || foe.chest || foe.elite) || s.floor < FORGE_FROM) return;
+    const f = forgeOf(s), r = rng || Math.random; if (now - f.at < FORGE_ROLL && now >= f.at) return; f.at = now;
+    for (const h of forgeHunt(s, foe, s.floor)) {
+      f.mi[h.key] = (f.mi[h.key] || 0) + 1; if (r() >= 1 / h.odds && f.mi[h.key] < h.odds * 2) continue;
+      f.mi[h.key] = 0;
+      if (h.satchel) { f.own[h.satchel.id] = 1; events && events.push({ type: 'satchel', id: h.satchel.id }); }
+      else { const rc = h.recipes[Math.floor(r() * h.recipes.length)]; f.k[rc.id] = now; events && events.push({ type: 'recipe', id: rc.id }); }
+    }
   }
 
   // Hold renovations (one-time projects, a small perk each) and decorations (looks only).
@@ -6859,6 +7032,7 @@
     perkList, perkNum, perkTotals,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
+    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, forgeWhy, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,

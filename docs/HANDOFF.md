@@ -1,10 +1,22 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. The next free number is v179. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) is built on claude/project-thread-elxsx4 and waits for John's go; the next free number is v180. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
+
+## v179: the Forge and satchels (John, 24 Dec 2026; built, NOT live until his go)
+
+John: gear "seems to be just junk that gets dumped into a bag"; he liked gear with powers, then asked for forge recipes with a satchel slot that sets how many parts the hero carries, recipes that are found or bought and very hard to find by rarity, several satchels to buy, sell or equip, and to "keep the forge to the armorer". He approved the drawings ("looks good").
+
+- Rules: `lanternhold/core.js`, block "The Forge and the satchel". State `s.forge` (parts, satchels, recipes, find misses), kept through Rekindle and NP+ (`NP_KEEP`). Forged gear carries `pw` = recipe id: bound, locked when made, never broken down.
+- Parts: Common 1, Fine 2, Rare 5, Epic 12, times 1 + item level / 100 (at most 3). Drops are marked in `it.fp`: repeat guardians give a fifth (`FORGE_REPEAT`); floors more than 50 above the deepest ever and any bought, mailed or older gear give a twentieth (`FORGE_FAR`).
+- Costs 40 / 150 / 300 / 1,000 parts. Finds roll at most once a minute on a chest, elite or guardian: Rare 1 in 180, Epic 1 in 1,200, Legendary 1 in 6,000 at its one guardian; certain after twice as many misses. Fine recipes are always for sale, one Rare a day.
+- Foes come one at a time, so no power hits "a second foe" (the drawings said so); the mage staff burns 25% longer instead.
+- Simulated 24 Dec: normal parties earn about 50 to 130 parts an hour farming guardians and 13 to 22 in deep normal fights. Party damage: Rare and Epic powers up to about 6% each, Legendary 5 to 22% each (Paladin not simulated), all fifteen in a five-hero party about 67%.
+- Mail and Market drop `pw`, so forged gear, recipes and satchels can't be traded between players until infra/lambda/market.js and mail.js learn it (needs John's CloudShell). Found satchels sell to the shop for gold.
+- Tests: tests/forge.test.js, tests/ui/forge.ui.js.
 
 ## Release rule (John, 24 Nov 2026)
 
