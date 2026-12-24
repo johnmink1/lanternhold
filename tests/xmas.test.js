@@ -13,6 +13,11 @@ const strong = s => { for (const id in s.levels) s.levels[id] = 400; return s; }
   T.ok(L.xmShop(L.XMAS.to + 1000) && !L.xmShop(L.XMAS.shopTo), 'the stall stays open a few days longer');
   const h = fresh(); h.hc = {}; T.ok(!L.xmStart(h, T0), 'not in Hardcore');
 }
+{ // the Evergreen Star's +5% party damage and health is really there while it is worn (Kyvia, 24 Dec 2026)
+  const s = fresh(); L.xmOf(s).star = 1; L.xmRetake(s); const it = s.bag.find(x => x.cu === 'xstar'); L.equip(s, 'you', it.uid); s.clock += 5000;
+  const ids = s.party.filter(Boolean), read = () => [L.partyMult(s)].concat(ids.map(id => L.maxHpOf(s, id))), on = read(); it.cu = 'none'; s.clock += 5000; const off = read();
+  T.ok(on.every((v, i) => Math.abs(v / off[i] - 1.05) < 1e-3), 'the star gives +5% party damage and health: ' + on.map((v, i) => (v / off[i]).toFixed(3)).join(' '));
+}
 { // a whole road
   const s = strong(fresh(40)), f0 = s.floor, i0 = s.foeIdx, gold0 = s.gold; L.xmStart(s, T0); const ev = []; let mins = 0;
   while (s.xmas.on && mins < 600) { ev.push(...run(s, 60, { seed: 11 + mins })); mins++; }

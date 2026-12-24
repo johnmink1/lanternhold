@@ -1,4 +1,4 @@
-/* lh-build 202612230336 */
+/* lh-build 202612241655 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2691,11 +2691,14 @@
     const uu = L.usersOf(it), ok = !m || L.usable(m.cls, it);
     return '<div class="iusers"><small>Used by</small>' + (uu ? uu.map(c => '<span class="uchip' + (m && c === m.cls ? ' me' : '') + '">' + L.CLASSES[c].name + '</span>').join('') : '<span class="uchip any">Any class</span>') + (!ok ? '<em>' + esc(m.name) + ' can’t use this</em>' : '') + '</div>';
   }
-  function typeFx(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + (it.slot !== 'main' && it.slot !== 'off' ? ' per piece worn' : '') + '</span></p>' : ''; }
+  // The one special effect a Curio, the Evergreen Star or a Gilded ring gives while worn. Its card must say so (Kyvia, 24 Dec 2026).
+  const wornFxText = it => { const q = it.cu ? L.curioById(it.cu) : it.gr != null ? L.GG_RINGS[it.gr] : null; return q ? q.fx : ''; };
+  function typeFx(it) { return typeTxt(it) + (wornFxText(it) ? '<p class="ityfx">' + icon('star') + '<span><b>While worn:</b> ' + esc(wornFxText(it)) + '</span></p>' : ''); }
+  function typeTxt(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + (it.slot !== 'main' && it.slot !== 'off' ? ' per piece worn' : '') + '</span></p>' : ''; }
   const bound = it => it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
   function itemEffect(it) {
     const st = L.itemStats(it);
-    return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (it.aff ? ', ' + affText(it) : '');
+    return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (it.aff ? ', ' + affText(it) : '') + (wornFxText(it) ? ', ' + esc(wornFxText(it)) : '');
   }
   function itemChip(it, extra, cls) {
     const w = L.wearer(S, it.uid);
