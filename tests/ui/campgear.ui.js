@@ -37,7 +37,7 @@ const state = pg => pg.evaluate(() => { const S = window.LHDebug.S, b = document
       await pg.evaluate(() => { window.LHDebug.S.levels.grimsby = 1; }); await pick(pg);
       const a = await state(pg);
       if (process.env.SHOTS) await pg.evaluate(() => document.querySelector('.gearwhy').scrollIntoView({ block: 'center' })).then(() => pg.screenshot({ path: process.env.SHOTS + '/gearwhy-' + size + '.png' }));
-      T.ok(a.best === 'Nothing to wear' && /power level 1\b/.test(a.why || '') && /Train them on the Camp tab/.test(a.why || ''), `${size}: power level too low is explained (${a.best} / ${a.why})`);
+      T.ok(a.best === 'Nothing to wear' && /power level 1\b/.test(a.why || '') && /Train them under Party, At camp/.test(a.why || ''), `${size}: power level too low is explained (${a.best} / ${a.why})`);
       const pos = await pg.evaluate(() => { const S = window.LHDebug.S, L = window.LH; return L.openPos(S, 'grimsby').find(p => L.fitsPos(S.bag[0].slot, p)); });
       await pg.click('#gearslots [data-pos=' + pos + ']'); await pg.waitForTimeout(250);
       const tag = await pg.evaluate(() => document.querySelector('#modal .pkrow .cmp').textContent);
@@ -66,6 +66,7 @@ const state = pg => pg.evaluate(() => { const S = window.LHDebug.S, b = document
       await pg.click('#invq'); await pg.keyboard.type(want.slice(0, 2), { delay: 30 }); await pg.waitForTimeout(400); await pg.keyboard.type(want.slice(2), { delay: 30 }); await pg.waitForTimeout(200);
       const q = await g(); T.ok(q.n > 0 && q.n < b0.n && q.names.includes(want3) && q.focus === 'invq', `${size}: search "${want}" narrows the grid and keeps the box focused (${q.n}, focus ${q.focus})`);
       await pg.click('[data-invclear]'); await pg.waitForTimeout(150);
+      await pg.click('[data-gfold=f]'); await pg.waitForTimeout(150);
       await pg.selectOption('[data-invs=sort]', 'name'); await pg.waitForTimeout(200);
       const az = await g(); T.ok(az.names.every((x, i) => !i || az.names[i - 1].localeCompare(x) <= 0) && az.n === az.all, `${size}: Name A-Z sorts by name and the clear button resets the search (${az.n})`);
       T.ok(az.pageW <= az.vw, `${size}: no sideways scroll on the pack`);

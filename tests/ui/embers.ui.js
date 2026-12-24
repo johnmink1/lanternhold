@@ -14,7 +14,7 @@ const np = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Test
     const top = await pg.evaluate(() => { const e = document.getElementById('embstat'); return e ? e.dataset.tip : ''; });
     T.ok(/You also have 300 Embers to spend/.test(top), `${size}: the top bar Ember tip gives Embers to spend (${top.slice(80, 140)})`);
     await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.camp = 'hold'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(600);
-    await pg.evaluate(() => document.getElementById('hold-works').click()); await pg.waitForTimeout(500);
+    await pg.evaluate(() => document.querySelector('#townbox [data-hold=workswin], #townbox [data-hold=works]').click()); await pg.waitForTimeout(500);
     const r = await pg.evaluate(() => { const rows = [...document.querySelectorAll('#modal .rgrow')], tw = rows.find(x => /Watchtower/.test(x.textContent)), gd = rows.find(x => /Lantern Garden/.test(x.textContent));
       const b = tw.querySelector('button'), g = gd.querySelector('button');
       return { txt: document.getElementById('modal').textContent, tw: b.textContent, twOff: b.disabled, gd: g.textContent, gdOff: g.disabled, flame: !!b.querySelector('use[href="#i-flame"]') }; });

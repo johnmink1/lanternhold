@@ -1,4 +1,4 @@
-/* lh-build 202612241655 */
+/* lh-build 202612241737 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1526,7 +1526,7 @@
         for (const u of L.newUnlocks(S, e.from || e.lv - 1, e.lv)) toast(u.icon, 'Unlocked: ' + u.name, u.desc, 'feat');
         if (L.ROSTER_LV.includes(e.lv)) toast('flame', 'A bigger campfire', 'Room for ' + L.fireCap(S) + ' at the fire now, plus your party.', 'feat');
         if (L.JOB_SLOT_LV.includes(e.lv) && e.lv > L.JOB_SLOT_LV[0]) toast('hammer', 'A new camp job slot', L.jobSlots(S) + ' camp jobs can be worked at once now.', 'feat');
-        paintTabLocks(); if (TAB_FEATURE[tab]) switchTab(tab);
+        paintTabLocks(); if (TAB_FEATURE[tab]) switchTab(tab, true);
       } else if (e.type === 'relic') {
         sfx.relic();
         toast('relic', e.level > 1 ? e.relic.name + ' grows stronger' : 'Relic found: ' + e.relic.name, e.relic.desc + (e.level > 1 ? ' (level ' + e.level + ')' : ''), 'relic');
@@ -1534,7 +1534,7 @@
         toast('egg', 'Daily egg limit reached', 'No more eggs from guardians, chests or expeditions today. Quest book > Today\u2019s limits shows every daily limit.', 'relic');
       } else if (e.type === 'egg') {
         sfx.relic(); const kd = L.petKind(e.egg.k);
-        toast('egg', e.egg.src === 'first' ? 'The Hatchery is open!' : 'Egg found: ' + petRarN(e.egg.r) + ' ' + kd.egg, e.egg.src === 'first' ? 'A warm Ember egg waits for you in the Hold. Open the Hold and tap Hatchery to warm it in a nest.' : 'It hatches into a ' + kd.pet + '. Warm it in a nest at the Hatchery in the Hold.', 'feat');
+        toast('egg', e.egg.src === 'first' ? 'The Hatchery is open!' : 'Egg found: ' + petRarN(e.egg.r) + ' ' + kd.egg, e.egg.src === 'first' ? 'A warm Ember egg waits for you in the Hold. Open Town and tap Hatchery to warm it in a nest.' : 'It hatches into a ' + kd.pet + '. Warm it in a nest at the Hatchery in the Hold.', 'feat');
       } else if (e.type === 'eggfull') {
         toast('egg', 'Egg basket full', 'An egg was left behind. Hatch or scrap eggs at the Hatchery to make room.', 'warn');
       } else if (e.type === 'petgrow') {
@@ -1741,7 +1741,7 @@
     const count = k => k === 'all' ? all.length : all.filter(x => x.cat === k).length;
     if (noteTab !== 'all' && !count(noteTab)) noteTab = 'all';
     const tabs = () => '<div class="notetabs" role="tablist">' + NOTE_CATS.filter(([k]) => k === 'all' || count(k)).map(([k, n]) => '<button role="tab" data-ntab="' + k + '" aria-selected="' + (k === noteTab) + '" class="' + (k === noteTab ? 'on' : '') + '">' + n + ' <i>' + count(k) + '</i>' + (all.some(x => x.n && (k === 'all' || x.cat === k)) ? '<em></em>' : '') + '</button>').join('') + '</div>';
-    const rows = () => { const list = all.filter(x => noteTab === 'all' || x.cat === noteTab); return list.length ? '<ul class="notelist">' + list.map(x => '<li class="toast ' + esc(x.cls) + (x.n ? ' new' : '') + '">' + icon(x.ic) + '<div><b>' + esc(x.title) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + noteDet(x) + '<time>' + agoText(x.t) + '</time></div></li>').join('') + '</ul>' : '<p>Nothing yet. Pop-ups from the corner of the screen are kept here so you can read them again.</p>'; };
+    const rows = () => { const list = []; all.filter(x => noteTab === 'all' || x.cat === noteTab).forEach(x => { const p = list[list.length - 1]; if (p && p.title === x.title && !x.g && !x.l && !p.g && !p.l) { p.rep = (p.rep || 1) + 1; } else list.push(Object.assign({}, x)); }); return list.length ? '<ul class="notelist">' + list.map(x => '<li class="toast ' + esc(x.cls) + (x.n ? ' new' : '') + '">' + icon(x.ic) + '<div><b>' + esc(x.title) + (x.rep ? ' <i class="nx">&times;' + x.rep + '</i>' : '') + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + noteDet(x) + '<time>' + agoText(x.t) + '</time></div></li>').join('') + '</ul>' : '<p>Nothing yet. Pop-ups from the corner of the screen are kept here so you can read them again.</p>'; };
     modal('<h2>Notifications</h2>' + (all.length ? tabs() : '') + '<div id="nt-rows">' + rows() + '</div>' +
       '<div class="row">' + (all.length ? '<button class="btn ghost" id="nt-clear">Clear all</button>' : '') + '<button class="btn" id="nt-x">Close</button></div>', md => {
       md.querySelector('#nt-x').onclick = closeModal;
@@ -1856,7 +1856,7 @@
   function descend() {
     const f = backTo();
     L.gotoFloor(S, f); S.autoAdvance = true; L.stopRetry(S); $('auto').checked = true; S.campReturn = 0;
-    save(); updateStage(); updatePanel(true);
+    save(); updateStage(); updatePanel(true); setPage(false);
     toast('map', 'Down to floor ' + f, L.biomeOf(f).name + '. The party fights its way back down from here.', '');
   }
   function drinkDraught() {
@@ -2091,15 +2091,15 @@
       if (!guest) {
         const n = buyN() === 'max' ? Math.max(1, L.maxAffordable(S, id)) : buyN();
         const cost = L.trainCost(S, id, n), td = L.trainDust(S, id, n);
-        btn = '<button class="buy anywhere" data-train="' + id + '"' + (cost > S.gold || td > (S.dust || 0) ? ' disabled' : '') + '><b>Train +' + n + '</b><span>' + coin + '<em title="' + fmt(cost) + ' gold">' + fmtK(cost) + '</em></span>' + trainDustTag(td) + '</button>' + '<div class="minirow"><button class="autot' + ((S.autoTrain || {})[id] && L.passOn(S) ? ' on' : '') + (L.passOn(S) ? '' : ' locked') + '" data-autot="' + id + '" title="Auto-train: spend gold on this character automatically" aria-pressed="' + !!(S.autoTrain || {})[id] + '">' + icon('refresh') + 'Auto</button>' + (id !== 'you' ? '<button class="rest icon" data-unseat="' + i + '" title="Send ' + esc(m.name) + ' to the campfire to free this seat" aria-label="Send ' + esc(m.name) + ' to the campfire">' + icon('flame') + '</button>' : '') + '</div>';
+        btn = '<button class="buy anywhere" data-train="' + id + '"' + (cost > S.gold || td > (S.dust || 0) ? ' disabled' : '') + '><b>Train' + (n > 1 ? ' +' + n : '') + '</b><span><em title="' + fmt(cost) + ' gold">' + fmtK(cost) + '</em></span>' + trainDustTag(td) + '</button>' + '<div class="minirow"><button class="autot' + ((S.autoTrain || {})[id] && L.passOn(S) ? ' on' : '') + (L.passOn(S) ? '' : ' locked') + '" data-autot="' + id + '" title="Auto-train: spend gold on this character automatically" aria-pressed="' + !!(S.autoTrain || {})[id] + '">' + icon('refresh') + 'Auto</button>' + (id !== 'you' ? '<button class="rest icon" data-unseat="' + i + '" title="Send ' + esc(m.name) + ' to the campfire to free this seat" aria-label="Send ' + esc(m.name) + ' to the campfire">' + icon('flame') + '</button>' : '') + '</div>';
       } else btn = '<button class="btn ghost small" data-dismiss="' + id + '">Dismiss</button>';
       const mv = '<div class="mv"><button class="mini up" data-move="' + i + ':-1"' + (i === 0 ? ' disabled' : '') + ' title="Move forward" aria-label="Move ' + esc(m.name) + ' forward">&#9650;</button><button class="mini dn" data-move="' + i + ':1"' + (i === L.PARTY_SIZE - 1 ? ' disabled' : '') + ' title="Move back" aria-label="Move ' + esc(m.name) + ' back">&#9660;</button></div>';
       const lk = seatLooks(id), sbg = lk && lk.g && lk.g !== 'night' ? cosOf('g', lk.g)[0] : '';
-      html += '<div class="seat' + (down ? ' down' : '') + (m.player ? ' mine' : '') + (sbg ? ' sbn bn-' + sbg : '') + '"><span class="pos">' + (i + 1) + '<small>' + L.POS_NAME[i] + '</small></span>' + mv + portrait(id) +
+      html += '<div class="seat' + (seatOpen === id ? ' open' : '') + (down ? ' down' : '') + (m.player ? ' mine' : '') + (sbg ? ' sbn bn-' + sbg : '') + '" data-sid="' + id + '"><span class="pos">' + (i + 1) + '<small>' + L.POS_NAME[i] + '</small></span>' + mv + portrait(id) +
         '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + classTag(m.cls) + rarTag(id) + (id === 'you' ? '<span class="you">You</span>' : guest ? '<span class="you guest">Player</span>' : '') + (lk && lk.b && BANNERS[lk.b] ? '<span class="sban" title="' + esc(BANNERS[lk.b][0]) + '">' + seatBanner(lk.b) + '</span>' : '') + '</div>' +
-        '<div class="lv">' + (down ? 'Fallen. Back up in ' + Math.ceil((down - now) / 1000) + 's' : memberStatsLine(id, now)) + '</div>' +
+        '<div class="lv">' + (down ? 'Fallen. Back up in ' + Math.ceil((down - now) / 1000) + 's' : memberStatsLine(id, now).replace(' &middot; ', '<span class="lvx"> &middot; ') + '</span>') + '</div>' +
         traitChips(id, 'seat') +
-        '<div class="hpbar"><i data-hp="' + id + '"></i></div>' + (L.resKind(id) ? '<div class="resbar r-' + L.resKind(id) + '" title="' + (L.resKind(id) === 'mana' ? 'Mana' : 'Stamina') + '"><i data-res="' + id + '"></i></div>' : '') + '</div><div class="acts">' + btn + '</div></div>';
+        '<div class="hpbar"><i data-hp="' + id + '"></i></div>' + (L.resKind(id) ? '<div class="resbar r-' + L.resKind(id) + '" title="' + (L.resKind(id) === 'mana' ? 'Mana' : 'Stamina') + '"><i data-res="' + id + '"></i></div>' : '') + '</div><div class="acts">' + btn + '</div><button class="sopen" data-sopen="1" aria-expanded="' + (seatOpen === id) + '" aria-label="Details for ' + esc(m.name) + '"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>';
     }
     if (html !== seatsHtml) {
       box.innerHTML = html; seatsHtml = html;
@@ -2742,7 +2742,7 @@
     const low = fits.filter(it => !L.npOld(S, it));
     if (!low.length) return 'The ' + cname + ' pieces in your pack are from an earlier playthrough tier, so ' + nm + ' can\'t wear them.';
     const need = Math.min(...low.map(it => L.reqLevel(it)));
-    return nm + ' is power level ' + L.lvl(S, id) + '. The ' + cname + ' pieces in your pack need power level ' + need + ' or more. Train them on the Camp tab to wear these.';
+    return nm + ' is power level ' + L.lvl(S, id) + '. The ' + cname + ' pieces in your pack need power level ' + need + ' or more. Train them under Party, At camp to wear these.';
   }
   let paintInvGrid = () => {};
   const invCountTxt = (n, of) => (n === of ? fmt(n) : fmt(n) + ' of ' + fmt(of)) + ' shown' + (INV.show === 'pack' ? ' from your pack' : INV.show === 'worn' ? ' that someone wears' : ', pack and worn') + (INV.q ? ' · search “' + esc(INV.q) + '”' : '');
@@ -2823,7 +2823,8 @@
     const packN = L.packCount(S), wornN = S.bag.length - packN;
     const pack = S.bag.filter(it => INV.show === 'all' || (INV.show === 'worn') === !!L.wearer(S, it.uid));
     const list = invList(pack, m);
-    let bh = '<div class="invbar"><div class="invfind"><input type="search" id="invq" data-invq placeholder="Search gear: name, set, enchant, class..." aria-label="Search gear" value="' + esc(INV.q) + '" autocomplete="off" enterkeyhint="search">' + (INV.q ? '<button class="invx" data-invclear aria-label="Clear search">&times;</button>' : '') + '</div>' +
+    const gm = $('tab-gear').classList, gfOn = INV.show !== 'pack' || INV.kind !== 'all' || INV.rar !== 'all' || INV.who !== 'all', gFull = !$('packwarn').hidden;
+    let bh = '<div class="invbar"><div class="invtop"><div class="invfind"><input type="search" id="invq" data-invq placeholder="Search gear: name, set, enchant, class..." aria-label="Search gear" value="' + esc(INV.q) + '" autocomplete="off" enterkeyhint="search">' + (INV.q ? '<button class="invx" data-invclear aria-label="Clear search">&times;</button>' : '') + '</div><button class="btn ghost small' + (gm.contains('gf') ? ' on' : '') + '" data-gfold="f" aria-expanded="' + gm.contains('gf') + '">Filter' + (gfOn ? ' <i class="nx">&bull;</i>' : '') + '</button><button class="btn ghost small' + (gm.contains('gt') ? ' on' : '') + (gFull ? ' warn' : '') + '" data-gfold="t" aria-expanded="' + gm.contains('gt') + '">' + (gFull ? 'Pack full' : 'Tidy up') + '</button></div>' +
       '<div class="invshow" role="tablist">' + INV_SHOWS.map(([k, n]) => '<button class="' + (INV.show === k ? 'on' : '') + '" data-invw="' + k + '">' + n + ' <em>' + (k === 'pack' ? packN : k === 'worn' ? wornN : S.bag.length) + '</em></button>').join('') + '</div>' +
       '<div class="invkinds" role="tablist">' + INV_KINDS.map(([k, n]) => { const c = k === 'all' ? pack.length : pack.filter(it => invKind(it) === k).length; return '<button class="' + (INV.kind === k ? 'on' : '') + '" data-invk="' + k + '">' + n + ' <em>' + c + '</em></button>'; }).join('') + '</div>' +
       '<div class="invsel"><label><span>Sort</span><select data-invs="sort">' + INV_SORTS.map(([k, n]) => '<option value="' + k + '"' + (INV.sort === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
@@ -2968,7 +2969,7 @@
     kind = kind === 'arm' || kind === 'store' || OUTDOOR[kind] ? kind : 'ench';
     if ((kind === 'dicer' || kind === 'gulp') && !L.npPlus(S)) return false;
     if (L.visiting(S)) S.shopK = kind; else if (!L.visitEnchanter(S, Date.now(), kind)) return false;
-    closeModal(); sfx.relic(); particles.length = 0; paintEnchOv(); updatePanel(true);
+    closeModal(); sfx.relic(); particles.length = 0; paintEnchOv(); updatePanel(true); setPage(false);
     const a = document.querySelector('.stagehead') || $('arena'); if (a && a.scrollIntoView && innerWidth < 900) a.scrollIntoView({ block: 'start', behavior: 'smooth' });
     return true;
   }
@@ -3698,7 +3699,7 @@
         ? '<details><summary>' + esc(lo.title) + (g === 'Bestiary' ? beastTag(lo.id) : '') + '</summary><p>' + esc(lo.text) + '</p>' + (g === 'Bestiary' ? beastBar(lo.id) : '') + '</details>'
         : '<div class="lorelock">' + icon('lock') + ' Not yet discovered</div>').join('') + '</div>';
     }
-    $('journal').innerHTML = h;
+    $('journal').innerHTML = h; foldHeads($('journal'), 'h3.sub', 'j:', true);
     $('lorecount').textContent = Object.keys(S.lore).filter(k => L.LORE.find(l => l.id === k)).length + '/' + L.LORE.length;
   }
   $('journal').addEventListener('click', e => { const b = e.target.closest('[data-scene]'); if (b) playScene(L.STORY.find(x => x.id === b.dataset.scene), true); });
@@ -3990,7 +3991,7 @@
       const go = id => {
         const kind = L.skillPointsFor(S), got = L.rekindle(S, start, id), p = L.pathOf(S); closeModal(); if (!got) return; sfx.relic(); save();
         toast('flame', 'The lantern burns brighter', '+' + fmt(got) + ' Embers and +' + kind + ' Kindling. ' + (S.headAt > 1 ? 'The descent begins at floor ' + S.headAt : 'The descent begins again') + (p ? ' on the ' + p.name + '.' : '.'), 'feat');
-        $('auto').checked = true; switchTab('party'); updatePanel(true); updateAbilities(true); paintPath();
+        $('auto').checked = true; switchTab('party'); setPage(false); updatePanel(true); updateAbilities(true); paintPath();
       };
       m.querySelectorAll('[data-path]').forEach(b => { b.onclick = () => {
         pick = b.dataset.path; m.querySelector('#m-path').disabled = false;
@@ -4149,11 +4150,31 @@
     document.querySelectorAll('.cx').forEach(x => x.hidden = x.id !== 'cx-' + cx);
     updatePanel(true);
   });
-  function switchTab(t) {
-    tab = t;
-    const f = TAB_FEATURE[t], shut = !!(f && S.hero && !L.canUse(S, f));
-    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  // v178: on phones each tab is its own page and the fight is another; pageOn says which one shows.
+  let pageOn = false, seatOpen = null;
+  function setPage(on) { const was = pageOn; pageOn = on; document.body.classList.toggle('inpage', on); paintNav(); if (phone()) { if (was !== on && !on) requestAnimationFrame(resize); window.scrollTo(0, 0); } }
+  function paintNav() {
+    const cur = tab === 'camp' ? 'party' : tab, tb = document.querySelector('.tabs [data-tab="' + cur + '"]'), away = !!(tb && tb.classList.contains('townitem'));
+    document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === cur));
+    const bk = $('townback'); if (bk) bk.classList.toggle('on', away);
     if (typeof paintTown === 'function') paintTown();
+  }
+  function partyTools(on) { $('tab-party').classList.toggle('tools', on); $('ptools').classList.toggle('on', on); $('ptools').setAttribute('aria-expanded', on); try { localStorage.setItem('lh_ptools', on ? '1' : ''); } catch (e) {} }
+  { let on = ''; try { on = localStorage.getItem('lh_ptools'); } catch (e) {} if (on) partyTools(true); }
+  // Long lists fold: each heading and what follows it becomes one row that opens on a tap (v178).
+  const foldOpen = {};
+  function foldHeads(root, sel, key, first) {
+    [...root.children].filter(h => h.matches(sel)).forEach((h, i) => {
+      const d = document.createElement('details'), k = key + h.textContent.trim(); d.className = 'fold'; d.open = k in foldOpen ? foldOpen[k] : !!(first && !i);
+      const sm = document.createElement('summary'); while (h.firstChild) sm.appendChild(h.firstChild); d.appendChild(sm); h.before(d);
+      let n = h.nextSibling; h.remove(); while (n && !(n.nodeType === 1 && (n.matches(sel) || n.matches('[data-nofold]')))) { const x = n.nextSibling; d.appendChild(n); n = x; }
+      d.addEventListener('toggle', () => { foldOpen[k] = d.open; });
+    });
+  }
+  function switchTab(t, quiet) {
+    tab = t; if (!quiet) setPage(true);
+    const f = TAB_FEATURE[t], shut = !!(f && S.hero && !L.canUse(S, f));
+    paintNav();
     document.querySelectorAll('.tabbody').forEach(b => b.hidden = b.id !== (shut ? 'tab-locked' : 'tab-' + t));
     if (shut) $('lockbox').innerHTML = S.hc && L.HC_OFF.includes(f) ? '<div class="center hclock">' + icon('flame') + '<h2>Not open to Hardcore heroes yet</h2><p>The Ember Ring and the world boss are for Normal heroes for now. Switch save in Settings to play them.</p></div>' : roadHtml(f);
     updatePanel(true);
@@ -4174,31 +4195,19 @@
     setInterval(() => { const tt = document.querySelector('.tabs'); if (tt && (tt.textContent + innerWidth !== fitTabs.k || (!phone() && tt.scrollWidth > tt.clientWidth + 1))) fitTabs(); }, 1500);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTabs);
     setTimeout(fitTabs, 300); }
-  // v138 phone bar: Market, Guild, PvP and Codex sit under one Town button (9 tabs were too tight on phones).
-  function townOpen() {
-    let m = $('townmenu');
-    if (m) { m.remove(); return; }
-    m = document.createElement('div'); m.id = 'townmenu'; m.className = 'townmenu';
-    // Cleanup audit (John, 7 Dec 2026): the Hold (Hatchery, Pip, Gulp, Rift Gate, Hold works) had no door on phone.
-    m.innerHTML = '<button data-tohold="1">' + icon('lamp') + '<span>The Hold</span>' + (hatchN() ? '<i class="tdot">' + hatchN() + '</i>' : '') + '</button>' + [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden).map(b => '<button data-totab="' + b.dataset.tab + '" class="' + (b.classList.contains('locked') ? 'locked' : '') + (tab === b.dataset.tab ? ' on' : '') + '">' + b.innerHTML + '</button>').join('');
-    document.body.appendChild(m);
-    m.querySelector('[data-tohold]').onclick = () => { m.remove(); openHold(); };
-    m.querySelectorAll('[data-totab]').forEach(x => x.onclick = () => { m.remove(); const b = document.querySelector('.tabs [data-tab="' + x.dataset.totab + '"]'); if (b) b.click(); });
-    setTimeout(() => document.addEventListener('click', function off(e) { if (!e.target.closest('#townmenu') && !e.target.closest('[data-town]')) { const mm = $('townmenu'); if (mm) mm.remove(); document.removeEventListener('click', off); } }), 0);
-  }
+  // Market, Guild, PvP, Codex and the Dashboard sit on the Town page with the Hold (v178; a phone menu since v138).
   function paintTown() {
     const tb = document.querySelector('.tabs [data-town]'); if (!tb) return;
     const inTown = [...document.querySelectorAll('.tabs .townitem')].map(b => b.dataset.tab);
-    tb.classList.toggle('on', inTown.includes(tab));
+    tb.classList.toggle('on', tab === 'town' || inTown.includes(tab));
     const td = $('tradedot'), d = $('towndot'), mk = document.querySelector('.tabs [data-tab="market"]');
     if (td && d) { d.hidden = td.hidden || !(mk && mk.classList.contains('townitem')); d.textContent = td.textContent; }
   }
   setInterval(paintTown, 1500);
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.town) { townOpen(); return; }
-    if (b.dataset.go === 'arena') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (b.dataset.town) { switchTab('town'); return; }
+    if (b.dataset.go === 'arena') { setPage(false); return; }
     switchTab(b.dataset.tab);
-    if (phone()) { const p = document.querySelector('.panel'); p && window.scrollTo({ top: p.getBoundingClientRect().top + window.scrollY - 8, behavior: 'smooth' }); }
   }));
 
   // ---------- header & stage ----------
@@ -4270,12 +4279,13 @@
     if (tab === 'codex') {
       if (cx === 'journal' && force) updateJournal();
       if (cx === 'war' && force) paintWarRoom();
-      if (cx === 'road' && force) $('roadbox').innerHTML = roadHtml() + masteryHtml();
+      if (cx === 'road' && force) { $('roadbox').innerHTML = roadHtml() + masteryHtml(); foldHeads($('roadbox'), 'h3.sub', 'r:'); }
       if (cx === 'relics' && (force || lastRelicCount !== Object.keys(S.relics).length)) updateRelics();
       if (cx === 'stats') { if (force || lastFeatCount !== L.featCount(S)) updateFeats(); updateLedger(); }
     }
     if (tab === 'rekindle') updateRekindle();
     if (tab === 'dash' && force) paintDash(true);
+    if (tab === 'town' && force) paintTownPage(true);
     lastRelicCount = Object.keys(S.relics).length; lastFeatCount = L.featCount(S);
     $('relcount').textContent = lastRelicCount + '/' + L.RELICS.length;
     $('featcount').textContent = lastFeatCount + '/' + featsShown().length;
@@ -4945,14 +4955,14 @@
   // the floor bar stays on top of the battle. New heroes get the default layout until the tutorial is done,
   // because the tutorial points at these sections.
   const LAY_MODS = {
-    war: ['#warstrip', 'Grand War strip', 'The war room link'], head: ['.stage>.stagehead', 'Floor and chapter', 'Floor arrows, map and chapter goal'],
+    head: ['.stage>.stagehead', 'Floor and chapter', 'Floor arrows, map and chapter goal'],
     arena: ['#arena', 'Battle'], foe: ['.stage>.foe', 'Foe and health'], tog: ['.stage .foe .toggles', 'Auto toggles', 'Descend and abilities'],
     skills: ['#abilities', 'Abilities'], meter: ['#meterbox', 'Damage meter'], log: ['#flogbox', 'Fight log'],
     train: ['#tab-party .buybar', 'Train amount', 'x1, x10, x25, Max'], tips: ['#tab-party .ftips', 'Formation tips'],
   };
-  const LAY_HIDE = ['war', 'head', 'tog', 'meter', 'log', 'train', 'tips'], LAY_PIN = ['meter', 'log'];
-  const LAY_BAR = ['dash', 'camp', 'gear', 'rekindle', 'market', 'guild', 'ring', 'codex'], LAY_BAR_N = 3;
-  const LAY_DEF = () => ({ ord: ['foe', 'skills', 'meter', 'log'], hide: {}, pin: {}, side: 'r', bar: ['camp', 'gear', 'rekindle'] });
+  const LAY_HIDE = ['head', 'tog', 'meter', 'log', 'train', 'tips'], LAY_PIN = ['meter', 'log'];
+  const LAY_BAR = ['dash', 'gear', 'rekindle', 'market', 'guild', 'ring', 'codex'], LAY_BAR_N = 3;
+  const LAY_DEF = () => ({ ord: ['foe', 'skills', 'meter', 'log'], hide: {}, pin: {}, side: 'r', bar: ['gear', 'rekindle'] });
   const layReady = () => !!(S.hero && (!S.tut || S.tut.done));
   function layOf() {
     const d = LAY_DEF(), o = (S.settings && S.settings.lay) || {};
@@ -5039,12 +5049,12 @@
     };
     const paint = () => {
       const l = layOf(), mb = $('laysheet'); if (!mb) return;
-      const fight = ['war', 'head', 'arena'].concat(l.ord.filter(k => !LAY_PIN.includes(k) || l.pin[k])).concat(['tog']);
+      const fight = ['head', 'arena'].concat(l.ord.filter(k => !LAY_PIN.includes(k) || l.pin[k])).concat(['tog']);
       const tabbed = ['train', 'tips'].concat(LAY_PIN.filter(k => !l.pin[k]));
       mb.innerHTML = '<h2>Screen layout</h2><p class="setnote">Move sections or switch off the ones you don\'t use. The battle, foe and abilities always stay.</p>' +
         '<h3 class="sethead">Fight screen</h3>' + fight.map(k => row(k, l)).join('') +
         '<h3 class="sethead">Party tab</h3>' + tabbed.map(k => row(k, l)).join('') +
-        '<h3 class="sethead">Bottom bar</h3><p class="setnote">Pick ' + LAY_BAR_N + ' tabs to sit next to Fight and Party. The rest live under Town.</p>' +
+        '<h3 class="sethead">Tab bar</h3><p class="setnote">Pick up to ' + LAY_BAR_N + ' tabs to sit next to Party. The rest live in Town.</p>' +
         '<div class="lbar">' + LAY_BAR.map(t => { const b = document.querySelector('.tabs [data-tab="' + t + '"]'); return '<button data-lb="' + t + '" class="' + (l.bar.includes(t) ? 'on' : '') + '">' + esc(b && b.querySelector('span') ? b.querySelector('span').textContent.trim() : t) + '</button>'; }).join('') + '</div>' +
         '<div class="row"><button class="btn ghost" id="lay-reset">Reset to default</button><button class="btn" id="lay-done">Done</button></div>';
     };
@@ -5155,7 +5165,7 @@
     modal('<h2>Settings</h2>' +
       '<label class="setrow"><span>Sound effects</span><input type="checkbox" id="s-sound"' + (S.settings.sound ? ' checked' : '') + '></label>' +
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
-        '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (the note button at the top).') + '</p>' : '') +
+        '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
@@ -5164,15 +5174,16 @@
       (CL ? '<h3 class="sethead">Save slots</h3><p class="setnote">You are playing your <b>' + (HCS ? 'Hardcore' : 'Normal') + '</b> hero. Each account has a Normal and a Hardcore slot.</p><div class="row"><button class="btn ghost" id="s-slots">' + icon('flame') + 'Switch save</button></div>' : '') +
       (HCS && S.hc ? '<h3 class="sethead">Hardcore</h3><label class="setrow setnotif"><span>Cautious descent<small>The moment anyone falls, stop going deeper and step back one floor</small></span><input type="checkbox" id="s-hccau"' + (S.hc.caution ? ' checked' : '') + '></label>' +
         '<label class="setrow setnotif"><span>Retreat when a companion dies<small>Head for the main camp by yourself, so everyone else\'s gear comes home</small></span><input type="checkbox" id="s-hcflee"' + (S.hc.flee ? ' checked' : '') + '></label>' : '') +
-      '<p style="margin-top:16px">Your progress saves automatically in this browser. Copy a backup to move it to another device.</p>' +
+      '<h3 class="sethead">Backup</h3><p>Your progress saves automatically in this browser. Copy a backup to move it to another device.</p>' +
       '<div class="row"><button class="btn ghost" id="s-export">Copy backup</button><button class="btn ghost" id="s-import">Load backup</button><button class="btn danger" id="s-reset">Erase progress</button></div>' +
       '<h3 class="sethead">Screen layout</h3><p class="setnote">' + (layReady() ? 'Move or hide parts of the screen to suit how you play.' : 'Opens once the tutorial is done.') + '</p><div class="row"><button class="btn ghost" id="s-lay"' + (layReady() ? '' : ' disabled') + '>Edit layout</button></div>' +
-      '<div class="row"><button class="btn ghost" id="s-tut">Replay the tutorial</button><a class="btn ghost" href="https://lanternhold.born2gamellc.com/wiki/" target="_blank" rel="noopener">Open the wiki</a><button class="btn ghost" id="s-intro">Watch the intro</button>' + (fsOk() ? '<button class="btn ghost" id="s-full">' + (fsEl() ? 'Leave full screen' : 'Play full screen') + '</button>' : '') + '</div>' +
-      '<div id="s-extra"></div>' +
+      '<h3 class="sethead">Help and replays</h3><div class="row"><button class="btn ghost" id="s-tut">Replay the tutorial</button><a class="btn ghost" href="https://lanternhold.born2gamellc.com/wiki/" target="_blank" rel="noopener">Open the wiki</a><button class="btn ghost" id="s-intro">Watch the intro</button>' + (fsOk() ? '<button class="btn ghost" id="s-full">' + (fsEl() ? 'Leave full screen' : 'Play full screen') + '</button>' : '') + '</div>' +
+      '<div id="s-extra" data-nofold></div>' +
       (window.LH_SUPPORT_URL ? '<p style="margin-top:16px">Lanternhold is free with no ads. If you enjoy it, you can <a style="color:var(--gold)" target="_blank" rel="noopener" href="' + window.LH_SUPPORT_URL + '">buy the developer a coffee</a>. It supports the time that goes into the game. It is not a charity donation and gives nothing in game. Thank you.</p>' : '') +
       '<p class="credits">Lanternhold &middot; A Grand War game by Born 2 Game, LLC. &copy; 2026 Born 2 Game, LLC. Made with care, no ads, no tracking.</p>' +
       '<p class="setver">' + esc(($('ver') && $('ver').textContent) || '') + '</p>' +
-      '<div class="row"><button class="btn" id="s-close">Done</button></div>', m => {
+      '<div class="row" data-nofold><button class="btn" id="s-close">Done</button></div>', m => {
+        foldHeads(m, 'h3.sethead', 's:');
         m.querySelector('#s-sound').onchange = e => { S.settings.sound = e.target.checked; };
         const sl = m.querySelector('#s-slots'); if (sl) sl.onclick = openSlots;
         const hca = m.querySelector('#s-hccau'); if (hca) hca.onchange = () => { S.hc.caution = hca.checked ? 1 : 0; save(); };
@@ -7958,17 +7969,11 @@
       H.LOTS(st).map(([id, x0, x1]) => '<button class="hlot" data-hold="' + id + '" style="left:' + (x0 / H.W * 100).toFixed(2) + '%;width:' + ((x1 - x0) / H.W * 100).toFixed(2) + '%" aria-label="' + esc(names[id] || id) + '" title="' + esc(names[id] || id) + '"></button>').join('') +
       '</div><span class="hswipe">Swipe along the street &rarr;</span></div>';
   }
-  function openHold() {
-    modal('<div class="maphead"><div><h2>The Hold' + helpQ('camp', '') + '</h2><small>Iron Covenant fortress above the tear. Tap a place to go there. Your dive on floor ' + S.floor + ' waits for you.</small></div><button class="iconbtn" id="hold-x" aria-label="Close">&times;</button></div>' +
-      '<div class="holdview">' + holdStreet() + '<div class="holdtents' + (holdTents().length > 5 ? ' n7' : '') + '">' + holdTents().map(([id, n, , , sub]) => '<button data-hold="' + id + '"><b>' + n + '</b><small>' + (holdName(id, n) !== n ? holdName(id, n) + ' · ' : '') + sub + '</small></button>').join('') + '</div></div>' +
-      '<div class="row"><button class="btn ghost" id="hold-map">&larr; Map of the Deep</button>' + (L.hatchOpen(S) ? '<button class="btn ghost" id="hold-hatch">' + icon('egg') + 'Hatchery' + (hatchReady() ? ' <span class="hxdot">' + hatchReady() + '</span>' : '') + '</button>' : '') + (L.npPlus(S) || L.holdOpen(S) ? '<button class="btn ghost" id="hold-works">' + 'Hold works' + '</button>' : '') + '</div>', md => {
-        md.classList.add('holdsheet');
-        md.querySelector('#hold-x').onclick = closeModal; md.querySelector('#hold-map').onclick = openMap; const hh = md.querySelector('#hold-hatch'); if (hh) hh.onclick = openHatchery; const wk = md.querySelector('#hold-works'); if (wk) wk.onclick = openWorks;
-        md.querySelectorAll('[data-hold]').forEach(b => b.onclick = () => {
-          const k = b.dataset.hold; closeModal();
-          if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); } else if (k === 'works') { if (L.holdHas(S, 'maproom')) { guildV = 'exp'; document.querySelector('.tabs [data-tab="guild"]').click(); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 120); } else openWorks(); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
-        });
-      });
+  // v178: the Hold is the top of the Town page, not a window.
+  function openHold() { closeModal(); switchTab('town'); const p = document.querySelector('.panel .tabbody:not([hidden])'); if (p) p.scrollTop = 0; }
+  function holdGo(k) {
+    if (k === 'hatch') { openHatchery(); return; } if (k === 'workswin') { openWorks(); return; } if (k === 'map') { openMap(); return; }
+    if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); else switchTab('camp'); } else if (k === 'works') { if (L.holdHas(S, 'maproom')) { guildV = 'exp'; document.querySelector('.tabs [data-tab="guild"]').click(); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 120); } else openWorks(); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
   }
   // ---------- The Hatchery (v162) ----------
   // Eggs warm in nests, hatch into pets, and one pet walks with the party (core.js "The Hatchery").
@@ -8240,16 +8245,22 @@
     { id: 'traits', title: 'Companion traits', text: 'Each companion has three traits: one for a party seat, one for a class they like fighting beside, and one for resting at camp. Working traits glow gold, so try moving people around.', target: '#seats .traits', tab: 'party', ready: () => S.unlocked.length >= 3 && !!document.querySelector('#seats .traits') },
     { id: 'map', title: 'Map of the Deep', text: 'See how far you have come and which guardians you have beaten. From hero level ' + L.unlockOf('map').lv + ' you can travel back to any floor you have reached.', target: '#btn-map', ready: () => S.maxFloorEver >= 8 },
     { id: 'stats', title: 'Your character', text: 'Your hero earns XP from every fight. Each hero level brings a stat point. Open Skills and spend it on Strength, Wisdom, Luck and the rest. Your class favours two of them.', target: '.tabs [data-tab="rekindle"]', ready: () => !!S.hero && L.heroPoints(S) > 0 },
-    { id: 'quests', title: 'Quests and bounties', text: 'Three daily quests and three bounties, picked for what your hero can do right now. They pay gold, Dust and Sigils. Many have a button that takes you straight there.', target: '#quests', ready: () => true },
-    { id: 'town', title: 'More of the Hold', text: 'More of the Hold opens as your hero levels up: the Ember Ring at hero level ' + L.unlockOf('ring').lv + ', the Players Guild at ' + L.unlockOf('guild').lv + ', the world boss at ' + L.unlockOf('boss').lv + '. Codex, Progress shows the whole road. On phones, Market, Guild, PvP and Codex sit under Town.', target: () => phone() ? '.tabs [data-town]' : '.tabs [data-tab="codex"]', ready: () => true },
-    { id: 'end', title: 'You are ready', text: 'That is the basics. The story will introduce new companions as you descend, and the Next step hint under the chapter goal shows what to do next. Open the Guide (the ? at the top) any time for the details.', target: '#btn-guide', ready: () => true },
+    { id: 'quests', title: 'Quests and bounties', text: 'To do opens the Notice Board: daily quests, bounties, events, points to spend and your chapter goal. A number shows when something is waiting.', target: '#btn-todo', ready: () => true },
+    { id: 'town', title: 'More of the Hold', text: 'More of the Hold opens as your hero levels up: the Ember Ring at hero level ' + L.unlockOf('ring').lv + ', the Players Guild at ' + L.unlockOf('guild').lv + ', the world boss at ' + L.unlockOf('boss').lv + '. The Hold, Market, Guild, PvP and Codex are all in Town.', target: '.tabs [data-town]', ready: () => true },
+    { id: 'end', title: 'You are ready', text: 'That is the basics. The story will introduce new companions as you descend, and the Next step hint in the fight window shows what to do next. Open the Guide from the Menu any time for the details.', target: '#btn-menu', ready: () => true },
   ];
   let coachCtx = null, coachEl = null;
   function tutState() { if (!S.tut) { S.tut = { i: 0, done: false }; S.seenNotes = S.notesShown = NOTES_V; } return S.tut; }
   function coachHide() { $('coach').hidden = true; if (coachEl) coachEl.classList.remove('tut-hi'); coachEl = null; }
   function coachShow(step, i) {
     if (step.tab && tab !== step.tab) switchTab(step.tab);
-    const el = document.querySelector(typeof step.target === 'function' ? step.target() : step.target);
+    const el = document.querySelector(step.target);
+    if (coachShow.i !== i) { // once per step: bring the page, tools or hero details it points at into view (v178)
+      coachShow.i = i; if (step.id === 'order') partyTools(true);
+      if (step.id === 'traits' && el) { seatOpen = el.closest('.seat').dataset.sid; updateSeats(true); }
+      if (phone()) { if (el && el.closest('.stage')) setPage(false); else if (step.tab) setPage(true); }
+      return;
+    }
     if (!el || !el.offsetParent) { coachHide(); return; }
     if (coachEl !== el) {
       if (coachEl) coachEl.classList.remove('tut-hi'); coachEl = el; el.classList.add('tut-hi');
@@ -8300,7 +8311,7 @@
   setInterval(paintNextStep, 2500);
   function coachAdvance() { const st = tutState(); st.i++; coachCtx = null; coachHide(); if (st.i >= TUT.length) { st.done = true; save(); } setTimeout(coachTick, 400); }
   $('coachnext').addEventListener('click', coachAdvance);
-  $('coachskip').addEventListener('click', () => { const st = tutState(); st.done = true; coachHide(); save(); toast('book', 'Tutorial skipped', 'Open the Guide (the ? at the top) whenever you want a refresher.', ''); });
+  $('coachskip').addEventListener('click', () => { const st = tutState(); st.done = true; coachHide(); save(); toast('book', 'Tutorial skipped', 'Open the Guide from the Menu whenever you want a refresher.', ''); });
   // Veterans who loaded an existing save skip straight past the tutorial.
   if (S.hero && !S.tut && S.maxFloorEver > 10) S.tut = { i: TUT.length, done: true };
   setInterval(coachTick, 600);
@@ -8352,12 +8363,14 @@
         'You earn <b>a quarter</b> of your usual gold for up to <b>8 hours</b>.',
         '<b>Night Watch</b> (Skills tab) stretches that up to 3 days.',
         '<b>Lanternholder</b> adds 4 more hours.']],
-      ['The side panel', 'i:map', 'Nine tabs, each with one job. Locked tabs show the hero level that opens them.', [
-        'On phones, the bottom bar holds <b>Fight</b>, <b>Party</b> and three tabs you pick; the rest sit under the <b>Town</b> button.',
+      ['The side panel', 'i:map', 'Four tabs: Party, Gear, Skills and Town. Places that are still locked show the hero level that opens them.', [
+        'On phones each tab is its own page, with a thin fight strip on top. Tap the strip or <b>Fight</b> to go back to the battle.',
+        '<b>To do</b> at the top opens the Notice Board: events, quests, points to spend and your chapter goal. <b>Menu</b> holds the rest, like Settings, Music and this Guide.',
+        '<b>Town</b> has the Hold and its shops, plus the Market, Guild, PvP, Codex and your Dashboard.',
         '<b>Dashboard</b>: your own page. <b>Edit dashboard</b> adds any tile (gold, quests, party, damage meter, shops and more), moves or removes it.',
-        '<b>Party</b>: who fights, and in what order.',
-        '<b>Camp</b>: resting companions, camp jobs and training.',
-        '<b>Gear</b>: dress your characters.',
+        '<b>Party</b>: who fights, and in what order. Tap the arrow on a hero for details, or <b>Tools</b> for auto-arrange, recruiting and the damage test.',
+        '<b>At camp</b> (inside Party): resting companions, camp jobs and training.',
+        '<b>Gear</b>: dress your characters. In the Pack, <b>Filter</b> sorts and narrows the list and <b>Tidy up</b> holds auto-scrap and bulk actions.',
         '<b>Skills</b>: your character sheet, Skill Web and rekindling.',
         '<b>Market</b>: buy and sell gear, mail and the Sigil exchange.',
         '<b>Guild</b>: invite other players’ heroes into your party.',
@@ -8366,10 +8379,10 @@
       ['Why we fight, music and settings', 'i:lantern', 'The story opening, the soundtrack and your options.', [
         'The <b>Why we fight</b> opening plays on your first visit. Replay it any time from <b>Settings</b>.',
         'Lanternhold is free. Once the game’s costs are covered, the proceeds go to the Mercy Corps giving: children’s hospitals, food pantries and local schools.',
-        'The <b>music button</b> in the top bar opens the player: eight original tracks, skip, shuffle, volume and mute.',
-        '<b>Settings</b> (the gear button) holds sound, which pop-ups show in the corner, your backup, <b>Replay the tutorial</b> and <b>Open the wiki</b>. On phones, music, full screen and the game version live there too.',
-        '<b>Edit layout</b> in Settings moves or hides parts of the screen, pins the damage meter or fight log under the fight, and picks your phone\'s bottom bar tabs. <b>Reset</b> puts it back.']],
-      ['Hardcore mode', 'i:flame', 'A second save for players who are ready to lose companions and gear. Pick it from Switch save in the top bar or Settings.', [
+        '<b>Music</b> in the Menu opens the player: eight original tracks, skip, shuffle, volume and mute.',
+        '<b>Settings</b> (in the Menu) holds sound, which pop-ups show in the corner, your backup, <b>Replay the tutorial</b> and <b>Open the wiki</b>. On phones, music, full screen and the game version live there too.',
+        '<b>Edit layout</b> in Settings moves or hides parts of the screen, pins the damage meter or fight log under the fight, and picks which tabs sit next to Party. <b>Reset</b> puts it back.']],
+      ['Hardcore mode', 'i:flame', 'A second save for players who are ready to lose companions and gear. Pick it from Switch save in the Menu or Settings.', [
         'Hardcore is its own run with its own hero. Heroes, gold and gear never move between your Normal and Hardcore saves, and you need to be signed in.',
         'A companion who falls is <b>dying for ' + L.HC_DYING + ' seconds</b>. A healer can raise them for <b>' + L.HC_RAISE + 'x the mana</b>. If nobody does, they die for good. With the healer dead, nobody is raised.',
         'If <b>your hero</b> falls, everyone goes back to camp. You keep power level, hero level and skills, but the gear you wore is lost. Rekindle matters more here.',
@@ -8423,7 +8436,7 @@
         '<b>Success</b>: gold, hero XP, Dust and sometimes gear (Deadly and Legendary jobs can bring a region set piece). <b>Failure</b>: they come home and rest a few hours.',
         'On <b>Deadly</b> and <b>Legendary</b> jobs a hired companion can fall and leave. Their gear stays in your bag, and for a day the <b>Mercy Corps</b> can carry them home. Story and Legendary companions never fall.',
         'Ranks: <b>Veteran</b> after 3 wins (+5% odds), <b>Elite</b> after 10 (+10%, 10% faster), <b>Champion</b> after 25 (+15%, 25% more loot).']],
-      ['Hold works', 'i:hammer', 'From Act Two, the Hold’s tents become buildings. Open the Hold (Town on a phone, or the Hold button on the camp card) and press Hold works.', [
+      ['Hold works', 'i:hammer', 'From Act Two, the Hold’s tents become buildings. Open Town and tap Hold works.', [
         '<b>The Barracks</b> (Campfire): 2 more spots at the fire. <b>The Forge</b> (Armorer): +3% party health. <b>The Enchanter’s Tower</b>: 20% less Dust to enchant at the Enchanter.',
         '<b>The Expedition Gate</b>: one more expedition out at once. <b>The Map Room</b>: +5% expedition odds.',
         'Each is a one-time buy with Embers to spend (' + L.HOLD_BUILD.map(x => L.emberPrice(x.h)).sort((a, b) => a - b).filter((v, i, a) => i === 0 || i === a.length - 1).join(' to ') + ' Embers), and is kept through Rekindles and New Playthroughs.']],
@@ -8434,7 +8447,7 @@
       ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
         '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
         'Like region sets, they are bound to your Hold.']],
-      ['The Christmas Road', 'i:star', 'A rift in the Deep leads to a snowy world. A short holiday act, open Dec 24 to 28, 2026 (Eastern time). Tap the Christmas Road button in the fight window.', [
+      ['The Christmas Road', 'i:star', 'A rift in the Deep leads to a snowy world. A short holiday act, open Dec 24 to 28, 2026 (Eastern time). Open To do and tap Christmas Road.', [
         'Twelve stops of ' + L.XMAS_FOES + ' foes, with a boss on every fourth. The foes match your party, so new and deep heroes can all finish. Your floor in the Deep is kept while you walk it.',
         'If your party falls it tries the same stop again, and the stop gets a little easier. Bosses here have no lantern timer.',
         'Foes drop candy canes, up to ' + L.XMAS_CANE_DAY + ' a day. Stops and bosses pay more the first time, and a free present waits each day. It gets better every time, and the special one holds a Glowing Red Nose.',
@@ -8449,10 +8462,10 @@
         'While one runs, its three-step quest line sits at the top of the Guild tab. It counts from the first time you play during the festival.',
         'Finish it for a purse of gold and Dust and a looks-only festival feat (the Longest Night also gives a Frost egg, a looks-only Hatchery pet). During the Thaw, eels also drop spring gifts of Dust.',
         'On Nov 22, 2027, everyone who played in the first year gets the looks-only feat One Year in the Deep.']],
-      ['The Hatchery', 'i:egg', 'Warm eggs from the Deep, hatch them, and raise a pet that walks with your party (Hold, hero level 10).', [
+      ['The Hatchery', 'i:egg', 'Warm eggs from the Deep, hatch them, and raise a pet that walks with your party (Town, hero level 10).', [
         'Your first egg is free. More turn up on guardians (2%), in treasure chests (1%) and on Hard, Deadly and Legendary expeditions (10%), up to 3 a day. Every world boss weekend you fight in brings one more.',
         'Each region leans to one egg kind, and deeper floors roll rarer eggs. Legendary eggs show up from floor 231 and at world boss weekends.',
-        'Put an egg in a nest at the Hatchery (Hold &gt; Hatchery). It hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151.',
+        'Put an egg in a nest at the Hatchery (in Town). It hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151.',
         '<b>Drakeling</b> party damage · <b>Shellback</b> party health · <b>Lantern-moth</b> healing · <b>Owlet</b> critical chance · <b>Magpie</b> gear finds · <b>Glow-newt</b> lantern time on guardians.',
         'One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it when Grown. It grows while it fights beside you; Dust treats add half an hour each, 6 a day.',
         'Tap your pet in the fight to open the Hatchery. Tapping it never strikes the foe.',
@@ -8593,7 +8606,7 @@
         'Merging two items keeps the best enchants of both, as many as the result has sockets.']],
       ['Dust', 'i:dust', 'Scrap gear to get Dust for enchanting.', [
         'Every item you salvage or mass scrap gives Dust as well as gold. Rarer, deeper and upgraded pieces give more.',
-        'Your Dust shows in the top bar. Rekindling keeps it.']],
+        'Tap your gold in the top bar to see your Dust. Rekindling keeps it.']],
       ['Region sets', 's:chest', 'Every region of the Deep has its own four-piece armor set.', [
         'Each region from the Lamplit Cellars to the Rift Threshold drops its own set: a helm, chest, legs and boots, made for whichever classes are in your party.',
         'Pieces only drop on that region’s floors, and rarely. Guardians are your best chance, then chests and elites. Plan on a long hunt for a full set.',
@@ -8640,7 +8653,7 @@
         'The party rests and heals at either. Training party members works anywhere.']],
       ['How camp companions level up', 'i:star', 'Companions resting at the fire get stronger three ways.', [
         '<b>Adventure</b>: bring them into the party with <b>Bring</b>. Party members gain power as they fight and can be trained anywhere.',
-        '<b>Train with gold</b>: each companion at the fire has a <b>Train</b> button on the Camp tab. It works at the main camp on floor 1.',
+        '<b>Train with gold</b>: each companion at the fire has a <b>Train</b> button under Party, At camp. It works at the main camp on floor 1.',
         '<b>Drill</b>: put <b>Marshal Greaves</b> on the Quartermaster job. Up to 3 idle companions (no camp job) each gain 1 power level an hour, up to half your strongest fighter\'s power level, even while you are away.',
         '<b>Auto-train</b> (Lanternholder pass) only spends gold on party members. A companion at the fire keeps its Auto setting and starts again when it rejoins the party.']],
       ['The campfire roster', 'i:users', 'Your party’s 4 companion seats never count. On top of them, the campfire holds 4 resting companions, plus one more at hero levels 10, 20 and 30.', [
@@ -8706,7 +8719,7 @@
     ] },
     { id: 'sigils', name: 'Sigils and perks', icon: 'star', topics: [
       ['Earning Sigils', 'i:star', 'You can earn Sigils without spending money.', [
-        '<b>Daily quests</b> (top bar): 1 Sigil each, 2 more for all three.',
+        '<b>Daily quests</b> (To do): 1 Sigil each, 2 more for all three.',
         'Chests and guardians sometimes hold 1 to 3.',
         'Trade gold for Sigils with other players on the exchange.',
         '<b>Support the game</b> in the Sigil shop gives free one-time Sigils for linking your Discord or itch.io account.']],
@@ -8905,6 +8918,14 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 178, date: 'December 2026', title: 'A tidier Lanternhold', items: [
+      'New lantern look: stone, bronze and brass across the whole game.',
+      'To do opens the Notice Board: events, quests, points to spend and your chapter goal in one list.',
+      'Menu holds Settings, Notifications, the Guide, Music and the rest of the old top row.',
+      'Town is one page: the Hold and its shops, plus the Market, Guild, PvP, Codex and Dashboard.',
+      'Party shows one line per hero. Tap the arrow for details. Your camp is now inside Party.',
+      'Your pack comes first in Gear. Filters and auto-scrap open with a tap.',
+      'On phones each tab is its own page, with a strip that keeps the fight in view.']},
     { v: 177, date: 'December 2026', title: 'Choose your path', items: [
       'Each Rekindle now lets you choose a path for the next descent. Every path has a reward and a cost, and lasts until you Rekindle again.',
       'Path of Greed: twice the gold, but tougher guardians.',
@@ -10844,4 +10865,127 @@
   // v144: the debug handle (the live game state) only exists on a local test server. On the live site it let anyone set
   // their gold or script strikes from the browser console.
   if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, openProfile: id => profileModal(id), boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
+  // ---------- v178 Lantern look (John, 24 Dec 2026: "less cluttered and easier to follow", "more themed with the game") ----------
+  // The top bar keeps the lamp, gold, Embers, To do and Menu. Everything else that sat there lives in the Menu; everything
+  // waiting for the player (events, points to spend, quests, the chapter goal) is one list, the Notice Board. The real
+  // buttons are moved, not copied, so their badges and click handlers keep working.
+  const menuBox = document.createElement('div');
+  menuBox.id = 'menubox'; menuBox.hidden = true; menuBox.setAttribute('role', 'menu');
+  menuBox.innerHTML = '<div class="mb-g" id="mb-main"></div><div class="ltitle">Around the game</div><div class="mb-g" id="mb-more"></div><div class="mb-foot" id="mb-foot"></div>';
+  document.body.appendChild(menuBox);
+  const menuRow = (id, ic, label, go) => { const b = document.createElement('button'); b.className = 'iconbtn'; b.id = id; b.innerHTML = icon(ic); b.setAttribute('aria-label', label); b.dataset.l = label; b.onclick = go; return b; };
+  function menuOpen(on) { menuBox.hidden = !on; $('btn-menu').setAttribute('aria-expanded', on); }
+  { const main = $('mb-main'), more = $('mb-more'), mv = (id, to) => { const e = $(id); if (!e) return; const l = { 'btn-notes': 'Notifications', 'btn-guide': 'Guide', 'btn-settings': 'Settings', 'btn-music': 'Music', 'btn-full': 'Full screen', 'btn-discord': 'Discord' }[id]; if (l) e.dataset.l = l; to.appendChild(e); };
+    main.appendChild(menuRow('mb-chat', 'chat', 'Chat', () => $('btn-chat').click()));
+    ['btn-notes', 'btn-guide', 'btn-settings', 'btn-music', 'btn-full'].forEach(id => mv(id, main));
+    if (CL) more.appendChild(menuRow('mb-slots', 'flame', 'Switch save', () => openSlots()));
+    ['online', 'sigils', 'btn-discord', 'support', 'warstrip'].forEach(id => mv(id, more));
+    mv('ver', $('mb-foot'));
+    // The account button sits in the bar on a computer and in the Menu on a phone.
+    const mq = matchMedia('(max-width:720px)'), acct = () => { const a = $('btn-account'); if (!a) return; if (mq.matches) main.prepend(a); else $('btn-menu').before(a); };
+    acct(); mq.addEventListener ? mq.addEventListener('change', acct) : mq.addListener(acct);
+    $('btn-menu').addEventListener('click', () => menuOpen(menuBox.hidden));
+    menuBox.addEventListener('click', e => { if (e.target.closest('button,a')) menuOpen(false); });
+    document.addEventListener('pointerdown', e => { if (!menuBox.hidden && !menuBox.contains(e.target) && !e.target.closest('#btn-menu')) menuOpen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menuBox.hidden) menuOpen(false); }); }
+  function paintMenuDot() {
+    const n = $('notedot'), c = $('chatdot'), chatHid = !$('btn-chat') || $('btn-chat').hidden;
+    const cn = c && !c.hidden && phone() ? 1 : 0, nn = n && !n.hidden ? 1 : 0;
+    $('menudot').hidden = !(cn || nn); $('mb-chat').hidden = !phone() || chatHid; $('mb-chat').classList.toggle('hasnew', !!cn);
+  }
+  setInterval(paintMenuDot, 1000); paintMenuDot();
+
+  // The Notice Board. Each row: group, title, line, button, what it does, and whether it counts on the To do badge.
+  function todoRows(full) {
+    const r = [], now = Date.now(), add = (g, t, s, b, go, n) => r.push({ g, t, s, b, go, n: n ? 1 : 0 });
+    const chip = id => { const e = $(id); if (!e || e.hidden) return null; const s = e.querySelector('span'), m = e.querySelector('em'); return { s: s ? s.textContent.trim() : e.textContent.trim(), b: m ? m.textContent.trim() : '', wait: !!(m && m.classList.contains('wait')), go: () => e.click() }; };
+    if (!S.hero) return r;
+    if (xmUp()) { const e = $('xmchip'), t = (e.querySelector('b') || {}).textContent || '', dot = !!e.querySelector('.dot'), on = e.classList.contains('on');
+      add(0, 'Christmas Road', dot ? 'Something is waiting for you' : on ? 'You are on the road: ' + t : t === 'Christmas Road' ? 'Open through ' + xmDate(L.XMAS.to) : t, on ? 'See' : 'Go', () => openXmas(), dot); }
+    if (typeof wbState === 'function') { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now)); }
+    { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait); }
+    { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all); } }
+    if (!$('surge').hidden) add(0, 'Lantern Surge', 'Running now. ' + $('surgect').textContent + ' left', 'See', () => $('surge').click());
+    if (!$('mercy').hidden) add(0, 'Mercy’s Blessing', 'Running now. ' + $('mercyct').textContent + ' left', 'See', () => $('mercy').click());
+    const view = v => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle .subseg [data-v="' + v + '"]'); if (b) b.click(); };
+    const hp = L.heroPoints(S), kd = S.kindling || 0, eggs = hatchN(), mail = dTxt('mailn').replace(/\D/g, '');
+    if (hp > 0) add(1, hp + ' stat point' + (hp === 1 ? '' : 's'), 'Make your hero stronger', 'Spend', () => view('stats'), 1);
+    if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1);
+    if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1);
+    if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1);
+    if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
+    const rd = questsReady(), q = L.questState(S);
+    add(2, 'Quests and bounties', rd ? rd + (rd === 1 ? ' reward is' : ' rewards are') + ' ready' : q.filter(x => x.got).length + ' of 3 daily quests done', rd ? 'Claim' : 'See', openQuests, rd);
+    add(2, $('goalch').textContent, $('goaltext').textContent, 'Go', () => $('goal').click());
+    return r;
+  }
+  const TODO_G = ['Events', 'Ready for you', 'Quests and story'];
+  function openTodo() {
+    const r = todoRows(true); let g = -1;
+    modal('<div class="maphead"><div><h2>Notice Board</h2><small>Everything waiting for you, in one place.</small></div><button class="iconbtn" id="td-x" aria-label="Close">&times;</button></div>' +
+      r.map((x, i) => (x.g !== g ? ((g = x.g), '<div class="ltitle">' + TODO_G[g] + '</div>') : '') + '<div class="notice" data-todo="' + i + '"><div><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></div><button class="btn small">' + esc(x.b) + '</button></div>').join(''), md => {
+        md.classList.add('todoboard'); md.querySelector('#td-x').onclick = closeModal;
+        md.querySelectorAll('[data-todo]').forEach(b => b.onclick = () => { closeModal(); r[+b.dataset.todo].go(); });
+      });
+  }
+  $('btn-todo').addEventListener('click', openTodo);
+  function paintTodo() { let n = 0; try { n = todoRows(false).reduce((a, x) => a + x.n, 0); } catch (e) {} const d = $('todoct'); if (d.textContent !== String(n || '')) d.textContent = n || ''; d.hidden = !n; $('btn-todo').setAttribute('aria-label', n ? 'To do, ' + n + ' waiting' : 'To do'); }
+  setInterval(paintTodo, 2000); setTimeout(paintTodo, 300);
+
+  // Phones: every tab is its own page, with one thin line that shows the fight and takes you back to it.
+  function paintStrip() {
+    if (!pageOn || !phone()) return;
+    const w = $('hpbar').style.width || '0%'; $('fs-hp').style.width = w;
+    const t = ($('floor').previousElementSibling.textContent || 'Floor') + ' ' + $('floor').textContent; if ($('fs-floor').textContent !== t) $('fs-floor').textContent = t;
+    const d = $('dps').textContent + '/s'; if ($('fs-dps').textContent !== d) $('fs-dps').textContent = d;
+  }
+  setInterval(paintStrip, 400);
+  $('fstrip').addEventListener('click', () => setPage(false));
+
+  // Party page: heroes are one line each; the arrow (or the row) opens the details. The rest sits behind Tools.
+  document.addEventListener('click', e => {
+    const pv = e.target.closest('[data-pv]'); if (pv) { switchTab(pv.dataset.pv); return; }
+    if (e.target.closest('#ptools')) { partyTools(!$('tab-party').classList.contains('tools')); return; }
+    const gf = e.target.closest('[data-gfold]'); if (gf) { const c = 'g' + gf.dataset.gfold; $('tab-gear').classList.toggle(c); updateGear(true); return; }
+  });
+  $('seats').addEventListener('click', e => {
+    const so = e.target.closest('[data-sopen]'), row = e.target.closest('.seat[data-sid]');
+    if (!row || (!so && e.target.closest('button,a,[data-prof],[data-tip]'))) return;
+    seatOpen = seatOpen === row.dataset.sid ? null : row.dataset.sid; updateSeats(true);
+  });
+  function paintPartySeg() { const c = S.unlocked.filter(x => !S.party.includes(x)).length; document.querySelectorAll('.partyseg').forEach(s => { const h = '<button data-pv="party" class="' + (tab === 'party' ? 'on' : '') + '">In the party <em>' + S.party.filter(Boolean).length + '</em></button><button data-pv="camp" class="' + (tab === 'camp' ? 'on' : '') + '">At camp <em>' + c + '</em></button>'; if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } }); }
+  setInterval(paintPartySeg, 1000); paintPartySeg();
+
+  // Town: the Hold's street on top, every place in it, then the signs to Market, Guild, PvP, Codex and Dashboard.
+  function holdThumb(id, st) {
+    const H = window.LHHold, lot = H && H.LOTS(st).find(l => l[0] === id); if (!lot) return '';
+    const w = Math.min(id === 'camp' ? 120 : 160, lot[2] - lot[1]), z = 46 / w, x = (lot[1] + lot[2]) / 2 - w / 2, y = id === 'camp' ? 290 : 365 - w;
+    return '<span class="tth" style="background-image:url(' + holdSceneUrl(st) + ');background-size:' + (H.W * z).toFixed(1) + 'px ' + (H.H * z).toFixed(1) + 'px;background-position:' + (-x * z).toFixed(1) + 'px ' + (-y * z).toFixed(1) + 'px"></span>';
+  }
+  let townKey = '';
+  function paintTownPage(force) {
+    const box = $('townbox'); if (!box || tab !== 'town') return;
+    const st = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
+    const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '';
+    const key = JSON.stringify([st, eggs, mail, L.hatchOpen(S), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    if (!force && key === townKey) return; townKey = key;
+    const place = (id, n, sub, pic, dot) => '<button class="tplace" data-hold="' + id + '">' + (pic || '<span class="tth">' + icon(id === 'hatch' ? 'egg' : id === 'works' ? 'hammer' : id === 'map' ? 'map' : 'lamp') + '</span>') + '<span><b>' + esc(n) + (dot ? ' <i class="tdot">' + dot + '</i>' : '') + '</b><small>' + esc(sub) + '</small></span></button>';
+    const SHORT = { camp: 'Rest, heal, change gear', ench: 'Enchant, disenchant', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
+    const tents = holdTents().map(([id, n, , , sub]) => { const nn = holdName(id, n); return place(id, n, nn !== n ? nn : SHORT[id] || sub, holdThumb(id, st)); });
+    if (L.hatchOpen(S)) tents.push(place('hatch', 'Hatchery', 'Warm eggs, raise pets', '', eggs));
+    if (L.npPlus(S) || L.holdOpen(S)) tents.push(place('workswin', 'Hold works', 'Build and repair', holdThumb('works', st) || '<span class="tth">' + icon('hammer') + '</span>'));
+    tents.push(place('map', 'Map', 'Floors you have reached'));
+    const old = box.querySelector('.hstreet'), sx = old ? old.scrollLeft : 0;
+    box.innerHTML = '<div class="ltitle">The Hold' + helpQ('camp', '') + '</div>' + holdStreet() + '<div class="tplaces">' + tents.join('') + '</div><div class="ltitle">Around town</div><div class="tsigns">' +
+      signs.map(b => '<button class="tsign' + (b.classList.contains('locked') ? ' locked' : '') + '" data-tsign="' + b.dataset.tab + '">' + (b.classList.contains('locked') ? icon('lock') : '') + '<span>' + esc(b.querySelector('span').textContent.trim()) + '</span>' + (b.dataset.tab === 'market' && mail ? '<i class="tdot">' + esc(mail) + '</i>' : '') + '</button>').join('') + '</div>';
+    const ns = box.querySelector('.hstreet'); if (ns) ns.scrollLeft = sx;
+  }
+  setInterval(() => paintTownPage(false), 1500);
+  $('tab-town').addEventListener('click', e => {
+    const s = e.target.closest('[data-tsign]'); if (s) { document.querySelector('.tabs [data-tab="' + s.dataset.tsign + '"]').click(); return; }
+    const b = e.target.closest('[data-hold]'); if (b) holdGo(b.dataset.hold);
+  });
+  $('townback').addEventListener('click', () => switchTab('town'));
+  paintNav();
+
 })();

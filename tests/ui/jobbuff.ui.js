@@ -27,7 +27,7 @@ const make = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Te
     T.ok(d.txt && /Prospector/.test(d.txt) && d.txt.includes('+' + want.out + '%') && d.txt.includes('+' + want.gear + '% from gear') && d.now, `${size}: gear doll shows the Prospector job tile (${d.txt})`);
     T.ok(d.pageW <= d.vw, `${size}: no sideways scroll on the Gear tab`);
     // Camp tab card + job pickers
-    await pg.click('[data-tab=camp]'); await pg.waitForTimeout(300);
+    await pg.evaluate(() => document.querySelector('.tabs [data-tab=party]').click()); await pg.click('#tab-party [data-pv=camp]'); await pg.waitForTimeout(300);
     if (shots) { await pg.evaluate(() => document.querySelector('[data-jobfor=bramble]').closest('.seat').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(150); await pg.screenshot({ path: shots + '/camp-' + size + '.png' }); }
     const c = await pg.evaluate(() => { const b = document.querySelector('[data-jobfor=bramble]'), card = b && b.closest('.seat'), g = card && card.querySelector('.jobline .gearb'); return g && g.textContent; });
     T.ok(c === 'gear +' + want.gear + '%', `${size}: Camp card job line has the gear tag (${c})`);

@@ -12,8 +12,8 @@ const shot2 = (pg, size) => SH && pg.screenshot({ path: SH + '/chip-' + size + '
     const shot = async n => { if (SH) await pg.screenshot({ path: SH + '/' + n + '-' + size + '.png' }); };
     const S = f => pg.evaluate('(() => { const S = window.LHDebug.S, L = window.LHDebug.L || window.LH; return (' + f + '); })()');
     await shot2(pg, size);
-    T.ok(await pg.locator('#xmchip').isVisible() && /Christmas Road/.test(await pg.textContent('#xmchip')), size + ': the chip shows');
-    await pg.click('#xmchip'); await pg.waitForTimeout(400); await shot('road');
+    await pg.click('#btn-todo'); await pg.waitForTimeout(300); T.ok(/Christmas Road/.test(await pg.textContent('#modalbody')), size + ': the Notice Board has the road');
+    const toRoad = () => pg.locator('#modalbody .notice', { hasText: 'Christmas Road' }).first().click(); await toRoad(); await pg.waitForTimeout(400); await shot('road');
     await pg.click('[data-xm=gift]'); T.ok(await S('S.xmas.canes') === 30, size + ': today’s present');
     await S('S.xmas.canes = 900'); await pg.click('[data-xmtab=shop]'); await pg.waitForTimeout(900); await shot('stall');
     T.ok(await pg.evaluate(() => { const b = document.getElementById('modalbody'); return b.scrollWidth <= b.clientWidth + 1; }), size + ': nothing runs off the side');
@@ -45,7 +45,7 @@ const shot2 = (pg, size) => SH && pg.screenshot({ path: SH + '/chip-' + size + '
     await S('(S.foe.hp = 1, Object.keys(S.levels).forEach(k => S.levels[k] = 400), 1)'); await pg.waitForTimeout(4500);
     T.ok(await S('!S.xmas.on && S.floor >= 51 && !!S.xmas.star'), size + ': finished and back in the Deep'); T.ok(/The Star on the Tree/.test(await pg.textContent('#modalbody')), size + ': the closing scene'); await shot('end');
     for (let i = 0; i < 5; i++) await pg.click('#s-next'); await pg.waitForTimeout(300); T.ok(/Floor/.test(await pg.textContent('.floorname')), size + ': header back to the floor');
-    await pg.click('#xmchip'); await pg.waitForTimeout(300); T.ok(/All twelve lights/.test(await pg.textContent('#modalbody')), size + ': road shows as done');
+    await clear(pg); await pg.click('#btn-todo'); await pg.waitForTimeout(300); await toRoad(); await pg.waitForTimeout(300); T.ok(/All twelve lights/.test(await pg.textContent('#modalbody')), size + ': road shows as done');
     T.ok(!errs.length, size + ': no errors ' + errs.slice(0, 2)); await ctx.close();
   }));
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);
