@@ -10,6 +10,17 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 
 - `GUIDE` in ui.js holds every topic, in order: 84 topics in eleven groups (new: Events, After the story). The wiki reads the array as text, so never add topics from outside it (the old add-on block kept Ascension, the Crystal and Perks off the wiki).
 - A `data-gtopic` or `helpQ` link finds its topic by title in any group. tests/ui/guide.ui.js opens every card and checks every "?" link.
+- Kyvia, 24 Dec (feature-requests): the loot pop-up switch is now three (`TOAST_KINDS` loot, daily, recipe). `settings.lootSplit` marks a save as moved over: loot off also turns daily off, recipes start on. Test: tests/ui/notif.ui.js.
+
+## Hotfix after v179: first-hour bugs (24 Dec 2026)
+
+From a fresh-save playthrough of the first hour. Client only, no rules or numbers changed on purpose; no patch note, so no pop-up.
+- Descend: a second defeat during the 75 s rest was taken for farming, so Descend stayed off for good. `retryLater` now keeps a resting party as descending. 20 simulated first hours: 12 got stuck before, 0 after; mean deepest floor 34.8 to 38.1.
+- The Next hint uses `betterFor` (what Equip best uses), so it clears once the gear is on. `isUpgrade` also counts worn pieces: don't use it for hints.
+- The item card switches to a hero who can wear the piece when the picked one can't yet.
+- A new tutorial step waits while the player reads another page (Gear, Skills, Town), and its card moves off what it points at on phones.
+- Start screen: "Begin the descent" was gold on gold, and the new-player tag covered Iron Covenant.
+- Tests: tests/descend.test.js (6 and 7), tests/ui/firsthour.ui.js.
 
 ## Hotfix after v179: Mass scrap can pay in forge parts
 

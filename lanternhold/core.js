@@ -1,4 +1,4 @@
-/* lh-build 202612242132 */
+/* lh-build 202612242256 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -5467,8 +5467,9 @@
   // After a wipe or a failed guardian the party falls back a floor and rests RETRY_AFTER seconds. If Descend was on it
   // switches back on. If it was off (farming), the party returns to the farmed floor and Descend stays off: v160 fix,
   // Kyvia (Discord 2 Dec 2026) saw Descend switch itself on a minute after each failed guardian while farming.
+  // A second defeat during that rest finds Descend off only because of the rest, so it still counts as descending.
   function retryLater(s, now) {
-    s.retryF = s.autoAdvance ? 0 : s.floor;
+    s.retryF = s.autoAdvance || (s.retryAt && !s.retryF) ? 0 : s.floor;
     s.autoAdvance = false; s.retryAt = now + RETRY_AFTER * 1000;
   }
   function stopRetry(s) { s.retryAt = 0; s.retryF = 0; }
