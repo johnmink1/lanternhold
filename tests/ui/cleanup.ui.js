@@ -25,17 +25,11 @@ const shot = async (pg, n, size) => { if (process.env.SHOTS) { await pg.waitForT
     T.ok(!fc.slim && fc.hold && /1/.test(fc.dot), `${size}: Camp tab keeps the full card with a Hold button and the egg count (${fc.dot})`);
     await shot(pg, 'camp', size);
     await pg.evaluate(() => document.querySelector('#campbar2 [data-camp="hold"]').click()); await pg.waitForTimeout(600);
-    const hd = await pg.evaluate(() => { const m = document.getElementById('modal'); return { open: !m.hidden && /The Hold/.test(m.textContent), arm: [...m.querySelectorAll('.holdtents button')].map(b => b.textContent), works: /Hold works/.test(m.textContent) && !/Rebuild the Hold/.test(m.textContent) }; });
-    T.ok(hd.open && hd.arm.some(t => /^Armorer.*The Forge/.test(t)) && hd.arm.some(t => /^Campfire.*The Barracks/.test(t)) && hd.works, `${size}: Hold opens, buttons keep job names with the building (${hd.arm.join(' | ')})`);
-    await shot(pg, 'hold', size); await clear(pg);
-    if (size === 'phone') {
-      await pg.evaluate(() => document.querySelector('.tabs [data-town]').click()); await pg.waitForTimeout(300);
-      const tm = await pg.evaluate(() => { const m = document.getElementById('townmenu'); return m ? [...m.querySelectorAll('button')].map(b => b.textContent.trim()) : []; });
-      T.ok(/^The Hold/.test(tm[0] || ''), `phone: Town menu starts with The Hold (${tm.join(', ')})`);
-      await shot(pg, 'town', size);
-      await pg.evaluate(() => document.querySelector('#townmenu [data-tohold]').click()); await pg.waitForTimeout(500);
-      T.ok(await pg.evaluate(() => !document.getElementById('modal').hidden && /The Hold/.test(document.getElementById('modal').textContent)), 'phone: Town > The Hold opens the Hold'); await clear(pg);
-    }
+    const hd = await pg.evaluate(() => { const m = document.getElementById('townbox'); return { open: !document.getElementById('tab-town').hidden && document.getElementById('modal').hidden, arm: [...m.querySelectorAll('.tplace')].map(b => b.textContent), works: /Hold works/.test(m.textContent) }; });
+    T.ok(hd.open && ['Campfire', 'Armorer', 'Enchanter', 'Store', 'Hatchery'].every(n => hd.arm.some(t => t.includes(n))) && hd.works, `${size}: Hold opens on the Town page (${hd.arm.join(' | ')})`);
+    await shot(pg, 'hold', size);
+    const sg = await pg.evaluate(() => [...document.querySelectorAll('#townbox [data-tsign]')].map(b => b.textContent.trim()));
+    T.ok(sg.length === 5, `${size}: five Town signs (${sg.join(', ')})`);
     // Guild switch
     await tabTo('guild'); await pg.waitForTimeout(600);
     const gs = await pg.evaluate(() => ({ btn: [...document.querySelectorAll('#guildseg button')].map(b => b.textContent), h: document.getElementById('tab-guild').scrollHeight }));
@@ -44,7 +38,7 @@ const shot = async (pg, n, size) => { if (process.env.SHOTS) { await pg.waitForT
     T.ok(await pg.evaluate(() => !!document.getElementById('npcg') && !document.getElementById('expb') && !document.getElementById('grow')), `${size}: Hire shows only the NPC Guild`);
     await shot(pg, 'guild-hire', size);
     await tabTo('party'); await pg.waitForTimeout(300); await pg.evaluate(() => document.getElementById('f-recruit').click()); await pg.waitForTimeout(500);
-    const pl = await pg.evaluate(() => { const g = document.getElementById('grow'), t = document.getElementById('tab-guild'); return g ? Math.round(g.getBoundingClientRect().top - t.getBoundingClientRect().top) : -1; });
+    const pl = await pg.evaluate(() => { const g = document.getElementById('grow'), t = document.getElementById('guildseg'); return g ? Math.round(g.getBoundingClientRect().top - t.getBoundingClientRect().top) : -1; });
     T.ok(pl >= 0 && pl < 200, `${size}: Recruit players lands on the Players Guild (${pl}px down, was 2,618 / 3,126)`);
     // wallet
     await pg.evaluate(() => document.querySelector('.purse .stat.gold').click()); await pg.waitForTimeout(400);

@@ -1,4 +1,4 @@
-/* lh-build 202612241655 */
+/* lh-build 202612241737 */
 /* Lanternhold intro: "Why we fight". A short cinematic that plays the first time someone opens the game.
    Skippable at any time, replayable from Settings (window.LHIntro.play()). Seen flag: localStorage "lh_intro". */
 (function () {
@@ -41,8 +41,8 @@
 #lh-intro .i-sc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:0;visibility:hidden;
   transform:scale(1.04);transition:opacity .9s ease,transform 1.4s cubic-bezier(.2,.7,.2,1),visibility 0s linear .9s;padding:0 4px}
 #lh-intro .i-sc.on{opacity:1;visibility:visible;transform:none;transition:opacity .9s ease,transform 1.4s cubic-bezier(.2,.7,.2,1),visibility 0s}
-#lh-intro .i-eyebrow{font:600 12px/1 'Chakra Petch',sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#f5c242;opacity:.85}
-#lh-intro h1,#lh-intro h2{font-family:'Chakra Petch',sans-serif;margin:0;font-weight:700;letter-spacing:.06em}
+#lh-intro .i-eyebrow{font:600 12px/1 'Cinzel',sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#f5c242;opacity:.85}
+#lh-intro h1,#lh-intro h2{font-family:'Cinzel',sans-serif;margin:0;font-weight:700;letter-spacing:.06em}
 #lh-intro h1{font-size:clamp(40px,10vw,84px);line-height:1.05;text-transform:uppercase;color:#f5c242;text-shadow:0 0 22px rgba(245,194,66,.35)}
 #lh-intro h1 .i-word{display:inline-block;white-space:nowrap;font-weight:inherit}
 #lh-intro h1 span{display:inline-block;opacity:0;transform:translateY(18px) scale(.9);filter:blur(6px);color:#f5c242;
@@ -60,7 +60,7 @@
 @keyframes lhiF{0%{transform:scale(1,1)}50%{transform:scale(.94,1.06)}100%{transform:scale(1.04,.95)}}
 #lh-intro .i-sc.on .i-lamp .i-halo{animation:lhiH 2.4s ease-in-out infinite alternate}
 @keyframes lhiH{from{opacity:.55}to{opacity:1}}
-#lh-intro .i-tapgo{margin-top:8px;font:600 13px/1 'Chakra Petch',sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#f5c242;animation:lhiB 1.8s ease-in-out infinite}
+#lh-intro .i-tapgo{margin-top:8px;font:600 13px/1 'Cinzel',sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#f5c242;animation:lhiB 1.8s ease-in-out infinite}
 @keyframes lhiB{0%,100%{opacity:.35}50%{opacity:1}}
 #lh-intro .i-crack{width:min(80vw,420px);height:auto;overflow:visible}
 #lh-intro .i-crack path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900}
@@ -77,7 +77,7 @@
 #lh-intro .i-hero{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0}
 #lh-intro .i-sc.on .i-hero{animation:lhiP .8s cubic-bezier(.2,.9,.3,1.2) forwards}
 #lh-intro .i-hero img{width:clamp(54px,15vw,108px);filter:drop-shadow(0 6px 14px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(245,194,66,.25))}
-#lh-intro .i-hero b{font:600 clamp(10px,2.6vw,13px)/1 'Chakra Petch',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f5c242}
+#lh-intro .i-hero b{font:600 clamp(10px,2.6vw,13px)/1 'Cinzel',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f5c242}
 @keyframes lhiP{from{opacity:0;transform:translateY(40px) scale(.8)}to{opacity:1;transform:none}}
 #lh-intro .i-big{font-size:clamp(46px,13vw,110px)!important;letter-spacing:.04em!important}
 #lh-intro .i-sc.on .i-flash{position:absolute;inset:-20%;background:radial-gradient(circle,rgba(255,230,170,.9),rgba(245,194,66,.25) 30%,transparent 60%);
@@ -90,18 +90,18 @@
 #lh-intro .i-cause{background:linear-gradient(180deg,rgba(20,30,50,.92),rgba(11,18,32,.92));border:1px solid #2a3650;border-radius:14px;padding:16px 12px;
   display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 0 0 1px rgba(245,194,66,.06) inset,0 10px 30px rgba(0,0,0,.4)}
 #lh-intro .i-cause svg{width:34px;height:34px;color:#f5c242;filter:drop-shadow(0 0 8px rgba(245,194,66,.45))}
-#lh-intro .i-cause b{font:700 15px/1.2 'Chakra Petch',sans-serif;color:#fff;letter-spacing:.02em}
+#lh-intro .i-cause b{font:700 15px/1.2 'Cinzel',sans-serif;color:#fff;letter-spacing:.02em}
 #lh-intro .i-cause div{display:flex;flex-direction:column;gap:4px}
 #lh-intro .i-cause small{font-size:12.5px;line-height:1.4;color:#9fb0c8}
 #lh-intro .i-give p.i-line{font-size:clamp(15px,3.6vw,18px)}
 #lh-intro .i-give .i-foot{font-size:13.5px;color:#9fb0c8;max-width:36em;margin:0}
-#lh-intro .i-btn-go{font:700 15px/1 'Chakra Petch',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#1a1204;cursor:pointer;
+#lh-intro .i-btn-go{font:700 15px/1 'Cinzel',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#1a1204;cursor:pointer;
   background:linear-gradient(180deg,#ffe08a,#f5c242 55%,#d89b1c);border:0;border-radius:12px;padding:16px 30px;min-height:48px;
   box-shadow:0 0 0 1px rgba(255,240,200,.5) inset,0 8px 28px rgba(245,194,66,.35)}
 #lh-intro .i-btn-go:hover{filter:brightness(1.08)}
 #lh-intro a.i-why{color:#f5c242;font-size:14px;text-decoration:none;border-bottom:1px solid rgba(245,194,66,.4);padding-bottom:2px}
 #lh-intro .i-skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:3;background:rgba(11,18,32,.7);color:#cdd7e6;
-  border:1px solid #2a3650;border-radius:999px;font:600 12px/1 'Chakra Petch',sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:11px 16px;cursor:pointer}
+  border:1px solid #2a3650;border-radius:999px;font:600 12px/1 'Cinzel',sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:11px 16px;cursor:pointer}
 #lh-intro .i-skip:hover{color:#fff;border-color:#f5c242}
 #lh-intro .i-dots{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;display:flex;gap:8px;justify-content:center;z-index:3}
 #lh-intro .i-dots i{width:7px;height:7px;border-radius:50%;background:#2a3650;transition:background .4s,transform .4s}

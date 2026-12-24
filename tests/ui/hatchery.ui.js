@@ -20,9 +20,9 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     T.ok(pw, `${size}: the walking pet shows in the arena`);
     if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/arena-' + size + '.png' });
     await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.camp = 'hold'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(600);
-    const hb = await pg.evaluate(() => { const b = document.getElementById('hold-hatch'); return b ? b.textContent : ''; });
+    const hb = await pg.evaluate(() => { const b = document.querySelector('#townbox [data-hold=hatch]'); return b ? b.textContent : ''; });
     T.ok(/Hatchery\s*1/.test(hb), `${size}: Hold has a Hatchery button with 1 egg ready (${hb})`);
-    await pg.evaluate(() => document.getElementById('hold-hatch').click()); await pg.waitForTimeout(800);
+    await pg.evaluate(() => document.querySelector('#townbox [data-hold=hatch]').click()); await pg.waitForTimeout(800);
     const h = await pg.evaluate(() => { const m = document.getElementById('modal'), b = document.getElementById('hatchbody'); return { txt: m.textContent, nests: b.querySelectorAll('.nest').length, eggs: b.querySelectorAll('.egg').length, pets: b.querySelectorAll('.petcard').length, imgs: [...b.querySelectorAll('img')].filter(i => !i.naturalWidth).length, wide: b.scrollWidth > b.clientWidth + 2 }; });
     T.ok(h.nests === 2 && h.eggs === 3 && h.pets === 3, `${size}: 2 nests (one locked), 3 eggs, 3 pets (${h.nests}/${h.eggs}/${h.pets})`);
     T.ok(!h.imgs, `${size}: every pet and egg picture loads (${h.imgs} broken)`);

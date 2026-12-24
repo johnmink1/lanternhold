@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- lh-build 202612241655 -->
+<!-- lh-build 202612241737 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -60,11 +60,11 @@ for(var i=0;i<M.length&&!r;i++)if(M[i][0].test(h))r=M[i][1];
 if(!r)r=("web-"+h.replace(/[^a-z0-9]+/g,"-")).slice(0,24).replace(/-+$/,"")}
 ls.setItem("lh_ref",r.toLowerCase())})()}catch(e){}</script>
 <script>/* Inside Discord (Activity frame), or localhost with ?discord=mock: load the Discord SDK and the Activity glue (discord/boot.js). */
-if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202612241655"><\/script><script src="discord/boot.js?v=202612241655"><\/script>');</script>
+if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202612241737"><\/script><script src="discord/boot.js?v=202612241737"><\/script>');</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612241655">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=202612241737">
 </head>
 <body>
 <div id="app">
@@ -85,6 +85,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
       <button class="stat hudchip mercy" id="mercy" data-tip="Mercy's Blessing is active. Tap for details." hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7-4.4-9.3-9C1 8.6 3 5 6.5 5c2 0 3.6 1.1 4.5 2.6h2C13.9 6.1 15.5 5 17.5 5 21 5 23 8.6 21.3 12 19 16.6 12 21 12 21zM11 9v2.5H8.5v2H11V16h2v-2.5h2.5v-2H13V9z"/></svg><span id="mercyct"></span></button>
       <button class="stat hudchip surge" id="surge" data-tip="Lantern Surge: +25% gold and XP for everyone. Tap for details." hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg><span id="surgect"></span></button>
     <a class="support" id="support" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24"><use href="#i-cup"/></svg><span>Support the dev</span></a>
+    <button class="hbtn" id="btn-todo" type="button" data-tip="Everything waiting for you, in one place"><span>To do</span><em id="todoct" hidden></em></button>
     <button class="updatebtn" id="btn-update" hidden><svg viewBox="0 0 24 24"><use href="#i-refresh"/></svg><span>Update ready</span></button>
             <button class="account" id="btn-account" hidden aria-label="Sign in"></button>
     <button class="iconbtn" id="btn-notes" aria-label="Notifications" data-tip="Notifications: reread recent pop-ups"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg><i id="notedot" hidden></i></button>
@@ -93,6 +94,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
     <button class="iconbtn" id="btn-guide" aria-label="Guide" data-tip="Guide: how everything works"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
     <button class="iconbtn" id="btn-settings" aria-label="Settings" data-tip="Settings"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
     <button class="iconbtn" id="btn-full" aria-label="Full screen" aria-pressed="false" data-tip="Full screen: hide the browser and fill your screen (Esc to leave)" hidden><svg viewBox="0 0 24 24"><path id="fullpath" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button class="hbtn" id="btn-menu" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="lbl">Menu</span><i id="menudot" hidden></i></button>
   </header>
   <a class="warstrip" id="warstrip" href="https://war.born2gamellc.com/" target="_blank" rel="noopener" title="Open the Grand War war room">
     <span class="ws-brand">Born <i>2</i> Game &middot; The Grand War</span>
@@ -102,6 +104,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
     <span class="ws-go">War room &#8599;</span>
   </a>
 
+  <button id="fstrip" type="button" aria-label="Back to the fight"><svg viewBox="0 0 24 24"><use href="#i-sword"/></svg><span id="fs-floor">Floor 1</span><i><u id="fs-hp"></u></i><span id="fs-dps"></span></button>
   <main class="layout">
     <section class="stage">
       <div class="stagehead">
@@ -138,7 +141,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         <div class="foemods" id="foemods"></div>
         <div class="bar hp"><i id="hpbar"></i><b id="wardbar"></b><span id="hptext">10 / 10</span></div>
         <div class="lrow"><div class="bar lantern vh" id="lanternwrap"><i id="lanternbar"></i><span id="lanterntext">Lantern oil 30s</span></div><button class="btn small oilbtn" id="b-oil" hidden>Pour lantern oil</button></div>
-        <div class="toggles"><label class="auto"><input type="checkbox" id="auto" checked> <span>Descend automatically</span></label><label class="auto"><input type="checkbox" id="autocast" checked> <span>Use abilities automatically</span></label></div>
+        <div class="toggles"><label class="auto"><input type="checkbox" id="auto" checked> <span>Auto descend</span></label><label class="auto"><input type="checkbox" id="autocast" checked> <span>Auto skills</span></label></div>
       </div>
 
       <div class="tonicbar" id="tonicbar" hidden></div>
@@ -160,7 +163,10 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         <button class="onlyphone townbtn" data-town="1" aria-haspopup="true"><svg><use href="#i-lamp"/></svg><span>Town</span><i id="towndot" class="tdot" hidden></i></button>
         <button data-tab="admin" id="tabadmin" hidden><svg><use href="#i-lock"/></svg><span>Admin</span></button>
       </nav>
+      <button id="townback" type="button">&lsaquo; Town</button>
+      <div class="tabbody" id="tab-town" hidden><div id="townbox"></div></div>
       <div class="tabbody" id="tab-party">
+        <div class="ptop"><div class="seg partyseg"></div><button class="btn ghost small" id="ptools" type="button" aria-expanded="false">Tools</button></div>
         <div id="campbar"></div>
         <div class="buybar"><span>Train</span><div class="seg" id="buyseg"><button data-n="1" class="on">x1</button><button data-n="10">x10</button><button data-n="25">x25</button><button data-n="max">Max</button></div></div>
         <div class="formhead"><span><b>Marching order</b> <i class="tipi" data-tip="The top of the list stands at the front, nearest the monsters. Tanks up front, healers in the middle, and watch the back for ambushes.">i</i></span><span class="fbtns"><button class="btn ghost small" id="f-recruit">Recruit players</button><button class="btn ghost small" id="f-auto">Auto-arrange</button><button class="btn ghost small" id="f-train">Damage test</button></span></div>
@@ -173,6 +179,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
       </div>
       <div class="tabbody" id="tab-dash" hidden><div id="dashbox"></div></div>
       <div class="tabbody" id="tab-camp" hidden>
+        <div class="ptop"><div class="seg partyseg"></div></div>
         <div id="campbar2"></div>
         <div id="benchwrap" class="camp"><h3 class="sub">Campfire <i class="tipi" data-tip="Companions resting by the fire work camp jobs that help the whole party, even while you are deep below. Train them to make their jobs count for more.">i</i></h3><div id="bench"></div><div id="campnext"></div></div>
       </div>
@@ -252,10 +259,8 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         <div class="relics" id="relics"></div>
       </div>
         <div class="cx" id="cx-stats" hidden>
-        <h3 class="sub">Feats <small>each adds +1% party damage</small></h3>
-        <div class="feats" id="feats"></div>
-        <h3 class="sub">Ledger</h3>
-        <dl class="ledger" id="ledger"></dl>
+        <details class="fold" open><summary>Ledger</summary><dl class="ledger" id="ledger"></dl></details>
+        <details class="fold"><summary>Feats <small>each adds +1% party damage</small></summary><div class="feats" id="feats"></div></details>
       </div>
       </div>
     </aside>
@@ -325,14 +330,14 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
   window.LH_CLOUD = { region: "us-east-1", clientId: "191dppk0cud8d3bdgh3lbmgjr2", api: "https://nyu3u8gc73.execute-api.us-east-1.amazonaws.com" };
 </script>
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<script>window.LH_BUILD = "202612241655";</script>
+<script>window.LH_BUILD = "202612241737";</script>
 <script>window.LH_SUPPORT_URL = "https://buymeacoffee.com/born2gamellc"; /* Buy Me a Coffee page; the button stays hidden while this is empty */</script>
-<script src="music.js?v=202612241655"></script>
-<script src="core.js?v=202612241655"></script>
-<script src="sprites.js?v=202612241655"></script>
-<script src="vector.js?v=202612241655"></script>
-<script src="holdart.js?v=202612241655"></script>
-<script src="ui.js?v=202612241655"></script>
-<script src="intro.js?v=202612241655"></script>
+<script src="music.js?v=202612241737"></script>
+<script src="core.js?v=202612241737"></script>
+<script src="sprites.js?v=202612241737"></script>
+<script src="vector.js?v=202612241737"></script>
+<script src="holdart.js?v=202612241737"></script>
+<script src="ui.js?v=202612241737"></script>
+<script src="intro.js?v=202612241737"></script>
 </body>
 </html>
