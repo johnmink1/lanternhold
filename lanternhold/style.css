@@ -1,4 +1,4 @@
-/* lh-build 202612241957 */
+/* lh-build 202612242101 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3665,3 +3665,18 @@ details.fold>summary small{font:500 12.5px var(--body);color:var(--muted)}detail
 .notice{cursor:pointer}
 @media (max-width:360px){#tab-party #seats .seat:not(.open) .you{display:none}.tplace b{font-size:11.5px;letter-spacing:0}.tplace{gap:6px}.tplace .tth{width:32px}#menubox .iconbtn,#menubox .account,#menubox .onlinect,#menubox .stat.sigils,#menubox .support,#menubox .warstrip{padding:0 7px;gap:6px;font-size:12.5px;min-width:0}.stage .foe #lanterntext{font-size:9px}}
 .tmute{display:inline-block;margin:2px 0 -4px -6px;padding:5px 6px;background:none;border:0;color:#6b4a22;font:600 12.5px var(--body);text-decoration:underline;text-underline-offset:2px;cursor:pointer}.notice.muted{opacity:.72}.notice.muted::before{background:#8a7a5c}
+
+/* v179 the Forge and satchels */
+.fgrow{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid #6b4c26;border-radius:9px;background:linear-gradient(#33261d,#261b15);margin-bottom:7px;text-align:left}
+.fgrow.ready{border-color:#f5c242;box-shadow:0 0 0 1px rgba(245,194,66,.35)}
+.fgart{width:48px;height:48px;flex:none;border-radius:10px;border:2px solid var(--rc);background:#120c09;padding:4px;box-shadow:0 0 10px color-mix(in srgb,var(--rc) 30%,transparent)}
+.fgart svg,.fgart img{width:100%;height:100%;display:block;object-fit:contain}
+.fgrow.unk .fgart{border-style:dashed;box-shadow:none}.fgrow.unk .fgart>*{filter:brightness(0) invert(.35)}.fgrow.unk .fgtx b{color:#a8967b}
+.fgtx{flex:1;min-width:0}.fgtx b{display:block;color:#f7e6c2;font-size:14.5px}.fgtx small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}.fgtx em{font-style:normal;font-weight:700;color:var(--rc)}.fgtx small span{display:block}.fgtx .fgpw{color:#ffc98a}
+.fgrt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:124px;text-align:right;font-size:13px;color:var(--muted)}.fgrt b{color:#f5c242;font-size:14px}.fgrt small{font-size:12.5px}.fgrt small.short{color:#ff9d8a}.fgrt .btn{white-space:nowrap}.fgrt .btn svg{width:14px;height:14px}
+.fgbar{display:block;height:7px;border-radius:4px;background:#120c09;border:1px solid #4a3419;overflow:hidden;margin-top:5px}.fgbar i{display:block;height:100%;background:linear-gradient(90deg,#c8952a,#f5c242)}
+.fgbreak{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px}.fgchips{display:flex;gap:5px;flex-wrap:wrap}.fgchips .ewchip{padding:6px 10px}
+#enchpanel .ltitle,.modal .fgrow+.ltitle{margin-top:12px}.ltitle em{font:500 12.5px Inter,sans-serif;color:var(--muted);letter-spacing:0;text-transform:none}
+.fgmore{display:block;margin:2px auto 0}
+.dsatchel{grid-column:1/-1;width:100%;cursor:pointer}.dsatchel .fgrow{margin:2px 0 0}.pwfx b{color:#ffc98a}
+.fgchips .ewchip.sel{background:#4a3218;border-color:#f5c242;box-shadow:none}

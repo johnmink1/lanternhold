@@ -1,4 +1,4 @@
-/* lh-build 202612241957 */
+/* lh-build 202612242101 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1287,7 +1287,9 @@
       case 'rset': flog('loot', 'Region set piece: <b class="r-set" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
       case 'goblinsack': flog('loot', '<b class="r-goblin" style="color:var(--rc)">The Loot Goblin dropped his Sack!</b>'); break;
       case 'loot': flog('loot', 'Found <b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
-      case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + fmt(e.gold) + ' gold, ' + e.dust + ' Dust'); break;
+      case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + (e.parts ? partNum(e.parts) + ' parts' : fmt(e.gold) + ' gold, ' + e.dust + ' Dust')); break;
+      case 'recipe': flog('loot', 'Found a recipe: <b class="r-' + L.RECIPE_BY[e.id].rar + '" style="color:var(--rc)">' + esc(L.RECIPE_BY[e.id].name) + '</b>'); break;
+      case 'satchel': flog('loot', 'Found a satchel: <b class="r-' + L.satchelById(e.id).rar + '" style="color:var(--rc)">' + esc(L.satchelById(e.id).name) + '</b>'); break;
       case 'bagfull': flog('loot', 'Your bag is full: left ' + esc(L.gearName(e.item)) + ' behind'); if (Date.now() - (window.__lhBagFull || 0) > 6e5) { window.__lhBagFull = Date.now(); toast('bag', 'Your bag is full', 'A set piece was left behind. Scrap or sell something to make room.', 'warn'); } break;
       case 'autosell': flog('loot', e.kept ? 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '') + ' to keep ' + esc(L.gearName(e.kept)) : 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '')); if (!S.boh && nudgeOk('bag')) nudgeToast('bag', 'Your pack is full', 'New finds are being sold. Lanternholder adds ' + L.PASS_BAG + ' slots; the Bag of Holding removes the limit. Tap to see.', 'bag'); break;
       case 'sigil': flog('loot', 'Found <b>' + e.n + ' Sigils</b>'); break;
@@ -1449,6 +1451,12 @@
         const it = e.item;
         if (it.rar !== 'common') { toast('gear-trinket', L.gearName(it), L.RARITY.find(r => r.id === it.rar).name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' for a ' + L.CLASSES[it.cls].name, 'loot ' + it.rar); sfx.relic(); }
         floatText(L.gearName(it), 'skill', FOE_X, 0.2);
+      } else if (e.type === 'recipe') {
+        const rc = L.RECIPE_BY[e.id]; sfx.relic(); floatText('Recipe found', 'skill', FOE_X, 0.2);
+        toast('book', 'Recipe found: ' + rc.name, rarName(rc.rar) + '. ' + rc.fx + '. Forge it at the Armorer.', 'loot ' + rc.rar); save();
+      } else if (e.type === 'satchel') {
+        const b = L.satchelById(e.id); sfx.relic(); floatText(b.name, 'skill', FOE_X, 0.2);
+        toast('bag', 'Satchel found: ' + b.name, 'Holds ' + partNum(b.cap) + ' forge parts. ' + b.fx + '. Wear it on your hero’s gear page.', 'loot ' + b.rar); save();
       } else if (e.type === 'rset') {
         const it = e.item, rs = L.REGION_SETS[it.rset];
         sfx.relic(); floatText(L.gearName(it), 'skill', FOE_X, 0.2);
@@ -2693,12 +2701,12 @@
   }
   // The one special effect a Curio, the Evergreen Star or a Gilded ring gives while worn. Its card must say so (Kyvia, 24 Dec 2026).
   const wornFxText = it => { const q = it.cu ? L.curioById(it.cu) : it.gr != null ? L.GG_RINGS[it.gr] : null; return q ? q.fx : ''; };
-  function typeFx(it) { return typeTxt(it) + (wornFxText(it) ? '<p class="ityfx">' + icon('star') + '<span><b>While worn:</b> ' + esc(wornFxText(it)) + '</span></p>' : ''); }
+  function typeFx(it) { const rc = L.recipeOf(it); return typeTxt(it) + (rc ? '<p class="ityfx pwfx">' + icon('flare') + '<span><b>Power:</b> ' + esc(rc.fx) + '</span></p>' : '') + (wornFxText(it) ? '<p class="ityfx">' + icon('star') + '<span><b>While worn:</b> ' + esc(wornFxText(it)) + '</span></p>' : ''); }
   function typeTxt(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + (it.slot !== 'main' && it.slot !== 'off' ? ' per piece worn' : '') + '</span></p>' : ''; }
-  const bound = it => it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
+  const bound = it => !!it.pw || it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
   function itemEffect(it) {
     const st = L.itemStats(it);
-    return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (it.aff ? ', ' + affText(it) : '') + (wornFxText(it) ? ', ' + esc(wornFxText(it)) : '');
+    return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (it.aff ? ', ' + affText(it) : '') + (wornFxText(it) ? ', ' + esc(wornFxText(it)) : '') + (L.recipeOf(it) ? ', ' + esc(L.recipeOf(it).fx) : '');
   }
   function itemChip(it, extra, cls) {
     const w = L.wearer(S, it.uid);
@@ -2804,12 +2812,13 @@
       '<div class="dmid"><div class="dfig" data-prof="' + gearWho + '" role="button" tabindex="0" title="About ' + esc(m.name) + '"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""><b>' + esc(m.name) + '</b>' + classTag(m.cls) + '</div>' + (wardOn() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn" id="g-ward" title="Outfits and lanterns">' + icon('star') + 'Wardrobe</button>' : '') + (xmHas() && !S.hc && !String(gearWho).startsWith('p_') ? '<button class="wdbtn xmbtn" id="g-xmas" title="Christmas wear, over any outfit">' + icon('star') + 'Christmas wear</button>' : '') +
       '<div class="dstats">' + totals + jobTiles + '</div></div>' +
       '<div class="dcol">' + ['main', 'off', 'neck2', 'feet'].map(slotTile).join('') + '</div>' +
-      '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div></div>' +
+      '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div>' + (gearWho === 'you' ? '<div class="dsatchel" id="g-satchel" role="button" tabindex="0" aria-label="Change satchel">' + satchelBar('<b>Change</b>') + '</div>' : '') + '</div>' +
       (whyNone ? '<p class="note gearwhy">' + icon('lock') + '<span>' + whyNone + '</span></p>' : '') +
       '<div class="setinfo' + (sc ? ' on' : '') + '"><b>' + set.name + '</b> <span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < sc ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + set.two + '. 3 pieces: ' + set.three + '.</small>' + setWhere('class') + '</div>' +
       Object.entries(L.rsetCounts(S, gearWho)).map(([i, n]) => '<div class="setinfo rset' + (n >= 2 ? ' on' : '') + '"><b>' + L.REGION_SETS[i].name + '</b> <span class="pips">' + [0, 1, 2, 3].map(k => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + rsetTwoText(+i) + '. 4 pieces: ' + rsetFourText(+i) + '.</small>' + setWhere('rset', +i) + '</div>').join('') +
       '<div class="dollbar"><small>Tap a slot to change it. Each item says which classes can use it. Worn gear stays on the character, not in the pack.' + (L.lockedSlots(S, gearWho) ? ' Locked slots keep their piece when you use Equip best.' : '') + '</small><button class="btn small" id="g-best"' + (nb ? '' : ' disabled') + '>' + (nb ? 'Equip best (' + nb + ')' : whyNone ? 'Nothing to wear' : 'Best gear on') + '</button></div>';
     $('gearslots').innerHTML = h;
+    { const sb = $('g-satchel'); if (sb) { sb.onclick = openSatchels; sb.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSatchels(); } }; } }
     { const pn = $('packn'); if (pn) pn.textContent = L.packCount(S); }
     paintPackCap();
     const tile = (it, dim) => {
@@ -2873,7 +2882,7 @@
     modal('<div class="icard r-' + it.rar + '">' +
       '<button class="iconbtn icx" id="i-close" aria-label="Close">&times;</button>' +
       '<div class="ihero"><div class="tile big r-' + it.rar + '"><img class="iimg" src="' + itemIco(it) + '" alt="">' + (it.up ? '<i class="upn">+' + it.up + '</i>' : '') + '</div>' +
-      '<div class="ititle"><span class="irar">' + rar.name + ' ' + esc(typeLine(it).split(' · ')[0].toLowerCase()) + ' &middot; ' + L.SLOT_NAME[it.slot] + '</span><h2>' + esc(L.gearName(it)) + '</h2>' + pips + '<small>Requires power level <b class="' + (fits && !w && !L.canWear(S, gearWho, it) ? 'bad' : '') + '">' + L.reqLevel(it) + '</b> &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : 'found on floor ' + it.ilvl) + '</small></div></div>' +
+      '<div class="ititle"><span class="irar">' + rar.name + ' ' + esc(typeLine(it).split(' · ')[0].toLowerCase()) + ' &middot; ' + L.SLOT_NAME[it.slot] + '</span><h2>' + esc(L.gearName(it)) + '</h2>' + pips + '<small>Requires power level <b class="' + (fits && !w && !L.canWear(S, gearWho, it) ? 'bad' : '') + '">' + L.reqLevel(it) + '</b> &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : (it.pw ? 'item level ' : 'found on floor ') + it.ilvl) + '</small></div></div>' +
       typeBlock(it, m) + '<div class="istats">' + stats + '</div>' + typeFx(it) +
       (fits && !w ? '<p class="icmp">' + (ci ? 'Compared with ' + esc(m.name) + '’s ' + reps.map(r => esc(L.gearName(r)) + (r.up ? ' +' + r.up : '')).join(' and ') + '.' : esc(m.name) + ' has an open ' + L.SLOT_NAME[it.slot].toLowerCase() + ' slot.') + (it.slot === 'robe' ? ' A robe covers the chest and legs.' : '') + '</p>' : '') +
       enchBlock(it) +
@@ -2894,6 +2903,7 @@
       (L.sockets(it) && S.bag.some(x => x !== it && L.enchList(x).length && !x.lk && !L.wearer(S, x.uid)) ? tool('i-ench', 'star', 'Enchant') : '') +
       (L.enchList(it).length ? tool('i-dis', 'flare', 'Disenchant', it.lk || w ? 'off' : '') : '') +
       (CL ? (bound(it) ? '' : tool('i-mkt', 'coin', 'Sell', it.lk ? 'off' : '') + tool('i-send', 'users', 'Send', it.lk ? 'off' : '')) + tool('i-link', 'chat', 'Link') : '') +
+      (L.canBreak(S, it) ? tool('i-break', 'hammer', 'Break down: ' + partNum(L.partsOf(S, it)) + ' parts', L.partsRoom(S) > 0 ? '' : 'off') : '') +
       tool('i-sell', 'flame', it.cu ? 'Discard' : 'Salvage ' + fmt(L.salvageValue(it)), 'danger' + (it.lk ? ' off' : '')) + '</div>' +
       (bound(it) ? '<p class="note ibound">' + icon('lock') + 'Bound to your Hold. It cannot be sold on the market or sent by mail.</p>' : '') +
       (it.lk ? '<p class="note ilocked">' + icon('lock') + 'Locked. Mass scrap, a full pack and the Loot Goblin all leave it alone' + (w ? ', and Equip best keeps it in its slot' : '') + '. Unlock it to sell, send, salvage or swap it out.</p>' : '') + '</div>', md => {
@@ -2910,10 +2920,11 @@
         const on = md.querySelector('#i-on'); if (on) on.onclick = () => { if (!campGate()) return; if (!L.equip(S, gearWho, uid)) return toast('lock', 'Slot is locked', 'Every slot this fits holds a locked piece, or this piece is locked on someone else. Unlock it first.', 'warn'); sfx.buy(); re(); };
         const off = md.querySelector('#i-off'); if (off) off.onclick = () => { if (!campGate()) return; L.unequip(S, w, L.wornPos(S, uid)); re(); };
         const up = md.querySelector('#i-up'); if (up) up.onclick = () => { if (!campGate()) return; const was = craftItem(it), paid = upPaid(it); if (L.upgrade(S, uid)) { logUp(it, was, paid, ''); sfx.relic(); re(); } };
+        const bk = md.querySelector('#i-break'); if (bk) bk.onclick = () => { if (L.partsRoom(S) <= 0) return toast('bag', 'Your satchel is full', 'Forge something at the Armorer, or wear a bigger satchel.', 'warn'); if (!bk.classList.contains('confirm') && it.rar === 'epic') { bk.classList.add('confirm'); bk.querySelector('span').textContent = 'Tap again to break down'; return; } const n = L.breakDown(S, uid); if (!n) return; sfx.coin(); closeModal(); save(); updateGear(true); toast('hammer', 'Broken down', '+' + partNum(n) + ' parts. ' + partNum(Math.floor(L.forgeOf(S).p)) + ' of ' + partNum(L.satchelOf(S).cap) + ' in your satchel.', ''); };
         const sv = md.querySelector('#i-sell');
         sv.onclick = () => {
           if (it.lk) return locked();
-          if (!sv.classList.contains('confirm') && (it.rar === 'epic' || it.rar === 'set' || it.up || w)) { sv.classList.add('confirm'); sv.querySelector('span').textContent = 'Tap again to salvage'; return; }
+          if (!sv.classList.contains('confirm') && (it.rar === 'epic' || it.rar === 'set' || it.pw || it.up || w)) { sv.classList.add('confirm'); sv.querySelector('span').textContent = 'Tap again to salvage'; return; }
           const was = craftItem(it), dv = L.dustValue(it), v = L.salvage(S, uid); sfx.coin(); closeModal(); updateGear(true); updateSeats(true); logScrap('Salvaged', [was], v, dv, true);
         };
         md.querySelector('#i-close').onclick = closeModal;
@@ -2984,6 +2995,54 @@
   // pays, but no Dust). AW: mode 'up' | 'merge' | 'smelt'; a = the item picked, b = the copy merged into it.
   const AW = { mode: 'up', a: null, b: null, done: null };
   let mmCap = 3;
+  // ---------- v179 the Forge (a tab at the Armorer) and the satchel slot ----------
+  const partNum = n => (Math.round(n * 10) / 10).toLocaleString('en-US');
+  const SATCHEL_TINT = { worn: ['#7a5a3c', '#5f4329', '#a08a66'], miner: ['#8a6a34', '#b8822f', '#ffd76a'], runed: ['#2c4a63', '#3f7799', '#8fe3ff'], guard: ['#56317a', '#7b46ab', '#f5c242'], deep: ['#5a2414', '#a8431c', '#ffb35c'] };
+  const satchelArt = id => { const [a, b, c] = SATCHEL_TINT[id]; return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 20C10 6 38 6 36 20" fill="none" stroke="' + b + '" stroke-width="3.5"/><rect x="6" y="17" width="36" height="25" rx="6" fill="' + a + '" stroke="#1b100a" stroke-width="2"/><path d="M6 22a5 5 0 0 1 5-5h26a5 5 0 0 1 5 5v4c-6 6-12 8-18 8S12 32 6 26z" fill="' + b + '" stroke="#1b100a" stroke-width="2"/><rect x="20" y="29" width="8" height="9" rx="2" fill="' + c + '" stroke="#1b100a" stroke-width="1.6"/></svg>'; };
+  const recipeArt = rc => '<img src="' + SP.itemIcon(rc.cls || (S.hero && S.hero.cls) || 'tank', rc.slot, rc.rar, 0, rc.ty || L.tyOf({ cls: rc.cls || 'tank', slot: rc.slot })) + '" alt="">';
+  const fgRow = (rar, art, name, sub, right, cls) => '<div class="fgrow r-' + rar + (cls ? ' ' + cls : '') + '"><span class="fgart">' + art + '</span><span class="fgtx"><b>' + name + '</b><small>' + sub + '</small></span><span class="fgrt">' + right + '</span></div>';
+  const satchelBar = right => { const b = L.satchelOf(S), p = L.forgeOf(S).p; return '<div class="fgrow satchel r-' + b.rar + '"><span class="fgart">' + satchelArt(b.id) + '</span><span class="fgtx"><b>' + b.name + '</b><small>' + partNum(Math.floor(p)) + ' of ' + partNum(b.cap) + ' parts</small><i class="fgbar"><i style="width:' + Math.min(100, p / b.cap * 100) + '%"></i></i></span><span class="fgrt">' + right + '</span></div>'; };
+  const recipeWho = rc => rc.cls ? L.CLASSES[rc.cls].name + ' ' + L.SLOT_NAME[rc.slot].toLowerCase() : L.SLOT_NAME[rc.slot];
+  const recipeSrc = rc => rc.g ? 'Only from the guardian on floor ' + rc.g : rc.rar === 'epic' ? 'Guardians' : rc.rar === 'rare' ? 'Chests, elites and guardians' : 'Sold here';
+  let fgRar = { common: 1, fine: 1 }, fgAll = false;
+  function forgeHtml() {
+    const f = L.forgeOf(S), rars = Object.keys(fgRar).filter(k => fgRar[k]), l = L.breakList(S, rars), room = L.partsRoom(S), sum = l.reduce((a, it) => a + L.partsOf(S, it), 0), sale = L.recipeShop(S, Date.now());
+    const known = L.RECIPES.filter(x => f.k[x.id]).sort((a, b) => L.FORGE_COST[a.rar] - L.FORGE_COST[b.rar]), left = L.RECIPES.filter(x => !f.k[x.id] && !sale.includes(x));
+    const cls = new Set(S.party.filter(Boolean).map(id => L.memberById(id).cls)); left.sort((a, b) => cls.has(b.cls) - cls.has(a.cls));
+    const priced = (c, attr) => '<button class="btn small" ' + attr + (S.gold < c ? ' disabled' : '') + '>' + icon('coin') + fmt(c) + '</button>';
+    const miner = !f.own.miner ? L.satchelById('miner') : null;
+    return satchelBar('<button class="btn ghost small" data-fg="satchels">Satchels</button>') +
+      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="color:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
+      '<button class="btn small" data-fg="break"' + (l.length && room > 0 ? '' : ' disabled') + '>' + (room <= 0 ? 'Satchel is full' : l.length ? 'Break down ' + l.length + ' for ' + partNum(Math.min(sum, room)) + ' parts' : 'No spare gear') + '</button></div>' +
+      '<p class="ewhint">Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. It stops when the satchel is full.</p>' +
+      '<div class="ltitle">Recipes you know</div>' + (known.length ? known.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
+      '<p class="ewhint">Forged at item level ' + L.temperTo(S) + ', what gear drops at on your deepest floor.</p>' +
+      (sale.length || miner ? '<div class="ltitle">For sale</div>' + (miner ? fgRow(miner.rar, satchelArt('miner'), miner.name, '<em>' + rarName(miner.rar) + '</em> satchel, holds ' + miner.cap + '<span class="fgpw">' + miner.fx + '</span>', priced(L.satchelPrice(S, 'miner'), 'data-fgbag="miner"')) : '') +
+        sale.map(rc => fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + (rc.rar === 'rare' ? ', today only' : '') + '<span class="fgpw">' + rc.fx + '</span>', priced(L.recipePrice(S, rc.id), 'data-fgbuy="' + rc.id + '"'))).join('') : '') +
+      (left.length ? '<div class="ltitle">Still to find <em>' + known.length + ' of ' + L.RECIPES.length + ' known</em></div>' + left.slice(0, fgAll ? 99 : 3).map(rc => fgRow(rc.rar, recipeArt(rc), 'Unknown recipe', '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span>' + recipeSrc(rc) + '</span>', partNum(L.FORGE_COST[rc.rar]) + ' parts', 'unk')).join('') + (left.length > 3 ? '<button class="btn ghost small fgmore" data-fg="all">' + (fgAll ? 'Show fewer' : 'Show all ' + left.length) + '</button>' : '') : '');
+  }
+  function forgeClick(d) {
+    if (d.fgrar) { fgRar[d.fgrar] = !fgRar[d.fgrar]; AW.done = null; return paintEnchPanel(true); }
+    if (d.fg === 'all') { fgAll = !fgAll; return paintEnchPanel(true); }
+    if (d.fg === 'satchels') return openSatchels();
+    const after = done => { AW.done = done; save(); updateGear(true); updateSeats(true); sfx.relic(); shopBurst(); paintEnchPanel(true); };
+    if (d.fg === 'break') { const r = L.breakMany(S, Object.keys(fgRar).filter(k => fgRar[k])); if (!r.n) return; craftLog('hammer', 'Broken down at the Forge', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' of gear.', [partNum(r.got) + ' parts'], []); return after('Broke down ' + r.n + (r.n === 1 ? ' piece' : ' pieces') + ' for ' + partNum(r.got) + ' parts.'); }
+    if (d.fgmake) { const it = L.forgeItem(S, d.fgmake); if (!it) return; craftLog('hammer', 'Forged at the Armorer', L.gearName(it) + ' was forged.', [L.gearName(it), L.recipeOf(it).fx], [partNum(L.FORGE_COST[it.rar]) + ' parts', partNum(L.FORGE_DUST[it.rar]) + ' Dust'], 'feat'); after(esc(L.gearName(it)) + ' is in your pack, locked so nothing scraps it.'); return itemModal(it.uid); }
+    if (d.fgbuy) { const c = L.recipePrice(S, d.fgbuy); if (!L.buyRecipe(S, d.fgbuy, Date.now())) return; const rc = L.RECIPE_BY[d.fgbuy]; craftLog('book', 'Recipe bought', rc.name, [rc.name], [craftCost(c, 'gold')]); return after('You learned ' + esc(rc.name) + '.'); }
+    if (d.fgbag) { const c = L.satchelPrice(S, d.fgbag); if (!L.buySatchel(S, d.fgbag)) return; const b = L.satchelById(d.fgbag); craftLog('bag', 'Satchel bought', b.name, [b.name], [craftCost(c, 'gold')]); return after('You bought the ' + esc(b.name) + '.'); }
+  }
+  function openSatchels() {
+    const f = L.forgeOf(S), own = L.SATCHELS.filter(b => f.own[b.id]), left = L.SATCHELS.filter(b => !f.own[b.id]);
+    const sub = b => '<em>' + rarName(b.rar) + '</em> holds ' + partNum(b.cap) + '<span class="fgpw">' + b.fx + '</span>';
+    modal('<div class="maphead"><div><h2>Your satchels</h2><small>A satchel sets how many forge parts you can carry.</small></div><button class="iconbtn" id="st-x" aria-label="Close">&times;</button></div>' +
+      own.map(b => { const on = f.on === b.id, v = L.satchelSell(S, b.id); return fgRow(b.rar, satchelArt(b.id), b.name, sub(b), on ? '<b>Worn</b><small>' + partNum(Math.floor(f.p)) + ' parts</small>' : f.p > b.cap ? '<small>Too small for your ' + partNum(Math.floor(f.p)) + ' parts</small>' : '<button class="btn small" data-stwear="' + b.id + '">Wear</button>' + (v ? '<button class="btn ghost small" data-stsell="' + b.id + '">Sell ' + fmt(v) + '</button>' : ''), on ? 'ready' : ''); }).join('') +
+      (left.length ? '<div class="ltitle">Still to find</div>' + left.map(b => fgRow(b.rar, satchelArt(b.id), b.name, sub(b), '<small>' + b.src + '</small>', 'unk')).join('') : ''), md => {
+        md.querySelector('#st-x').onclick = closeModal;
+        const re = () => { save(); updateGear(true); if (S.enchAt) paintEnchPanel(true); openSatchels(); };
+        md.querySelectorAll('[data-stwear]').forEach(b => b.onclick = () => { if (L.wearSatchel(S, b.dataset.stwear)) { sfx.buy(); re(); } });
+        md.querySelectorAll('[data-stsell]').forEach(b => b.onclick = () => { if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to sell'; return; } if (L.sellSatchel(S, b.dataset.stsell)) { sfx.coin(); re(); } });
+      });
+  }
   function awReset(mode, keep) { Object.assign(AW, { mode: mode || AW.mode, a: null, b: null, done: keep ? AW.done : null }); }
   const riskTxt = v => Math.round(v * 1000) / 10 + '%';
   const upCostTag = x => { if (x.wb != null) { const c = L.wbUpCost(x), h = L.shardsOf(S)[x.wb] || 0; return '<span class="ewcost legc' + (h < c ? ' short' : '') + '">' + icon('relic') + c + ' shard' + (c === 1 ? '' : 's') + '</span>'; }
@@ -3038,12 +3097,13 @@
   });
   function armPanelHtml() {
     const gold = '<span class="epdust">' + icon('coin') + '<b>' + fmt(S.gold) + '</b> gold</span>';
-    const tabs = '<div class="ewtabs forge" role="tablist">' + [['up', 'Upgrade'], ['merge', 'Merge'], ['mass', 'Mass merge'], ['tp', 'Temper'], ['smelt', 'Scrap for gold']].concat(L.npPlus(S) ? [['rf', 'Reforge']] : []).map(([k, n]) => '<button role="tab" class="' + (AW.mode === k ? 'on' : '') + '" data-awmode="' + k + '">' + n + '</button>').join('') + '</div>';
+    const tabs = '<div class="ewtabs forge" role="tablist">' + [['up', 'Upgrade'], ['merge', 'Merge'], ['mass', 'Mass merge'], ['tp', 'Temper'], ['smelt', 'Scrap for gold'], ['fg', 'Forge']].concat(L.npPlus(S) ? [['rf', 'Reforge']] : []).map(([k, n]) => '<button role="tab" class="' + (AW.mode === k ? 'on' : '') + '" data-awmode="' + k + '">' + n + '</button>').join('') + '</div>';
     const perk = '<p class="shopperk">' + icon('star') + '<span>Armorer’s forge: every merge here carries ' + Math.round(L.SHOP_FX.mergeCut * 100) + '% less risk than merging in the field.</span></p>';
-    const head = '<div class="ephead"><b>The Armorer’s counter</b>' + gold + '</div>' + tabs + (AW.done ? '<div class="ewdone">' + icon('star') + '<span>' + AW.done + '</span></div>' : '');
+    const head = '<div class="ephead"><b>' + (AW.mode === 'fg' ? 'The Forge' : 'The Armorer’s counter') + '</b>' + (AW.mode === 'fg' ? '<span class="epdust">' + icon('dust') + '<b>' + fmt(S.dust || 0) + '</b> Dust</span>' : '') + gold + '</div>' + tabs + (AW.done ? '<div class="ewdone">' + icon('star') + '<span>' + AW.done + '</span></div>' : '');
     const A = AW.a && L.itemOf(S, AW.a), B = AW.b && L.itemOf(S, AW.b);
     if (AW.a && !A) AW.a = null; if (AW.b && !B) AW.b = null;
     const byWorn = (a, b) => (!!L.wearer(S, b.uid) - !!L.wearer(S, a.uid)) || (L.itemScore(b) - L.itemScore(a));
+    if (AW.mode === 'fg') return head + forgeHtml();
     if (AW.mode === 'smelt') {
       const list = shopScrap(), g = list.reduce((a, it) => a + L.smeltValue(it), 0);
       return head + '<h3 class="ewq">Which gear should the Armorer melt down for gold?</h3><p class="ewhint">The forge pays ' + L.SMELT_MULT + '× the gold of a normal scrap, but gives no Dust. Worn and locked items are never melted.</p>' + sfBar(scrapList(), { noSort: 1, noRar: 1 }) +
@@ -3235,8 +3295,9 @@
   $('enchpanel') && $('enchpanel').addEventListener('pointerdown', () => { panelHeld = true; });
   ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { if (panelHeld) setTimeout(() => { panelHeld = false; }, 0); }, true));
   function shopClick(e) {
-    const t = e.target.closest('[data-ewmode],[data-ewdst],[data-ewsrc],[data-ewsrcitem],[data-ewidx],[data-ewslot],[data-ewundo],[data-ewrar],[data-ewgo],[data-awmode],[data-awa],[data-awb],[data-awgo],[data-awcap]'); if (!t) return;
+    const t = e.target.closest('[data-ewmode],[data-ewdst],[data-ewsrc],[data-ewsrcitem],[data-ewidx],[data-ewslot],[data-ewundo],[data-ewrar],[data-ewgo],[data-awmode],[data-awa],[data-awb],[data-awgo],[data-awcap],[data-fg],[data-fgrar],[data-fgmake],[data-fgbuy],[data-fgbag]'); if (!t) return;
     const d = t.dataset;
+    if (d.fg || d.fgrar || d.fgmake || d.fgbuy || d.fgbag) return forgeClick(d);
     if (d.awmode) { awReset(d.awmode); return paintEnchPanel(true); }
     if (d.awcap) { mmCap = +d.awcap; AW.done = null; return paintEnchPanel(true); }
     if (d.awgo === 'mass') {
@@ -3802,6 +3863,7 @@
         '<label class="asmaster"><span class="sw' + (a.on ? ' on' : '') + '"><i></i></span><input type="checkbox" id="as-on"' + (a.on ? ' checked' : '') + '><b>Auto-scrap is ' + (a.on ? 'on' : 'off') + '</b></label>' +
         '<div class="asgrid' + (a.on ? '' : ' off') + '">' + rows + '</div>' +
         '<label class="chk"><input type="checkbox" id="as-up"' + (a.up ? ' checked' : '') + '><span><b>Scrap upgrades too</b><small>Off by default, so a drop that beats what a companion wears is always kept.</small></span></label>' +
+        '<label class="chk"><input type="checkbox" id="as-pt"' + (a.pt ? ' checked' : '') + '><span><b>Break down for forge parts</b><small>Common to Epic drops become parts instead of gold and Dust until your satchel is full.</small></span></label>' +
         (() => { const l = a.on ? L.autoScrapPack(S) : [], g = l.reduce((t, it) => t + L.salvageValue(it), 0), d = l.reduce((t, it) => t + L.dustValue(it), 0);
           return '<div class="aspack' + (l.length ? ' on' : '') + '"><div><b>' + (l.length ? l.length + (l.length === 1 ? ' piece' : ' pieces') + ' already in your pack match' + (l.length === 1 ? 'es' : '') : 'Nothing in your pack matches') + '</b><small>' + (l.length ? 'Auto-scrap only catches new drops. Scrap these now for ' + fmt(g) + ' gold and ' + fmt(d) + ' Dust.' : a.on ? 'Your pack is already clear of these rarities.' : 'Turn auto-scrap on to clear matching pieces you already carry.') + '</small></div>' +
             (l.length ? '<button class="btn danger small" id="as-now">Scrap ' + l.length + ' now</button>' : '') + '</div>'; })() +
@@ -3813,6 +3875,7 @@
             logScrap('Scrapped ' + l.length + (l.length === 1 ? ' piece' : ' pieces'), was, g, d, 'feat');
           };
           md.querySelector('#as-on').onchange = e => { a.on = e.target.checked; save(); paintPackCap(); draw(); };
+          md.querySelector('#as-pt').onchange = e => { a.pt = e.target.checked; save(); };
           md.querySelector('#as-up').onchange = e => { a.up = e.target.checked; save(); };
           md.querySelectorAll('[data-r]').forEach(c => c.onchange = () => {
             a.r = L.RARITY.map(r => r.id).filter(id => id === c.dataset.r ? c.checked : a.r.includes(id));
@@ -8591,6 +8654,13 @@
         'Locked items show a small padlock and are skipped by <b>Mass scrap</b>, auto-selling when your pack is full, and the <b>Loot Goblin</b>.',
         'You can still equip and upgrade a locked item. Unlock it to sell, send or salvage it.',
         'Lock a piece someone is wearing to hold it in that slot. Tap the slot and choose Lock. <b>Equip best</b> then skips that slot, and the slot shows a padlock.']],
+      ['The Forge', 'i:hammer', 'Break spare gear into parts, then forge a piece with a power.', [
+        'The Forge is a tab at the <b>Armorer</b>. Common to Epic gear breaks down into parts. Rarer and deeper pieces give more.',
+        'Your <b>satchel</b> sets how many parts you can carry: 50 to start, up to 1,000. It has its own slot on your hero’s gear page. Buy the Miner’s Satchel at the Forge and find the rest.',
+        'You need a <b>recipe</b> to forge. Fine recipes are always for sale, with one Rare recipe a day. Rare ones also drop from chests, elites and guardians, Epic ones from guardians, and each Legendary one from a single guardian. Every class has two recipes of each rarity to choose between.',
+        'Forging takes ' + L.FORGE_COST.fine + ' parts for Fine, ' + L.FORGE_COST.rare + ' for Rare, ' + L.FORGE_COST.epic + ' for Epic and ' + L.FORGE_COST.legend.toLocaleString('en-US') + ' for Legendary, plus ' + L.FORGE_DUST.fine + ', ' + L.FORGE_DUST.rare + ', ' + L.FORGE_DUST.epic + ' or ' + L.FORGE_DUST.legend.toLocaleString('en-US') + ' Dust. Recipes, satchels and parts stay with you through a Rekindle and New Playthrough+.',
+        'Gear from a guardian you already beat gives a fifth of the parts. Gear bought, sent to you or found more than ' + L.FORGE_NEAR + ' floors above your deepest gives very little.',
+        'Forged gear is bound to you. Only the wearer gets its power, and two of the same power do not add up.']],
       ['Merging items', 'i:relic', 'Merge two copies of the same item into one at +1.', [
         'Open an item and choose <b>Merge</b> when you own another copy. The result is one upgrade above the higher of the two, up to +' + L.UP_MAX + '.',
         '<b>Mass merge</b> in the Gear tab pairs up spare copies (never worn or locked ones) up to the level you pick, and shows the expected losses first.',
@@ -8918,6 +8988,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 179, date: 'December 2026', title: 'The Forge', items: [
+      'New Forge tab at the Armorer: break spare gear into parts, then use parts and Dust to forge pieces with powers.',
+      '40 recipes to buy or find. Rarer ones are much harder to find.',
+      'New satchel slot for your hero. It sets how many parts you can carry. Five to collect.',
+      'Auto-scrap can now turn drops into forge parts.',
+    ] },
     { v: 178, date: 'December 2026', title: 'A tidier Lanternhold', items: [
       'New lantern look: stone, bronze and brass across the whole game.',
       'To do opens the Notice Board: events, quests, points to spend and your chapter goal in one list.',
@@ -9499,7 +9575,7 @@
     const om = owner && L.memberById(owner);
     const set = it.set && L.SETS.find(x => x.id === it.set), js = it.jset && L.JOB_SETS[it.jset];
     modal('<div class="icard r-' + it.rar + '"><button class="iconbtn icx" id="l-x" aria-label="Close">&times;</button>' +
-      '<div class="ihero">' + tradeTile(it).replace('class="tile', 'class="tile big') + '<div class="ititle"><span class="irar">' + rar.name + ' ' + esc(typeLine(it).split(' · ')[0].toLowerCase()) + ' &middot; ' + L.SLOT_NAME[it.slot] + '</span><h2>' + tradeName(it) + '</h2><small>Requires power level <b class="' + (om && !L.canWear(S, owner, it) ? 'bad' : '') + '">' + L.reqLevel(it) + '</b> &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : 'found on floor ' + it.ilvl) + '</small></div></div>' +
+      '<div class="ihero">' + tradeTile(it).replace('class="tile', 'class="tile big') + '<div class="ititle"><span class="irar">' + rar.name + ' ' + esc(typeLine(it).split(' · ')[0].toLowerCase()) + ' &middot; ' + L.SLOT_NAME[it.slot] + '</span><h2>' + tradeName(it) + '</h2><small>Requires power level <b class="' + (om && !L.canWear(S, owner, it) ? 'bad' : '') + '">' + L.reqLevel(it) + '</b> &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : (it.pw ? 'item level ' : 'found on floor ') + it.ilvl) + '</small></div></div>' +
       typeBlock(it, om) + '<div class="istats">' + stats + '</div>' + typeFx(it) +
       (om ? '<p class="icmp">' + (reps.length ? 'Compared with ' + esc(om.name) + '’s ' + reps.map(r => esc(L.gearName(r))).join(' and ') + '.' : esc(om.name) + ' has an open ' + L.SLOT_NAME[it.slot].toLowerCase() + ' slot.') + '</p>' : '<p class="icmp">You have no ' + L.CLASSES[it.cls].name.toLowerCase() + ' yet to wear this.</p>') +
       (it.aff ? '<div class="iaff">' + icon('flame') + '<span><b>+' + Math.round(it.aff.v * (1 + 0.1 * it.up) * 100) + '% ' + (L.JOBS.find(j => j.id === it.aff.j) || {}).name + ' job</b><small>Counts while the wearer works that job at the campfire.</small></span></div>' : '') +
@@ -9942,7 +10018,7 @@
     const tw = typeLine(it).split(' · ')[0];
     return '<div class="icard r-' + it.rar + '"><div class="ihero"><div class="tile big r-' + it.rar + '"><img class="iimg" src="' + itemIco(it) + '" alt=""></div>' +
       '<div class="ititle"><span class="irar">' + (cq ? 'Curio &middot; ' + L.SLOT_NAME[it.slot] : esc(kind) + ' ' + esc(tw.toLowerCase()) + (tw.toLowerCase() === L.SLOT_NAME[it.slot].toLowerCase() ? '' : ' &middot; ' + L.SLOT_NAME[it.slot])) + '</span><h2>' + esc(L.gearName(it)) + '</h2>' +
-      '<small>' + (cq ? 'Any class' : 'Requires power level <b>' + L.reqLevel(it) + '</b>') + ' &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : 'found on floor ' + it.ilvl) + '</small></div></div>' +
+      '<small>' + (cq ? 'Any class' : 'Requires power level <b>' + L.reqLevel(it) + '</b>') + ' &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : (it.pw ? 'item level ' : 'found on floor ') + it.ilvl) + '</small></div></div>' +
       (cq ? '<div class="iset"><b>' + esc(cq.name) + '</b><small>' + esc(cq.fx) + '.</small><small>Bound to your Hold and locked. Yours through New Playthroughs.</small></div>' : '<div class="istats">' + stats + '</div>') +
       (en.length ? '<div class="prench">' + en.map(x => '<span' + (x.t >= 10 ? ' class="rift"' : '') + '><b>' + enchName(x) + '</b> ' + L.enchText(x) + '</span>').join('') + '</div>' : '') +
       (it.aff ? '<p class="icmp">' + icon('flame') + affText(it) + ' at the campfire</p>' : '') +
@@ -10914,6 +10990,7 @@
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
     if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
+    if (S.enchAt == null || !S.enchAt) { const rc = L.RECIPES.find(x => !L.forgeWhy(S, x.id) && !S.bag.some(it => it.pw === x.id)); if (rc) add(1, 'Ready to forge', rc.name + ', at the Armorer', 'Forge', () => { visitEnch('arm'); awReset('fg'); paintEnchPanel(true); }, 1, 'forge'); }
     const rd = questsReady(), q = L.questState(S);
     add(2, 'Quests and bounties', rd ? rd + (rd === 1 ? ' reward is' : ' rewards are') + ' ready' : q.filter(x => x.got).length + ' of 3 daily quests done', rd ? 'Claim' : 'See', openQuests, rd, 'quests');
     add(2, $('goalch').textContent, $('goaltext').textContent, 'Go', () => $('goal').click());
