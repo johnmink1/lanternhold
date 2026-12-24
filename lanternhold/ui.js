@@ -8372,7 +8372,7 @@
   // pointing at the most useful thing to do now. Tap it to go there; the x hides it for good.
   // Three defeats in a row turn Descend off (WIPE_HOLD). The Next hint and the Notice Board say so until the player goes on.
   const heldAt = () => S.heldF && !S.autoAdvance ? S.heldF : 0;
-  const goAgain = () => { S.autoAdvance = true; $('auto').checked = true; L.stopRetry(S); save(); setPage(false); toast('map', 'Heading back down', 'Your party tries again.', ''); };
+  const goAgain = () => { S.autoAdvance = true; $('auto').checked = true; L.stopRetry(S); save(); setPage(false); paintNextStep(); toast('map', 'Heading back down', 'Your party tries again.', ''); };
   function nextStep() {
     if (L.heroPoints(S) > 0) return { t: 'Spend your stat point', go: () => switchTab('rekindle') };
     if (L.canUse(S, 'gear')) { const id = (S.party || []).find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) return { t: 'Equip an upgrade', go: () => { gearWho = id; switchTab('gear'); } }; }

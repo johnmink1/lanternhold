@@ -4,13 +4,13 @@
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');
 const T = suite('held notice');
-const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Testa', 'covenant'); s.levels.you = 40; s.maxFloor = s.maxFloorEver = 45; s.floor = 44; s.gold = 0; s.hxp = 400; s.autoAdvance = false; s.heldF = 45; return s; };
+const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Testa', 'covenant'); s.levels.you = 400; s.maxFloor = s.maxFloorEver = 45; s.floor = 44; s.gold = 0; s.hxp = 400; s.autoAdvance = false; s.heldF = 45; return s; };
 (async () => {
   const { srv, url } = await serve(); const br = await chromium.launch();
   for (const size of ['desktop', 'phone']) {
     const { ctx, pg, errs } = await boot(br, url, size, mk); pg.setDefaultTimeout(4000); await pg.waitForTimeout(1200); await clear(pg);
     const w = t => pg.waitForTimeout(t), shot = async n => { if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/held-' + n + '-' + size + '.png' }); };
-    await pg.evaluate(() => { const S = window.LHDebug.S, L = window.LHDebug.L; for (let i = 0; i < 50 && L.heroPoints(S) > 0; i++) L.addStat(S, 'str', 1); }); await w(2800);
+    await pg.evaluate(() => { const S = window.LHDebug.S, L = window.LHDebug.L; for (let i = 0; i < 50 && L.heroPoints(S) > 0; i++) L.addStat(S, 'str', 1); setInterval(() => { S.bag.length = 0; }, 50); }); await w(2800); // no drops, so no Equip hint
     T.ok(/Try floor 45 again/.test(await pg.textContent('#nextstep')), `${size}: the hint says floor 45 is waiting (${await pg.textContent('#nextstep')})`); await shot('hint');
     await pg.click('#btn-todo'); await w(300); const b = await pg.evaluate(() => [...document.querySelectorAll('#modal .notice b')].map(x => x.textContent).join(', '));
     T.ok(/Holding above floor 45/.test(b), `${size}: so does the Notice Board (${b})`); T.ok(!/World boss|Longest Night/.test(b), `${size}: nothing locked is on the board`); await shot('board');

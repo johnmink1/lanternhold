@@ -5469,7 +5469,7 @@
   // Kyvia (Discord 2 Dec 2026) saw Descend switch itself on a minute after each failed guardian while farming.
   // A second defeat during that rest finds Descend off only because of the rest, so it still counts as descending.
   function retryLater(s, now) {
-    s.retryF = s.autoAdvance || (s.retryAt && !s.retryF) ? 0 : s.floor;
+    s.retryF = s.autoAdvance || (s.retryAt && !s.retryF) ? 0 : s.floor; if (s.autoAdvance) s.heldF = 0; // losing again while holding keeps the notice
     s.autoAdvance = false; s.retryAt = now + RETRY_AFTER * 1000;
   }
   function stopRetry(s) { s.retryAt = 0; s.retryF = 0; s.heldF = 0; } // heldF: the floor that beat the party WIPE_HOLD times in a row
