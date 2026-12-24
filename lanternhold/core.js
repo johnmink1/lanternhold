@@ -1,4 +1,4 @@
-/* lh-build 202612242101 */
+/* lh-build 202612242126 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -6274,7 +6274,7 @@
     { id: 'worn', name: 'Worn Pouch', rar: 'common', cap: 50, fx: 'Everyone starts with this one' },
     { id: 'miner', name: 'Miner’s Satchel', rar: 'fine', cap: 150, gear: 0.1, fx: '+10% parts from weapons and armor', h: 4, src: 'Sold at the Forge' },
     { id: 'runed', name: 'Runed Satchel', rar: 'rare', cap: 300, dbl: 0.05, fx: '5% chance of double parts', odds: 600, sell: 1, src: 'Chests, elites and guardians' },
-    { id: 'guard', name: 'Guardian’s Satchel', rar: 'epic', cap: 300, boss: 0.25, fx: '+25% parts from guardian gear', odds: 1800, boss1: 1, sell: 2, src: 'Guardians' },
+    { id: 'guard', name: 'Guardian’s Satchel', rar: 'epic', cap: 300, boss: 0.25, fx: '+25% parts from Common to Epic gear dropped by guardians', odds: 1800, boss1: 1, sell: 2, src: 'Guardians' },
     { id: 'deep', name: 'Bottomless Satchel', rar: 'legend', cap: 1000, all: 0.15, fx: '+15% parts from everything', odds: 4800, boss1: 1, sell: 4, src: 'Guardians, very rarely' },
   ];
   // Deeper gear gives more parts, up to three times: deep fights are slower and drop far less.
@@ -6386,8 +6386,9 @@
     return s.bag.filter(it => rars.includes(it.rar) && !it.up && canBreak(s, it) && !keep.has(it.uid)).sort((a, b) => partsOf(s, b) - partsOf(s, a));
   }
   // Breaks down until the satchel is full; what is left stays in the pack.
-  function breakMany(s, rars, rng) {
-    let n = 0, got = 0; for (const it of breakList(s, rars)) { if (partsRoom(s) <= 0) break; got += breakDown(s, it.uid, rng); n++; }
+  const breakMany = (s, rars, rng) => breakEach(s, breakList(s, rars), rng);
+  function breakEach(s, list, rng) {
+    let n = 0, got = 0; for (const it of list) { if (partsRoom(s) <= 0) break; got += breakDown(s, it.uid, rng); n++; }
     return { n, got: Math.round(got * 10) / 10 };
   }
   function forgeWhy(s, id) {
@@ -7068,7 +7069,7 @@
     perkList, perkNum, perkTotals,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, forgeWhy, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
+    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
