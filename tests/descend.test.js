@@ -56,4 +56,18 @@ function bossFail(auto) {
   const w2 = watch(s, L.RETRY_AFTER + 30, w.now);
   T.ok(s.floor === L.CAMP_FLOOR && !w2.on, 'a waiting retry does not pull the party out of camp');
 }
+// 6. A descending party beaten again while it rests still goes back down (found 24 Dec 2026 in a first-hour playthrough:
+// the second defeat was taken for farming, so Descend stayed off for good in 12 of 20 simulated first hours).
+{
+  const s = party('rogue', ['vael'], { floor: 31, lv: 400 }); s.floor = 31; s.autoAdvance = true; s.foe = null; holdFoe(s, t0);
+  L.wipe(s, t0, []); T.ok(!s.autoAdvance && s.retryAt, 'the party rests after the first defeat');
+  L.wipe(s, t0 + 40e3, []); const w = watch(s, L.RETRY_AFTER + 5, t0 + 40e3);
+  T.ok(w.on && s.autoAdvance, 'Descend comes back on after a second defeat during the rest');
+}
+// 7. The same while farming: both defeats leave Descend off and the party returns to its farm floor.
+{
+  const s = party('rogue', ['vael'], { floor: 31, lv: 400 }); s.floor = 31; s.autoAdvance = false; s.foe = null; holdFoe(s, t0);
+  L.wipe(s, t0, []); L.wipe(s, t0 + 40e3, []); const w = watch(s, L.RETRY_AFTER + 5, t0 + 40e3);
+  T.ok(!w.on, 'Descend stays off after two defeats while farming');
+}
 process.exit(T.done() ? 1 : 0);
