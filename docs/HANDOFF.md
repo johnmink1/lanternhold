@@ -1,12 +1,12 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) is built on claude/project-thread-elxsx4 and waits for John's go; the next free number is v180. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; the next free number is v180. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## v179: the Forge and satchels (John, 24 Dec 2026; built, NOT live until his go)
+## v179: the Forge and satchels (John, 24 Dec 2026; live 24 Dec 2026, PR #197)
 
 John: gear "seems to be just junk that gets dumped into a bag"; he liked gear with powers, then asked for forge recipes with a satchel slot that sets how many parts the hero carries, recipes that are found or bought and very hard to find by rarity, several satchels to buy, sell or equip, and to "keep the forge to the armorer". He approved the drawings ("looks good").
 
