@@ -3099,7 +3099,7 @@
     const gold = '<span class="epdust">' + icon('coin') + '<b>' + fmt(S.gold) + '</b> gold</span>';
     const tabs = '<div class="ewtabs forge" role="tablist">' + [['up', 'Upgrade'], ['merge', 'Merge'], ['mass', 'Mass merge'], ['tp', 'Temper'], ['smelt', 'Scrap for gold'], ['fg', 'Forge']].concat(L.npPlus(S) ? [['rf', 'Reforge']] : []).map(([k, n]) => '<button role="tab" class="' + (AW.mode === k ? 'on' : '') + '" data-awmode="' + k + '">' + n + '</button>').join('') + '</div>';
     const perk = '<p class="shopperk">' + icon('star') + '<span>Armorer’s forge: every merge here carries ' + Math.round(L.SHOP_FX.mergeCut * 100) + '% less risk than merging in the field.</span></p>';
-    const head = '<div class="ephead"><b>The Armorer’s counter</b>' + (AW.mode === 'fg' ? '<span class="epdust">' + icon('dust') + '<b>' + fmt(S.dust || 0) + '</b> Dust</span>' : '') + gold + '</div>' + tabs + (AW.done ? '<div class="ewdone">' + icon('star') + '<span>' + AW.done + '</span></div>' : '');
+    const head = '<div class="ephead"><b>' + (AW.mode === 'fg' ? 'The Forge' : 'The Armorer’s counter') + '</b>' + (AW.mode === 'fg' ? '<span class="epdust">' + icon('dust') + '<b>' + fmt(S.dust || 0) + '</b> Dust</span>' : '') + gold + '</div>' + tabs + (AW.done ? '<div class="ewdone">' + icon('star') + '<span>' + AW.done + '</span></div>' : '');
     const A = AW.a && L.itemOf(S, AW.a), B = AW.b && L.itemOf(S, AW.b);
     if (AW.a && !A) AW.a = null; if (AW.b && !B) AW.b = null;
     const byWorn = (a, b) => (!!L.wearer(S, b.uid) - !!L.wearer(S, a.uid)) || (L.itemScore(b) - L.itemScore(a));
