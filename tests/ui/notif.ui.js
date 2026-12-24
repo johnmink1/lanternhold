@@ -19,7 +19,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     });
     let c = await open();
     T.ok(!c.loot && !c.daily && c.recipe && c.progress, `${size}: an old save with loot off keeps gear and relics off, recipes on`);
-    const fit = await pg.evaluate(() => { const m = document.querySelector('[data-notif=recipe]').closest('label'); m.scrollIntoView({ block: 'center' }); return document.documentElement.scrollWidth <= innerWidth + 1 && m.scrollWidth <= m.clientWidth + 1; });
+    const fit = await pg.evaluate(() => { const m = document.querySelector('[data-notif=recipe]').closest('label'), d = m.closest('details'); if (d) d.open = true; m.scrollIntoView({ block: 'center' }); return m.offsetHeight > 0 && document.documentElement.scrollWidth <= innerWidth + 1 && m.scrollWidth <= m.clientWidth + 1; });
     T.ok(fit, `${size}: the switches fit`); if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/notif-' + size + '.png' });
     await clear(pg); let f = await finds();
     T.ok(!f.gear && !f.relic && !f.egg && f.recipe, `${size}: only the recipe pops up ${JSON.stringify(f)}`);
