@@ -1,13 +1,13 @@
 # Lanternhold save-check hotfix (24 Dec 2026): the gold check learns a player's real income from re-anchored saves,
 # and re-anchors after 10 minutes instead of 6 hours. Kyvia's every save was held, so her leaderboard spot moved only
 # every 6 h. Paste into AWS CloudShell. Only lanternhold-save changes.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live function must be exactly the
+# Code comes from GitHub at commit fc810db9b9dac94caa36cb694a209e5e8a7b6965 and is checked by md5. The live function must be exactly the
 # v177 version of 23 Dec 2026 (or already this one) BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhlearn && cd ~/lhlearn
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/learn/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/fc810db9b9dac94caa36cb694a209e5e8a7b6965/infra/deploy/learn/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "aaf4d2ef099b260bada9d135fd5adec0" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
 echo "2/3 checking the live code"
