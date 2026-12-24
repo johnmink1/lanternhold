@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. The next free number is v178. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. The next free number is v179. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -70,6 +70,16 @@ House rules:
 - Track every change against a before-baseline and report whether it helped.
 - Lanternhold stays **off the store Discord**: the bot's LANTERNHOLD_DISCORD switch is off. John plans a separate Lanternhold Discord.
 
+## v178 (John, 24 Dec 2026: "less cluttered and easier to follow and navigate", "more themed with the game", "good lets push it out"): lantern look
+- Client only, no server step. He saw pictures first; colored "defined areas" were rejected ("no I dont like that"), the brick, bronze and brass look was picked ("I like that"). Keep to it: no colored section boxes, no navy.
+- Styles: the last block of style.css, "v178 Lantern look" (vars `--bronze --riv --stone --brass --dark --lit --glow`). Titles use Cinzel from `lanternhold/fonts/` (OFL).
+- Top bar: gold, Embers, **To do** and **Menu** (plus sign-in, damage and Dust on a computer). The old buttons are moved into `#menubox`, not copied, so ids, badges and handlers still work.
+- **To do** = the Notice Board (`todoRows` / `openTodo`, last block of ui.js). Anything new that waits for the player gets a row there, not a new button or chip. The number counts only rows that can be claimed or spent now.
+- Tabs are Party, Gear, Skills, Town. Camp lives in Party (`.partyseg`). Market, Guild, PvP, Codex and Dashboard are signs in Town (still tabs in code: `switchTab`). `openHold()` opens Town; the Hold is no longer a window.
+- Phones: each tab is a page (`setPage`, body.inpage) with the fight strip `#fstrip`; Fight is its own page. `switchTab(t, true)` changes the tab without leaving the fight.
+- Long lists fold with `foldHeads(root, headingSelector, key)`; mark what must stay outside with `data-nofold`.
+- Baseline and after: desktop fight screen 67 buttons before, under 45 now; phone abilities began 818 px down, now under 560; party list 1,309 px, now under 250; first pack item 1,751 px, now under 420. tests/ui/lantern.ui.js holds these limits.
+
 ## v177 (John, 23 Dec 2026: "Build it as designed"): pick a path at each Rekindle
 - `PATHS` in core.js: Greed (gold x2, guardians +20% health and +25% damage), Embers (+15% Embers, lantern time -25%, healing -35%), Hunt (`dropGear` rolled twice a kill, ordinary monsters +15% health and +25% damage). `s.path` = id or ''. `rekindle(s, start, path)` pays with the old path, then sets the new one. A New Playthrough clears it (not in `NP_KEEP`).
 - `pathVal(s, key)` is the number in force; it is 0 against a world boss and on the Christmas Road (`foe.xm`). `pathFoe` changes foes in `makeFoe`; chests, goblins, locks and wounded allies stay as they are.
@@ -85,6 +95,7 @@ House rules:
 - State `s.xmas` (kept through Rekindle and New Playthrough). `on` = walking the road; `s.floor`/`foeIdx` never move. Foes: 80% to 95% of the deepest floor this run, minus 5% per two falls in a row. Not in Hardcore.
 - Baseline (sim, floors 22 to 148): the road takes about 40 to 55 minutes for a party that farms its floor well; gold is about 1.0x and hero XP 0.4x to 0.65x of that party's best farming floor (`XMAS_GOLD` 1.4 brings gold to par).
 - Story (John): the party finds an open rift, and it takes them to the Christmas world; it brings them home at the end.
+- Hotfix 24 Dec 2026 (Kyvia): the Evergreen Star's +5% always worked, but its card never said so; Curios and Gilded rings had the same gap. `wornFxText` in ui.js now puts the effect on the card, in lists and in chat links. Test `tests/ui/wornfx.ui.js`.
 - Extras (John, 22 Dec evening ET: "can you make it a fun event?"): mini-games after stops 2/6/10 (snowball fight) and 3/7/11 (Grump chase), 4 paid a day, pay capped in `xmPlay`; Naughty or Nice choices after stops 1/3/5/7/9 (`xmPick`); one ornament per stop and a tree to hang them on (`xmHang`); daily presents that improve (`xmGift`). Later ideas that need AWS: presents to friends, one shared tree for all players.
 - Wear is a third part of the look key, `hue~outfit~wear+wear`. Other players do not see it: infra/lambda/looks.js would need a small field for that.
 - "Loot Grump" is our own character. Keep him away from the Grinch in looks, name and text.

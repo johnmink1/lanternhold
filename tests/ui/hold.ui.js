@@ -11,7 +11,7 @@ const built = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'T
   s.hold = { barracks: 1, forge: 1, tower: 1, gate: 1 }; s.reno = { tower: 1, bath: 1, fire: 1, garden: 1, trim: 1, fount: 1, statue: 1, moth: 1 }; return s; };
 const open = pg => pg.evaluate(() => { const b = document.createElement('button'); b.dataset.camp = 'hold'; document.body.appendChild(b); b.click(); b.remove(); });
 const look = pg => pg.evaluate(() => { const i = document.querySelector('.hstreet img'), w = document.querySelector('.hstreet');
-  return { ok: !!(i && i.complete && i.naturalWidth > 0), lots: [...document.querySelectorAll('.hlot')].map(b => b.dataset.hold), h2: (document.querySelector('#modal h2') || {}).textContent,
+  return { ok: !!(i && i.complete && i.naturalWidth > 0), lots: [...document.querySelectorAll('.hlot')].map(b => b.dataset.hold), h2: (document.querySelector('#modal:not([hidden]) h2') || {}).textContent,
     scrollable: w ? w.scrollWidth > w.clientWidth + 4 : false, pageW: document.documentElement.scrollWidth, vw: innerWidth }; });
 (async () => {
   const { srv, url } = await serve(); const br = await chromium.launch();
