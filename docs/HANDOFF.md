@@ -74,7 +74,7 @@ House rules:
 - Client only, no server step. He saw pictures first; colored "defined areas" were rejected ("no I dont like that"), the brick, bronze and brass look was picked ("I like that"). Keep to it: no colored section boxes, no navy.
 - Styles: the last block of style.css, "v178 Lantern look" (vars `--bronze --riv --stone --brass --dark --lit --glow`). Titles use Cinzel from `lanternhold/fonts/` (OFL).
 - Top bar: gold, Embers, **To do** and **Menu** (plus sign-in, damage and Dust on a computer). The old buttons are moved into `#menubox`, not copied, so ids, badges and handlers still work.
-- **To do** = the Notice Board (`todoRows` / `openTodo`, last block of ui.js). Anything new that waits for the player gets a row there, not a new button or chip. The number counts only rows that can be claimed or spent now.
+- **To do** = the Notice Board (`todoRows` / `openTodo`, last block of ui.js). Anything new that waits for the player gets a row there, not a new button or chip. The number counts only rows that can be claimed or spent now. Rows that count carry a key; players can Mute one (`S.todoMute`, Kyvia 24 Dec: Kindling she will never spend), which keeps the row but not the number.
 - Tabs are Party, Gear, Skills, Town. Camp lives in Party (`.partyseg`). Market, Guild, PvP, Codex and Dashboard are signs in Town (still tabs in code: `switchTab`). `openHold()` opens Town; the Hold is no longer a window.
 - Phones: each tab is a page (`setPage`, body.inpage) with the fight strip `#fstrip`; Fight is its own page. `switchTab(t, true)` changes the tab without leaving the fight.
 - Long lists fold with `foldHeads(root, headingSelector, key)`; mark what must stay outside with `data-nofold`.
