@@ -6,6 +6,16 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix after v179: first-hour bugs (24 Dec 2026)
+
+From a fresh-save playthrough of the first hour. Client only, no rules or numbers changed on purpose; no patch note, so no pop-up.
+- Descend: a second defeat during the 75 s rest was taken for farming, so Descend stayed off for good. `retryLater` now keeps a resting party as descending. 20 simulated first hours: 12 got stuck before, 0 after; mean deepest floor 34.8 to 38.1.
+- The Next hint uses `betterFor` (what Equip best uses), so it clears once the gear is on. `isUpgrade` also counts worn pieces: don't use it for hints.
+- The item card switches to a hero who can wear the piece when the picked one can't yet.
+- A new tutorial step waits while the player reads another page (Gear, Skills, Town), and its card moves off what it points at on phones.
+- Start screen: "Begin the descent" was gold on gold, and the new-player tag covered Iron Covenant.
+- Tests: tests/descend.test.js (6 and 7), tests/ui/firsthour.ui.js.
+
 ## Hotfix after v179: Mass scrap can pay in forge parts
 
 Kyvia, 24 Dec: "Mass Scrap/Scrap does not seem to give any Parts". Mass scrap only ever gave gold and Dust; it now has a Forge parts choice with the same rules as the Forge. Guardian drops always gave parts (95 to 97% are Common to Epic in a 6,000-kill sim); set pieces do not, and the Guardian's Satchel text now says so. No numbers changed.

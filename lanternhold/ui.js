@@ -1,4 +1,4 @@
-/* lh-build 202612242126 */
+/* lh-build 202612242246 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2864,6 +2864,11 @@
     const it = L.itemOf(S, uid); if (!it) return;
     let m = L.memberById(gearWho), w = L.wearer(S, uid);
     if (!L.usable(m.cls, it)) { const o = gearOwners().find(id => L.usable(L.memberById(id).cls, it)); if (o) { gearWho = o; m = L.memberById(o); } }
+    // The picked hero can't wear it yet but someone else in reach can: show the card for them instead.
+    if (!w && L.usable(m.cls, it) && !L.canWear(S, gearWho, it)) {
+      const can = gearOwners().filter(id => L.usable(L.memberById(id).cls, it) && L.canWear(S, id, it)), o = can.find(id => Object.values(L.betterFor(S, id)).some(x => x.uid === it.uid)) || can[0];
+      if (o) { gearWho = o; m = L.memberById(o); }
+    }
     const set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
     const fits = L.usable(m.cls, it), rar = L.RARITY.find(r => r.id === it.rar);
     const leg = it.wb != null && L.WB_SETS[it.wb], shHave = leg ? L.shardsOf(S)[it.wb] || 0 : 0;
@@ -8338,8 +8343,8 @@
     $('coachtitle').textContent = step.title; $('coachtext').textContent = step.text;
     $('coachnext').hidden = !!step.noNext; $('coachnext').textContent = i === TUT.length - 1 ? 'Got it' : 'Next';
     const c = $('coach'); c.hidden = false;
-    // Phones: the card sits at the bottom, or at the top when it points at the bottom tab bar (Town) so it never covers it.
-    if (innerWidth <= 720) { const low = el.getBoundingClientRect().top > innerHeight - 200; c.style.left = '12px'; c.style.right = '12px'; c.style.top = low ? '12px' : 'auto'; c.style.bottom = low ? 'auto' : '12px'; c.classList.remove('up'); return; }
+    // Phones: the card sits at the bottom, or at the top when it points at the bottom tab bar (Town) or anything else it would cover.
+    if (innerWidth <= 720) { const b = el.getBoundingClientRect(), h = c.offsetHeight + 20, low = b.bottom > innerHeight - h && b.top > h; c.style.left = '12px'; c.style.right = '12px'; c.style.top = low ? '12px' : 'auto'; c.style.bottom = low ? 'auto' : '12px'; c.classList.remove('up'); return; }
     const r = el.getBoundingClientRect(), cw = c.offsetWidth, ch = c.offsetHeight;
     let top = r.bottom + 14, up = false;
     if (top + ch > innerHeight - 10) { top = r.top - ch - 14; up = true; }
@@ -8351,6 +8356,11 @@
     const st = tutState();
     if (st.done || !S.hero || !$('modal').hidden || sceneOpen) { coachHide(); return; }
     const step = TUT[st.i]; if (!step) { st.done = true; coachHide(); return; }
+    // A new step never pulls the player off a page they are reading (Gear, Skills, Town...): it waits until they leave it.
+    if (coachShow.i !== st.i && tab !== 'party' && (!phone() || pageOn)) {
+      const el = document.querySelector(step.target);
+      if ((step.tab && step.tab !== tab) || (phone() && el && el.closest('.stage'))) { coachHide(); return; }
+    }
     if (!coachCtx || coachCtx.i !== st.i) { if (!step.ready()) { coachHide(); return; } coachCtx = { i: st.i, clicks: S.stats.clicks, levels: sumLevels() }; }
     if (step.done && step.done(coachCtx)) { coachAdvance(); return; }
     coachShow(step, st.i);
@@ -8359,7 +8369,7 @@
   // pointing at the most useful thing to do now. Tap it to go there; the x hides it for good.
   function nextStep() {
     if (L.heroPoints(S) > 0) return { t: 'Spend your stat point', go: () => switchTab('rekindle') };
-    if (L.canUse(S, 'gear') && (S.bag || []).some(it => L.isUpgrade(S, it))) return { t: 'Equip an upgrade', go: () => switchTab('gear') };
+    if (L.canUse(S, 'gear')) { const id = (S.party || []).find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) return { t: 'Equip an upgrade', go: () => { gearWho = id; switchTab('gear'); } }; }
     try { if (L.questState(S).some(q => q.done && !q.got)) return { t: 'Claim a daily quest', go: () => openQuests() }; } catch (e) {}
     const ids = (S.party || []).filter(Boolean);
     if (ids.some(id => L.trainCost(S, id, 1) <= S.gold)) return { t: 'Train your party', go: () => switchTab('party') };

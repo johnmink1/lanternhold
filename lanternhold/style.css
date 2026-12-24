@@ -1,4 +1,4 @@
-/* lh-build 202612242126 */
+/* lh-build 202612242246 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -203,7 +203,7 @@ svg{display:block}
 .modal .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .modal .center{text-align:center}
 .modal .lantern-hero{width:84px;height:84px;margin:0 auto 6px;color:#e9c98a;filter:drop-shadow(0 0 28px rgba(255,150,60,.6))}
-.modal .big{font-size:28px;font-weight:800;color:var(--gold)}
+.modal .big:not(.btn){font-size:28px;font-weight:800;color:var(--gold)}
 .modal textarea{width:100%;min-height:110px;background:var(--bg2);color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:10px;font:13px ui-monospace,monospace}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .setrow input{accent-color:var(--accent);width:18px;height:18px}
@@ -2928,7 +2928,7 @@ details.tmfold[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8
 .passnudge .linkbtn{color:var(--violet);font-size:14px;font-weight:700}
 .toast.nudge{cursor:pointer;border-color:rgba(232,121,249,.45)}
 .namerow{display:flex;gap:8px;align-items:stretch}.namerow input{flex:1;min-width:0}
-.pick.side .newtag{position:absolute;top:8px;right:8px;font-size:11px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:999px;background:var(--gold);color:#1a1205;z-index:2}
+.pick.side .newtag{align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:999px;background:var(--gold);color:#1a1205;z-index:2}
 .pick.side{position:relative}
 /* v138 Next step chip under the floor name */
 .nextstep{display:inline-flex;align-items:center;gap:8px;padding:5px 8px 5px 10px;border-radius:999px;border:1px solid rgba(245,194,66,.5);background:rgba(245,194,66,.1);color:var(--text);font:inherit;font-size:13px;cursor:pointer;animation:nsglow 2.4s ease-in-out infinite;white-space:nowrap}
