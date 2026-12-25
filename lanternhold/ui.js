@@ -1,4 +1,4 @@
-/* lh-build 202612250200 */
+/* lh-build 202612250206 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4044,7 +4044,7 @@
           location.reload();
         } catch (e) {
           const c = e && e.code;
-          toast('lock', 'New Playthrough did not start', c === 'wait' ? 'One tier a week. Try again later.' : c === 'floor' ? 'The server has not seen your floor 150 clear yet. Play a moment, then try again.' : c === 'max' ? 'You are on the last tier already.' : 'The server could not be reached. Nothing was reset. Try again in a moment.', 'warn');
+          toast('lock', 'New Playthrough did not start', c === 'wait' ? 'One tier a week. Try again later.' : c === 'floor' ? 'The server has not seen your floor 400 finale yet. Play a minute or two so it syncs, then try again.' : c === 'max' ? 'You are on the last tier already.' : 'The server could not be reached. Nothing was reset. Try again in a moment.', 'warn');
           yes.disabled = false; yes.textContent = 'Start NP+' + t;
         }
       };
@@ -10136,7 +10136,11 @@
         (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-hold="' + x.id + '"' + (!L.canSpendEmbers(S, cost) ? ' disabled title="Not enough Embers to spend"' : '') + '>' + icon('flame') + fmt(cost) + '</button>') + '</div>'; };
     modal('<div class="maphead"><div><h2>Hold works' + helpQ('camp', 'Hold works') + '</h2><small>Built once with Embers, kept through Rekindles and every New Playthrough.</small></div><button class="iconbtn" id="wk-x" aria-label="Close">&times;</button></div>' +
       '<p class="note small"><span class="epdust">' + icon('flame') + '<b>' + fmt(L.emberLeft(S)) + '</b> Embers to spend</span> Your Ember bonus stays at ' + fmt(S.embers) + ' (+' + fmt(S.embers * 4) + '% damage and gold) however much you spend.</p>' +
-      (L.holdOpen(S) ? '<h3 class="sub">Buildings</h3><p class="note small">Act Two is open: the tents can become real buildings.</p><div class="rglist">' + L.HOLD_BUILD.map(brow).join('') + '</div>' : '') +
+      // Hotfix 25 Dec 2026 (Kyvia, Discord: "Hold works seems to be missing some things in NP+3"): a New Playthrough
+      // resets maxFloorEver, so holdOpen went false and buildings she had already built vanished from this list (their
+      // perks still worked). Built ones always show; new ones still wait for floor 151 in this playthrough.
+      (L.holdOpen(S) ? '<h3 class="sub">Buildings</h3><p class="note small">Act Two is open: the tents can become real buildings.</p><div class="rglist">' + L.HOLD_BUILD.map(brow).join('') + '</div>'
+        : L.HOLD_BUILD.some(x => L.holdHas(S, x.id)) ? '<h3 class="sub">Buildings</h3><p class="note small">Yours to keep. The others can be built once you pass floor ' + L.ACT_ONE_END + ' in this playthrough.</p><div class="rglist">' + L.HOLD_BUILD.filter(x => L.holdHas(S, x.id)).map(brow).join('') + '</div>' : '') +
       (L.npPlus(S) ? '<h3 class="sub">Renovations</h3><div class="rglist">' + L.RENOS.map(x => row(x, true)).join('') + '</div>' +
       '<h3 class="sub">Decorations</h3><div class="rglist">' + L.DECOS.map(x => row(x, false)).join('') + '</div>' : '<p class="note small">Renovations and decorations open with a New Playthrough.</p>') +
       '<p class="note small">Every Ember you earn by rekindling is also yours to spend, and finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more. Spending them never lowers your Ember bonus, and Embers to spend are kept through New Playthroughs.</p><div class="row"><button class="btn ghost" id="wk-hold">&larr; The Hold</button></div>', md => {
