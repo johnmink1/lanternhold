@@ -1,4 +1,4 @@
-/* lh-build 202612252051 */
+/* lh-build 202612252136 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3694,3 +3694,21 @@ details.gcard .gmore{padding-left:55px}.gmore li{margin:4px 0}
 @media (max-width:560px){details.gcard .gmore{padding-left:0}}
 .scrapfor{margin:0 0 8px}
 .fgcls{margin:0 0 8px}
+/* v183 Titles: bronze, silver, gold and lantern */
+.tt-1{color:#d9a066!important}.tt-2{color:#cfd8e0!important}.tt-3{color:#f5c242!important}.tt-4{color:#ffb35c!important;text-shadow:0 0 8px rgba(255,150,50,.55)}
+.ttrow,.ttnow{--tc:#8a7358}.ttrow.t1,.ttnow.t1{--tc:#c98a4e}.ttrow.t2,.ttnow.t2{--tc:#b9c4ce}.ttrow.t3,.ttnow.t3{--tc:#f5c242}.ttrow.t4,.ttnow.t4{--tc:#ff9a3c}
+.ttnow{text-align:center;padding:12px;margin-bottom:9px;border:1px solid var(--tc);border-radius:9px;background:linear-gradient(#33261d,#261b15)}
+.ttnow small,.ttnow span{display:block;color:var(--muted);font-size:13px}.ttnow b{display:block;font:700 19px/1.3 var(--title);color:var(--tc)}
+.ttseg{display:flex;margin-bottom:10px}.ttseg button{flex:1}.ttseg em{font-style:normal;color:var(--dim)}
+.ttrow{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid #5a4022;border-radius:9px;background:linear-gradient(#33261d,#261b15);margin-bottom:7px}
+.ttrow.on{border-color:var(--tc);box-shadow:0 0 0 1px var(--tc)}
+.ttmed{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;border:2px solid #5a4a38;color:#7d6a54;background:#120c09;font:700 16px var(--title)}.ttmed svg{width:19px;height:19px}
+.ttrow.got .ttmed{border-color:var(--tc);color:var(--tc)}
+.tttx{flex:1;min-width:0}.tttx b{display:block;font-size:15px;color:#c8b592}.ttrow.got .tttx b{color:var(--tc)}.tttx small{display:block;color:var(--muted);font-size:13px;line-height:1.35}.tttx em{display:block;font-style:normal;font-weight:600;font-size:13px;color:#a8d08a}
+.ttrow:not(.got) .tttx em{color:var(--muted)}
+.ttbar{display:block;height:6px;border-radius:4px;background:#120c09;border:1px solid #4a3419;overflow:hidden;margin:4px 0 2px}.ttbar i{display:block;height:100%;background:linear-gradient(90deg,#c8952a,#f5c242)}
+.ttrow .btn{flex:none}.stitle{font-size:12.5px;font-style:italic;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pttl{padding:2px 0;margin-left:10px;font-size:13px}.ttpick{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.codexseg,.seg.codexseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.codexseg button{padding-left:3px;padding-right:3px}.codexseg em{display:block;margin:0;line-height:1.1;min-height:0}.codexseg em:empty{display:none}
+@media (max-width:720px){.codexseg button{font-size:12.5px;padding-left:1px;padding-right:1px}}
+.tttx b::first-letter,.stitle::first-letter,.ttnow b::first-letter{text-transform:uppercase}

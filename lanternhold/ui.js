@@ -1,4 +1,4 @@
-/* lh-build 202612252051 */
+/* lh-build 202612252136 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1583,7 +1583,7 @@
   // v130 (Kyvia, Discord): Settings > Notifications turns each kind of automatic pop-up on or off. A switched-off
   // kind still goes to the bell. Pop-ups that answer something the player just did have no kind and always show.
   const TOAST_KINDS = [['loot', 'Gear finds', 'Fine and better gear, set pieces'], ['daily', 'Relics, eggs and Sigils', 'Finds with a daily limit, and pets growing'],
-    ['recipe', 'Forge recipes and satchels', 'New recipes and satchels for the Forge'], ['progress', 'Bosses and progress', 'Guardians, region trials, mastery, feats, journal'],
+    ['recipe', 'Forge recipes and satchels', 'New recipes and satchels for the Forge'], ['progress', 'Bosses and progress', 'Guardians, region trials, mastery, feats, titles, journal'],
     ['level', 'Hero level-ups', 'New hero levels and unlocks'], ['combat', 'Fights and tips', 'Ambushes, stuns, falls and first-time tips'],
     ['events', 'Mercy Corps and Loot Goblin', 'Wounded companions, rescues, the goblin'], ['hires', 'Hires and wages', 'Contracts ending, unpaid hires'],
     ['chat', 'Chat', 'Mentions and whispers']];
@@ -2114,7 +2114,7 @@
       const mv = '<div class="mv"><button class="mini up" data-move="' + i + ':-1"' + (i === 0 ? ' disabled' : '') + ' title="Move forward" aria-label="Move ' + esc(m.name) + ' forward">&#9650;</button><button class="mini dn" data-move="' + i + ':1"' + (i === L.PARTY_SIZE - 1 ? ' disabled' : '') + ' title="Move back" aria-label="Move ' + esc(m.name) + ' back">&#9660;</button></div>';
       const lk = seatLooks(id), sbg = lk && lk.g && lk.g !== 'night' ? cosOf('g', lk.g)[0] : '';
       html += '<div class="seat' + (seatOpen === id ? ' open' : '') + (down ? ' down' : '') + (m.player ? ' mine' : '') + (sbg ? ' sbn bn-' + sbg : '') + '" data-sid="' + id + '"><span class="pos">' + (i + 1) + '<small>' + L.POS_NAME[i] + '</small></span>' + mv + portrait(id) +
-        '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + classTag(m.cls) + rarTag(id) + (id === 'you' ? '<span class="you">You</span>' : guest ? '<span class="you guest">Player</span>' : '') + (lk && lk.b && BANNERS[lk.b] ? '<span class="sban" title="' + esc(BANNERS[lk.b][0]) + '">' + seatBanner(lk.b) + '</span>' : '') + '</div>' +
+        '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + classTag(m.cls) + rarTag(id) + (id === 'you' ? '<span class="you">You</span>' : guest ? '<span class="you guest">Player</span>' : '') + (lk && lk.b && BANNERS[lk.b] ? '<span class="sban" title="' + esc(BANNERS[lk.b][0]) + '">' + seatBanner(lk.b) + '</span>' : '') + '</div>' + (id === 'you' && L.titleOn(S) ? '<div class="stitle tt-' + L.titleOn(S).t + '">' + esc(L.titleOn(S).name) + '</div>' : '') +
         '<div class="lv">' + (down ? 'Fallen. Back up in ' + Math.ceil((down - now) / 1000) + 's' : memberStatsLine(id, now).replace(' &middot; ', '<span class="lvx"> &middot; ') + '</span>') + '</div>' +
         traitChips(id, 'seat') +
         '<div class="hpbar"><i data-hp="' + id + '"></i></div>' + (L.resKind(id) ? '<div class="resbar r-' + L.resKind(id) + '" title="' + (L.resKind(id) === 'mana' ? 'Mana' : 'Stamina') + '"><i data-res="' + id + '"></i></div>' : '') + '</div><div class="acts">' + btn + '</div><button class="sopen" data-sopen="1" aria-expanded="' + (seatOpen === id) + '" aria-label="Details for ' + esc(m.name) + '"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>';
@@ -2439,7 +2439,7 @@
       h += (open ? '<p class="note">' + open + (open === 1 ? ' seat is' : ' seats are') + ' open.</p>' : '<p class="note">Your party is full. When a player accepts your invite, you choose who steps out.</p>') +
         '<button class="btn small" id="b-find">' + (boardList ? 'Show other heroes' : 'Browse the guild') + '</button>';
       if (boardMsg) h += '<p class="note">' + esc(boardMsg) + '</p>';
-      if (boardList) h += '<div class="board">' + boardList.map(g => { const pf = g.pf || {}; return '<div class="seat bench gboard' + (g.wd && g.wd.b && BANNERS[g.wd.b] ? ' hasgb">' + bannerSVG(g.wd.b, 'gban') : '">') + '<div class="pfava sm fr-' + cosOf('f', pf.f)[0] + npRing(g.np) + '>' + (g.wd && g.wd.k && g.wd.k.you ? '<div class="ic c-' + g.cls + ' player dressed"><img src="' + SP.spriteURL(g.cls, 2, outfitHue(g.wd.k.you)) + '" alt=""></div>' : '<div class="ic c-' + g.cls + ' player">' + icon(CLASS_ICON[g.cls]) + '</div>') + '</div><div class="info"><div class="nm"><button class="linkname nc-' + cosOf('c', pf.c)[0] + '" data-gprof="' + g.id + '">' + esc(g.name) + '</button> ' + (g.hc ? '' : npBadge(g.np)) + classTag(g.cls) + (g.hc ? hcTag(g.np) : '') + (pf.t ? ' <small class="pftitle' + ttCls(pf.t) + '">' + esc(cosOf('t', pf.t)[1]) + '</small>' : '') + (g.w ? ' ' + warBadge(g.w) : '') + '</div><div class="lv">' + (g.on ? '<span class="online">Online now</span> &middot; ' : '') + 'Power level ' + g.level + (g.floor ? ' &middot; reached floor ' + g.floor : '') + '</div></div>' +
+      if (boardList) h += '<div class="board">' + boardList.map(g => { const pf = g.pf || {}; return '<div class="seat bench gboard' + (g.wd && g.wd.b && BANNERS[g.wd.b] ? ' hasgb">' + bannerSVG(g.wd.b, 'gban') : '">') + '<div class="pfava sm fr-' + cosOf('f', pf.f)[0] + npRing(g.np) + '>' + (g.wd && g.wd.k && g.wd.k.you ? '<div class="ic c-' + g.cls + ' player dressed"><img src="' + SP.spriteURL(g.cls, 2, outfitHue(g.wd.k.you)) + '" alt=""></div>' : '<div class="ic c-' + g.cls + ' player">' + icon(CLASS_ICON[g.cls]) + '</div>') + '</div><div class="info"><div class="nm"><button class="linkname nc-' + cosOf('c', pf.c)[0] + '" data-gprof="' + g.id + '">' + esc(g.name) + '</button> ' + (g.hc ? '' : npBadge(g.np)) + classTag(g.cls) + (g.hc ? hcTag(g.np) : '') + (ttName(pf.t) ? ' <small class="pftitle' + ttCls(pf.t) + '">' + esc(ttName(pf.t)) + '</small>' : '') + (g.w ? ' ' + warBadge(g.w) : '') + '</div><div class="lv">' + (g.on ? '<span class="online">Online now</span> &middot; ' : '') + 'Power level ' + g.level + (g.floor ? ' &middot; reached floor ' + g.floor : '') + '</div></div>' +
         ((S.guests || []).some(x => x.id === 'p_' + g.id) ? '<span class="muted">In party</span>' : inv.sent[g.id] ? '<span class="invact"><span class="invwait">Invited</span><button class="btn ghost small" data-uninv="' + g.id + '">Cancel</button></span>' : g.ni ? '<span class="muted" data-tip="This player has party invites turned off and plays solo.">Solo</span>' : '<button class="btn small" data-recruit="' + g.id + '">Invite</button>') + '</div>'; }).join('') + '</div>';
       if ((S.guests || []).length) h += '<p class="note">To let a player’s hero go, press Dismiss on their seat.</p>';
     }
@@ -3599,7 +3599,7 @@
     profTab = tabs ? (tab || profTab) : 'me'; if (profTab === 'pub' && !pubOk) profTab = 'me';
     const c = L.CLASSES[m.cls], now = Date.now(), side = SIDE_OF_MEMBER(id), sd = side && L.SIDES[side];
     const guest = L.isGuest(S, id), lv = L.lvl(S, id) || 1, inParty = S.party.includes(id), g0 = guest && (S.guests || []).find(x => x.id === id);
-    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small>' + esc(guest ? 'Another player’s hero' : m.title) + '</small><div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
+    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small' + (me && L.titleOn(S) ? ' class="tt-' + L.titleOn(S).t + '"' : '') + '>' + esc(guest ? 'Another player’s hero' : me && L.titleOn(S) ? L.titleOn(S).name : m.title) + '</small>' + (me ? '<button class="linkbtn pttl" data-ptitles>' + (L.titleOn(S) ? 'Change title' : 'Titles') + '</button>' : '') + '<div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
     const seg = tabs ? '<div class="seg ptabs" role="tablist"><button data-ptab="me" class="' + (profTab === 'me' ? 'on' : '') + '" role="tab">My hero</button><button data-ptab="perks" class="' + (profTab === 'perks' ? 'on' : '') + '" role="tab">Perks</button>' + (pubOk ? '<button data-ptab="pub" class="' + (profTab === 'pub' ? 'on' : '') + '" role="tab">Public profile</button>' : '') + '</div>' : '';
     // v165 (Kyvia, Discord 5 Dec 2026): Legendary companions showed "Power 70%" though they grow far stronger per level
     // than story companions; the tile now says Legendary, like the stats list below.
@@ -3688,6 +3688,7 @@
       const paint = () => { body.innerHTML = pbody(); md.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === profTab)); };
       md.querySelector('.prof').addEventListener('click', e => {
         const t = e.target;
+        if (t.closest('[data-ptitles]')) { openTitles(); return; }
         const pt = t.closest('[data-ptab]'); if (pt) { profTab = pt.dataset.ptab; paint(); return; }
         const pv = t.closest('[data-pv]');
         if (pv && prof) {
@@ -3938,6 +3939,74 @@
     $('feats').innerHTML = featsShown().map(f => '<div class="feat ' + (S.feats[f.id] ? 'got' : '') + (f.hidden ? ' secret' : '') + '"><div class="medal">' + icon('star') + '</div><div><b>' + f.name + '</b><small>' + f.desc + (f.look ? '. A keepsake, no damage bonus.' : '') + '</small></div></div>').join('');
     $('featcount').textContent = L.featCount(S) + '/' + featsShown().filter(f => !f.look).length;
   }
+  // ---------- Titles (v183): the codex, wearing one, and showing it to other players ----------
+  // A profile's t is a bought title id, or 'a.' + an earned title's id. An id this build doesn't know shows nothing.
+  const ttEarned = t => { t = String(t || ''); return t.slice(0, 2) === 'a.' ? L.TITLE_BY[t.slice(2)] || null : null; };
+  const ttName = t => { t = String(t || ''); if (!t) return ''; if (t.slice(0, 2) === 'a.') { const e = ttEarned(t); return e ? e.name : ''; } const x = COSMETICS.t.items.find(q => q[0] === t); return x ? x[1] : ''; };
+  const titleGot = () => (S.ttl && S.ttl.got) || {}, titleN = () => L.TITLES.filter(t => titleGot()[t.id]).length;
+  let ttView = 'all', ttKey = '';
+  function titleRow(t) {
+    const got = !!titleGot()[t.id], on = got && S.ttl.on === t.id, v = L.titleProg(S, t);
+    if (t.hidden && !got) return '<div class="ttrow unk"><span class="ttmed">?</span><div class="tttx"><b>???</b><small>A hidden title</small></div></div>';
+    return '<div class="ttrow t' + t.t + (got ? ' got' : '') + (on ? ' on' : '') + '" data-tt="' + t.id + '"><span class="ttmed" title="' + L.TITLE_TIER[t.t - 1] + '">' + icon('crown') + '</span><div class="tttx"><b>' + esc(t.name) + '</b><small>' + esc(t.desc) + '</small>' +
+      (got ? '' : t.n > 1 ? '<span class="ttbar"><i style="width:' + Math.floor(v / t.n * 100) + '%"></i></span><small class="ttpr">' + fmt(Math.floor(v)) + ' of ' + fmt(t.n) + '</small>' : '') +
+      '<em>' + esc(L.titleText(t)) + '</em></div>' + (got ? '<button class="btn small' + (on ? ' ghost' : '') + '" data-ttwear="' + (on ? '' : t.id) + '">' + (on ? 'Take off' : 'Wear') + '</button>' : '') + '</div>';
+  }
+  const ttNear = () => { const got = titleGot(); return L.TITLES.filter(t => !got[t.id] && !t.hidden && t.n > 1).map(t => [L.titleProg(S, t) / t.n, t]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]); };
+  // While the page stays open only the bars move; the rows are rebuilt when a title is earned or "Almost there" changes.
+  function ttBars() {
+    $('titlebox').querySelectorAll('.ttrow[data-tt]:not(.got)').forEach(e => {
+      const t = L.TITLE_BY[e.dataset.tt], bar = e.querySelector('.ttbar i'); if (!t || !bar) return;
+      const v = L.titleProg(S, t), w = Math.floor(v / t.n * 100) + '%', tx = fmt(Math.floor(v)) + ' of ' + fmt(t.n), pr = e.querySelector('.ttpr');
+      if (bar.style.width !== w) bar.style.width = w; if (pr.textContent !== tx) pr.textContent = tx;
+    });
+  }
+  function updateTitles(force) {
+    const w = L.titleOn(S), n = titleN(), near = ttView === 'all' ? ttNear() : [], key = n + '|' + (w ? w.id : '') + '|' + ttView + '|' + near.map(t => t.id);
+    if (!force && key === ttKey) { ttBars(); return; } ttKey = key;
+    const got = titleGot(), box = $('titlebox'), hid = L.TITLES.filter(t => t.hidden);
+    let h = '<div class="ttnow' + (w ? ' t' + w.t : '') + '" data-nofold><small>' + (w ? 'Wearing' : 'No title yet') + '</small><b>' + (w ? esc(w.name) : n ? 'Pick one below' : 'Earn one below') + '</b><span>' + (w ? esc(L.titleText(w)) : 'Only the title you wear gives its bonus.') + '</span></div>' +
+      '<div class="seg ttseg" data-nofold><button data-ttv="all"' + (ttView === 'all' ? ' class="on"' : '') + '>All titles</button><button data-ttv="got"' + (ttView === 'got' ? ' class="on"' : '') + '>Earned <em>' + n + '</em></button></div>';
+    if (ttView === 'got') h += L.TITLES.filter(t => got[t.id]).sort((a, b) => b.t - a.t || got[b.id] - got[a.id]).map(titleRow).join('') || '<p class="note">None yet. Your first ones come quickly.</p>';
+    else {
+      if (near.length) h += '<h3 class="sub">Almost there</h3>' + near.map(titleRow).join('');
+      for (const [c, name] of L.TITLE_CATS) { const l = L.TITLES.filter(t => t.c === c); h += '<h3 class="sub">' + name + ' <small data-n="' + c + '"></small></h3>' + l.map(titleRow).join(''); }
+      h += '<h3 class="sub">Hidden <small data-n="hidden"></small></h3><p class="note">Ten titles nobody will explain. You find them by playing.</p>' + hid.filter(t => got[t.id]).concat(hid.filter(t => !got[t.id])).map(titleRow).join('');
+    }
+    box.innerHTML = h; foldHeads(box, 'h3.sub', 'tt:', true);
+    // Counts go in after folding: foldHeads remembers a section by its text, which must not change with the count.
+    box.querySelectorAll('[data-n]').forEach(e => { const l = L.TITLES.filter(t => t.c === e.dataset.n); e.textContent = l.filter(t => got[t.id]).length + ' of ' + l.length; });
+  }
+  function openTitles() { closeModal(); switchTab('codex'); const b = document.querySelector('#codexseg [data-cx="titles"]'); if (b) b.click(); }
+  function setTitle(id) {
+    if (!L.wearTitle(S, id)) return;
+    S.ttl.up = 1; save(); sfx.buy(); updateTitles(true); updateSeats(true); updatePanel(true); syncTitle();
+  }
+  // Other players see the worn title through the profile. S.ttl.up = still to send. Servers from before v183 refuse an
+  // earned title ('item'); it then stays marked and goes up the next time the game loads. A bought title is only
+  // replaced by wearing an earned one, and taking an earned one off never removes a bought one.
+  let ttBusy = false, ttNo = false;
+  async function syncTitle() {
+    if (!S.ttl || !S.ttl.up || ttBusy || ttNo || !CL || !signedIn() || !prof) return;
+    const p = prof.pf || {}, on = L.titleOn(S), t = on ? 'a.' + on.id : ttEarned(p.t) ? '' : p.t || '';
+    if (t === (p.t || '')) { delete S.ttl.up; save(); return; }
+    ttBusy = true;
+    try { const r = await papi('PUT', '/profile', { b: p.b || '', t, f: p.f || '', c: p.c || '', g: p.g || '', e: (p.e || []).slice(), h: (p.h || []).slice() }); prof.pf = r.pf; if ((L.titleOn(S) || {}).id === (on || {}).id) delete S.ttl.up; save(); }
+    catch (e) { ttNo = true; }
+    ttBusy = false; if (S.ttl.up && !ttNo) syncTitle();
+  }
+  // New titles: one pop-up each, or a single summary when an older save earns many at once.
+  function titleNews(got, first) {
+    if (!got.length) return;
+    toastKind = 'progress';
+    if (first && got.length > 1) toast('crown', 'You have earned ' + got.length + ' titles', 'For what you have already done. Pick one to wear under Codex, Titles.', 'feat');
+    else got.forEach(t => toast('crown', (t.hidden ? 'Hidden title: ' : 'Title earned: ') + t.name, t.desc + '. Wear it for ' + L.titleText(t) + '.', 'feat'));
+    toastKind = null; save();
+  }
+  $('titlebox').addEventListener('click', e => {
+    const v = e.target.closest('[data-ttv]'); if (v) { ttView = v.dataset.ttv; updateTitles(true); return; }
+    const b = e.target.closest('[data-ttwear]'); if (b) setTitle(b.dataset.ttwear);
+  });
   function updateLedger() {
     const st = S.stats, rows = [
       ['Deepest floor ever', S.maxFloorEver], ['Deepest floor this descent', S.maxFloor],
@@ -4374,6 +4443,7 @@
       if (cx === 'war' && force) paintWarRoom();
       if (cx === 'road' && force) { $('roadbox').innerHTML = roadHtml() + masteryHtml(); foldHeads($('roadbox'), 'h3.sub', 'r:'); }
       if (cx === 'relics' && (force || lastRelicCount !== Object.keys(S.relics).length)) updateRelics();
+      if (cx === 'titles') updateTitles(force);
       if (cx === 'stats') { if (force || lastFeatCount !== Object.keys(S.feats).length) updateFeats(); updateLedger(); }
     }
     if (tab === 'rekindle') updateRekindle();
@@ -4382,6 +4452,7 @@
     lastRelicCount = Object.keys(S.relics).length; lastFeatCount = Object.keys(S.feats).length;
     $('relcount').textContent = lastRelicCount + '/' + L.RELICS.length;
     $('featcount').textContent = L.featCount(S) + '/' + featsShown().filter(f => !f.look).length;
+    $('titlecount').textContent = titleN() || '';
     $('gearcount').textContent = L.packCount(S) || '';
     $('lorecount').textContent = Object.keys(S.lore).filter(k => L.LORE.find(l => l.id === k)).length + '/' + L.LORE.length;
     updateAbilities();
@@ -5206,7 +5277,7 @@
     ring: { n: 'Ember Ring', i: 'duel', d: 'Duels and team battles against other players.', v: () => '<p>Duels and team battles</p>', a: () => dLock('ring') || dT('ring', 'Go to the Ring') },
     market: { n: 'Market and mail', i: 'coin', d: 'Player market and your mailbox.', v: () => { const m = dTxt('mailn'); return '<p>' + (m ? '<span class="dgood">' + esc(m) + ' in your mailbox</span>' : 'Mailbox is empty') + '</p>'; }, a: () => dLock('buy') || dT('market', 'Market') + dF('mail', 'Mailbox') },
     guild: { n: 'Players Guild', i: 'crown', d: 'Players online and the hero board.', v: () => '<b class="dbig">' + esc(dTxt('onlinect') || '0') + ' <small>online</small></b>', a: () => dLock('guild') || dT('guild', 'Guild') },
-    codex: { n: 'Codex', i: 'book', d: 'Feats, relics, journal and leaderboard.', v: () => '<p>' + L.featCount(S) + ' feats · ' + Object.keys(S.relics || {}).length + '/' + L.RELICS.length + ' relics</p>', a: () => dT('codex', 'Codex') + dF('journal', 'Journal') + dF('board', 'Leaderboard') },
+    codex: { n: 'Codex', i: 'book', d: 'Titles, feats, relics, journal and leaderboard.', v: () => '<p>' + L.featCount(S) + ' feats · ' + Object.keys(S.relics || {}).length + '/' + L.RELICS.length + ' relics</p>', a: () => dT('codex', 'Codex') + dF('journal', 'Journal') + dF('board', 'Leaderboard') },
     tonics: { n: 'Tonics', i: 'oil', d: 'Tonics working right now.', v: () => { const t = $('tonicbar'); const x = t && !t.hidden ? t.textContent.replace(/\s+/g, ' ').trim() : ''; return '<p' + (x ? '' : ' class="dsub"') + '>' + esc(x || 'No tonics active') + '</p>'; }, a: () => dC('store', 'Store') },
     buffs: { n: 'Blessings', i: 'flare', d: 'Lantern Keeper, Lantern Surge and Mercy\'s Blessing.', v: () => { const on = [['keeperbar', 'Lantern Keeper is here'], ['surge', 'Lantern Surge'], ['mercy', 'Mercy\'s Blessing']].filter(([id]) => $(id) && !$(id).hidden).map(([id, n]) => n + (dTxt(id) ? ' ' + esc(dTxt(id)) : '')); return '<p' + (on.length ? '' : ' class="dsub"') + '>' + (on.length ? on.join(' · ') : 'No blessings right now') + '</p>'; } },
     chat: { n: 'Chat', i: 'chat', d: 'Open chat with other players.', v: () => '<p>Global, Banner, Trade, Help, Party and Whispers</p>', a: () => dF('chat', 'Open chat') },
@@ -5417,6 +5488,7 @@
       updatePanel(false);
       const got = L.checkFeats(S);
       toastKind = 'progress'; got.forEach(f => toast('star', 'Feat earned: ' + f.name, f.desc + (f.look ? ' (a keepsake, no damage bonus)' : ' (+1% party damage)'), 'feat')); toastKind = null;
+      if (now - (logic.lastTitle || 0) > 1000) { logic.lastTitle = now; const first = !S.ttl; titleNews(L.checkTitles(S), first); }
     }
     if (now - lastSave > 10000) { lastSave = now; save(); }
   }
@@ -5959,7 +6031,7 @@
     g: { label: 'Banner', items: [['night', 'Night Watch', 0], ['forge', 'Cinder Forge', 150], ['crypt', 'Mosswater', 150], ['glass', 'Glass Wastes', 150], ['storm', 'Stormglass', 200], ['rift', 'The Rift', 350], ['nexus', 'The Nexus', 500]] },
     e: { label: 'Emblems', items: [['lantern', 'Lantern', 0], ['shield', 'Shield', 0], ['sword', 'Sword', 0], ['skull', 'Skull', 40], ['flame', 'Flame', 40], ['wave', 'Wave', 40], ['sun', 'Sun', 40], ['moon', 'Moon', 40], ['star', 'Star', 40], ['key', 'Key', 40], ['anvil', 'Anvil', 40], ['crown', 'Crown', 60], ['eye', 'Eye', 60], ['rose', 'Rose', 60], ['raven', 'Raven', 80], ['rift', 'Rift', 100], ['laurel', 'Season Laurel', -1, 'hidden']] },
   };
-  const ttCls = id => id === 'dawn' ? ' tt-dawn' : ''; // the one-of-a-kind title glows
+  const ttCls = id => { const e = ttEarned(id); return id === 'dawn' ? ' tt-dawn' : e ? ' tt-' + e.t : ''; }; // the one-of-a-kind title glows
   const cosOf = (k, id) => (COSMETICS[k].items.find(x => x[0] === id) || COSMETICS[k].items[0]);
   const emblem = id => EMB[id] ? '<svg viewBox="0 0 24 24" class="emb"><path d="' + EMB[id] + '"/></svg>' : '';
   const sigil = '<svg viewBox="0 0 24 24" class="sigil"><path d="M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg>';
@@ -5994,7 +6066,7 @@
     if (prof.wv && prof.wl) { await loadWar(); const c = commander(prof.wl); if (c) S.war = { n: c.n, lv: c.lv | 0, h: c.h.slice(0, 12) }; }
     else delete S.war;
     if (JSON.stringify(S.war || null) !== had) { save(); updatePanel(true); }
-    loadWardrobe();
+    loadWardrobe(); syncTitle();
     return prof;
   }
   // The aura block shown on your hero and in the profile editor.
@@ -6020,7 +6092,7 @@
   }
   // The profile card: banner, framed portrait, colored name, title, emblems, bio and war badges.
   function looksCard(o) {
-    const pf = o.pf || {}, ok = o.wd && o.wd.k && o.wd.k.you, fr = cosOf('f', pf.f)[0], bn = cosOf('g', pf.g)[0], nc = cosOf('c', pf.c)[0], tt = pf.t ? cosOf('t', pf.t)[1] : '';
+    const pf = o.pf || {}, ok = o.wd && o.wd.k && o.wd.k.you, fr = cosOf('f', pf.f)[0], bn = cosOf('g', pf.g)[0], nc = cosOf('c', pf.c)[0], tt = ttName(pf.t);
     const wb = o.wd && o.wd.b && BANNERS[o.wd.b] ? o.wd.b : '';
     return '<div class="pfcard bn-' + bn + (wb ? ' hasban' : '') + '">' + (wb ? '<div class="pfban">' + bannerSVG(wb) + '</div>' : '') + '<div class="pfava fr-' + fr + npRing(o.np) + '><div class="ic c-' + o.cls + ' player' + (ok ? ' dressed' : '') + '">' + (ok ? '<img src="' + SP.spriteURL(o.cls, 2, outfitHue(ok)) + '" alt="">' : icon(CLASS_ICON[o.cls])) + '</div></div>' +
       '<div class="pfmain"><b class="pfname nc-' + nc + '">' + esc(o.name) + '</b>' + (tt ? '<small class="pftitle' + ttCls(pf.t) + '">' + esc(tt) + '</small>' : '') +
@@ -6077,7 +6149,8 @@
     let body = '';
     if (COSMETICS[edTab]) {
       const k = edTab, multi = k === 'e';
-      body = (multi ? '<p class="note">Pick up to 6 emblems for your card. ' + draft.e.length + ' of 6 chosen.</p>' : '') + '<div class="cosgrid">' + COSMETICS[k].items.filter(x => !x[3] || owns(k, x[0], x[2])).map(([id, name, price, hid]) => {
+      const wt = L.titleOn(S), et = k !== 't' ? '' : '<div class="ttpick">' + (wt ? '<button class="cos' + (draft.t === 'a.' + wt.id ? ' on' : '') + '" data-ettl="a.' + wt.id + '"><span class="cs-t tt-' + wt.t + '">' + esc(wt.name) + '</span><small>' + (draft.t === 'a.' + wt.id ? 'Shown' : 'Show the title you wear') + '</small></button>' : '') + '<button class="linkbtn" data-ettl="">' + 'Earned titles are in the Codex</button></div>';
+      body = et + (multi ? '<p class="note">Pick up to 6 emblems for your card. ' + draft.e.length + ' of 6 chosen.</p>' : '') + '<div class="cosgrid">' + COSMETICS[k].items.filter(x => !x[3] || owns(k, x[0], x[2])).map(([id, name, price, hid]) => {
         const have = owns(k, id, price), on = multi ? draft.e.includes(id) : (draft[k] || COSMETICS[k].items[0][0]) === id;
         const sw = k === 'f' ? '<span class="cs-f fr-' + id + '"><i></i></span>' : k === 'c' ? '<span class="cs-c nc-' + id + '">Aa</span>' : k === 'g' ? '<span class="cs-g bn-' + id + '"></span>' : k === 'e' ? emblem(id) : '<span class="cs-t">' + esc(name) + '</span>';
         return '<button class="cos' + (on ? ' on' : '') + (have ? '' : ' locked') + '" data-cos="' + id + '">' + sw + (k === 't' ? '' : '<b>' + esc(name) + '</b>') +
@@ -6107,6 +6180,7 @@
         md.querySelectorAll('[data-et]').forEach(b => b.onclick = () => { if (edTab === 'b') draft.b = (md.querySelector('#pe-bio') || {}).value || draft.b; edTab = b.dataset.et; paintEditor(); });
         const bio = md.querySelector('#pe-bio'); if (bio) bio.oninput = () => { draft.b = bio.value; md.querySelector('#pe-bc').textContent = bio.value.length + ' / 140'; };
         md.querySelectorAll('[data-cos]').forEach(b => b.onclick = () => pickCos(edTab, b.dataset.cos));
+        md.querySelectorAll('[data-ettl]').forEach(b => b.onclick = () => { if (!b.dataset.ettl) return openTitles(); draft.t = b.dataset.ettl; paintEditor(); });
         const lk = md.querySelector('#pe-link'); if (lk) lk.onclick = () => linkCommander(md.querySelector('#pe-cmd').value);
         const ul = md.querySelector('#pe-unlink'); if (ul) ul.onclick = () => linkCommander('');
         md.querySelector('#pe-save').onclick = saveLooks;
@@ -6342,7 +6416,7 @@
   }
   async function saveLooks() {
     const bio = $('pe-bio'); if (bio) draft.b = bio.value;
-    try { const r = await papi('PUT', '/profile', draft); prof.pf = r.pf; closeModal(); sfx.buy(); toast('star', 'Profile saved', 'Other players see your new look in the Players Guild.', 'feat'); }
+    try { const r = await papi('PUT', '/profile', draft); prof.pf = r.pf; if (S.ttl) delete S.ttl.up; closeModal(); sfx.buy(); toast('star', 'Profile saved', 'Other players see your new look in the Players Guild.', 'feat'); }
     catch (e) { toast('lock', 'Could not save', e.code === 'bio' ? 'Keep the bio friendly, without links, under 140 characters.' : e.code === 'state' ? 'Play a little first so your hero is registered, then try again.' : 'Try again in a moment.', 'warn'); }
   }
   // v138: the Sigil counter opens the shop itself (it used to open the profile editor, two taps from a pack).
@@ -7414,7 +7488,7 @@
   function npRing(n) { n = Math.min(10, n | 0); return n > 0 ? ' npring np' + n + '" data-np="' + n + '"' : '"'; }
   // A sender's name in their Wardrobe name color, with their title, once their looks are known.
   function chatName(m) {
-    const lk = looksCache[m.from], c = lk && lk.c && lk.c !== 'none' ? lk.c : '', t = lk && lk.t ? (COSMETICS.t.items.find(x => x[0] === lk.t) || [])[1] : '';
+    const lk = looksCache[m.from], c = lk && lk.c && lk.c !== 'none' ? lk.c : '', t = lk ? ttName(lk.t) : '';
     const bn = lk && lk.b && BANNERS[lk.b] ? lk.b : '';
     return (bn ? bannerSVG(bn, 'chatban') : '') + (c ? '<span class="nc-' + esc(c) + '">' + esc(m.name) + '</span>' : esc(m.name)) + (t ? '<small class="ctitle' + ttCls(lk.t) + '">' + esc(t) + '</small>' : '') + tierTags(m.np, m.hc);
   }
@@ -8760,6 +8834,13 @@
         'Open your hero, then the <b>Perks</b> tab. Your biggest totals sit at the top: damage, health, gold, hero XP, critical chance and gear finds.',
         'Below them, a folding card for each source: feats, Embers, relics, your banner, Hold works, pets, companion traits and more.',
         'Bonuses from different sources multiply together.']],
+      ['Titles', 'i:crown', L.TITLES.filter(t => !t.hidden).length + ' titles to earn and ' + L.TITLES.filter(t => t.hidden).length + ' hidden ones. Wear one for a small bonus.', [
+        'Find them under Town, <b>Codex</b>, <b>Titles</b>. Tap <b>Wear</b> on one you have earned. You can change it at any time.',
+        'Only the title you wear gives its bonus. Harder titles give more: up to +5% party damage, +8% party health or +6% gold.',
+        'Hidden titles show as <b>???</b> until you earn them.',
+        'You keep every title through Rekindles and New Playthroughs. Things you did before titles existed count too.',
+        'Your title shows under your name. Titles bought with Sigils are looks only: pick which one others see in your profile, under Title.',
+        'Titles do nothing in the Ember Ring.']],
       ['The Bestiary', 's:beetle,moth,crab', L.CREATURES.length + ' creatures, ' + L.ROSTERS[0].length + ' to a region. Each one spawns most in its home region.', [
         'Open it in the <b>Codex</b>, Journal. Creatures are listed by home region; ones you have not met show as silhouettes. Rare and very rare ones glow.',
         'Tap <b>Details</b> on a creature you have met: picture, home, spawn odds and size. Its strength and special attack are revealed after a few defeats, and its field notes after more.',
@@ -8993,6 +9074,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 183, date: 'December 2026', title: 'Titles', items: [
+      'New in the Codex: 100 titles to earn, plus 10 hidden ones. What you have already done counts.',
+      'Wear one title at a time. It shows under your name and gives a small bonus, bigger for harder titles.',
+      'You keep your titles through Rekindles and New Playthroughs.',
+    ] },
     { v: 182, date: 'December 2026', title: 'Rallying Light', items: [
       'Playing a Tank, Healer or Paladin now lifts your whole party’s damage: +10% for a Tank, +40% for a Healer or Paladin.',
       'It starts past floor 25 and is full at floor 75, going by your deepest floor.',
@@ -10226,11 +10312,11 @@
   // A Ring build: the log of a member's own damage and health (the hero by default), with no tonics, abilities or knocked-out state.
   function ringBuild(id) {
     id = id || 'you';
-    const keep = { t: S.tonic, d: S.down, a: S.abil, f: S.fx, p: S.pets };
+    const keep = { t: S.tonic, d: S.down, a: S.abil, f: S.fx, p: S.pets, w: S.ttl };
     let dps = 0, hp = 0;
-    // Hatchery pets and Rallying Light do nothing in the Ember Ring (PvP stays apart from PvE).
-    try { S.tonic = {}; S.down = {}; S.abil = {}; S.fx = {}; S.pets = null; dps = L.memberDps(S, id, Date.now()) / (1 + L.leadBonus(S)); hp = L.maxHpOf(S, id); }
-    catch (e) {} finally { S.tonic = keep.t; S.down = keep.d; S.abil = keep.a; S.fx = keep.f; S.pets = keep.p; }
+    // Hatchery pets, titles and Rallying Light do nothing in the Ember Ring (PvP stays apart from PvE).
+    try { S.tonic = {}; S.down = {}; S.abil = {}; S.fx = {}; S.pets = null; S.ttl = null; dps = L.memberDps(S, id, Date.now()) / (1 + L.leadBonus(S)); hp = L.maxHpOf(S, id); }
+    catch (e) {} finally { S.tonic = keep.t; S.down = keep.d; S.abil = keep.a; S.fx = keep.f; S.pets = keep.p; S.ttl = keep.w; }
     const lg = x => Math.round(Math.log(1 + Math.max(0, x || 0)) * 10) / 10;
     return { m: lg(dps), v: lg(hp) };
   }
@@ -10970,7 +11056,7 @@
   window.addEventListener('pagehide', save);
   // v144: the debug handle (the live game state) only exists on a local test server. On the live site it let anyone set
   // their gold or script strikes from the browser console.
-  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, openProfile: id => profileModal(id), boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
+  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
   // ---------- v178 Lantern look (John, 24 Dec 2026: "less cluttered and easier to follow", "more themed with the game") ----------
   // The top bar keeps the lamp, gold, Embers, To do and Menu. Everything else that sat there lives in the Menu; everything
   // waiting for the player (events, points to spend, quests, the chapter goal) is one list, the Notice Board. The real
@@ -11022,6 +11108,7 @@
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
     if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
     if (S.enchAt == null || !S.enchAt) { const rc = L.RECIPES.find(x => !L.forgeWhy(S, x.id) && !S.bag.some(it => it.pw === x.id)); if (rc) add(1, 'Ready to forge', rc.name + ', at the Armorer', 'Forge', () => { visitEnch('arm'); awReset('fg'); paintEnchPanel(true); }, 1, 'forge'); }
+    if (full && titleN() && !L.titleOn(S)) add(1, 'Wear a title', 'You have earned ' + titleN() + '. The one you wear gives a small bonus.', 'Pick', openTitles);
     const rd = questsReady(), q = L.questState(S);
     add(2, 'Quests and bounties', rd ? rd + (rd === 1 ? ' reward is' : ' rewards are') + ' ready' : q.filter(x => x.got).length + ' of 3 daily quests done', rd ? 'Claim' : 'See', openQuests, rd, 'quests');
     add(2, $('goalch').textContent, $('goaltext').textContent, 'Go', () => $('goal').click());
