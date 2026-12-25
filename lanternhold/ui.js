@@ -3634,6 +3634,7 @@
       let h = '<p class="bio">' + esc(bio) + '</p>' + (m.line && !guest && !me ? '<p class="quote">“' + esc(m.line) + '”</p>' : '') + kpi + xpbar;
       h += sec('Combat', '<div class="pstats">' + stats.map(([k, v]) => ptile(k, v)).join('') + '</div>', true);
       h += sec(c.name + ' ability', '<div class="ability"><b>' + c.ability.name + '</b> <span>every ' + Math.round(L.abCd(S, id) * 10) / 10 + 's</span><small>' + esc(L.abilityText(S, id)) + '</small></div><p class="note">' + esc(CLASS_BLURB[m.cls]) + '</p>', !me);
+      if (me && L.LEAD[m.cls]) h += sec(L.LEAD_NAME, '<div class="ability"><b>+' + Math.round(L.leadBonus(S) * 1000) / 10 + '% party damage</b><small>' + esc(leadText(m.cls)) + '</small></div>', true);
       if (me) {
         // v166 Ascension (John, 6 Dec 2026): your hero climbs Rare -> Epic -> Legendary, like the hires.
         const an = L.ascendNext(S), aw = L.ascendWhy(S), rn = L.npcRar(L.heroRar(S));
@@ -4651,13 +4652,15 @@
   const NAME_A = ['Bram', 'Wren', 'Ash', 'Tam', 'Ivo', 'Lark', 'Rook', 'Sable', 'Fen', 'Corin', 'Mira', 'Oren', 'Pell', 'Rhea', 'Tova', 'Vale', 'Ember', 'Quill', 'Hollis', 'Juno'];
   const NAME_B = ['wick', 'ford', 'mere', 'hart', 'vale', 'brook', 'thorn', 'well', 'gard', 'lyn', 'ric', 'den', 'mont', 'ley', 'stone'];
   const heroNameIdea = () => { const a = NAME_A[Math.floor(Math.random() * NAME_A.length)], b = Math.random() < 0.5 ? NAME_B[Math.floor(Math.random() * NAME_B.length)] : ''; return (a + b).slice(0, 16); };
+  // v182 Rallying Light: what a Tank, Healer or Paladin hero gives the party that a companion can't.
+  const leadText = c => 'As your own hero, a ' + L.CLASSES[c].name + ' lifts the whole party’s damage. It starts past floor ' + L.LEAD_FROM + ' and reaches +' + Math.round(L.LEAD[c] * 100) + '% at floor ' + L.LEAD_FULL + ', going by your deepest floor. Companions don’t give it.';
   const CLASS_BLURB = {
-    tank: 'Stands in front and takes the blows so nobody else has to.',
-    healer: 'Keeps everyone standing. Without one, long fights go badly.',
+    tank: 'Stands in front and takes the blows. As your hero, lifts party damage deeper down.',
+    healer: 'Keeps everyone standing. As your hero, lifts party damage a lot deeper down.',
     rogue: 'Hits hardest and dodges a quarter of all attacks.',
     mage: 'Calls down fire for huge bursts against guardians.',
     necro: 'Raises skeletons that fight and soak up hits.',
-    paladin: 'Plate, a steady party heal and a shield of light. A Sigil class.',
+    paladin: 'Plate, a steady party heal and a shield of light. Lifts party damage a lot deeper down. A Sigil class.',
   };
   function setup(note) {
     if (HCS && !(CL && signedIn())) { hcSignedOut(); return; }
@@ -8501,6 +8504,7 @@
         '<b>Mage</b>: Ember Storm quadruples damage for a few seconds.',
         '<b>Necromancer</b>: raises skeletons that fight and soak blows.',
         '<b>Paladin</b> (a Sigil class, your hero only): plate and a small steady party heal. Oath of Dawn heals the party and shields it for a few seconds. A sidegrade, never stronger.',
+        '<b>Rallying Light</b>: a Tank, Healer or Paladin as <b>your own hero</b> lifts the whole party’s damage. It starts past floor ' + L.LEAD_FROM + ' and is full at floor ' + L.LEAD_FULL + ': <b>+' + Math.round(L.LEAD.tank * 100) + '%</b> for a Tank, <b>+' + Math.round(L.LEAD.healer * 100) + '%</b> for a Healer or Paladin. It follows your deepest floor. Companions and borrowed heroes don’t give it.',
         'Unlock the Paladin once for <b>' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ' Sigils</b> and every hero on your account can be one. Your first change into it is free. Companions and hired NPCs are never Paladins.']],
       ['Marching order', 's:tank,rogue,healer,mage,necro', 'The top of the Party list stands in front, nearest the monster.', [
         'A <b>tank</b> in the front two draws attacks.',
@@ -8989,6 +8993,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 182, date: 'December 2026', title: 'Rallying Light', items: [
+      'Playing a Tank, Healer or Paladin now lifts your whole party’s damage: +10% for a Tank, +40% for a Healer or Paladin.',
+      'It starts past floor 25 and is full at floor 75, going by your deepest floor.',
+      'Only your own hero gives it, not companions. See it on your hero’s page and under Perks.',
+    ] },
     { v: 181, date: 'December 2026', title: 'Forgebound', items: [
       'The Forge has its own set. Wear 2 forged pieces for +10% damage, healing and health, and 3 for a bonus to your role.',
       'Any forged pieces count, each from a different recipe. Three fit beside a full class set.',
@@ -10219,8 +10228,8 @@
     id = id || 'you';
     const keep = { t: S.tonic, d: S.down, a: S.abil, f: S.fx, p: S.pets };
     let dps = 0, hp = 0;
-    // Hatchery pets do nothing in the Ember Ring (PvP stays apart from PvE).
-    try { S.tonic = {}; S.down = {}; S.abil = {}; S.fx = {}; S.pets = null; dps = L.memberDps(S, id, Date.now()); hp = L.maxHpOf(S, id); }
+    // Hatchery pets and Rallying Light do nothing in the Ember Ring (PvP stays apart from PvE).
+    try { S.tonic = {}; S.down = {}; S.abil = {}; S.fx = {}; S.pets = null; dps = L.memberDps(S, id, Date.now()) / (1 + L.leadBonus(S)); hp = L.maxHpOf(S, id); }
     catch (e) {} finally { S.tonic = keep.t; S.down = keep.d; S.abil = keep.a; S.fx = keep.f; S.pets = keep.p; }
     const lg = x => Math.round(Math.log(1 + Math.max(0, x || 0)) * 10) / 10;
     return { m: lg(dps), v: lg(hp) };

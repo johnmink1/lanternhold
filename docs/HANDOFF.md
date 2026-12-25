@@ -6,6 +6,14 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v182: Rallying Light (John, 25 Dec 2026: asked whether the classes are equal, then picked "Add the party bonus"; not live until he has seen it)
+
+- While your own hero is a Tank, Healer or Paladin the whole party deals more damage: `LEAD` in core.js, +10% / +40% / +40%, nothing up to floor 25, full from floor 75, by `maxFloorEver`. `leadBonus` sits in `partyMult`, so skeletons, abilities and away income use it.
+- Left out of the borrowed-hero card (`buildCard`) and the Ember Ring (`ringBuild`). Companions never give it. Friends' heroes fight with their own card, so it does not raise their damage.
+- Why: NPCs fill the support seats, so a support hero only cost damage. Sim: same five classes in the party, only the hero's class changes; toughest guardian beaten, Mage hero = 100. Floor 150 before: Rogue 63, Necromancer 63, Tank 60, Healer 44, Paladin 44. After: Tank 66, Healer 62, Paladin 62. Floor 75: Tank 67 to 73, Healer 58 to 81, Paladin 58 to 80. Tank +20% overshot (72 at floor 150).
+- The Mage stays well ahead late (its storm bonuses multiply). John chose not to trim it now.
+- Tests: tests/lead.test.js, tests/ui/lead.ui.js. Sim scripts: project files, class-balance/.
+
 ## Hotfix after v181: the Longest Night's Frost egg (25 Dec 2026)
 
 Kyvia: the festival feat "says the reward is cosmetic only... but I can't find a cosmetic from it". Client only, no patch note, so no pop-up.
