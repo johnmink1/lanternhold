@@ -4044,7 +4044,7 @@
           location.reload();
         } catch (e) {
           const c = e && e.code;
-          toast('lock', 'New Playthrough did not start', c === 'wait' ? 'One tier a week. Try again later.' : c === 'floor' ? 'The server has not seen your floor 150 clear yet. Play a moment, then try again.' : c === 'max' ? 'You are on the last tier already.' : 'The server could not be reached. Nothing was reset. Try again in a moment.', 'warn');
+          toast('lock', 'New Playthrough did not start', c === 'wait' ? 'One tier a week. Try again later.' : c === 'floor' ? 'The server has not seen your floor 400 finale yet. Play a minute or two so it syncs, then try again.' : c === 'max' ? 'You are on the last tier already.' : 'The server could not be reached. Nothing was reset. Try again in a moment.', 'warn');
           yes.disabled = false; yes.textContent = 'Start NP+' + t;
         }
       };
