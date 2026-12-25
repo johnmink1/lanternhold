@@ -1,4 +1,4 @@
-/* lh-build 202612252232 */
+/* lh-build 202612252234 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6126,7 +6126,7 @@
     openPlayer(o, b.closest('#modal .wbtop') ? openBoss : null);
   });
   async function openPlayer(o, back) {
-    const mine = S.hero && (o.id ? o.id === chat.me || !!(rg.st && rg.st.me && rg.st.me.id === o.id) : o.n === S.hero.name && !!o.hc === HCS);
+    const mine = S.hero && (o.id ? o.id === chat.me || !!(rg.st && rg.st.me && rg.st.me.id === o.id) : o.n === S.hero.name && !o.any && !!o.hc === HCS && (!o.c || o.c === S.hero.cls));
     const say = (t, btn) => modal('<h2>' + esc(o.n) + '</h2><p id="pv-msg">' + t + '</p><div class="row">' + (btn || '') + '<button class="btn ghost" id="pv-x">' + (back ? 'Back' : 'Close') + '</button></div>', md => {
       md.querySelector('#pv-x').onclick = () => { closeModal(); if (back) back(); };
       const si = md.querySelector('#pv-in'); if (si) si.onclick = () => authForm('in');
@@ -6138,8 +6138,11 @@
     let g = null, old = false;
     try {
       // p=1 and ids= are for a server from before v184: it answers an id with party rows and can't look up names.
-      const r = await api('GET', null, '/heroes?p=1&' + (o.id ? 'v=' + o.id + '&ids=' + o.id : 'n=' + encodeURIComponent(o.n) + '&m=' + (o.hc ? 'hc' : 'n') + '&c=' + encodeURIComponent(o.c || '')));
+      const ask = hc => api('GET', null, '/heroes?p=1&' + (o.id ? 'v=' + o.id + '&ids=' + o.id : 'n=' + encodeURIComponent(o.n) + '&m=' + (hc ? 'hc' : 'n') + '&c=' + encodeURIComponent(o.c || '')));
+      const r = await ask(o.hc);
       old = !r || !('hero' in r); g = old ? ((r && r.party) || [])[0] : r.hero;
+      // Gulp's list doesn't say which feeders are Hardcore: no such Normal hero, or another class, means look there too.
+      if (o.any && !old && !(g && g.cls === o.c)) { const h = (await ask(1) || {}).hero; if (h && (!g || h.cls === o.c)) g = h; }
     } catch (e) { if (open()) say('The profile could not load right now. Try again in a moment.'); return; }
     if (!open()) return;
     if (g) { if (old && HCS) g.hc = 1; await loadWar(); if (open()) boardProfile(g, back); }
@@ -10225,7 +10228,7 @@
       '<h3 class="ewq">Feed Gulp?</h3><p class="ewhint">One morsel is ' + hrs(L.MORSEL_H) + ' of your income (' + fmt(mc) + ' gold). Every NP+ hero feeds the same Gulp, and every morsel fed makes the Golden Loot Goblin a little likelier to burst out. Now and then Gulp coughs something up.</p>' +
       (left > 0 ? '<div class="row gulpbtns">' + [1, 3, left].filter((x, i, a) => x <= left && a.indexOf(x) === i).map(btn).join('') + '</div>' : '<p class="shopperk">' + icon('star') + '<span><b>Gulp is full for today.</b> Each hero can feed ' + L.GULP_DAY + ' morsels a day. Come back tomorrow.</span></p>') +
       '<p class="note small">Today: ' + Math.min(L.GULP_DAY, mine.today || 0) + ' of ' + L.GULP_DAY + ' morsels fed. Your goblin loot bonus: <b>+' + bonus + '%</b> ring chance from ' + (mine.m || 0) + ' morsels since the last goblin (up to +30%).</p>' +
-      (st.top && st.top.length ? '<h3 class="sub">Gulp’s favourite feeders</h3><ol class="wbtop">' + st.top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + whoLink(t.name, t.cls, t.hc) + '</span><b>' + fmt(t.m) + ' morsels</b></li>').join('') + '</ol>' : '') +
+      (st.top && st.top.length ? '<h3 class="sub">Gulp’s favourite feeders</h3><ol class="wbtop">' + st.top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + plink(esc(t.name), { n: t.name, c: t.cls, any: 1 }) + '</span><b>' + fmt(t.m) + ' morsels</b></li>').join('') + '</ol>' : '') +
       '<p class="note small">The goblin wears the Golden Goblin’s Hoard: ' + L.GG_RINGS.map(x => esc(x.name)).join(', ') + '. It runs off ' + L.GOB_TIME / 60 + ' minutes after it appears, so hunt it together.</p>';
   }
   $('enchpanel') && $('enchpanel').addEventListener('click', async e => {

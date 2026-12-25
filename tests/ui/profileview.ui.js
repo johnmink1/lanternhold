@@ -24,7 +24,10 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test'
       if (/\/chat$/.test(p)) return ok({ me: ME, msgs: q.get('ch') === 'dm' ? [{ id: '2', from: KY, name: 'Kyvia', cls: 'rogue', text: 'psst', to: ME, toName: 'Test' }] : q.get('ch') === 'global' ? [{ id: '1', from: KY, name: 'Kyvia', cls: 'rogue', text: 'hello all' }] : [] });
       if (/\/boss$/.test(p)) { const now = Date.now(); return ok({ w: { id: '2026-12-25', start: now - 864e5, end: now + 864e5, live: true, next: 0 }, total: 5e9, n: 2, top: [{ name: 'Kyvia', cls: 'rogue', score: 4e9 }], me: { score: 0, last: 0, cl: false, pb: 0 }, prev: { id: '2026-12-18', score: 0, last: 0, cl: false } }); }
       if (/\/arena$/.test(p)) return ok({ me: Object.assign(ringRow(ME, 'Test', 'mage', 1000), { ms: 0, pk: 1000, ll: 0, en: 5, rc: {}, rep: [3], tr: 1000 }), rank: 2, n: 2, top: [ringRow(KY, 'Kyvia', 'rogue', 1240), ringRow(ME, 'Test', 'mage', 1000)], foes: [ringRow(KY, 'Kyvia', 'rogue', 1240)], skills: [], skcost: [], slots: [2, 2], tfoes: [], ttop: [] });
-      if (/\/heroes$/.test(p)) { asked.push(q.toString()); if (hold) await new Promise(r => setTimeout(r, hold)); const hit = q.get('v') === KY || q.get('n') === 'Kyvia'; return ok(mode === 'old' ? { heroes: [], party: q.get('ids') === KY ? [KYVIA] : [] } : { hero: hit ? KYVIA : null }); }
+      if (/\/heroes$/.test(p)) { asked.push(q.toString()); if (hold) await new Promise(r => setTimeout(r, hold)); const hit = q.get('v') === KY || q.get('n') === 'Kyvia'; 
+        if (q.get('n') === 'Ashfall') return ok({ hero: q.get('m') === 'hc' ? Object.assign({}, KYVIA, { name: 'Ashfall', cls: 'tank', hc: 1 }) : null });
+        if (q.get('n') === 'Test') return ok({ hero: Object.assign({}, KYVIA, { name: 'Test', cls: 'tank' }) });
+        return ok(mode === 'old' ? { heroes: [], party: q.get('ids') === KY ? [KYVIA] : [] } : { hero: hit ? KYVIA : null }); }
     };
     const { ctx, pg, errs } = await boot(br, url, size, mk, { api, ls: mode === 'out' ? {} : { 'lanternhold.session.v1': sess } });
     const tag = size + ' ' + mode + ': ';
@@ -46,6 +49,10 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test'
       T.ok(/n=Kyvia/.test(asked.join()) && /m=n/.test(asked.join()), tag + 'board looks up by name in the right mode');
       await pg.locator('#boardtop li').nth(1).click(); await profile('a hero the server will not show says so', /can.t be shown/); await clear(pg);
       await pg.locator('#boardtop li.me').click(); await profile('own row opens your own profile', /Test[\s\S]*Power level/); T.ok(!/Gift/.test(await text()), tag + 'no gift button on your own'); await clear(pg);
+      // Gulp's list has no Hardcore flag; and an old namesake of yours on a board is not you.
+      const link = o => pg.evaluate(o => { const b = document.createElement('button'); b.dataset.seepf = JSON.stringify(o); document.body.appendChild(b); b.click(); b.remove(); }, o);
+      await link({ n: 'Ashfall', c: 'tank', any: 1 }); await profile('a Hardcore Gulp feeder is found', /Ashfall[\s\S]*HC/); await clear(pg);
+      await link({ n: 'Test', c: 'tank', hc: 0 }); await profile('a namesake of another class is looked up, not taken for you'); await clear(pg);
       await board('hof'); await pg.waitForSelector('#hoftop .hofd');
       await pg.evaluate(() => document.querySelectorAll('#hoftop details').forEach(d => { d.open = true; }));
       for (const sel of ['#hoftop ol .plink', '#hoftop .hofb .plink']) { await pg.locator(sel).first().click(); await profile('Hall of Fame name ' + sel); await clear(pg); }
