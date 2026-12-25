@@ -1,4 +1,4 @@
-/* lh-build 202612242256 */
+/* lh-build 202612250200 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1600,7 +1600,7 @@
   };
   function toast(ic, title, sub, cls, det) {
     // New heroes: journal pages go straight to the bell while the tutorial runs, so they don't pile up over the lesson.
-    if (toastOff(toastKind) || (S.tut && !S.tut.done && title === 'New journal entry')) { noteLog(ic, title, sub, cls, det); return; }
+    if (toastOff(toastKind) || (S && S.tut && !S.tut.done && title === 'New journal entry')) { noteLog(ic, title, sub, cls, det); return; }
     const t = document.createElement('div');
     t.className = 'toast ' + (cls || '');
     t.innerHTML = icon(ic) + '<div><b></b><small></small></div>';
@@ -8533,7 +8533,7 @@
     { id: 'fight', name: 'Combat', icon: 'sword', topics: [
       ['Monsters', 's:slime,rat,skeleton', 'Monsters hit back. If the whole party falls, it retreats a floor and tries again.', [
         'Retreats last about a minute. Use it to train and check gear.',
-        'After <b>' + L.WIPE_HOLD + ' defeats in a row</b> on the same floor, the party holds one floor up and <b>Descend automatically</b> switches off. Train, then switch it back on.',
+        'After <b>' + L.WIPE_HOLD + ' defeats in a row</b> on the same floor, the party holds one floor up and <b>Descend automatically</b> switches off. Train, then tap <b>Go down</b> in To do to try again.',
         'Far above your deepest floor, foes come in <b>swarms</b> of 3 to 5 that fall together. Gold and loot are the same as fighting them one by one.',
         '<b>Grand War soldiers</b> (with a banner) are tougher and drop more.']],
       ['Abilities', 'i:star', 'Each party member has one ability; your hero can learn more.', [
@@ -8983,6 +8983,8 @@
       'Mass scrap can now break gear down into forge parts. Pick Forge parts at the top.',
       'The Forge and its satchels now say which gear gives parts.',
       'Settings: gear finds, relics and eggs, and Forge recipes each have their own pop-up switch.',
+      'To do now tells you when your party is holding after three defeats, with a button to go down again.',
+      'On phones, pop-ups sit below the top bar, so To do and Menu stay in reach.',
     ] },
     { v: 179, date: 'December 2026', title: 'The Forge', items: [
       'New Forge tab at the Armorer: break spare gear into parts, then use parts and Dust to forge pieces with powers.',
