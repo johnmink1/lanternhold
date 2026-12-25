@@ -1,10 +1,17 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; the next free number is v180. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; the next free number is v181. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
+
+## v180: the Guide cleanup (John, 24 Dec 2026: "clean up the guide and update it"; live 24 Dec 2026, PR #199)
+
+- `GUIDE` in ui.js holds every topic, in order: 84 topics in eleven groups (new: Events, After the story). The wiki reads the array as text, so never add topics from outside it (the old add-on block kept Ascension, the Crystal and Perks off the wiki).
+- A `data-gtopic` or `helpQ` link finds its topic by title in any group. tests/ui/guide.ui.js opens every card and checks every "?" link.
+- Kyvia, 24 Dec (feature-requests): the loot pop-up switch is now three (`TOAST_KINDS` loot, daily, recipe). `settings.lootSplit` marks a save as moved over: loot off also turns daily off, recipes start on. Test: tests/ui/notif.ui.js.
+- First hour (PR #202, bundled): `s.heldF` is the floor that beat the party `WIPE_HOLD` times; the Next hint and To do offer Go down. Phone pop-ups sit under the top bar, journal pop-ups go to the bell during the tutorial, and To do hides the world boss and festival rows until they unlock. Test: tests/ui/heldnotice.ui.js.
 
 ## Hotfix after v179: first-hour bugs (24 Dec 2026)
 
