@@ -6,6 +6,11 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix after v183: the region mastery page kept still (John, 25 Dec 2026: "is the region mastery updating?")
+
+- Counting and saving were right; Codex, Progress was only drawn when opened, so elites and stars looked stuck. `updateRoad` now refreshes it once a second while it is open, in place (`morph` touches only what changed). Client only, no numbers changed, no patch note, so no pop-up. Test: tests/ui/mastery.ui.js.
+- Elites only spawn on floors that are not multiples of 5, and the Guardian star needs a floor that ends in 0, so farming a floor like 25 can only add the Relic gear star (about 1 in 160 guardians).
+
 ## v183: Titles (John, 25 Dec 2026: "a codex of titles that players can equip on their character for achievements... Maybe 100 titles, then 10 hidden ones", "titles can give small bonuses depending on what they are?")
 
 - `TITLES` in core.js, just before `checkFeats`: 100 in ten groups (`TITLE_CATS`) plus 10 `hidden`. Each has a tier 1 to 4 (Bronze, Silver, Gold, Lantern) and one bonus kind; the size comes from `TITLE_FX[kind].v[tier - 1]`, so retune there. Largest: party damage 5%, health / healing / hero XP / gear finds / guardian damage 8%, gold 6%, away gold 12%, strikes 20%, crit 2%, lantern 2.5 s.
