@@ -1,4 +1,4 @@
-/* lh-build 202612250251 */
+/* lh-build 202612251807 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1542,7 +1542,7 @@
         toast('egg', 'Daily egg limit reached', 'No more eggs from guardians, chests or expeditions today. Quest book > Today\u2019s limits shows every daily limit.', 'relic');
       } else if (e.type === 'egg') {
         sfx.relic(); const kd = L.petKind(e.egg.k);
-        toast('egg', e.egg.src === 'first' ? 'The Hatchery is open!' : 'Egg found: ' + petRarN(e.egg.r) + ' ' + kd.egg, e.egg.src === 'first' ? 'A warm Ember egg waits for you in the Hold. Open Town and tap Hatchery to warm it in a nest.' : 'It hatches into a ' + kd.pet + '. Warm it in a nest at the Hatchery in the Hold.', 'feat');
+        toast('egg', e.egg.src === 'first' ? 'The Hatchery is open!' : e.egg.src === 'gift' ? 'Festival gift: ' + kd.egg : 'Egg found: ' + petRarN(e.egg.r) + ' ' + kd.egg, e.egg.src === 'first' ? 'A warm Ember egg waits for you in the Hold. Open Town and tap Hatchery to warm it in a nest.' : 'It hatches into a ' + kd.pet + '. Warm it in a nest at the Hatchery in the Hold.', 'feat');
       } else if (e.type === 'eggfull') {
         toast('egg', 'Egg basket full', 'An egg was left behind. Hatch or scrap eggs at the Hatchery to make room.', 'warn');
       } else if (e.type === 'petgrow') {
@@ -2383,7 +2383,7 @@
     for (const r of S.exp.runs) if (r.end <= Date.now() && !expTold.has(r.at)) { expTold.add(r.at); toast('map', 'An expedition is back', esc(L.expTitle(r.o)) + ': see how it went at the Guild Hall.', 'feat'); if (!$('tab-guild').hidden) paintBoard(); }
   }, 15000);
   function npcClick(t) {
-    if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (looks only).' + (r.egg ? ' And a ' + L.petKind(r.egg.k).egg + ' for the Hatchery!' : ''), 'feat'); paintBoard(); updatePanel(true); } return true; }
+    if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (a keepsake, no damage bonus).' + (r.egg ? ' And a ' + L.petKind(r.egg.k).egg + ' for the Hatchery!' : r.waits ? ' Your ' + r.waits.egg + ' comes once ' + (L.hatchOpen(S) ? 'your egg basket has room.' : 'the Hatchery opens at hero level ' + L.PET_HLV + '.') : ''), 'feat'); paintBoard(); updatePanel(true); } return true; }
     if (t.dataset.expgo) { expPick(t.dataset.expgo); return true; }
     if (t.dataset.expclaim != null) { expClaimUi(+t.dataset.expclaim); return true; }
     if (t.dataset.exprescue) { const r = L.expRescue(S, t.dataset.exprescue); if (!r.ok) toast('lock', 'Could not bring them home', r.why + '.', 'warn'); else { sfx.relic(); save(); toast('cross', 'Home again', 'The Mercy Corps carried them back to the Campfire.', 'feat'); updateSeats(true); paintBoard(); } return true; }
@@ -3934,8 +3934,8 @@
   // Hidden feats stay out of the list and the count until earned.
   const featsShown = () => L.FEATS.filter(f => !f.hidden || S.feats[f.id]);
   function updateFeats() {
-    $('feats').innerHTML = featsShown().map(f => '<div class="feat ' + (S.feats[f.id] ? 'got' : '') + (f.hidden ? ' secret' : '') + '"><div class="medal">' + icon('star') + '</div><div><b>' + f.name + '</b><small>' + f.desc + '</small></div></div>').join('');
-    $('featcount').textContent = L.featCount(S) + '/' + featsShown().length;
+    $('feats').innerHTML = featsShown().map(f => '<div class="feat ' + (S.feats[f.id] ? 'got' : '') + (f.hidden ? ' secret' : '') + '"><div class="medal">' + icon('star') + '</div><div><b>' + f.name + '</b><small>' + f.desc + (f.look ? '. A keepsake, no damage bonus.' : '') + '</small></div></div>').join('');
+    $('featcount').textContent = L.featCount(S) + '/' + featsShown().filter(f => !f.look).length;
   }
   function updateLedger() {
     const st = S.stats, rows = [
@@ -4373,14 +4373,14 @@
       if (cx === 'war' && force) paintWarRoom();
       if (cx === 'road' && force) { $('roadbox').innerHTML = roadHtml() + masteryHtml(); foldHeads($('roadbox'), 'h3.sub', 'r:'); }
       if (cx === 'relics' && (force || lastRelicCount !== Object.keys(S.relics).length)) updateRelics();
-      if (cx === 'stats') { if (force || lastFeatCount !== L.featCount(S)) updateFeats(); updateLedger(); }
+      if (cx === 'stats') { if (force || lastFeatCount !== Object.keys(S.feats).length) updateFeats(); updateLedger(); }
     }
     if (tab === 'rekindle') updateRekindle();
     if (tab === 'dash' && force) paintDash(true);
     if (tab === 'town' && force) paintTownPage(true);
-    lastRelicCount = Object.keys(S.relics).length; lastFeatCount = L.featCount(S);
+    lastRelicCount = Object.keys(S.relics).length; lastFeatCount = Object.keys(S.feats).length;
     $('relcount').textContent = lastRelicCount + '/' + L.RELICS.length;
-    $('featcount').textContent = lastFeatCount + '/' + featsShown().length;
+    $('featcount').textContent = L.featCount(S) + '/' + featsShown().filter(f => !f.look).length;
     $('gearcount').textContent = L.packCount(S) || '';
     $('lorecount').textContent = Object.keys(S.lore).filter(k => L.LORE.find(l => l.id === k)).length + '/' + L.LORE.length;
     updateAbilities();
@@ -5413,7 +5413,7 @@
       if (S.hero && S.autoTrain && now - (logic.lastAuto || 0) > 1000) { logic.lastAuto = now; if (L.autoTrain(S)) updateSeats(true); }
       updatePanel(false);
       const got = L.checkFeats(S);
-      toastKind = 'progress'; got.forEach(f => toast('star', 'Feat earned: ' + f.name, f.desc + (f.look ? ' (looks only)' : ' (+1% party damage)'), 'feat')); toastKind = null;
+      toastKind = 'progress'; got.forEach(f => toast('star', 'Feat earned: ' + f.name, f.desc + (f.look ? ' (a keepsake, no damage bonus)' : ' (+1% party damage)'), 'feat')); toastKind = null;
     }
     if (now - lastSave > 10000) { lastSave = now; save(); }
   }
@@ -8084,7 +8084,7 @@
   const HX = { msg: '' };
   function eggTile(e, act) {
     const [sp, hue] = eggSpr(e.k), kd = L.petKind(e.k);
-    return '<button class="egg r-' + e.r + '" ' + act + ' title="' + esc(petRarN(e.r) + ' ' + kd.egg) + '"><img src="' + petImg(sp, hue) + '" alt=""><small>' + petRarN(e.r) + '</small></button>';
+    return '<button class="egg r-' + e.r + '" ' + act + ' title="' + esc(petRarN(e.r) + ' ' + kd.egg) + '"><img src="' + petImg(sp, hue) + '" alt=""><small>' + (L.PET_LOOKS[e.k] ? esc(kd.egg) : petRarN(e.r)) + '</small></button>';
   }
   function hatcheryHtml() {
     const p = L.petsOf(S), now = Date.now(), nests = L.petNests(S), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S);
@@ -8431,7 +8431,7 @@
         ['users', 'Company expeditions and traits', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
         ['star', 'Seasonal festivals', 'March, June and October', ['The Thaw in spring, the Midsummer Ember Games and the Harvest of the Bone Orchard.']],
         ['flame', 'The final week', 'Autumn 2027', ['A world boss that lasts the whole week, with every point of damage counting for the striker’s alliance.', 'A Mercy Corps goal for everyone: reach it and every company gets help, whatever the ending.', 'The alliance holding the Nexus decides how the year ends.']],
-        ['relic', 'For everyone who played', 'Nov 22, 2027', ['A looks-only one-year feat for everyone who played the year.']],
+        ['relic', 'For everyone who played', 'Nov 22, 2027', ['A one-year keepsake feat for everyone who played the year.']],
       ] },
   ];
   // v180 (John, 24 Dec 2026: "clean up the guide and update it"): every topic lives here, in the order a player meets it.
@@ -8779,11 +8779,11 @@
         'Spend them at the stall on Christmas wear, 30-minute treats, Snowballs, Wrapped Presents and two looks-only pet eggs. The stall stays open through Dec 31.',
         'Christmas wear goes over any outfit and gear, on any companion, and never changes stats. Put it on under Dress up.',
         'Clearing stops opens mini-games, up to ' + L.XMAS_GAME_DAY + ' a day. Five Naughty or Nice choices decide which headwear you earn, and the twelve hidden ornaments earn the Golden Santa Hat.',
-        'Finishing the road gives an amulet with ' + L.XSTAR.fx + ' and a looks-only feat. Everything you earn is yours to keep. Hardcore heroes sit this one out.']],
+        'Finishing the road gives an amulet with ' + L.XSTAR.fx + ' and a feat to keep (no damage bonus). Everything you earn is yours to keep. Hardcore heroes sit this one out.']],
       ['Festivals', 'i:star', 'Four week-long festivals through the year: the Longest Night (Dec 19 to 27), the Thaw (March), the Midsummer Ember Games (June) and the Harvest of the Bone Orchard (October).', [
         'While one runs, its three-step quest line shows in To do and at the top of the Guild. It counts from the first time you play during the festival.',
-        'Finish it for a purse of gold and Dust and a looks-only festival feat (the Longest Night also gives a Frost egg, a looks-only Hatchery pet). During the Thaw, eels also drop spring gifts of Dust.',
-        'On Nov 22, 2027, everyone who played in the first year gets the looks-only feat One Year in the Deep.']],
+        'Finish it for a purse of gold and Dust and a festival feat, a keepsake under Codex, Records with no damage bonus. The Longest Night also gives a Frost egg: hatch it at the Hatchery for a Frost Owlet, a looks-only pet that walks with your party. During the Thaw, eels also drop spring gifts of Dust.',
+        'On Nov 22, 2027, everyone who played in the first year gets the feat One Year in the Deep, a keepsake with no damage bonus.']],
       ['Warlords', 'i:crown', 'From Act Three, three alliance Warlords hold a region each, and move every week.', [
         'The Map of the Deep (Act III and IV tabs) shows where they stand this week. Each waits as the first foe on the 7th floor of its region.',
         'A Warlord is a much tougher elite with extra tricks. Beat it for a big purse of gold and a strong gear drop, once per Warlord per week.']],
