@@ -6,6 +6,11 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix after v183: the region mastery page kept still (John, 25 Dec 2026: "is the region mastery updating?")
+
+- Counting and saving were right; Codex, Progress was only drawn when opened, so elites and stars looked stuck. `updateRoad` now refreshes it once a second while it is open, in place (`morph` touches only what changed). Client only, no numbers changed, no patch note, so no pop-up. Test: tests/ui/mastery.ui.js.
+- Elites only spawn on floors that are not multiples of 5, and the Guardian star needs a floor that ends in 0, so farming a floor like 25 can only add the Relic gear star (about 1 in 160 guardians).
+
 ## v184: open any player's profile (John, 25 Dec 2026: "what about the option of viewing another players profile?")
 
 - Public profiles existed since v132 but only opened from the Players Guild list. Now every player name on the leaderboards, Hall of Fame, world boss and Gulp lists, Ember Ring standings and in chat opens one: `plink` / `whoLink` (markup, `data-seepf`) and `openPlayer` in ui.js. New lists of players should use `whoLink(name, cls, hc)`, or `plink(html, {id, n})` when the id is known.

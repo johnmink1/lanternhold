@@ -1,4 +1,4 @@
-/* lh-build 202612252210 */
+/* lh-build 202612252232 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4422,6 +4422,20 @@
       '</tbody></table><p class="tsum">Total <b>' + fmt(tot) + '</b> damage landed/s over the last 30 s <button class="btn ghost small" id="meter-reset">Reset</button></p>';
     if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; const r = el.querySelector('#meter-reset'); if (r) r.onclick = () => { L.meterReset(S); el.dataset.h = ''; paintMeter(Date.now()); }; }
   }
+  // Brings the live element `a` in line with `b`, touching only what differs, so a redraw never swallows a tap.
+  function morph(a, b) {
+    if (a.isEqualNode(b)) return;
+    if (a.nodeType !== 1 || a.nodeName !== b.nodeName || !b.children.length || a.childNodes.length !== b.childNodes.length) { a.replaceWith(b); return; }
+    for (const x of [...a.attributes]) if (!b.hasAttribute(x.name)) a.removeAttribute(x.name);
+    for (const x of b.attributes) if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value);
+    const kids = [...b.childNodes]; [...a.childNodes].forEach((c, i) => morph(c, kids[i]));
+  }
+  // Codex, Progress: the road ahead and region mastery. Kept current while the page stays open (John, 25 Dec 2026).
+  function updateRoad(force) {
+    updateRoad.at = Date.now();
+    const box = $('roadbox'), n = box.cloneNode(false); n.innerHTML = roadHtml() + masteryHtml(); foldHeads(n, 'h3.sub', 'r:');
+    if (force) box.replaceChildren(...n.childNodes); else morph(box, n);
+  }
   function updatePanel(force) {
     const now = Date.now();
     if (force || now - (updatePanel.meterAt || 0) > 1000) { updatePanel.meterAt = now; paintMeter(now); }
@@ -4441,7 +4455,7 @@
     if (tab === 'codex') {
       if (cx === 'journal' && force) updateJournal();
       if (cx === 'war' && force) paintWarRoom();
-      if (cx === 'road' && force) { $('roadbox').innerHTML = roadHtml() + masteryHtml(); foldHeads($('roadbox'), 'h3.sub', 'r:'); }
+      if (cx === 'road' && (force || now - (updateRoad.at || 0) > 1000)) updateRoad(force);
       if (cx === 'relics' && (force || lastRelicCount !== Object.keys(S.relics).length)) updateRelics();
       if (cx === 'titles') updateTitles(force);
       if (cx === 'stats') { if (force || lastFeatCount !== Object.keys(S.feats).length) updateFeats(); updateLedger(); }
