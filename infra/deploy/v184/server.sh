@@ -4,13 +4,13 @@
 #   2. Player profiles: GET /heroes answers one hero by name or id, so the leaderboards can open a profile. Parts a
 #      player hides never leave the server (lanternhold-heroes).
 # No new tables, routes or permissions.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live functions must be exactly
+# Code comes from GitHub at commit ab2d1b6166269b9594412b5fd507e5ba7182b489 and is checked by md5. The live functions must be exactly
 # the last deployed version (or already this one) BEFORE anything changes; they are backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv184 && cd ~/lhv184
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v184/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/ab2d1b6166269b9594412b5fd507e5ba7182b489/infra/deploy/v184/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-profile.js "${RAW}lanternhold-profile.js" && [ "$(md5sum < lanternhold-profile.js | cut -c1-32)" = "8fb0905b7a9e98a4cb571fedc0707b56" ] || { echo "lanternhold-profile: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-heroes.js "${RAW}lanternhold-heroes.js" && [ "$(md5sum < lanternhold-heroes.js | cut -c1-32)" = "1ae7604b0ad9d200fca422ae0eaba98d" ] || { echo "lanternhold-heroes: download failed or changed. Stopping; nothing changed."; exit 1; }
