@@ -1,13 +1,13 @@
 # Lanternhold v183 server: other players can see the title you earned (John, 25 Dec 2026).
 # Paste into AWS CloudShell, before or after the v183 game ships: until it runs, earned titles and their bonuses work
 # but only the player sees the title. Only the title check in lanternhold-profile changes.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live function must be exactly the
+# Code comes from GitHub at commit 8952048f75e43fc1768363fc7c7f2ed571ef73f7 and is checked by md5. The live function must be exactly the
 # v142 version (or already this one) BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv183 && cd ~/lhv183
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v183/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/8952048f75e43fc1768363fc7c7f2ed571ef73f7/infra/deploy/v183/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-profile.js "${RAW}lanternhold-profile.js" && [ "$(md5sum < lanternhold-profile.js | cut -c1-32)" = "8fb0905b7a9e98a4cb571fedc0707b56" ] || { echo "lanternhold-profile: download failed or changed. Stopping; nothing changed."; exit 1; }
 echo "2/3 checking the live code"
