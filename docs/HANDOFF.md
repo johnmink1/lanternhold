@@ -1,12 +1,12 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) is built on claude/project-thread-elxsx4 and waits for John's go; the next free number is v182. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); the next free number is v182. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## v181: Forgebound, the Forge set (John, 25 Dec 2026: "that seems good" to the sketch; built, NOT live until his go)
+## v181: Forgebound, the Forge set (John, 25 Dec 2026: "that seems good" to the sketch, then "ok lets roll it out"; PR #204)
 
 - Kyvia said forged Fine and Rare gear wasn't worth the stats lost. A sim (five-hero party, equal item level and upgrades) agreed once a party wears Epics and class sets. John asked to dig into a Forge set of its own.
 - `forgeCount` / `forgeSet` in core.js: forged pieces from different recipes on one wearer. 2 pieces +10% damage, healing and health; 3 pieces 15% more for the role (`FSET_ROLE`). It multiplies in `gearMult`. Guests get none.
