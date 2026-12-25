@@ -26,15 +26,21 @@ const heldAt = () => { const h = T.trade && T.trade.get(JSON.stringify([['pk', {
   step(); assert.equal(await put(), 200); assert.equal(heldAt(), now, 'still held: the windfall is still above the old reference');
   assert.equal(lastPt().at, ref0);
   console.log('ok  a gold hold keeps the old reference at first');
-  for (let i = 0; i < 6 * 48 + 2; i++) { step(); await put(); }
-  assert.ok(lastPt().at > ref0, 'reference moved after 6 h'); const h1 = heldAt();
+  for (let i = 0; i < 10; i++) { step(); await put(); }
+  assert.ok(lastPt().at > ref0, 'reference moved after 10 min'); const h1 = heldAt();
   step(); assert.equal(await put(), 200); assert.equal(heldAt(), h1, 'next honest save is clean');
   assert.equal(lastPt().at, now);
-  console.log('ok  after 6 h a gold-only hold re-anchors; the next honest save is clean again');
+  console.log('ok  after 10 min a gold-only hold re-anchors; the next honest save is clean again');
   // gold plus a floor jump never re-anchors, even with an old reference
-  const ref1 = lastPt().at; now += 7 * 3600e3; s.maxFloorEver = 99999; s.gold += 1e18; assert.equal(await put(), 200);
+  const ref1 = lastPt().at; now += 20 * 60e3; s.maxFloorEver = 99999; s.gold += 1e18; assert.equal(await put(), 200);
   assert.equal(heldAt(), now); assert.equal(lastPt().at, ref1, 'floor flag keeps the reference');
   console.log('ok  a floor flag never re-anchors');
+  // 24 Dec: income jumps 20,000x (Kyvia after v175): holds re-anchor every 10 min and teach the check, so saves turn
+  // clean again within a few hours instead of being held for good.
+  s.maxFloorEver = 120; s.gold = 1; now += 3600e3; await put(); now += 3600e3; await put();
+  let firstClean = 0; const start = now;
+  for (let i = 0; i < 48 * 6 && !firstClean; i++) { now += 75e3; const g = 50 * 2e4 * SC.foeGold(120) * 75; s = JSON.parse(JSON.stringify(s)); s.gold += g; s.stats.goldEarned += g; s.stats.playTime += 75; const h0 = heldAt(); await put(); if (heldAt() === h0 && i > 0) firstClean = now; }
+  assert.ok(firstClean, 'saves turn clean again'); console.log('ok  a 20,000x income jump is learnt; clean again after ' + Math.round((firstClean - start) / 60e3) + ' min');
   // SAVECHECK=on: still refused
   process.env.SAVECHECK = 'on'; save = L('save.js'); s.maxFloorEver = 120;
   step(); s.gold += 1e18; assert.equal(await put(), 409);

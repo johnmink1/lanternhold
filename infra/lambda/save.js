@@ -40,7 +40,12 @@ const DAY = 864e5, SNAP_DAYS = 35, HELD_DAYS = 30, BACK = 1800;
 // Hall of Fame records and daily snapshots stopped. Now, in log mode only, a save held for gold alone becomes the new
 // reference once the reference is REANCHOR old. The flag is still kept (held copy, Admin Held list, activity log).
 // Floor, NP+, Embers, Ascension, bag, token and buy flags never re-anchor. SAVECHECK=on is unchanged.
-const REANCHOR = 6 * 3600e3;
+// Hotfix 24 Dec 2026 (Kyvia, Discord: "the leaderboard in general seems frozen"): her learned gold multiple (0.0017,
+// from post-Rekindle low-floor syncs normalised by her deepest floor) sat 10,000x under her real income (18,800 at
+// floor 340 after v175's power jumps), and a held save never taught the check, so every save was held and the board
+// moved only once every 6 h. A re-anchor now also learns that sync's multiple, and comes after 10 minutes, so the
+// check catches up with a player's real income within a couple of hours instead of never.
+const REANCHOR = 10 * 60e3;
 const res = (c, b) => ({ statusCode: c, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 const pidOf = sub => crypto.createHash('sha256').update('lh:' + sub).digest('hex').slice(0, 16);
 const n = v => (typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : 0);
@@ -224,7 +229,10 @@ exports.handler = async (event) => {
     // Trusted reference: an accepted, clean save becomes the new reference; a held save accepted in log mode does not.
     const lastRef = ck && ck.pts && ck.pts.length ? ck.pts[ck.pts.length - 1].at : now;
     const reanchor = !!(chk && !chk.ok && MODE === 'log' && chk.ck && chk.flags.every(f => f.k === 'gold') && now - lastRef >= REANCHOR);
-    if (reanchor) console.log('reanchor', pidOf(sub), Math.round((now - lastRef) / 3600e3) + 'h');
+    if (reanchor) {
+      console.log('reanchor', pidOf(sub), Math.round((now - lastRef) / 60e3) + 'min', chk.mul);
+      const t = Number(sv.np) || 0; if (chk.mul > 0) chk.ck.h = Object.assign({}, chk.ck.h, { [t]: ((chk.ck.h || {})[t] || []).concat([chk.mul]).slice(-SC.R.KEEP) });
+    }
     const day = dayOf(now), snapToday = chk && (chk.ok || reanchor) && chk.ck.sd !== day;
     if (chk && (chk.ok || reanchor)) {
       if (snapToday) chk.ck.sd = day;

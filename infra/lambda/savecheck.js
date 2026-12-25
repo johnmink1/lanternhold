@@ -81,7 +81,7 @@ function check(ck, s, now, ctx) {
   // The reference is the closest earlier point in play time of the same game. An older copy from another device is
   // measured from an older point; a different game (another `created`) or one older than every point starts from zero,
   // as if it began a minute ago.
-  let ref = null, fresh = false;
+  let ref = null, fresh = false, mul = 0; // mul: this sync's gold multiple, returned so save.js can learn it on a re-anchor
   if (ck) {
     // Two devices with their own copies (before the one-device rule, Paktusjet 26 Nov) are each measured from their
     // own last point when there is one.
@@ -152,14 +152,15 @@ function check(ck, s, now, ctx) {
       }
     }
     // Learn this sync's multiple (honest syncs only, same tier, at least 20 s apart).
-    if (!flags.length && !fresh && !newTier && dt >= 20 && gin > 0) { const a = (h[cur.np] || []).concat([+(gin / (dt * nm)).toPrecision(3)]); h[cur.np] = a.slice(-R.KEEP); }
+    if (!fresh && !newTier && dt >= 20 && gin > 0) mul = +(gin / (dt * nm)).toPrecision(3);
+    if (!flags.length && mul) h[cur.np] = (h[cur.np] || []).concat([mul]).slice(-R.KEEP);
   }
   const ok = !flags.length;
   let pts = ck ? ck.pts.slice() : [];
   if (pts.length >= 2 && now - pts[pts.length - 2].at < PT_GAP) pts[pts.length - 1] = cur; else pts.push(cur);
   pts = pts.slice(-PT_KEEP);
   const hw0 = ck && ck.hw && ck.hw.cr === cur.cr ? ck.hw : null;
-  return { flags, ok, ref, ck: { pts, hw: !hw0 || cur.pt >= hw0.pt ? cur : hw0, h, sd: ck ? ck.sd || '' : '' } };
+  return { flags, ok, ref, mul, ck: { pts, hw: !hw0 || cur.pt >= hw0.pt ? cur : hw0, h, sd: ck ? ck.sd || '' : '' } };
 }
 // Gold a player can be trusted to hold right now: the last accepted save's gold plus what they could have earned
 // since (same rule as above). Market, Mail and Gulp use it to refuse payments made with faked gold.
