@@ -1,4 +1,4 @@
-/* lh-build 202612250206 */
+/* lh-build 202612250243 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2790,7 +2790,7 @@
     const again = foe.boss && !foe.world && s.floor < (s.maxFloor || 1);
     const base = (1 + s.floor / 25) * (foe.boss ? (again ? 1 : 15) : foe.chest ? 2 : foe.elite ? 4 : 1) * (foe.pack ? foe.pack * PACK_XP : 1);
     const before = heroLevel(s).lv;
-    const xp = base * (1 + sk(s, 'xp') + masteryXp(s) + beastBonus(s, foe) + renoVal(s, 'xp') + (fxOnW(s, 'hat') ? 0.15 : 0)) * keeperMult(s);
+    const xp = base * (1 + sk(s, 'xp') + masteryXp(s) + beastBonus(s, foe) + renoVal(s, 'xp') + (fxOnW(s, 'hat') ? 0.15 : 0) + powParty(s, 'xp')) * keeperMult(s);
     s.hxp += xp;
     const after = heroLevel(s).lv;
     if (after > before && events) events.push({ type: 'herolevel', lv: after, from: before, pts: pointsFor(after) - pointsFor(before) });
@@ -2801,7 +2801,7 @@
   const CRAFT_XP = { ench: 8, merge: 6 };
   function craftXp(s, units, events, why) {
     if (!s.hero || !(units > 0)) return 0;
-    const before = heroLevel(s).lv, xp = (1 + (s.maxFloorEver || s.floor) / 25) * units * (1 + sk(s, 'xp') + masteryXp(s)) * keeperMult(s);
+    const before = heroLevel(s).lv, xp = (1 + (s.maxFloorEver || s.floor) / 25) * units * (1 + sk(s, 'xp') + masteryXp(s) + powParty(s, 'xp')) * keeperMult(s);
     s.hxp += xp; const after = heroLevel(s).lv;
     if (after > before && events) events.push({ type: 'herolevel', lv: after, from: before, pts: pointsFor(after) - pointsFor(before) });
     events && events.push({ type: 'craftxp', xp, why });
@@ -3133,7 +3133,7 @@
   }
   const classLocked = it => !!(it.set || it.wb != null || it.gob || it.rar === 'goblin');
   // Which classes can use an item: null means everyone.
-  const usersOf = it => classLocked(it) ? [it.cls] : it.rset != null ? null : (ITYPES[tyOf(it)] || {}).cls || null; // region sets fit any class
+  const usersOf = it => classLocked(it) ? [it.cls] : it.rset != null || (it.pw && RECIPE_BY[it.pw] && !RECIPE_BY[it.pw].cls) ? null : (ITYPES[tyOf(it)] || {}).cls || null; // region sets and any-class recipes fit everyone
   const usable = (cls, it) => { const u = usersOf(it); return !u || u.includes(cls); };
   // Old saves used weapon, armor and trinket.
   function normItem(it) {
@@ -3274,7 +3274,10 @@
   const AFFIX_CHANCE = { fine: 0.02, rare: 0.06, epic: 0.15 };
   const GEAR_CAP = 40, BAG_STEP = 10, BAG_UPS_MAX = 6;
   let uidSeq = 0;
-  const gearPct = it => (it.wb != null ? WB_PCT : it.rset != null ? RSET_PCT : RARITY.find(r => r.id === it.rar).pct) * (1 + 0.03 * it.ilvl) * (1 + 0.2 * it.up);
+  // v181: Fine and Rare forged gear carries Epic stats, so its power is not paid for with a weak piece (infra/lambda/save.js
+  // still counts them as Fine and Rare for the gear rating on the Hall of Fame).
+  const FORGE_AS = { fine: 'epic', rare: 'epic' };
+  const gearPct = it => (it.wb != null ? WB_PCT : it.rset != null ? RSET_PCT : RARITY.find(r => r.id === (it.pw && FORGE_AS[it.rar] || it.rar)).pct) * (1 + 0.03 * it.ilvl) * (1 + 0.2 * it.up);
   // What an item adds, as [label, fraction] pairs.
   function itemStats(it) {
     const p = gearPct(it), w = weightOf(it), out = [];
@@ -3881,7 +3884,7 @@
       if (kind === 'heal' && cls === 'paladin') pct += 0.2;
     }
     // Region set bonuses multiply the whole gear bonus, so they keep their worth at any depth.
-    return (1 + pct) * (1 + rsetBonus(s, id, kind)) * (1 + wbBonus(s, id, kind)) * (1 + asetBonus(s, id, kind));
+    return (1 + pct) * (1 + forgeSet(s, id, kind)) * (1 + rsetBonus(s, id, kind)) * (1 + wbBonus(s, id, kind)) * (1 + asetBonus(s, id, kind));
   }
   // ---------- Kindling ----------
   // Earned only by rekindling. Spent on the skill tree, bag space and extra gear slots.
@@ -6293,6 +6296,7 @@
     { id: 'wick', name: 'Wickbearer’s Loop', rar: 'fine', slot: 'ring', k: { lamp: 3 }, fx: '+3s lantern time on guardians' },
     { id: 'miser', name: 'Miser’s Locket', rar: 'fine', slot: 'neck', k: { gold: 0.05 }, fx: '+5% gold' },
     { id: 'seeker', name: 'Seeker’s Eye', rar: 'fine', slot: 'neck', k: { loot: 0.05 }, fx: '+5% gear finds' },
+    { id: 'hood', name: 'Apprentice’s Hood', rar: 'fine', slot: 'head', k: { xp: 0.05 }, fx: '+5% hero XP' },
     { id: 'tank1', name: 'Gatekeeper’s Bulwark', rar: 'rare', cls: 'tank', slot: 'off', k: { dur: 0.25 }, fx: 'Shield Wall lasts 25% longer' },
     { id: 'tank2', name: 'Plate of the Long Line', rar: 'epic', cls: 'tank', slot: 'chest', k: { shield: 0.12 }, t: 8, fx: 'Shield Wall also shields the whole party from 12% of damage' },
     { id: 'tank3', name: 'Warcaller’s Star', rar: 'legend', cls: 'tank', slot: 'main', ty: 'morningstar', g: 60, k: { rally: 0.2 }, t: 10, fx: 'Shield Wall also lifts party damage by 20% for 10s' },
@@ -6343,6 +6347,20 @@
     for (const k in o.mi || {}) if (o.mi[k] > 0) f.mi[k] = o.mi[k] | 0;
     if (o.shop && RECIPE_BY[o.shop.id]) f.shop = { d: String(o.shop.d), id: o.shop.id };
     return f;
+  }
+  // v181 the Forge set, Forgebound (John, 25 Dec 2026: "that seems good" to the sketch): forged pieces from different recipes
+  // on one wearer. 2 pieces: +10% damage, healing and health. 3 pieces: 15% more for the wearer's role. Class sets use the
+  // weapon, chest and trinket, so three forged pieces fit beside a full one.
+  const FSET_NAME = 'Forgebound', FSET_TWO = 0.1, FSET_THREE = 0.15;
+  const FSET_ROLE = { tank: ['hp'], healer: ['heal'], paladin: ['heal', 'hp'], rogue: ['dps'], mage: ['dps'], necro: ['dps'] };
+  function forgeCount(s, id) {
+    const g = id && s.gear && s.gear[id]; if (!g || isGuest(s, id)) return 0;
+    const n = new Set(); for (const p in g) { const rc = recipeOf(itemOf(s, g[p])); if (rc && !(p === 'legs' && robeOn(s, id))) n.add(rc.id); }
+    return n.size;
+  }
+  function forgeSet(s, id, kind) {
+    const n = forgeCount(s, id); if (n < 2) return 0;
+    return FSET_TWO + (n >= 3 && (FSET_ROLE[memberById(id).cls] || []).includes(kind) ? FSET_THREE : 0);
   }
   // A power on one wearer, or summed over the party for the party-wide ones.
   function powVal(s, id, key) {
@@ -7070,7 +7088,7 @@
     perkList, perkNum, perkTotals,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
+    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,

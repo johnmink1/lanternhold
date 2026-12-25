@@ -1,4 +1,4 @@
-/* lh-build 202612250206 */
+/* lh-build 202612250243 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2711,6 +2711,8 @@
   }
   // The one special effect a Curio, the Evergreen Star or a Gilded ring gives while worn. Its card must say so (Kyvia, 24 Dec 2026).
   const wornFxText = it => { const q = it.cu ? L.curioById(it.cu) : it.gr != null ? L.GG_RINGS[it.gr] : null; return q ? q.fx : ''; };
+  // v181 the Forge set: what two and three forged pieces give one class.
+  const fsetText = cls => ['+' + pct100(L.FSET_TWO) + ' damage, healing and health', '+' + pct100(L.FSET_THREE) + ' more ' + L.FSET_ROLE[cls].map(k => ({ hp: 'health', heal: 'healing', dps: 'damage' }[k])).join(' and ')];
   function typeFx(it) { const rc = L.recipeOf(it); return typeTxt(it) + (rc ? '<p class="ityfx pwfx">' + icon('flare') + '<span><b>Power:</b> ' + esc(rc.fx) + '</span></p>' : '') + (wornFxText(it) ? '<p class="ityfx">' + icon('star') + '<span><b>While worn:</b> ' + esc(wornFxText(it)) + '</span></p>' : ''); }
   function typeTxt(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + (it.slot !== 'main' && it.slot !== 'off' ? ' per piece worn' : '') + '</span></p>' : ''; }
   const bound = it => !!it.pw || it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
@@ -2825,6 +2827,7 @@
       '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div>' + (gearWho === 'you' ? '<div class="dsatchel" id="g-satchel" role="button" tabindex="0" aria-label="Change satchel">' + satchelBar('<b>Change</b>') + '</div>' : '') + '</div>' +
       (whyNone ? '<p class="note gearwhy">' + icon('lock') + '<span>' + whyNone + '</span></p>' : '') +
       '<div class="setinfo' + (sc ? ' on' : '') + '"><b>' + set.name + '</b> <span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < sc ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + set.two + '. 3 pieces: ' + set.three + '.</small>' + setWhere('class') + '</div>' +
+      (() => { const n = L.forgeCount(S, gearWho), [a, b] = fsetText(m.cls); return n || Object.keys(L.forgeOf(S).k).length ? '<div class="setinfo fset' + (n >= 2 ? ' on' : '') + '"><b>' + L.FSET_NAME + '</b> <span class="pips">' + [0, 1, 2].map(k => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 forged pieces: ' + a + '. 3 forged pieces: ' + b + '. Each from a different recipe.</small></div>' : ''; })() +
       Object.entries(L.rsetCounts(S, gearWho)).map(([i, n]) => '<div class="setinfo rset' + (n >= 2 ? ' on' : '') + '"><b>' + L.REGION_SETS[i].name + '</b> <span class="pips">' + [0, 1, 2, 3].map(k => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + rsetTwoText(+i) + '. 4 pieces: ' + rsetFourText(+i) + '.</small>' + setWhere('rset', +i) + '</div>').join('') +
       '<div class="dollbar"><small>Tap a slot to change it. Each item says which classes can use it. Worn gear stays on the character, not in the pack.' + (L.lockedSlots(S, gearWho) ? ' Locked slots keep their piece when you use Equip best.' : '') + '</small><button class="btn small" id="g-best"' + (nb ? '' : ' disabled') + '>' + (nb ? 'Equip best (' + nb + ')' : whyNone ? 'Nothing to wear' : 'Best gear on') + '</button></div>';
     $('gearslots').innerHTML = h;
@@ -2903,6 +2906,7 @@
       enchBlock(it) +
       (it.aff ? '<div class="iaff">' + icon('flame') + '<span><b>' + affText(it) + '</b><small>Counts while the wearer works the ' + jobName(it.aff.j) + ' job at the campfire.</small></span></div>' : '') +
       (it.jset ? (() => { const js = L.JOB_SETS[it.jset], n = wearer ? L.jobSetCount(S, w, it.jset) : 0; return '<div class="iset"><b>' + js.name + (wearer ? ' <em>' + n + '/3 worn</em>' : '') + '</b><small>A job set for the ' + jobName(it.jset) + '. It helps whoever wears it while they work that job at camp.</small><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% ' + jobName(it.jset) + ' output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% ' + jobName(it.jset) + ' output</small></div>'; })() : '') +
+      (it.pw && L.recipeOf(it) ? (() => { const n = wearer ? L.forgeCount(S, w) : 0, [a, b] = fsetText(wearer ? wearer.cls : it.cls); return '<div class="iset"><b>' + L.FSET_NAME + (wearer ? ' <em>' + Math.min(3, n) + '/3 worn</em>' : '') + '</b><small><em>2 forged pieces</em> ' + a + '</small><small><em>3 forged pieces</em> ' + b + '</small><small>Any forged pieces count, each from a different recipe.</small></div>'; })() : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small><small class="lore">' + esc(set.lore) + '</small>' + setWhere('class') + '</div>' : '') +
       (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], K = { hp: 'party health', dps: 'damage', gold: 'gold', heal: 'healing', all: 'damage and health' }; return '<div class="iset rset"><b>' + esc(A.name) + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. 2 pieces: +' + Math.round((A.k === 'all' ? L.ASET_TWO / 2 : L.ASET_TWO) * 100) + '% ' + K[A.k] + '. 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health. Bound to your Hold.</small></div>'; })() : '') +
       (rs ? (() => { const n = wearer ? (L.rsetCounts(S, w)[it.rset] || 0) : 0; return '<div class="iset rset"><b>' + rs.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>A region set from ' + esc(regionName(it.rset)) + '. Head, chest, legs and feet, for any class. The bonuses multiply all of the wearer’s gear.</small><small><em>2 pieces</em> ' + rsetTwoText(it.rset) + '</small><small><em>4 pieces</em> ' + rsetFourText(it.rset) + '</small><small class="lore">' + esc(rs.lore) + '</small>' + setWhere('rset', it.rset) + '</div>'; })() : '') +
@@ -3017,12 +3021,13 @@
   const recipeArt = rc => '<img src="' + SP.itemIcon(rc.cls || (S.hero && S.hero.cls) || 'tank', rc.slot, rc.rar, 0, rc.ty || L.tyOf({ cls: rc.cls || 'tank', slot: rc.slot })) + '" alt="">';
   const fgRow = (rar, art, name, sub, right, cls) => '<div class="fgrow r-' + rar + (cls ? ' ' + cls : '') + '"><span class="fgart">' + art + '</span><span class="fgtx"><b>' + name + '</b><small>' + sub + '</small></span><span class="fgrt">' + right + '</span></div>';
   const satchelBar = right => { const b = L.satchelOf(S), p = L.forgeOf(S).p; return '<div class="fgrow satchel r-' + b.rar + '"><span class="fgart">' + satchelArt(b.id) + '</span><span class="fgtx"><b>' + b.name + '</b><small>' + partNum(Math.floor(p)) + ' of ' + partNum(b.cap) + ' parts</small><i class="fgbar"><i style="width:' + Math.min(100, p / b.cap * 100) + '%"></i></i></span><span class="fgrt">' + right + '</span></div>'; };
-  const recipeWho = rc => rc.cls ? L.CLASSES[rc.cls].name + ' ' + L.SLOT_NAME[rc.slot].toLowerCase() : L.SLOT_NAME[rc.slot];
+  const recipeWho = rc => rc.cls ? L.CLASSES[rc.cls].name + ' ' + L.SLOT_NAME[rc.slot].toLowerCase() : L.SLOT_NAME[rc.slot] + (rc.slot === 'head' ? ', any class' : '');
   const recipeSrc = rc => rc.g ? 'Only from the guardian on floor ' + rc.g : rc.rar === 'epic' ? 'Guardians' : rc.rar === 'rare' ? 'Chests, elites and guardians' : 'Sold here';
-  let fgRar = { common: 1, fine: 1 }, fgAll = false;
+  let fgRar = { common: 1, fine: 1 }, fgAll = false, fgCls = '';
   function forgeHtml() {
     const f = L.forgeOf(S), rars = Object.keys(fgRar).filter(k => fgRar[k]), l = L.breakList(S, rars), room = L.partsRoom(S), sum = l.reduce((a, it) => a + L.partsOf(S, it), 0), sale = L.recipeShop(S, Date.now());
-    const known = L.RECIPES.filter(x => f.k[x.id]).sort((a, b) => L.FORGE_COST[a.rar] - L.FORGE_COST[b.rar]), left = L.RECIPES.filter(x => !f.k[x.id] && !sale.includes(x));
+    // Kyvia, Discord 25 Dec 2026: many recipes were a long list. Pick a class; what you can forge now comes first.
+    const known = L.RECIPES.filter(x => f.k[x.id]).sort((a, b) => !!L.forgeWhy(S, a.id) - !!L.forgeWhy(S, b.id) || L.FORGE_COST[a.rar] - L.FORGE_COST[b.rar]), kc = L.HERO_CLASSES.filter(c => known.some(x => x.cls === c)), pick = kc.includes(fgCls) ? fgCls : '', show = known.filter(x => !pick || !x.cls || x.cls === pick), left = L.RECIPES.filter(x => !f.k[x.id] && !sale.includes(x));
     const cls = new Set(S.party.filter(Boolean).map(id => L.memberById(id).cls)); left.sort((a, b) => cls.has(b.cls) - cls.has(a.cls));
     const priced = (c, attr) => '<button class="btn small" ' + attr + (S.gold < c ? ' disabled' : '') + '>' + icon('coin') + fmt(c) + '</button>';
     const miner = !f.own.miner ? L.satchelById('miner') : null;
@@ -3030,13 +3035,14 @@
       '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="color:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
       '<button class="btn small" data-fg="break"' + (l.length && room > 0 ? '' : ' disabled') + '>' + (room <= 0 ? 'Satchel is full' : l.length ? 'Break down ' + l.length + ' for ' + partNum(Math.min(sum, room)) + ' parts' : 'No spare gear') + '</button></div>' +
       '<p class="ewhint">Common to Epic gear gives parts, guardian drops included. Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. New finds give far more than gear from before the Forge opened.</p>' +
-      '<div class="ltitle">Recipes you know</div>' + (known.length ? known.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
-      '<p class="ewhint">Forged at item level ' + L.temperTo(S) + ', what gear drops at on your deepest floor.</p>' +
+      '<div class="ltitle">Recipes you know</div>' + (known.length > 5 && kc.length > 1 ? '<div class="fgchips fgcls" role="group" aria-label="Show recipes for">' + [['', 'All']].concat(kc.map(c => [c, L.CLASSES[c].name])).map(([c, n]) => '<button class="ewchip' + (pick === c ? ' sel' : '') + '" data-fgcls="' + c + '" aria-pressed="' + (pick === c) + '"><b>' + n + '</b></button>').join('') + '</div>' : '') + (known.length ? show.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
+      '<p class="ewhint">Forged at item level ' + L.temperTo(S) + ', with at least Epic stats. Wear 2 or 3 forged pieces from different recipes for the <b>' + L.FSET_NAME + '</b> bonus.</p>' +
       (sale.length || miner ? '<div class="ltitle">For sale</div>' + (miner ? fgRow(miner.rar, satchelArt('miner'), miner.name, '<em>' + rarName(miner.rar) + '</em> satchel, holds ' + miner.cap + '<span class="fgpw">' + miner.fx + '</span>', priced(L.satchelPrice(S, 'miner'), 'data-fgbag="miner"')) : '') +
         sale.map(rc => fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + (rc.rar === 'rare' ? ', today only' : '') + '<span class="fgpw">' + rc.fx + '</span>', priced(L.recipePrice(S, rc.id), 'data-fgbuy="' + rc.id + '"'))).join('') : '') +
       (left.length ? '<div class="ltitle">Still to find <em>' + known.length + ' of ' + L.RECIPES.length + ' known</em></div>' + left.slice(0, fgAll ? 99 : 3).map(rc => fgRow(rc.rar, recipeArt(rc), 'Unknown recipe', '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span>' + recipeSrc(rc) + '</span>', partNum(L.FORGE_COST[rc.rar]) + ' parts', 'unk')).join('') + (left.length > 3 ? '<button class="btn ghost small fgmore" data-fg="all">' + (fgAll ? 'Show fewer' : 'Show all ' + left.length) + '</button>' : '') : '');
   }
   function forgeClick(d) {
+    if (d.fgcls != null) { fgCls = d.fgcls; return paintEnchPanel(true); }
     if (d.fgrar) { fgRar[d.fgrar] = !fgRar[d.fgrar]; AW.done = null; return paintEnchPanel(true); }
     if (d.fg === 'all') { fgAll = !fgAll; return paintEnchPanel(true); }
     if (d.fg === 'satchels') return openSatchels();
@@ -3310,9 +3316,9 @@
   $('enchpanel') && $('enchpanel').addEventListener('pointerdown', () => { panelHeld = true; });
   ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { if (panelHeld) setTimeout(() => { panelHeld = false; }, 0); }, true));
   function shopClick(e) {
-    const t = e.target.closest('[data-ewmode],[data-ewdst],[data-ewsrc],[data-ewsrcitem],[data-ewidx],[data-ewslot],[data-ewundo],[data-ewrar],[data-ewgo],[data-awmode],[data-awa],[data-awb],[data-awgo],[data-awcap],[data-fg],[data-fgrar],[data-fgmake],[data-fgbuy],[data-fgbag]'); if (!t) return;
+    const t = e.target.closest('[data-ewmode],[data-ewdst],[data-ewsrc],[data-ewsrcitem],[data-ewidx],[data-ewslot],[data-ewundo],[data-ewrar],[data-ewgo],[data-awmode],[data-awa],[data-awb],[data-awgo],[data-awcap],[data-fg],[data-fgcls],[data-fgrar],[data-fgmake],[data-fgbuy],[data-fgbag]'); if (!t) return;
     const d = t.dataset;
-    if (d.fg || d.fgrar || d.fgmake || d.fgbuy || d.fgbag) return forgeClick(d);
+    if (d.fg || d.fgcls != null || d.fgrar || d.fgmake || d.fgbuy || d.fgbag) return forgeClick(d);
     if (d.awmode) { awReset(d.awmode); return paintEnchPanel(true); }
     if (d.awcap) { mmCap = +d.awcap; AW.done = null; return paintEnchPanel(true); }
     if (d.awgo === 'mass') {
@@ -8629,7 +8635,8 @@
         'Your <b>satchel</b> sets how many parts you can carry: 50 to start, up to 1,000. Buy the Miner’s Satchel at the Forge and find the rest on chests, elites and guardians. It has a slot on your hero’s Gear page.',
         'You need a <b>recipe</b> to forge. There are ' + L.RECIPES.length + ': Fine ones are always for sale, Rare ones come from chests, elites and guardians (one is for sale each day), Epic ones from guardians, and each Legendary one from a single guardian.',
         'Cost: ' + [['fine', 'Fine'], ['rare', 'Rare'], ['epic', 'Epic'], ['legend', 'Legendary']].map(([k, n]) => '<b>' + n + '</b> ' + L.FORGE_COST[k].toLocaleString('en-US') + ' parts and ' + L.FORGE_DUST[k].toLocaleString('en-US') + ' Dust').join(', ') + '.',
-        'Forged gear is bound to you, and only the wearer gets its power. Two of the same power do not add up, but different ones do.',
+        '<b>' + L.FSET_NAME + '</b> is the Forge’s own set. Wear forged pieces from <b>2</b> different recipes for +' + Math.round(L.FSET_TWO * 100) + '% damage, healing and health. With <b>3</b>, the wearer’s role gets ' + Math.round(L.FSET_THREE * 100) + '% more: damage for Rogues, Mages and Necromancers, health for Tanks, healing for Healers, and both healing and health for Paladins. Three fit beside a full class set.',
+        'Fine and Rare forged gear has the stats of an Epic piece. Forged gear is bound to you, and only the wearer gets its power. Two of the same power do not add up, but different ones do.',
         'Parts, recipes and satchels stay with you through a Rekindle and New Playthrough+.']],
       ['Merging items', 'i:relic', 'Merge two copies of the same item into one at +1.', [
         'Open an item and choose <b>Merge</b> when you own another copy. The result is one upgrade above the higher of the two, up to +' + L.UP_MAX + '.',
@@ -8978,6 +8985,13 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 181, date: 'December 2026', title: 'Forgebound', items: [
+      'The Forge has its own set. Wear 2 forged pieces for +10% damage, healing and health, and 3 for a bonus to your role.',
+      'Any forged pieces count, each from a different recipe. Three fit beside a full class set.',
+      'Fine and Rare forged gear now has Epic stats, and pieces you already made are stronger too.',
+      'New Fine recipe at the Forge: Apprentice’s Hood, a helmet with +5% hero XP.',
+      'Sort your recipes by class at the Forge.',
+    ] },
     { v: 180, date: 'December 2026', title: 'A cleaner Guide', items: [
       'The Guide is up to date, shorter and sorted into clearer groups, with new cards for the Armorer and the Forge.',
       'Mass scrap can now break gear down into forge parts. Pick Forge parts at the top.',

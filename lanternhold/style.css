@@ -1,4 +1,4 @@
-/* lh-build 202612250206 */
+/* lh-build 202612250243 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3693,3 +3693,4 @@ details.gcard .gmore{padding-left:55px}.gmore li{margin:4px 0}
 }
 @media (max-width:560px){details.gcard .gmore{padding-left:0}}
 .scrapfor{margin:0 0 8px}
+.fgcls{margin:0 0 8px}
