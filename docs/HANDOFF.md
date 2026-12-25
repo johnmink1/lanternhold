@@ -1,10 +1,23 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); the next free number is v183. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) is built and waits for John's go; the next free number is v184. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
+
+## v183: Titles (John, 25 Dec 2026: "a codex of titles that players can equip on their character for achievements... Maybe 100 titles, then 10 hidden ones", "titles can give small bonuses depending on what they are?")
+
+- `TITLES` in core.js, just before `checkFeats`: 100 in ten groups (`TITLE_CATS`) plus 10 `hidden`. Each has a tier 1 to 4 (Bronze, Silver, Gold, Lantern) and one bonus kind; the size comes from `TITLE_FX[kind].v[tier - 1]`, so retune there. Largest: party damage 5%, health / healing / hero XP / gear finds / guardian damage 8%, gold 6%, away gold 12%, strikes 20%, crit 2%, lantern 2.5 s.
+- State `s.ttl` {got: {id: when}, on, up}, in `NP_KEEP`. Only the worn title counts (`titleVal`). `up` = still to send to the server. Ids are saved and sent: never rename or reuse one.
+- `checkTitles` runs once a second from ui.js. Old saves get everything they already qualify for, with one summary pop-up. Goals read lifetime stats where they exist; titles stay earned when a Rekindle or NP+ lowers the number behind them.
+- Hidden ones show as "???" and are left out of the wiki, Guide text and patch notes. `titleKill` notes the one-off guardian moments in `stats.tw*`.
+- Hero feats still give their +1% each; titles are separate and don't change the Hall of Fame feat count.
+- Bought titles stay looks only. The profile's `t` is a bought id or `a.<id>` for an earned one (`ttName` reads both). Wearing an earned title shows it to others; picking a bought one in the profile editor only changes what others see.
+- Nothing in the Ember Ring (`ringBuild` clears `S.ttl`).
+- Server: infra/lambda/profile.js accepts `a.<id>`. infra/deploy/v183/titles.sh (John's CloudShell) can run before or after the game ships; until then only the player sees their earned title, and the game sends it on a later load.
+- Measured (tick sim, five-hero party, 4 seeds): the deepest guardian beaten moves by at most one or two and a half floors either way with any top title, which is the sim's own noise; at power level 200 it did not move at all.
+- Tests: tests/titles.test.js, tests/ui/titles.ui.js, infra/test/v183.test.js.
 
 ## v182: Rallying Light (John, 25 Dec 2026: asked whether the classes are equal, then picked "Add the party bonus" and said "ship it"; PR #206)
 

@@ -47,9 +47,11 @@ exports.handler = async (e) => {
     if (rk === 'PUT /profile') {
       const own = new Set((await wallet()).own.SS);
       const ok = (k, id) => id === '' || CAT[k + '.' + id] === 0 || own.has(k + '.' + id);
+      // v183: 'a.<id>' is a title earned in the game (TITLES in core.js). Looks only here, so the id's shape is all that is checked.
+      const okT = id => ok('t', id) || /^a\.[a-z0-9]{1,8}$/.test(id);
       const p = { b: String(b.b || '').replace(/\s+/g, ' ').trim(), t: String(b.t || ''), f: String(b.f || ''), c: String(b.c || ''), g: String(b.g || ''), e: [...new Set(Array.isArray(b.e) ? b.e.map(String) : [])], h: [...new Set(Array.isArray(b.h) ? b.h.map(String) : [])].filter(k => HIDE.includes(k)) };
       if (p.b.length > 140 || BAD.test(p.b.replace(/[^a-z.\/]/gi, ''))) return res(400, { error: 'bio' });
-      if (!ok('t', p.t) || !ok('f', p.f) || !ok('c', p.c) || !ok('g', p.g) || p.e.length > 6 || !p.e.every(x => x && ok('e', x))) return res(400, { error: 'item' });
+      if (!okT(p.t) || !ok('f', p.f) || !ok('c', p.c) || !ok('g', p.g) || p.e.length > 6 || !p.e.every(x => x && ok('e', x))) return res(400, { error: 'item' });
       await both('SET pf = :p', { ':p': S(JSON.stringify(p)) });
       return res(200, { ok: true, pf: p });
     }

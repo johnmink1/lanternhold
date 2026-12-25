@@ -1,4 +1,4 @@
-/* lh-build 202612252051 */
+/* lh-build 202612252124 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1545,7 +1545,7 @@
   function maxHpOf(s, id) {
     const bp = cardOf(s, id); if (bp) return Math.max(1, bp.h * guestK(s, id, 'h'));
     const m = memberById(id);
-    return Math.max(1, CLASSES[m.cls].hp * scale(s, id) * (1 + relicVal(s, 'ward')) * (1 + petVal(s, 'php')) * (1 + masteryVal(s, 'hp')) * (1 + EMBER_HP * s.embers) * npBonus(s) * gearMult(s, id, 'hp') * sidePerk(s, 'hp') * (1 + campBonus(s, 'hp')) * (1 + sk(s, 'php') + (id === 'you' ? sk(s, 'hp') : 0)) * (1 + renoVal(s, 'hp') + (fxOnW(s, 'globe') ? 0.05 : 0) + (fxOnW(s, 'g2') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)));
+    return Math.max(1, CLASSES[m.cls].hp * scale(s, id) * (1 + relicVal(s, 'ward')) * (1 + petVal(s, 'php')) * (1 + titleVal(s, 'php')) * (1 + masteryVal(s, 'hp')) * (1 + EMBER_HP * s.embers) * npBonus(s) * gearMult(s, id, 'hp') * sidePerk(s, 'hp') * (1 + campBonus(s, 'hp')) * (1 + sk(s, 'php') + (id === 'you' ? sk(s, 'hp') : 0)) * (1 + renoVal(s, 'hp') + (fxOnW(s, 'globe') ? 0.05 : 0) + (fxOnW(s, 'g2') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)));
   }
   // The Lantern Keeper (John, 2026-11-24): while the store owner's verified account is online, every hero gets
   // +KEEPER to damage, healing, gold, hero XP and gear finds. The page learns it from the server (s.keeper.until).
@@ -1561,7 +1561,7 @@
     if (!s.party || !s.party.includes('you')) return 0;
     return (LEAD[heroCls(s)] || 0) * Math.max(0, Math.min(1, ((s.maxFloorEver || 1) - LEAD_FROM) / (LEAD_FULL - LEAD_FROM)));
   }
-  function partyMult(s) { return (1 + leadBonus(s)) * friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + petVal(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)); }
+  function partyMult(s) { return (1 + leadBonus(s)) * friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + petVal(s, 'pdps')) * (1 + titleVal(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)); }
   // Your own hero hits harder as a tank or healer, so every class can carry a run at a similar pace.
   const HERO_DPS = { tank: 3, healer: 5, paladin: 2 };
   function memberDps(s, id, now) {
@@ -1662,7 +1662,7 @@
     if (!id || !lvl(s, id)) return 0;
     const bp = cardOf(s, id); if (bp) return CLASSES[memberById(id).cls].heal ? (bp.hl || 0) * guestK(s, id) * pathHeal(s) : 0;
     const m = memberById(id), hb = m && CLASSES[m.cls].heal; if (!hb) return 0;
-    return (hb * scale(s, id) * gearMult(s, id, 'heal') * (1 + wearVal(s, id, 'heal')) * (1 + relicVal(s, 'censer')) * (1 + petVal(s, 'pheal')) * (1 + EMBER_HP * s.embers) * (1 + FEAT_PER * featCount(s)) * sidePerk(s, 'heal') * (1 + campBonus(s, 'heal')) * (1 + sk(s, 'pheal') + (id === 'you' ? sk(s, 'heal') : 0))) * keeperMult(s) * pathHeal(s);
+    return (hb * scale(s, id) * gearMult(s, id, 'heal') * (1 + wearVal(s, id, 'heal')) * (1 + relicVal(s, 'censer')) * (1 + petVal(s, 'pheal')) * (1 + titleVal(s, 'pheal')) * (1 + EMBER_HP * s.embers) * (1 + FEAT_PER * featCount(s)) * sidePerk(s, 'heal') * (1 + campBonus(s, 'heal')) * (1 + sk(s, 'pheal') + (id === 'you' ? sk(s, 'heal') : 0))) * keeperMult(s) * pathHeal(s);
   }
   // Mana and stamina (John, 2026-11-24). Healers, mages and necromancers run on mana; rogues and tanks on stamina.
   // Every ability costs some. A healer also spends mana to heal: run dry and it stops healing and only attacks
@@ -1674,14 +1674,14 @@
   function resRegen(s, id) { const k = resKind(id); return k ? RES_REGEN[k] * (1 + wearVal(s, id, 'regen') + (id === 'you' ? Math.min(0.5, sk(s, 'cd')) : 0)) : 0; }
   function spendRes(s, id, n) { const v = resOf(s, id); if (v < n) return false; s.res[id] = v - n; return true; }
   const oom = (s, id) => !!(s.oom && s.oom[id]);
-  function clickDamage(s, now) { return (1 + totalDps(s, now) * 0.05) * (1 + relicVal(s, 'whet')); }
+  function clickDamage(s, now) { return (1 + totalDps(s, now) * 0.05) * (1 + relicVal(s, 'whet')) * (1 + titleVal(s, 'tap')); }
   // What one tap hits for from the party's steady damage (no timed buffs), for the Training Grounds (v132).
-  function steadyClick(s) { let d = 0; for (const id of s.party) d += steadyDps(s, id); return (1 + d * 0.05) * (1 + relicVal(s, 'whet')); }
+  function steadyClick(s) { let d = 0; for (const id of s.party) d += steadyDps(s, id); return (1 + d * 0.05) * (1 + relicVal(s, 'whet')) * (1 + titleVal(s, 'tap')); }
   const goldMult = s => goldBase(s) * (1 + pathVal(s, 'gold'));
   // Gold bonuses without the Rekindle path: for prices, wages, quest rewards, Expeditions and festivals.
-  function goldBase(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'gold')) * (1 + gearGold(s)) * (1 + kup(s, 'purse')) * (1 + relicVal(s, 'locket')) * sidePerk(s, 'gold') * (1 + campBonus(s, 'gold')) * (1 + sk(s, 'gold')); }
-  function critChance(s) { return 0.04 + relicVal(s, 'dice') + petVal(s, 'crit') + sk(s, 'crit') + (fxOnW(s, 'die') ? 0.06 : 0) + (fxOnW(s, 'g1') ? 0.03 : 0); }
-  function lanternTime(s) { return (BASE_LANTERN + kup(s, 'oil') + relicVal(s, 'lamp') + petVal(s, 'lamp') + campBonus(s, 'lamp') + sk(s, 'lantern') + (fxOnW(s, 'glass') ? 10 : 0) + powParty(s, 'lamp')) * (1 - pathVal(s, 'oil')); }
+  function goldBase(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'gold')) * (1 + gearGold(s)) * (1 + kup(s, 'purse')) * (1 + relicVal(s, 'locket')) * sidePerk(s, 'gold') * (1 + campBonus(s, 'gold')) * (1 + sk(s, 'gold')) * (1 + titleVal(s, 'gold')); }
+  function critChance(s) { return 0.04 + relicVal(s, 'dice') + petVal(s, 'crit') + titleVal(s, 'crit') + sk(s, 'crit') + (fxOnW(s, 'die') ? 0.06 : 0) + (fxOnW(s, 'g1') ? 0.03 : 0); }
+  function lanternTime(s) { return (BASE_LANTERN + kup(s, 'oil') + relicVal(s, 'lamp') + petVal(s, 'lamp') + titleVal(s, 'lamp') + campBonus(s, 'lamp') + sk(s, 'lantern') + (fxOnW(s, 'glass') ? 10 : 0) + powParty(s, 'lamp')) * (1 - pathVal(s, 'oil')); }
   // Capped (v124 fix): the Moth-wing Charm had no cap, so a hero who kept re-beating the Lampmother stacked it past
   // 97 levels and every fight became a Treasure Chest (Chipplin, 25 Nov 2026: +380M gold a second at floor 149/150).
   // v125 (John, 25 Nov 2026: "Chests should have a really low spawn rate... All events should have a low spawn rate.
@@ -2449,7 +2449,7 @@
     if (d <= 0) return 0;
     let f = Math.max(1, s.maxFloor - 1);
     if (isBossFloor(f)) f = Math.max(1, f - 1);
-    return Math.min(4, d / (foeHp(f, false) * npFoeHp(s, f))) * foeGold(lootF(f), false) * goldBase(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell'));
+    return Math.min(4, d / (foeHp(f, false) * npFoeHp(s, f))) * foeGold(lootF(f), false) * goldBase(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell')) * (1 + titleVal(s, 'away'));
   }
   const incCache = new WeakMap();
   function npcIncomeMin(s, now) {
@@ -3387,7 +3387,7 @@
   const forgeFirst = (s, foe, f) => f > (forgeOf(s).g || 0) && !foe.world;
   const setLike = it => !!it.pw || it.rset != null || !!it.aset || !!it.jset || !!it.set || RARITY.findIndex(r => r.id === it.rar) >= SET_RANK;
   function dropGear(s, foe, rng, events) {
-    const r = rng || Math.random, f = s.floor, loot = 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0) + powParty(s, 'loot');
+    const r = rng || Math.random, f = s.floor, loot = 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + titleVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0) + powParty(s, 'loot');
     let it = null;
     const rk = foe.boss ? 'boss' : foe.chest ? 'chest' : foe.elite ? 'elite' : foe.pack ? 'pack' : 'foe';
     if (!foe.goblin && r() < RSET_DROP[rk] * loot) it = rollRegionSet(s, f, r);
@@ -3453,7 +3453,7 @@
     const surge = surgeOn(s) ? SURGE_FX.xp : 0, mx = mercyXpOn(s) ? RESCUE_FX.xp : 0;
     const parts = [
       ['Class skills', skBase(s, 'xp') - st - au], ['Stats', st], ['War aura', au], ['Scholar’s Ink', tonicVal(s, 'xp') - surge - mx],
-      ['Lantern Surge', surge], ['Mercy Corps rescue', mx], ['Companion traits', traitVal(s, 'xp')], ['Enchants', enchVal(s, 'xp')], ['Region mastery', masteryXp(s)], ['Bestiary mastery (this foe)', beastBonus(s, s.foe)],
+      ['Lantern Surge', surge], ['Mercy Corps rescue', mx], ['Companion traits', traitVal(s, 'xp')], ['Enchants', enchVal(s, 'xp')], ['Region mastery', masteryXp(s)], ['Title', titleVal(s, 'xp')], ['Bestiary mastery (this foe)', beastBonus(s, s.foe)],
     ].filter(x => x[1] > 1e-9);
     const add = parts.reduce((a, x) => a + x[1], 0), mult = keeperMult(s);
     return { parts, add, mult, total: (1 + add) * mult };
@@ -5048,7 +5048,7 @@
     while (amount > 0 && guard++ < 60) {
       if (!s.foe) s.foe = makeFoe(s, rng);
       if (s.foe.lock || s.foe.wounded) return; // overkill never spills onto a lock
-      const foe = s.foe, mult = (foe.boss ? (1 + relicVal(s, 'lens')) * (postOn(s, 'ilse') ? 1 + UNIQ_ILSE : 1) : 1) * (1 + fxOn(s, 'vuln', now || Date.now())) * (1 + beastBonus(s, foe));
+      const foe = s.foe, mult = (foe.boss ? (1 + relicVal(s, 'lens')) * (1 + titleVal(s, 'boss')) * (postOn(s, 'ilse') ? 1 + UNIQ_ILSE : 1) : 1) * (1 + fxOn(s, 'vuln', now || Date.now())) * (1 + beastBonus(s, foe));
       let dmg = amount * mult;
       if (foe.world) { if (s.wb.gob && gobDash(s, now || Date.now()) && !gobRogue(s)) return; s.wb.score += s.wb.old || !s.wb.cap ? dmg / s.wb.unit : dmg; drain(s, dmg); rec(dmg); return; }
       if (foe.shield > 0) dmg *= 1 - SHIELD_CUT;
@@ -5150,6 +5150,7 @@
     s.foe = null; s.foeSwing = 0; if (!foe.goblin) s.foeGap = (now || Date.now()) + FOE_GAP * 1000;
     if (foe.boss) {
       s.stats.bossKills++;
+      if (!foe.world) titleKill(s, f, lanternTime(s) - (s.lantern || 0));
       if (f === ACT_ONE_END && s.party.filter(Boolean).length === 1) s.stats.soloLamp = (s.stats.soloLamp || 0) + 1; // the Lampmother, alone
       if (f % 10 === 0) masteryMark(s, regionNo(f), 1, events);
       // First clear = the deepest guardian beaten for the first time. It used to allow maxFloorEver - 1, so a party
@@ -5979,7 +5980,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest', 'ttl'];
   // Applies the reset in place once the server has granted tier `tier` at time `at`. Returns false if not allowed.
   // force: the server says this account is already on `tier` (another device started it), so reset to it anyway.
   function startNP(s, tier, at, force) {
@@ -6032,6 +6033,137 @@
     return g;
   }
   function chapterOf(s) { let c = 1; for (const b of STORY) if (s.story.seen[b.id]) c = b.ch; return c; }
+
+  // ---------- Titles (John, 25 Dec 2026: "a codex of titles that players can equip on their character... Maybe 100
+  // titles, then 10 hidden ones", "small bonuses depending on what they are") ----------
+  // One title is worn at a time and only that one gives its bonus. s.ttl = { got: { id: when }, on: worn id }, kept
+  // through Rekindle and NP+ (NP_KEEP); Hardcore has its own (its own save). Bonus size = TITLE_FX[kind].v[tier - 1].
+  // Ids are saved and sent to the server ('a.' + id): never rename or reuse one. No story spoilers in names or text.
+  const TITLE_FX = {
+    pdps: { v: [0.01, 0.02, 0.03, 0.05], n: 'party damage' }, php: { v: [0.02, 0.03, 0.05, 0.08], n: 'party health' }, pheal: { v: [0.02, 0.03, 0.05, 0.08], n: 'party healing' },
+    boss: { v: [0.02, 0.03, 0.05, 0.08], n: 'damage to guardians' }, crit: { v: [0.005, 0.01, 0.015, 0.02], n: 'critical chance' }, tap: { v: [0.04, 0.08, 0.12, 0.2], n: 'strike damage' },
+    lamp: { v: [0.5, 1, 1.5, 2.5], u: 's', n: 'lantern time on guardians' }, gold: { v: [0.02, 0.03, 0.04, 0.06], n: 'gold' }, away: { v: [0.03, 0.05, 0.08, 0.12], n: 'gold while away' },
+    xp: { v: [0.02, 0.03, 0.05, 0.08], n: 'hero XP' }, loot: { v: [0.02, 0.03, 0.05, 0.08], n: 'gear finds' },
+  };
+  const TITLE_TIER = ['Bronze', 'Silver', 'Gold', 'Lantern'];
+  const TITLE_CATS = [['deep', 'The descent'], ['fight', 'Fighting'], ['guard', 'Guardians and elites'], ['beast', 'Creatures'], ['crew', 'Companions'], ['hero', 'Your hero'], ['craft', 'Crafting'], ['purse', 'Gold and treasure'], ['ember', 'Embers and new starts'], ['tale', 'Story, home and events']];
+  const TITLES = (() => {
+    const st = k => s => (s.stats && s.stats[k]) || 0, len = o => Object.keys(o || {}).length, floor = s => s.maxFloorEver || 1, seen = id => s => (s.story && s.story.seen && s.story.seen[id] ? 1 : 0);
+    const embersAll = s => (s.emberSpend || 0) + (s.emberSpent || 0), beasts = s => len(s.bx), forge = s => s.forge || {};
+    const web = s => { let n = 0; for (const id in s.skills || {}) if (WEB[id] && s.skills[id] > 0) n += WEB[id].cost || 0; return n; };
+    const comp = s => { let m = 0; for (const id in s.levels || {}) if (id !== 'you' && s.levels[id] > m) m = s.levels[id]; return m; };
+    const rar = n => s => (['rare', 'epic', 'legendary'].indexOf(s.heroRar) >= n ? 1 : 0);
+    // [id, name, tier, bonus kind, how to earn it, progress so far, goal]
+    const T = {
+      deep: [
+        ['d10', 'Stairfinder', 1, 'lamp', 'Reach floor 10', floor, 10], ['d25', 'Cellar-Born', 1, 'php', 'Reach floor 25', floor, 25],
+        ['d50', 'Firewalker', 1, 'pdps', 'Reach floor 50', floor, 50], ['d75', 'Deep Diver', 2, 'lamp', 'Reach floor 75', floor, 75],
+        ['d100', 'Hundred-Stair', 2, 'pdps', 'Reach floor 100', floor, 100], ['d150', 'Sealbreaker', 2, 'boss', 'Reach floor 150', floor, 150],
+        ['d200', 'Mapmaker of the Deep', 3, 'php', 'Reach floor 200', floor, 200], ['d250', 'Far from Daylight', 3, 'lamp', 'Reach floor 250', floor, 250],
+        ['d300', 'Abysswalker', 3, 'pdps', 'Reach floor 300', floor, 300], ['d400', 'Bottom of the World', 4, 'boss', 'Reach floor 400', floor, 400],
+      ],
+      fight: [
+        ['k1', 'Monster Hunter', 1, 'pdps', 'Defeat 1,000 foes', st('kills'), 1000], ['k2', 'Reaper of the Stair', 1, 'crit', 'Defeat 10,000 foes', st('kills'), 1e4],
+        ['k3', 'the Relentless', 2, 'pdps', 'Defeat 50,000 foes', st('kills'), 5e4], ['k4', 'Endbringer', 3, 'pdps', 'Defeat 250,000 foes', st('kills'), 25e4],
+        ['k5', 'Terror of the Long Dark', 4, 'pdps', 'Defeat 1,000,000 foes', st('kills'), 1e6], ['c1', 'Heavy Hand', 1, 'tap', 'Strike 2,500 times', st('clicks'), 2500],
+        ['c2', 'Stormfist', 3, 'tap', 'Strike 25,000 times', st('clicks'), 25e3], ['cr1', 'Keen Eye', 1, 'crit', 'Land 250 critical strikes', st('crits'), 250],
+        ['cr2', 'Deadeye', 3, 'crit', 'Land 5,000 critical strikes', st('crits'), 5000], ['sh', 'Shieldbreaker', 2, 'tap', 'Break 50 monster shields', st('shields'), 50],
+      ],
+      guard: [
+        ['b1', 'Keybreaker', 1, 'boss', 'Defeat 25 guardians', st('bossKills'), 25], ['b2', 'Gatecrasher', 2, 'boss', 'Defeat 150 guardians', st('bossKills'), 150],
+        ['b3', 'Dread of Guardians', 3, 'boss', 'Defeat 1,000 guardians', st('bossKills'), 1000], ['b4', 'Crownsplitter', 4, 'boss', 'Defeat 5,000 guardians', st('bossKills'), 5000],
+        ['e1', 'Bannerbreaker', 1, 'php', 'Defeat 25 alliance elites', st('elites'), 25], ['e2', 'Ruin of Warbands', 2, 'php', 'Defeat 250 alliance elites', st('elites'), 250],
+        ['w1', 'the Challenger', 2, 'pdps', 'Defeat a Warlord', st('warlords'), 1], ['w2', 'Warlord\u2019s Equal', 3, 'boss', 'Defeat 25 Warlords', st('warlords'), 25],
+        ['pk', 'the Outnumbered', 2, 'php', 'Defeat 100 monster packs', st('packs'), 100], ['solo', 'Lone Flame', 3, 'pdps', 'Defeat the floor 150 guardian with only your own hero in the party', st('soloLamp'), 1],
+      ],
+      beast: [
+        ['bx1', 'the Curious', 1, 'xp', 'Meet 25 different creatures', beasts, 25], ['bx2', 'Field Naturalist', 2, 'xp', 'Meet 100 different creatures', beasts, 100],
+        ['bx3', 'Keeper of the Bestiary', 3, 'xp', 'Meet 200 different creatures', beasts, 200], ['bk', 'the Specialist', 2, 'crit', 'Max out Bestiary mastery on one kind of foe', s => { let m = 0; for (const k in s.bk || {}) m = Math.max(m, beastTier(s, k)); return m; }, BEAST_MAX],
+        ['gb1', 'Goblin Chaser', 1, 'gold', 'Defeat 5 Loot Goblins', st('goblins'), 5], ['gb2', 'Goblin\u2019s Nightmare', 3, 'gold', 'Defeat 75 Loot Goblins', st('goblins'), 75],
+        ['gh', 'Ghostlight', 1, 'lamp', 'Catch 10 Ghost Lanterns', st('ghosts'), 10], ['eel', 'Eel Wrangler', 1, 'loot', 'Defeat 50 eels', st('eels'), 50],
+        ['sp', 'the Unshaken', 2, 'php', 'Face 500 special attacks', st('specials'), 500], ['sf', 'the Sure-Footed', 2, 'tap', 'Have your formation shuffled 50 times', st('shuffles'), 50],
+      ],
+      crew: [
+        ['cm', 'Captain of the Company', 2, 'php', 'Meet all ten story companions', s => MEMBERS.slice(0, LORE_COUNT).filter(m => (s.unlocked || []).includes(m.id) || (s.gone && s.gone[m.id])).length, LORE_COUNT],
+        ['gst', 'Never Alone', 1, 'php', 'Recruit another player\u2019s hero', s => (s.guests || []).length, 1], ['rv1', 'Hymnsinger', 1, 'pheal', 'Lift 25 fallen allies with the Lantern Hymn', st('revives'), 25],
+        ['rv2', 'Raiser of the Fallen', 3, 'pheal', 'Lift 500 fallen allies with the Lantern Hymn', st('revives'), 500], ['rs', 'Friend of the Medics', 1, 'pheal', 'Finish 10 Mercy Corps rescues', st('rescues'), 10],
+        ['aid', 'Field Medic', 2, 'pheal', 'Heal 25 wounded companions', st('aided'), 25], ['ex1', 'Trailblazer', 1, 'loot', 'Win 10 Expeditions', st('expWon'), 10],
+        ['ex2', 'Master of Expeditions', 3, 'loot', 'Win 100 Expeditions', st('expWon'), 100], ['tr', 'Drill Captain', 2, 'xp', 'Train a companion to power level 500', comp, 500],
+        ['lg', 'Gatherer of Legends', 3, 'pdps', 'Find 3 unique Legendary companions', s => len(s.uq && s.uq.got), 3],
+      ],
+      hero: [
+        ['h10', 'the Promising', 1, 'xp', 'Reach hero level 10', s => (s.hero ? heroLv(s) : 0), 10], ['h25', 'the Proven', 2, 'xp', 'Reach hero level 25', s => (s.hero ? heroLv(s) : 0), 25],
+        ['h50', 'the Renowned', 3, 'xp', 'Reach hero level 50', s => (s.hero ? heroLv(s) : 0), 50], ['p1', 'Well Drilled', 1, 'pdps', 'Train your hero to power level 100', s => (s.levels && s.levels.you) || 0, 100],
+        ['p2', 'the Colossus', 3, 'pdps', 'Train your hero to power level 1,000', s => (s.levels && s.levels.you) || 0, 1000], ['as1', 'the Ascended', 2, 'php', 'Ascend your hero to Epic', rar(1), 1],
+        ['as2', 'Living Legend', 4, 'php', 'Ascend your hero to Legendary', rar(2), 1], ['wb1', 'Webwalker', 2, 'crit', 'Hold 48 Kindling worth of Skill Web nodes', web, 48],
+        ['wb2', 'Weaver of Fates', 4, 'crit', 'Hold 200 Kindling worth of Skill Web nodes', web, 200], ['kit', 'Master of Arms', 3, 'boss', 'Wear +10 gear in every open slot on your hero', s => (maxedKit(s, 'you') ? 1 : 0), 1],
+      ],
+      craft: [
+        ['f1', 'Apprentice Smith', 1, 'loot', 'Forge a piece of gear', s => forge(s).made || 0, 1], ['f2', 'Forgehand', 2, 'loot', 'Forge 10 pieces of gear', s => forge(s).made || 0, 10],
+        ['f3', 'Master of the Anvil', 4, 'loot', 'Forge 50 pieces of gear', s => forge(s).made || 0, 50], ['rc1', 'Recipe Hunter', 1, 'loot', 'Know 8 forge recipes', s => len(forge(s).k), 8],
+        ['rc2', 'Keeper of Patterns', 3, 'loot', 'Know 25 forge recipes', s => len(forge(s).k), 25], ['sc', 'Well Packed', 2, 'loot', 'Own 3 satchels', s => len(forge(s).own), 3],
+        ['tm', 'the Temperer', 2, 'pdps', 'Temper 5 pieces of gear at the Armorer', st('tempers'), 5], ['sm', 'Friend of the Furnace', 1, 'gold', 'Smelt 100 pieces of gear', st('smelted'), 100],
+        ['rf', 'Riftsmith', 3, 'crit', 'Infuse 10 pieces of gear with Rift power', st('riftInfused'), 10], ['cu', 'the Curator', 4, 'gold', 'Find every Curio', s => curioTitleN(s), 8],
+      ],
+      purse: [
+        ['g1', 'Coin Counter', 1, 'gold', 'Earn 1 million gold in total', st('goldEarned'), 1e6], ['g2', 'Merchant Prince', 2, 'gold', 'Earn 1 billion gold in total', st('goldEarned'), 1e9],
+        ['g3', 'Dragon\u2019s Envy', 3, 'gold', 'Earn 1 trillion gold in total', st('goldEarned'), 1e12], ['g4', 'Richer than the Crown', 4, 'away', 'Earn 1 quadrillion gold in total', st('goldEarned'), 1e15],
+        ['ch1', 'Lid Lifter', 1, 'away', 'Open 50 treasure chests', st('chests'), 50], ['ch2', 'Treasure Hunter', 2, 'away', 'Open 500 treasure chests', st('chests'), 500],
+        ['ch3', 'the Hoardfinder', 3, 'away', 'Open 3,000 treasure chests', st('chests'), 3000], ['lk', 'Lockpick', 2, 'loot', 'Open 25 locked chests', st('locks'), 25],
+        ['mc', 'the Haggler', 1, 'gold', 'Buy from the wandering merchant 10 times', st('merchant'), 10], ['sg', 'Sigil Seeker', 2, 'gold', 'Find 50 Sigils in the deep', st('sigils'), 50],
+      ],
+      ember: [
+        ['r1', 'the Rekindled', 1, 'pdps', 'Rekindle once', st('rekindles'), 1], ['r2', 'Ashwalker', 2, 'pdps', 'Rekindle 10 times', st('rekindles'), 10],
+        ['r3', 'Phoenix', 3, 'pheal', 'Rekindle 50 times', st('rekindles'), 50], ['r4', 'the Unending', 4, 'pheal', 'Rekindle 150 times', st('rekindles'), 150],
+        ['em1', 'Emberkin', 1, 'php', 'Earn 100 Embers in total', embersAll, 100], ['em2', 'Emberlord', 2, 'xp', 'Earn 1,000 Embers in total', embersAll, 1000],
+        ['em3', 'Sun Beneath the Stone', 4, 'xp', 'Earn 10,000 Embers in total', embersAll, 1e4], ['np1', 'Twice-Born', 3, 'php', 'Start NP+1', s => s.np || 0, 1],
+        ['np5', 'Fivefold Flame', 4, 'pdps', 'Start NP+5', s => s.np || 0, 5], ['cry', 'Crystal Climber', 4, 'lamp', 'Reach crystal depth 25', s => (s.crystal && s.crystal.best) || 0, 25],
+      ],
+      tale: [
+        ['a1', 'Hero of Act One', 2, 'php', 'Finish Act One', seen('act1'), 1], ['a2', 'Hero of Act Two', 3, 'boss', 'Finish Act Two', seen('act2'), 1],
+        ['a4', 'Last Light', 4, 'pdps', 'Finish the story', s => (storyDone(s) ? 1 : 0), 1], ['lo', 'the Loremaster', 3, 'xp', 'Find 75 journal entries', s => LORE.reduce((n, l) => n + (s.lore && s.lore[l.id] ? 1 : 0), 0), 75],
+        ['wk', 'the Steadfast', 2, 'away', 'Finish all three weekly goals 4 times', st('weeks'), 4], ['bo', 'Bounty Hunter', 2, 'gold', 'Finish 50 bounties', st('bounties'), 50],
+        ['wa', 'Worldbreaker', 3, 'boss', 'Fight 25 world boss assaults', st('wbAssaults'), 25], ['ht', 'Nestkeeper', 1, 'loot', 'Hatch 5 eggs', st('hatched'), 5],
+        ['pl', 'Friend to All Beasts', 3, 'crit', 'Grow 15 different pets', s => petCollCount(s), 15], ['ho', 'Pride of the Hold', 3, 'away', 'Finish 5 Hold works', s => HOLD_BUILD.filter(x => s.hold && s.hold[x.id]).length + RENOS.concat(DECOS).filter(x => s.reno && s.reno[x.id]).length, 5],
+      ],
+      // Hidden: the codex shows only "???" until one is earned. tw = one-off moments noted by titleKill and the clock.
+      hidden: [
+        ['x1', 'Friend of the Floor', 1, 'php', 'Your party fell 100 times and got up every time', st('wipes'), 100], ['x2', 'of the Small Hours', 1, 'away', 'Played between 3 and 4 in the morning', st('twNight'), 1],
+        ['x3', 'Last Drop of Oil', 3, 'lamp', 'Beat a guardian past floor 25 with less than a second of lantern light left', st('twOil'), 1], ['x4', 'the Bare-Knuckled', 3, 'tap', 'Beat a guardian past floor 25 while your hero wore no gear at all', st('twBare'), 1],
+        ['x5', 'One-Trick Company', 2, 'crit', 'Filled all five seats with the same class', s => { const p = (s.party || []).filter(Boolean).map(id => (memberById(id) || {}).cls); return p.length >= PARTY_SIZE && p.every(c => c && c === p[0]) ? 1 : 0; }, 1],
+        ['x6', 'of Gentle Goodbyes', 1, 'pheal', 'Set 5 pets free', st('released'), 5], ['x7', 'Reader of Bad Maps', 2, 'loot', 'Lost 10 Expeditions', st('expLost'), 10],
+        ['x8', 'First Light of the Year', 2, 'xp', 'Played on New Year\u2019s Day', st('twYear'), 1], ['x9', 'Last One Standing', 3, 'pdps', 'Beat a guardian past floor 25 with four of five party members down', st('twLast'), 1],
+        ['x10', 'Walks Past Treasure', 2, 'gold', 'Left 25 locked chests shut', st('lockSkip'), 25],
+      ],
+    };
+    const out = []; for (const c in T) for (const [id, name, t, k, desc, v, n] of T[c]) out.push({ id, name, c, t, k, desc, v, n, hidden: c === 'hidden' });
+    return out;
+  })();
+  const TITLE_BY = {}; for (const t of TITLES) TITLE_BY[t.id] = t;
+  const curioTitleN = s => CURIOS.filter(c => s.curios && s.curios[c.id]).length;
+  const titleOn = s => { const w = s && s.ttl; return w && w.on && w.got && w.got[w.on] ? TITLE_BY[w.on] || null : null; };
+  const titleAmt = t => TITLE_FX[t.k].v[t.t - 1];
+  // The worn title's bonus for stat k (0 for every other stat).
+  function titleVal(s, k) { const t = titleOn(s); return t && t.k === k ? titleAmt(t) : 0; }
+  const titleText = t => { const f = TITLE_FX[t.k], v = titleAmt(t); return '+' + (f.u === 's' ? v + 's ' : Math.round(v * 1000) / 10 + '% ') + f.n; };
+  const titleProg = (s, t) => { let v = 0; try { v = t.v(s); } catch (e) {} return Math.max(0, Math.min(t.n, v || 0)); };
+  // Hands out every title whose goal is met. Old saves get theirs for what they already did, all on the first look.
+  function checkTitles(s, now) {
+    if (!s.hero) return [];
+    const at = now || Date.now(), w = s.ttl = s.ttl && typeof s.ttl === 'object' ? s.ttl : {}, got = []; if (!w.got || typeof w.got !== 'object') w.got = {};
+    const d = new Date(at); if (d.getHours() === 3) s.stats.twNight = 1; if (d.getMonth() === 0 && d.getDate() === 1) s.stats.twYear = 1;
+    for (const t of TITLES) if (!w.got[t.id] && titleProg(s, t) >= t.n) { w.got[t.id] = at; got.push(t); }
+    return got;
+  }
+  // Wear a title you have earned; '' takes it off.
+  function wearTitle(s, id) { if (id && !(TITLE_BY[id] && s.ttl && s.ttl.got && s.ttl.got[id])) return false; s.ttl = s.ttl || { got: {} }; s.ttl.on = id || ''; return true; }
+  // A guardian just fell on floor f: note the moments the hidden titles look for.
+  function titleKill(s, f, left) {
+    if (f <= 25 || !s.party.includes('you')) return;
+    if (left >= 0 && left < 1) s.stats.twOil = 1;
+    if (!Object.values((s.gear && s.gear.you) || {}).some(Boolean)) s.stats.twBare = 1;
+    const p = s.party.filter(Boolean); if (p.length >= PARTY_SIZE && p.filter(id => !s.down[id]).length === 1) s.stats.twLast = 1;
+  }
 
   function checkFeats(s) {
     const got = [];
@@ -6093,7 +6225,7 @@
     // Real fights run about 0.5-0.7 kills a second at the deepest floors (walking, bosses, chests), so away and steady
     // income assume at most 1 a second: away can never pay more than playing (27 Nov 2026: 4 a second paid ~2x play).
     const killsPerSec = Math.min(AWAY_KPS, d / (foeHp(f, false) * npFoeHp(s, f)));
-    return killsPerSec * foeGold(lootF(f), false) * goldMult(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell'));
+    return killsPerSec * foeGold(lootF(f), false) * goldMult(s) * npGold(s) * 0.5 * (1 + relicVal(s, 'bell')) * (1 + titleVal(s, 'away'));
   }
 
   function migrate(o) {
@@ -6166,7 +6298,7 @@
   const PIP_TAU = 3 * 3600e3, PIP_STEP = 10e3, PIP_GAP = 60e3, PIP_READY = 1800e3;
   function acctGoldPerSec(s) {
     const f0 = Math.max(1, (s.maxFloor || 1) - 1), f = isBossFloor(f0) ? Math.max(1, f0 - 1) : f0;
-    return AWAY_KPS * foeGold(lootF(f), false) * goldBase(s) * npGold(s) / ((1 + gearGold(s)) * (1 + campBonus(s, 'gold'))) * 0.5 * (1 + relicVal(s, 'bell'));
+    return AWAY_KPS * foeGold(lootF(f), false) * goldBase(s) * npGold(s) / ((1 + gearGold(s)) * (1 + campBonus(s, 'gold'))) * 0.5 * (1 + relicVal(s, 'bell')) * (1 + titleVal(s, 'away'));
   }
   function pipOf(s) { const p = s.pip || (s.pip = { n: 0, spent: 0, opened: 0 }); if (p.pk || p.lk) { delete p.pk; delete p.lk; delete p.pkAt; } return p; }
   function samplePipIncome(s, now) {
@@ -7087,6 +7219,7 @@
     const keys = Object.keys(PERK_KEY);
     const fc = featCount(s);
     add('feats', 'Feats', 'crown', [st('pdps', FEAT_PER * fc, null, fc + (fc === 1 ? ' feat' : ' feats') + ', +1% each')]);
+    { const w = titleOn(s); add('title', 'Title', 'crown', w ? [({ n: cap(TITLE_FX[w.k].n), d: 'Wearing \u201c' + w.name + '\u201d', k: { tap: 'strike', away: 'away', boss: 'boss' }[w.k] || w.k, v: titleAmt(w), u: TITLE_FX[w.k].u || '%' })] : []); }
     add('embers', 'Embers', 'flame', s.embers > 0 ? [st('pdps', EMBER_PER * s.embers, null, Math.floor(s.embers).toLocaleString('en-US') + ' Embers'), st('gold', EMBER_PER * s.embers), st('php', EMBER_HP * s.embers)] : []);
     { const c = heroCls(s), v = leadBonus(s); add('lead', LEAD_NAME, 'flame', v ? [st('pdps', v, null, 'From your ' + CLASSES[c].name + ' hero' + (v < LEAD[c] ? ', grows to +' + Math.round(LEAD[c] * 100) + '% at floor ' + LEAD_FULL : ''))] : []); }
     const np = npTier(s);
@@ -7138,6 +7271,7 @@
   const api = {
     PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
+    TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
