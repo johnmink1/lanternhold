@@ -57,4 +57,20 @@ const t0 = Date.UTC(2026, 11, 5, 12);
   T.ok(L.petLog(s).find(x => x.k === 'ember' && x.r === 'epic').have, 'Pet Log keeps the find');
   T.ok(L.releasePet(s, 'p1') === 0 && s.dust === d0 + n, 'releasing twice pays nothing');
   L.releasePet(s, 'p2'); T.ok(L.petLog(s).find(x => x.k === 'stone' && x.r === 'fine').have && !L.petLog(s).find(x => x.k === 'stone' && x.r === 'fine').grown, 'an ungrown release is found but not grown'); }
+// Kyvia, 25 Dec 2026: the Longest Night's Frost egg was lost for good when the festival was claimed with a full basket or
+// below hero level 10 (after a New Playthrough). It waits now, comes once, and saves that already lost it get it back.
+{ const now = Date.UTC(2026, 11, 25, 12), frost = s => [...s.pets.eggs, ...s.pets.nest, ...s.pets.list].filter(x => x.k === 'frost').length;
+  const ready = s => { L.festState(s, now); s.stats.bossKills += 25; s.stats.chests += 10; s.stats.kills += 3000; return s; };
+  const full = s => { L.petsOf(s).first = 1; while (s.pets.eggs.length < L.PET_EGGS_MAX) L.addEgg(s, 'ember', 'common', 't', null, now); return s; };
+  { const s = ready(mk()), r = L.festClaim(s, now); T.ok(r.egg && r.egg.k === 'frost' && !r.waits && frost(s) === 1, 'a claim with room gives the Frost egg');
+    L.scrapEgg(s, r.egg.id); L.tick(s, 0.5, now, rng(1), []); T.ok(frost(s) === 0, 'scrapping it does not bring another');
+    s.story.seen.act1 = 1; L.startNP(s, 1, now, true); T.ok(!L.festClaim(s, now), 'a New Playthrough does not let the festival be claimed twice'); }
+  { const s = full(ready(mk())), r = L.festClaim(s, now); T.ok(!r.egg && r.waits.id === 'frost' && frost(s) === 0, 'a full basket: the egg waits');
+    L.tick(s, 0.5, now, rng(1), []); T.ok(frost(s) === 0 && s.pets.eggs.length === L.PET_EGGS_MAX, 'still waits, never over the cap');
+    L.scrapEgg(s, s.pets.eggs[0].id); const ev = []; L.tick(s, 0.5, now, rng(1), ev); T.ok(frost(s) === 1 && ev.some(e => e.type === 'egg' && e.egg.src === 'gift'), 'arrives once there is room'); }
+  { const s = mk(); s.hxp = 0; ready(s); const r = L.festClaim(s, now); T.ok(!r.egg && r.waits, 'below hero level 10: the egg waits');
+    s.hxp = 5e4; L.petsOf(s).first = 1; L.tick(s, 0.5, now, rng(1), []); T.ok(frost(s) === 1, 'arrives when the Hatchery opens'); }
+  { const s = mk(); L.petsOf(s).first = 1; s.feats.fest_night = now; L.tick(s, 0.5, now + 30 * 864e5, rng(1), []); T.ok(frost(s) === 1, 'an old save that lost it gets it back, also after the festival'); }
+  { const s = mk(); L.petsOf(s).first = 1; s.feats.fest_night = now; s.pets.list.push({ id: 'p9', k: 'frost', r: 'common', name: 'F', g: 0 }); L.tick(s, 0.5, now, rng(1), []); T.ok(frost(s) === 1, 'a save with the Frost Owlet gets no second one'); }
+  { const s = mk(); L.petsOf(s).first = 1; L.tick(s, 0.5, now, rng(1), []); T.ok(frost(s) === 0, 'no egg without finishing the festival'); } }
 process.exit(T.done() ? 1 : 0);

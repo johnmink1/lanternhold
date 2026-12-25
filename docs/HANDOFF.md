@@ -6,6 +6,14 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix after v181: the Longest Night's Frost egg (25 Dec 2026)
+
+Kyvia: the festival feat "says the reward is cosmetic only... but I can't find a cosmetic from it". Client only, no patch note, so no pop-up.
+- The festival's cosmetic is the Frost egg (Frost Owlet). `festClaim` lost it for good if the egg basket was full or the hero was below hero level 10, as after a New Playthrough. `eggFest(s, events, now)` now runs in tick too: it waits for room, comes once (`pets.fg`), and gives it back to saves that lost it.
+- `fest` is in `NP_KEEP`, so a New Playthrough no longer lets the same festival be claimed twice.
+- Feats with `look: true` are only keepsakes (no title, frame or outfit). Text now says "a keepsake, no damage bonus", never "looks only"; the Codex count leaves them out of the total, and a new one lights up without a reload.
+- The Frost egg was tinted gold and labelled only "Common"; it is ice blue now and festival eggs show their name. Tests: tests/pets.test.js, tests/ui/festegg.ui.js.
+
 ## v181: Forgebound, the Forge set (John, 25 Dec 2026: "that seems good" to the sketch, then "ok lets roll it out"; PR #204)
 
 - Kyvia said forged Fine and Rare gear wasn't worth the stats lost. A sim (five-hero party, equal item level and upgrades) agreed once a party wears Epics and class sets. John asked to dig into a Forge set of its own.

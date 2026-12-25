@@ -1,4 +1,4 @@
-/* lh-build 202612250251 */
+/* lh-build 202612251807 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1718,7 +1718,7 @@
     { id: 'glow', egg: 'Glow egg', pet: 'Glow-newt', k: 'lamp', u: 's', v: [1, 2, 3, 4, 6], what: 'lantern time on guardians' },
   ];
   // Festival pets: looks only, no bonus, not in the collection count. art = the sprite they share, hue = its tint.
-  const PET_LOOKS = { frost: { id: 'frost', egg: 'Frost egg', pet: 'Frost Owlet', art: 'shade', hue: 170, fest: 'night26' },
+  const PET_LOOKS = { frost: { id: 'frost', egg: 'Frost egg', pet: 'Frost Owlet', art: 'shade', hue: 320, fest: 'night26' },
     deer: { id: 'deer', egg: 'Jingle egg', pet: 'Reindeer Calf', art: 'deer', hue: 0, fest: 'xmas26' },
     snow: { id: 'snow', egg: 'Snow egg', pet: 'Snowling Pup', art: 'snow', hue: 0, fest: 'xmas26b' } };
   const PET_RAR = [
@@ -1782,7 +1782,23 @@
     const w = [Math.max(5, 50 - ph * 5), 30, 10 + ph * 2, 6 + ph * 2, 2 + ph], t = w.reduce((a, b) => a + b, 0); let x = r() * t, i = 0; for (; i < 4; i++) { if ((x -= w[i]) < 0) break; }
     return addEgg(s, PET_KINDS[Math.floor(r() * PET_KINDS.length)].id, PET_RAR[i].id, 'wb', events, now);
   }
-  function eggFest(s, fid, events, now) { const lk = Object.values(PET_LOOKS).find(x => x.fest === fid); return lk && hatchOpen(s) ? addEgg(s, lk.id, 'common', 'fest', events, now) : null; }
+  // The festival's looks-only egg, once per festival (p.fg). It used to be lost for good when the festival was claimed with a
+  // full basket or below hero level 10, as after a New Playthrough (Kyvia, 25 Dec 2026). Now it waits: tick calls this until it fits.
+  function eggFest(s, events, now) {
+    let got = null;
+    for (const f of FESTIVALS) {
+      if (!s.feats[f.feat]) continue;
+      const lk = Object.values(PET_LOOKS).find(x => x.fest === f.id); if (!lk) continue;
+      const p = petsOf(s); if (!p.fg || typeof p.fg !== 'object') p.fg = {};
+      if (p.fg[lk.id]) continue;
+      if ([...p.eggs, ...p.nest, ...p.list].some(x => x.k === lk.id) || (p.seen && p.seen[lk.id + '_common'])) { p.fg[lk.id] = 1; continue; }
+      if (!hatchOpen(s) || p.eggs.length >= PET_EGGS_MAX) continue;
+      got = addEgg(s, lk.id, 'common', 'gift', events, now); p.fg[lk.id] = 1;
+    }
+    return got;
+  }
+  // The festival egg still waiting for room or for the Hatchery to open, or null.
+  const eggFestWaits = s => { const f = FESTIVALS.find(x => { const lk = s.feats[x.feat] && Object.values(PET_LOOKS).find(q => q.fest === x.id); return lk && !(petsOf(s).fg || {})[lk.id]; }); return f ? Object.values(PET_LOOKS).find(q => q.fest === f.id) : null; };
   const hatchMs = e => (PET_LOOKS[e.k] ? 1 : PET_RAR[petRarI(e.r)].h) * 3600e3;
   function nestEgg(s, eggId, now) {
     const p = petsOf(s); if (p.nest.length >= petNests(s)) return { ok: false, why: 'Every nest is warming an egg' };
@@ -4561,8 +4577,8 @@
     const gold = foeGold(lootF(Math.max(1, s.maxFloorEver || 1)), true) * goldBase(s) * npGold(s) * 20, dust = Math.round(50 + (s.maxFloorEver || 1) * 2);
     s.gold += gold; s.stats.goldEarned += gold; s.dust = (s.dust || 0) + dust;
     s.feats[x.f.feat] = Date.now();
-    const egg = eggFest(s, x.f.id, null, now);
-    return { gold, dust, feat: x.f.feat, egg };
+    const egg = eggFest(s, null, now);
+    return { gold, dust, feat: x.f.feat, egg, waits: egg ? null : eggFestWaits(s) };
   }
   // ---------- The Christmas Road (John, 22 Dec 2026: "a new act that players can run through that's christmas themed that
   // is only open for a few days", with cosmetics worn over gear, potions and special items) ----------
@@ -5715,6 +5731,7 @@
     if (s.wb && (now >= s.wb.until || resting(s, now))) endAssault(s, events);
     if (s.unlocked.length && !(s.traits && s.unlocked.every(id => s.traits[id]))) for (const id of s.unlocked) traitsOf(s, id);
     if (!(s.pets && s.pets.first) && s.hero && hatchOpen(s)) petFirstEgg(s, events, now);
+    if (s.hero) eggFest(s, events, now);
     if (s.xmas && s.xmas.on && !xmOpen(now)) { xmLeave(s); events && events.push({ type: 'xclosed' }); }
     if (visiting(s)) return;
     if (s.hc) hcTick(s, now, events);
@@ -5953,7 +5970,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest'];
   // Applies the reset in place once the server has granted tier `tier` at time `at`. Returns false if not allowed.
   // force: the server says this account is already on `tier` (another device started it), so reset to it anyway.
   function startNP(s, tier, at, force) {
@@ -7110,7 +7127,7 @@
   }
   const api = {
     PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
-    addEgg, eggFind, petFirstEgg, eggBoss, eggFest, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
+    addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     perkList, perkNum, perkTotals,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
