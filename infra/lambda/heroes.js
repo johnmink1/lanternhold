@@ -110,6 +110,27 @@ exports.handler = async (e) => {
   }
   if (rk === 'GET /heroes') {
     const qs = e.queryStringParameters || {};
+    // v184 (John, 25 Dec 2026: "the option of viewing another players profile"): one hero's public profile, by id (?v=,
+    // from chat and the Ember Ring) or by name (?n=&m=hc|n&c=class, from the boards, which only list names). It goes
+    // through pub() as a stranger, so whatever the owner hides stays hidden, build card included. {hero: null} = not found.
+    if (qs.v || qs.n) {
+      let i = null;
+      if (/^[0-9a-f]{16}$/.test(qs.v || '')) i = (await db.send(new GetItemCommand({ TableName: T, Key: { pid: { S: qs.v } } }))).Item;
+      else if (nkey(qs.n)) {
+        const k = nkey(qs.n), hit = []; let x;
+        do {
+          const r = await db.send(new ScanCommand({ TableName: T, ExclusiveStartKey: x }));
+          hit.push(...(r.Items || []).filter(i => i.name && !i.ban && nkey(i.name.S) === k && !!(i.hc && i.hc.N === '1') === (qs.m === 'hc')));
+          x = r.LastEvaluatedKey;
+        } while (x);
+        // Two heroes can share a name from before names were unique: the class decides, and if it can't, show nobody.
+        const same = hit.length > 1 ? hit.filter(i => i.cls && i.cls.S === qs.c) : hit;
+        i = same.length === 1 ? same[0] : null;
+      }
+      if (!i || !i.name || !i.cls || !i.lv || !i.fl || !i.seen || i.ban) return res(200, { hero: null });
+      const o = pub(i, heroOut(i)); o.bp = null; if (i.hc && i.hc.N === '1') o.hc = 1;
+      return res(200, { hero: o });
+    }
     // ?p=1: only the party's own rows, for the game's timed card refresh (v132), so it never scans the board.
     const r = qs.p === '1' ? { Items: [] } : await db.send(new ScanCommand({ TableName: T, Limit: 300 }));
     const cut = Date.now() - 30 * 864e5;

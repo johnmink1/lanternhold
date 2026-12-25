@@ -1,6 +1,6 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script infra/deploy/v183/titles.sh still to run; the next free number is v184. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) is on its release PR; the next free number is v185. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
@@ -10,6 +10,14 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 
 - Counting and saving were right; Codex, Progress was only drawn when opened, so elites and stars looked stuck. `updateRoad` now refreshes it once a second while it is open, in place (`morph` touches only what changed). Client only, no numbers changed, no patch note, so no pop-up. Test: tests/ui/mastery.ui.js.
 - Elites only spawn on floors that are not multiples of 5, and the Guardian star needs a floor that ends in 0, so farming a floor like 25 can only add the Relic gear star (about 1 in 160 guardians).
+
+## v184: open any player's profile (John, 25 Dec 2026: "what about the option of viewing another players profile?")
+
+- Public profiles existed since v132 but only opened from the Players Guild list. Now every player name on the leaderboards, Hall of Fame, world boss and Gulp lists, Ember Ring standings and in chat opens one: `plink` / `whoLink` (markup, `data-seepf`) and `openPlayer` in ui.js. New lists of players should use `whoLink(name, cls, hc)`, or `plink(html, {id, n})` when the id is known.
+- Server: `GET /heroes?v=<pid>` or `?n=<name>&m=hc|n&c=<class>` returns `{hero}` (null = not found, banned, or two old namesakes of one class). It goes through `pub()` as a stranger, so hidden parts and the build card stay on the server. Names are unique (v132), so the boards needed no ids and no other Lambda changed.
+- infra/deploy/v184/server.sh (John's CloudShell) deploys that and the v183 title check; run it instead of v183/titles.sh. Until then chat and the Ring open profiles (the old server answers ids), and the boards say "open soon".
+- Also fixed: the Gift Lanternholder star on a profile was drawn huge.
+- Tests: infra/test/v184.test.js, tests/ui/profileview.ui.js.
 
 ## v183: Titles (John, 25 Dec 2026: "a codex of titles that players can equip on their character for achievements... Maybe 100 titles, then 10 hidden ones", "titles can give small bonuses depending on what they are?")
 

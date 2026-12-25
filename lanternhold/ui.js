@@ -1,4 +1,4 @@
-/* lh-build 202612252211 */
+/* lh-build 202612252234 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6115,12 +6115,45 @@
       (pf.b ? '<p class="pfbio">' + esc(pf.b) + '</p>' : '') +
       (o.w ? '<div class="pfwar">' + warBadge(o.w, true) + '</div>' : '');
   }
-  function boardProfile(g) {
+  // v184 (John, 25 Dec 2026: "the option of viewing another players profile"): any player's name on the boards, in the
+  // Ember Ring and in chat opens their public profile. Chat and the Ring know the hero's id; the boards only know the
+  // name. The server leaves out whatever the owner hides, so every door shows the same card.
+  const plink = (html, o, cls) => '<button type="button" class="plink' + (cls ? ' ' + cls : '') + '" data-seepf="' + esc(JSON.stringify(o)) + '" title="View profile">' + html + '</button>';
+  const whoLink = (name, cls, hc, k) => plink(esc(name), { n: name, c: cls || '', hc: hc ? 1 : 0 }, k);
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-seepf]'); if (!b) return;
+    let o; try { o = JSON.parse(b.dataset.seepf); } catch (x) { return; }
+    openPlayer(o, b.closest('#modal .wbtop') ? openBoss : null);
+  });
+  async function openPlayer(o, back) {
+    const mine = S.hero && (o.id ? o.id === chat.me || !!(rg.st && rg.st.me && rg.st.me.id === o.id) : o.n === S.hero.name && !o.any && !!o.hc === HCS && (!o.c || o.c === S.hero.cls));
+    const say = (t, btn) => modal('<h2>' + esc(o.n) + '</h2><p id="pv-msg">' + t + '</p><div class="row">' + (btn || '') + '<button class="btn ghost" id="pv-x">' + (back ? 'Back' : 'Close') + '</button></div>', md => {
+      md.querySelector('#pv-x').onclick = () => { closeModal(); if (back) back(); };
+      const si = md.querySelector('#pv-in'); if (si) si.onclick = () => authForm('in');
+    });
+    if (mine) { if (!prof) await loadProfile(); boardProfile(Object.assign(myPublic(), HCS ? { hc: 1 } : {}), back); return; }
+    if (!CL || !signedIn()) { say('Sign in to see other players’ profiles.', CL ? '<button class="btn" id="pv-in">Sign in</button>' : ''); return; }
+    say('Opening the profile…');
+    const wait = $('pv-msg'), open = () => wait.isConnected && !$('modal').hidden; // closed or replaced while loading: leave it be
+    let g = null, old = false;
+    try {
+      // p=1 and ids= are for a server from before v184: it answers an id with party rows and can't look up names.
+      const ask = hc => api('GET', null, '/heroes?p=1&' + (o.id ? 'v=' + o.id + '&ids=' + o.id : 'n=' + encodeURIComponent(o.n) + '&m=' + (hc ? 'hc' : 'n') + '&c=' + encodeURIComponent(o.c || '')));
+      const r = await ask(o.hc);
+      old = !r || !('hero' in r); g = old ? ((r && r.party) || [])[0] : r.hero;
+      // Gulp's list doesn't say which feeders are Hardcore: no such Normal hero, or another class, means look there too.
+      if (o.any && !old && !(g && g.cls === o.c)) { const h = (await ask(1) || {}).hero; if (h && (!g || h.cls === o.c)) g = h; }
+    } catch (e) { if (open()) say('The profile could not load right now. Try again in a moment.'); return; }
+    if (!open()) return;
+    if (g) { if (old && HCS) g.hc = 1; await loadWar(); if (open()) boardProfile(g, back); }
+    else say(old && !o.id ? 'Profiles from the boards open soon. For now, tap a name in chat.' : 'This hero’s profile can’t be shown right now.');
+  }
+  function boardProfile(g, back) {
     loadWar().then(() => {
       const can = CL && signedIn() && /^[0-9a-f]{16}$/.test(String(g.id || ''));
-      modal('<div class="prof v2 pubview">' + publicProfile(g) + '<div class="row">' + (can ? '<button class="btn ghost" id="bp-gift">' + icon('star') + 'Gift Lanternholder</button>' : '') + '<button class="btn ghost" id="bp-x">Close</button></div></div>', md => {
-        md.classList.add('profsheet'); md.querySelector('#bp-x').onclick = closeModal;
-        const gb = md.querySelector('#bp-gift'); if (gb) gb.onclick = () => giftPass(g, () => boardProfile(g));
+      modal('<div class="prof v2 pubview">' + publicProfile(g) + '<div class="row">' + (can ? '<button class="btn ghost" id="bp-gift">' + icon('star') + 'Gift Lanternholder</button>' : '') + '<button class="btn ghost" id="bp-x">' + (back ? 'Back' : 'Close') + '</button></div></div>', md => {
+        md.classList.add('profsheet'); md.querySelector('#bp-x').onclick = () => { closeModal(); if (back) back(); };
+        const gb = md.querySelector('#bp-gift'); if (gb) gb.onclick = () => giftPass(g, () => boardProfile(g, back));
       });
     });
   }
@@ -7215,12 +7248,12 @@
       if (etv) {
         const et = top.filter(p => p.floor > L.STORY_END + 1).map(p => Object.assign({}, p, { cd: L.crystalDepth(p.floor - 1) }));
         box.innerHTML = '<p class="note">The Eternal Crystal: heroes who finished the story and kept climbing, by crystal depth' + (hcv ? ' (Hardcore heroes)' : '') + '. Updates every minute.</p>' +
-          (et.length ? '<ol class="lboard">' + et.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + esc(p.name) + '</b> ' + classTag(p.cls) + (L.SIDES[p.side] ? '<small>' + esc(L.SIDES[p.side].name) + '</small>' : '') + '</span><span class="lbf"><b>Depth ' + fmt(p.cd) + '</b><small>power level ' + p.level + '</small></span></li>').join('') + '</ol>'
+          (et.length ? '<ol class="lboard">' + et.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + whoLink(p.name, p.cls, hcv) + '</b> ' + classTag(p.cls) + (L.SIDES[p.side] ? '<small>' + esc(L.SIDES[p.side].name) + '</small>' : '') + '</span><span class="lbf"><b>Depth ' + fmt(p.cd) + '</b><small>power level ' + p.level + '</small></span></li>').join('') + '</ol>'
             : '<p class="note">Nobody has opened the Eternal Crystal yet. Finish the story at the Nyx Heart to be the first.</p>');
         return;
       }
-      box.innerHTML = (hcv ? '<p class="note hcnote">' + icon('flame') + 'Hardcore heroes only, by deepest floor. Updates every minute.</p>' : '<p class="note">The deepest delvers across the Reach. Sign in to put your hero on the board. Updates every minute.</p>') +
-        (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + esc(p.name) + '</b> ' + classTag(p.cls) + (hcv ? hcTag() : '') + (hcv && p.hx ? '<small>' + fmt(p.hx.n || 0) + ' lost &middot; ' + fmt(p.hx.w || 0) + ' wipes &middot; this run: floor ' + fmt(p.hx.run || 0) + '</small>' : L.SIDES[p.side] ? '<small>' + esc(L.SIDES[p.side].name) + '</small>' : '') + '</span><span class="lbf"><b>Floor ' + p.floor + '</b><small>power level ' + p.level + '</small></span></li>').join('') + '</ol>' : '<p class="note">' + (hcv ? 'No Hardcore heroes yet. Brave enough to be first?' : 'Nobody is on the board yet. Be the first.') + '</p>');
+      box.innerHTML = (hcv ? '<p class="note hcnote">' + icon('flame') + 'Hardcore heroes only, by deepest floor. Updates every minute.</p>' : '<p class="note">The deepest delvers across the Reach. ' + (CL && !signedIn() ? 'Sign in to put your hero on the board. ' : '') + 'Tap a row to see that hero’s profile. Updates every minute.</p>') +
+        (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + whoLink(p.name, p.cls, hcv) + '</b> ' + classTag(p.cls) + (hcv ? hcTag() : '') + (hcv && p.hx ? '<small>' + fmt(p.hx.n || 0) + ' lost &middot; ' + fmt(p.hx.w || 0) + ' wipes &middot; this run: floor ' + fmt(p.hx.run || 0) + '</small>' : L.SIDES[p.side] ? '<small>' + esc(L.SIDES[p.side].name) + '</small>' : '') + '</span><span class="lbf"><b>Floor ' + p.floor + '</b><small>power level ' + p.level + '</small></span></li>').join('') + '</ol>' : '<p class="note">' + (hcv ? 'No Hardcore heroes yet. Brave enough to be first?' : 'Nobody is on the board yet. Be the first.') + '</p>');
     } catch (e) { box.innerHTML = '<p class="note">The leaderboard could not load right now. Try again in a minute.</p>'; lbAt = 0; }
   }
   // v164 Embers board (John, 5 Dec 2026: "add in a leaderboard for top embers"): top 10 by Embers earned, all time
@@ -7231,8 +7264,8 @@
     const j0 = await r.json(), top = ((HCS ? j0.hc : j0) || {}).embers, me = S.hero && S.hero.name;
     if (!top) { box.innerHTML = '<p class="note">The Embers board opens soon.</p>'; return; }
     const mine = Math.floor((S.emberSpend || 0) + (S.emberSpent || 0));
-    box.innerHTML = '<p class="note">' + (HCS ? '<b class="hcred">Hardcore heroes only.</b> ' : '') + 'Most Embers earned, all time. Spending Embers and starting a New Playthrough never lower it. Updates every few minutes.</p>' +
-      (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + esc(p.name) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf"><b>' + fmt(p.v) + ' Embers</b></span></li>').join('') + '</ol>'
+    box.innerHTML = '<p class="note">' + (HCS ? '<b class="hcred">Hardcore heroes only.</b> ' : '') + 'Most Embers earned, all time. Spending Embers and starting a New Playthrough never lower it. Tap a row for a profile. Updates every few minutes.</p>' +
+      (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + whoLink(p.name, p.cls, HCS) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf"><b>' + fmt(p.v) + ' Embers</b></span></li>').join('') + '</ol>'
         : '<p class="note">Nobody has earned Embers yet. Rekindle to be the first.</p>') +
       (S.hero ? '<p class="note small">You: ' + fmt(mine) + ' Embers earned.</p>' : '');
   }
@@ -7262,7 +7295,7 @@
       const r = await fetch(CL.api.replace(/\/$/, '') + '/hof'); if (!r.ok) throw r.status;
       const j0 = await r.json(), j = HCS ? j0.hc || {} : j0, me = S.hero && S.hero.name, medal = ['top1', 'top2', 'top3'];
       // v131: compact. Each record is one line showing its leader; tap to open the top 3 (John: "collapse things").
-      const who = p => '<b>' + esc(p.name) + '</b>' + (L.CLASSES[p.cls] ? ' ' + classTag(p.cls) : '');
+      const who = p => '<b>' + whoLink(p.name, p.cls, HCS) + '</b>' + (L.CLASSES[p.cls] ? ' ' + classTag(p.cls) : '');
       const line = (ic, name, lead, val, body, mine) => '<details class="hofd' + (mine ? ' me' : '') + '"><summary>' + icon(ic) + '<span class="hofn">' + name + '</span><span class="hofl1">' + lead + '</span><span class="hofv">' + val + '</span></summary>' + body + '</details>';
       const rec = ([k, ic, name, sub, f]) => {
         const t = j[k] || [];
@@ -7272,9 +7305,9 @@
       };
       const cls = L.HERO_CLASSES, cb = j.cls || {};
       const best = line('shield', 'Best in class', '', cls.filter(c => cb[c]).length + ' of 5',
-        '<small>Highest power level, then gear rating</small><ol>' + cls.map(c => { const b = cb[c]; return '<li' + (b && b.name === me ? ' class="me"' : '') + '>' + classTag(c) + (b ? '<span class="hofb"><b>' + esc(b.name) + '</b><small>power level ' + b.lv + ' · gear rating ' + fmt(b.gr) + '</small></span>' : '<i class="hofnone">No one yet</i>') + '</li>'; }).join('') + '</ol>' +
+        '<small>Highest power level, then gear rating</small><ol>' + cls.map(c => { const b = cb[c]; return '<li' + (b && b.name === me ? ' class="me"' : '') + '>' + classTag(c) + (b ? '<span class="hofb"><b>' + whoLink(b.name, c, HCS) + '</b><small>power level ' + b.lv + ' · gear rating ' + fmt(b.gr) + '</small></span>' : '<i class="hofnone">No one yet</i>') + '</li>'; }).join('') + '</ol>' +
         (S.hero ? '<small>You: power level ' + L.lvl(S, 'you') + ' · gear rating ' + fmt(L.gearRating(S, 'you')) + '</small>' : ''), cls.some(c => cb[c] && cb[c].name === me));
-      box.innerHTML = '<p class="note small">' + (HCS ? '<b class="hcred">Hardcore Hall of Fame.</b> Only Hardcore heroes are listed here. ' : '') + 'Tap a record for the top 3. Updates every few minutes.</p><div class="hof">' + HOF.slice(0, 2).map(rec).join('') + best + HOF.slice(2).map(rec).join('') + '</div>';
+      box.innerHTML = '<p class="note small">' + (HCS ? '<b class="hcred">Hardcore Hall of Fame.</b> Only Hardcore heroes are listed here. ' : '') + 'Tap a record for the top 3, then a name for their profile. Updates every few minutes.</p><div class="hof">' + HOF.slice(0, 2).map(rec).join('') + best + HOF.slice(2).map(rec).join('') + '</div>';
     } catch (e) { box.innerHTML = '<p class="note">' + (e === 404 ? 'The Hall of Fame opens soon.' : 'The Hall of Fame could not load right now. Try again in a minute.') + '</p>'; hofAt = 0; }
   }
   if (HCS) document.querySelectorAll('#lbseg button').forEach(x => x.classList.toggle('on', x.dataset.lb === 'hc'));
@@ -7605,7 +7638,7 @@
     let prev = null;
     log.innerHTML = conv.length ? conv.map(m => {
       const mine = m.from === chat.me, first = !prev || prev.from !== m.from; prev = m;
-      return '<div class="bub' + (mine ? ' mine' : '') + (first ? ' first' : '') + '">' + (first && !mine ? '<small class="bubname">' + chatName(m) + '</small>' : '') + '<span>' + renderText(m.text) + '</span></div>';
+      return '<div class="bub' + (mine ? ' mine' : '') + (first ? ' first' : '') + '">' + (first && !mine ? '<small class="bubname">' + plink(chatName(m), { id: m.from, n: m.name }) + '</small>' : '') + '<span>' + renderText(m.text) + '</span></div>';
     }).join('')
       : '<div class="chatempty"><p>' + (chat.dmTo ? 'Start your conversation with ' + esc(chat.dmTo.name) + '. Only the two of you can see it.' : 'No whispers yet. Tap a player’s name in any channel and choose Whisper to message them privately.') + '</p></div>';
     if (atBottom || conv.length < 25) log.scrollTop = log.scrollHeight;
@@ -7732,10 +7765,11 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (chat.open) pollChat(); bgPoll(); });
   }
   function whoMenu(from, id, name, ch, leader) {
-      modal('<h2>' + esc(name) + '</h2><p>Mute hides everything this player says, on this device. Report flags this message for review; messages with several reports are hidden for everyone.</p><div class="row"><button class="btn" id="c-dm">Whisper</button><button class="btn ghost" id="c-mute">Mute ' + esc(name) + '</button><button class="btn danger" id="c-rep">Report message</button><button class="btn ghost" id="c-x">Cancel</button></div>', md => {
+      modal('<h2>' + esc(name) + '</h2><p>Mute hides everything this player says, on this device. Report flags this message for review; messages with several reports are hidden for everyone.</p><div class="row"><button class="btn" id="c-prof">View profile</button><button class="btn" id="c-dm">Whisper</button><button class="btn ghost" id="c-mute">Mute ' + esc(name) + '</button><button class="btn danger" id="c-rep">Report message</button><button class="btn ghost" id="c-x">Cancel</button></div>', md => {
         md.querySelector('#c-mute').onclick = () => { chat.muted.add(from); try { localStorage.setItem('lanternhold.muted', JSON.stringify([...chat.muted])); } catch (e) {} closeModal(); paintChat(); paintPops(true); toast('lock', 'Muted', 'You won’t see messages from ' + name + '.', ''); };
         md.querySelector('#c-rep').onclick = async () => { closeModal(); try { await chatCall('POST', '/report', { ch, leader: leader || undefined, id }); } catch (e) {} toast('lock', 'Reported', 'Thanks. We’ll keep an eye on it.', ''); };
         md.querySelector('#c-x').onclick = closeModal;
+        md.querySelector('#c-prof').onclick = () => openPlayer({ id: from, n: name });
         md.querySelector('#c-dm').onclick = () => { closeModal(); whisperTo(from, name); };
       });
   }
@@ -7775,7 +7809,7 @@
       // Keep half-typed text when the set of windows changes.
       const keep = {}; popsWrap.querySelectorAll('[data-pop]').forEach(el => { keep[el.dataset.pop] = el.querySelector('input').value; });
       popsWrap.innerHTML = POPS.map(p => { const t = p.ch === 'dm' ? esc(p.name) : CH_NAME[p.ch];
-        return '<section class="cpop' + (p.ch === 'dm' ? ' dm' : '') + '" data-pop="' + esc(popId(p)) + '"><header data-pmin="1" title="Minimize or open">' + (p.ch === 'dm' ? '<b class="dav">' + esc(p.name.charAt(0).toUpperCase()) + '</b>' : icon((DOCK_CH.find(d => d[0] === p.ch) || [0, 'chat'])[1])) + '<b class="ptit">' + t + '</b><i class="pk"></i><button class="pbtn" data-pmin="1" aria-label="Minimize">&#8211;</button><button class="pbtn" data-px="1" aria-label="Close">&times;</button></header>' +
+        return '<section class="cpop' + (p.ch === 'dm' ? ' dm' : '') + '" data-pop="' + esc(popId(p)) + '"><header data-pmin="1" title="Minimize or open">' + (p.ch === 'dm' ? '<b class="dav">' + esc(p.name.charAt(0).toUpperCase()) + '</b>' : icon((DOCK_CH.find(d => d[0] === p.ch) || [0, 'chat'])[1])) + '<b class="ptit">' + t + '</b><i class="pk"></i>' + (p.ch === 'dm' ? plink(icon('user'), { id: p.pid, n: p.name }, 'pbtn') : '') + '<button class="pbtn" data-pmin="1" aria-label="Minimize">&#8211;</button><button class="pbtn" data-px="1" aria-label="Close">&times;</button></header>' +
           '<div class="cplog"></div><form class="cpform"><input maxlength="200" autocomplete="off" placeholder="' + (p.ch === 'dm' ? 'Whisper to ' + esc(p.name) : p.ch === 'help' ? 'Ask a question...' : 'Say something') + '"><button class="btn small">Send</button></form><p class="cpnote" hidden></p></section>'; }).join('');
       popsWrap.dataset.ids = ids;
       popsWrap.querySelectorAll('[data-pop]').forEach(el => { if (keep[el.dataset.pop]) el.querySelector('input').value = keep[el.dataset.pop]; });
@@ -7837,6 +7871,7 @@
     popsWrap.addEventListener('click', e => {
       const el = e.target.closest('[data-pop]'); if (!el) return; const p = POPS.find(q => popId(q) === el.dataset.pop); if (!p) return; lastPop = p;
       if (e.target.closest('[data-px]')) { closePop(p); paintDock(); return; }
+      if (e.target.closest('[data-seepf]')) return; // opens the profile (openPlayer), not the window
       if (e.target.closest('[data-pmin]')) { p.min = !p.min; popSave(); paintPops(); paintDock(); if (!p.min) pollPops(); return; }
       const lk = e.target.closest('[data-link]'); if (lk) { previewItem(lk.dataset.link); return; }
       const w = e.target.closest('[data-from]'); if (w && w.dataset.from !== chat.me) whoMenu(w.dataset.from, w.dataset.id, w.dataset.name, p.ch, null);
@@ -8621,7 +8656,7 @@
         'Invites to <i>you</i> show at the top with <b>Accept</b> and <b>Decline</b>. Accepting lends a copy of your hero and earns you gold.',
         'Borrowed heroes bring their own gear, stats and skills, up to <b>2×</b> your own hero’s damage and health. They update each time you play.',
         'Each player hero in your party adds <b>+5%</b> party damage and gold (up to two). They never ask for wages.',
-        'Tap a name on the board to see that hero\'s public profile.',
+        'Tap a name on the board to see that hero\'s public profile. Names on the leaderboards, in the Ember Ring and in chat open it too.',
         '<b>Dismiss</b> on a seat lets a hero go.',
         'Rather play solo? <b>Settings, Playing with others</b> turns party invites off. Your hero shows as Solo on the board.']],
       ['Expeditions', 'i:map', 'Send companions resting at the Campfire out on jobs from the Expedition Board (Town, Guild, hero level 10).', [
@@ -8960,7 +8995,7 @@
         'Press <b>Chat</b> to open the window, and the dash to tuck it away again. A bubble on the button counts unread messages.',
         '<b>Whispers</b> are private chats, one per player. Each conversation is a tab along the top of the Whispers channel: their messages on the left, yours on the right. Tap <b>+</b> to start a new one, or tap a name in any channel and choose Whisper.',
         'Banner chat reaches only players under your banner.',
-        'Ctrl+click an item to link it. Tap a name to mute or report. No links, and be kind.']],
+        'Ctrl+click an item to link it. Tap a name to view their profile, whisper, mute or report. No links, and be kind.']],
       ['Trading Post', 'i:bag', 'Buy and sell gear for gold, or mail it to a player.', [
         'Open <b>Town</b>, <b>Market</b>. It opens for signed-in players.', '<b>Sell</b>: tap an item in Gear, choose <b>Sell on market</b>. Listings last a week.',
         '<b>Mail</b>: send to someone you recruited or chatted with, as a gift or for a price.',
@@ -9088,6 +9123,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 184, date: 'December 2026', title: 'Meet the other delvers', items: [
+      'Tap a player’s name on the leaderboards, in the Hall of Fame, the Ember Ring or the world boss list to see their profile.',
+      'Tap a name in chat and choose View profile.',
+      'You choose what yours shows: tap your portrait, then Public profile.',
+    ] },
     { v: 183, date: 'December 2026', title: 'Titles', items: [
       'New in the Codex: 100 titles to earn, plus 10 hidden ones. What you have already done counts.',
       'Wear one title at a time. It shows under your name and gives a small bonus, bigger for harder titles.',
@@ -9966,7 +10006,7 @@
       '<li><b>Rewards</b><span>After the weekend: 3 Sigils for taking part, 1 more for every phase the server breaks (up to 5), and 5 more for the top three. Plus a big purse of gold.</span></li>' +
       '<li><b>Mythic loot</b><span>' + (() => { const s2 = L.WB_SETS[k]; return 'When the event ends, everyone who fought rolls their own chance at a Mythic piece of <b>' + esc(s2.name) + '</b>. Mythic gear is above Legendary and very rare: under 3% even for the strongest delvers, higher the more damage you dealt, and full odds only once the server breaks 3 phases. You also get ' + esc(s2.word) + ' shards and Rift tokens for your damage and the phases broken. Shards upgrade the set; ' + L.WB_TOKEN_COST + ' tokens buy a piece of any boss set from Warden Sable at the Rift Gate, just outside the Hold.'; })() + '</span></li>' +
       '<li><b>When</b><span>Every weekend, Friday to Sunday (all times UTC).' + (x.w.id === '2026-11-23' ? ' This first one is a preview and runs until Friday.' : '') + '</span></li></ul>' +
-      (top.length ? '<h3 class="sub">' + (up ? 'Last weekend’s top delvers' : 'Top delvers') + '</h3><ol class="wbtop">' + top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + esc(t.name) + (t.hc ? hcTag() : '') + '</span><b>' + wbNum(t.score, L.wbOld(x.w.id)) + '</b>' + (t.pb > 0 ? '<small class="wbpb" title="Their best single assault ever, on any boss">Personal best ' + wbNum(t.pb) + '</small>' : '') + '</li>').join('') + '</ol>' : '') +
+      (top.length ? '<h3 class="sub">' + (up ? 'Last weekend’s top delvers' : 'Top delvers') + '</h3><ol class="wbtop">' + top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + whoLink(t.name, t.cls, t.hc) + (t.hc ? hcTag() : '') + '</span><b>' + wbNum(t.score, L.wbOld(x.w.id)) + '</b>' + (t.pb > 0 ? '<small class="wbpb" title="Their best single assault ever, on any boss">Personal best ' + wbNum(t.pb) + '</small>' : '') + '</li>').join('') + '</ol>' : '') +
       (x.me && x.me.score > 0 ? '<p class="passstate">' + (L.wbOld(x.w.id) ? 'Your damage this event' : (up ? 'Last weekend, your best ' : 'Your best ') + L.WB_BEST + ' assaults') + ': <b>' + wbNum(x.me.score, L.wbOld(x.w.id)) + '</b>' + (rank ? ', rank ' + rank : '') + '.</p>' : '') +
       // v164 (John, 5 Dec 2026, Kyvia's idea): your best single assault ever stays on show, so moving up an NP+ tier
       // never wipes it. Rank, Sigils and loot still come from this weekend's best assaults.
@@ -10188,7 +10228,7 @@
       '<h3 class="ewq">Feed Gulp?</h3><p class="ewhint">One morsel is ' + hrs(L.MORSEL_H) + ' of your income (' + fmt(mc) + ' gold). Every NP+ hero feeds the same Gulp, and every morsel fed makes the Golden Loot Goblin a little likelier to burst out. Now and then Gulp coughs something up.</p>' +
       (left > 0 ? '<div class="row gulpbtns">' + [1, 3, left].filter((x, i, a) => x <= left && a.indexOf(x) === i).map(btn).join('') + '</div>' : '<p class="shopperk">' + icon('star') + '<span><b>Gulp is full for today.</b> Each hero can feed ' + L.GULP_DAY + ' morsels a day. Come back tomorrow.</span></p>') +
       '<p class="note small">Today: ' + Math.min(L.GULP_DAY, mine.today || 0) + ' of ' + L.GULP_DAY + ' morsels fed. Your goblin loot bonus: <b>+' + bonus + '%</b> ring chance from ' + (mine.m || 0) + ' morsels since the last goblin (up to +30%).</p>' +
-      (st.top && st.top.length ? '<h3 class="sub">Gulp’s favourite feeders</h3><ol class="wbtop">' + st.top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + esc(t.name) + '</span><b>' + fmt(t.m) + ' morsels</b></li>').join('') + '</ol>' : '') +
+      (st.top && st.top.length ? '<h3 class="sub">Gulp’s favourite feeders</h3><ol class="wbtop">' + st.top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + plink(esc(t.name), { n: t.name, c: t.cls, any: 1 }) + '</span><b>' + fmt(t.m) + ' morsels</b></li>').join('') + '</ol>' : '') +
       '<p class="note small">The goblin wears the Golden Goblin’s Hoard: ' + L.GG_RINGS.map(x => esc(x.name)).join(', ') + '. It runs off ' + L.GOB_TIME / 60 + ' minutes after it appears, so hunt it together.</p>';
   }
   $('enchpanel') && $('enchpanel').addEventListener('click', async e => {
@@ -10385,7 +10425,7 @@
   function ringSeasonBox(st) {
     const z = st.season; if (!z) return '';
     let h = '<details class="rseasonbox"><summary>' + icon('star') + ' <b>Ring Season ' + z.no + '</b> ends in ' + ringSeasonEnds(z) + '</summary><p>The top 3 duelists win the <b>Ember Champion</b> title and frame, the top 25 the <b>Season Laurel</b> emblem, all for your profile. Then every duel and team rating moves halfway back to 1,000. Your best rating (for kit tiers) stays.</p></details>';
-    if (z.last && z.last.top.length) h += '<div class="rslast"><small>Ring Season ' + z.last.no + ' champions</small>' + z.last.top.slice(0, 3).map(t => '<span><i>' + t.p + '</i>' + esc(t.n) + ' ' + classTag(t.c) + ' <small>' + t.r.toLocaleString('en-US') + '</small></span>').join('') + '</div>';
+    if (z.last && z.last.top.length) h += '<div class="rslast"><small>Ring Season ' + z.last.no + ' champions</small>' + z.last.top.slice(0, 3).map(t => '<span><i>' + t.p + '</i>' + (t.id ? plink(esc(t.n), { id: t.id, n: t.n }) : esc(t.n)) + ' ' + classTag(t.c) + ' <small>' + t.r.toLocaleString('en-US') + '</small></span>').join('') + '</div>';
     return h;
   }
   function ringStatLine(s, all) { return ringNum(ringTipH(s.c), fmt(s.hp) + ' health') + ' &middot; ' + ringNum(ringTipA(s.c), fmt(s.at) + ' attack') + (s.E || all ? ' &middot; ' + ringNum(ringTipE(s.E || 0), 'Edge ' + (s.E || 0)) : '') + (s.R || all ? ' &middot; ' + ringNum(ringTipR(s.R || 0), 'Resolve ' + (s.R || 0)) : ''); }
@@ -10452,11 +10492,11 @@
       h += '<div class="seg ringseg tmtopseg">' + [['duel', 'Duels'], ['team', 'Teams']].map(v => '<button data-rtop="' + v[0] + '"' + (rg.topv === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
       if (rg.topv === 'team') {
         const tt = st.ttop || [];
-        h += tt.length ? '<ol class="ringtop tmtop">' + tt.map((t, i) => '<li class="' + (t.id === me.id ? 'me' : '') + '"><span class="rk">' + (i + 1) + '</span><span class="tmtrio">' + t.t.map(x => ringFig(x.c, teamHue(x, t.id), 1)).join('') + '</span><span class="nm c-' + esc(t.c) + '">' + esc(t.n) + '</span><span class="rtitle sm rt-' + ringTitle(t.tr).toLowerCase() + '">' + ringTitle(t.tr) + '</span><b>' + t.tr.toLocaleString('en-US') + '</b><small>' + t.tw + '&ndash;' + t.tx + '</small></li>').join('') + '</ol>' : '<p class="note">No team battles yet. The first win puts your team on top.</p>';
+        h += tt.length ? '<ol class="ringtop tmtop">' + tt.map((t, i) => '<li class="' + (t.id === me.id ? 'me' : '') + '"><span class="rk">' + (i + 1) + '</span><span class="tmtrio">' + t.t.map(x => ringFig(x.c, teamHue(x, t.id), 1)).join('') + '</span><span class="nm c-' + esc(t.c) + '">' + plink(esc(t.n), { id: t.id, n: t.n }) + '</span><span class="rtitle sm rt-' + ringTitle(t.tr).toLowerCase() + '">' + ringTitle(t.tr) + '</span><b>' + t.tr.toLocaleString('en-US') + '</b><small>' + t.tw + '&ndash;' + t.tx + '</small></li>').join('') + '</ol>' : '<p class="note">No team battles yet. The first win puts your team on top.</p>';
         h += '<p class="note small">Every team starts at 1,000 team rating. Beating a higher-rated team is worth more.</p>';
         box.innerHTML = h; return;
       }
-      h += st.top.length ? '<ol class="ringtop">' + st.top.map((t, i) => '<li class="' + (t.id === me.id ? 'me' : '') + '"><span class="rk">' + (i + 1) + '</span>' + ((t.id === me.id ? myBanner() : theirBanner(t.id)) ? bannerSVG(t.id === me.id ? myBanner() : theirBanner(t.id), 'tban') : '') + ringFig(t.c, outfitHue((looksCache[t.id] || {}).k), 1) + '<span class="nm c-' + esc(t.c) + '">' + esc(t.n) + (t.hc ? hcTag() : '') + '</span><span class="rtitle sm rt-' + ringTitle(t.r).toLowerCase() + '">' + ringTitle(t.r) + '</span><b>' + t.r.toLocaleString('en-US') + '</b><small>' + t.w + '&ndash;' + t.l + '</small></li>').join('') + '</ol>' : '<p class="note">Nobody has fought yet. The first win puts you on top.</p>';
+      h += st.top.length ? '<ol class="ringtop">' + st.top.map((t, i) => '<li class="' + (t.id === me.id ? 'me' : '') + '"><span class="rk">' + (i + 1) + '</span>' + ((t.id === me.id ? myBanner() : theirBanner(t.id)) ? bannerSVG(t.id === me.id ? myBanner() : theirBanner(t.id), 'tban') : '') + ringFig(t.c, outfitHue((looksCache[t.id] || {}).k), 1) + '<span class="nm c-' + esc(t.c) + '">' + plink(esc(t.n), { id: t.id, n: t.n }) + (t.hc ? hcTag() : '') + '</span><span class="rtitle sm rt-' + ringTitle(t.r).toLowerCase() + '">' + ringTitle(t.r) + '</span><b>' + t.r.toLocaleString('en-US') + '</b><small>' + t.w + '&ndash;' + t.l + '</small></li>').join('') + '</ol>' : '<p class="note">Nobody has fought yet. The first win puts you on top.</p>';
       h += '<p class="note small">Everyone starts at 1,000. Beating a higher-rated hero is worth more. Heroes that defend well while their owner is away climb too.</p>';
     }
     box.innerHTML = h;

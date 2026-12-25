@@ -1,4 +1,4 @@
-/* lh-build 202612252211 */
+/* lh-build 202612252234 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3712,3 +3712,11 @@ details.gcard .gmore{padding-left:55px}.gmore li{margin:4px 0}
 .codexseg,.seg.codexseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.codexseg button{padding-left:3px;padding-right:3px}.codexseg em{display:block;margin:0;line-height:1.1;min-height:0}.codexseg em:empty{display:none}
 @media (max-width:720px){.codexseg button{font-size:12.5px;padding-left:1px;padding-right:1px}}
 .tttx b::first-letter,.stitle::first-letter,.ttnow b::first-letter{text-transform:uppercase}
+/* v184 player names that open a public profile; on a board the whole row is the tap target */
+.plink{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.plink:hover,.plink:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.lboard li,.hofd li,.wbtop li{position:relative}
+.lboard .plink::after,.hofd li .plink::after,.wbtop .plink::after,.ringtop .plink::after{content:'';position:absolute;inset:0;border-radius:inherit}
+.lboard li:hover,.hofd li:hover,.wbtop li:hover,.ringtop li:hover{background-color:rgba(255,255,255,.06)}
+.cpop .plink.pbtn{overflow:visible}.cpop .plink.pbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+#bp-gift svg{width:18px;height:18px;margin-right:6px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2}
