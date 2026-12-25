@@ -1,4 +1,4 @@
-/* lh-build 202612250243 */
+/* lh-build 202612250245 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2558,7 +2558,7 @@
   }
 
   // ---------- abilities bar ----------
-  let abilKey = '';
+  let abilKey = '', abilTip = 0;
   function updateAbilities(force) {
     const now = Date.now(), box = $('abilities');
     const specs = L.heroSpecs(S), key = S.party.join(',') + '|' + specs.map(a => a.id).join(',');
@@ -2570,11 +2570,14 @@
       box.innerHTML = S.party.map((id, i) => {
         if (!id) return '<div class="skill locked"><svg viewBox="0 0 24 24"><use href="#i-user"/></svg><div><b>Empty seat</b><small>&nbsp;</small></div><kbd>' + (i + 1) + '</kbd></div>';
         const m = L.memberById(id), ab = L.CLASSES[m.cls].ability;
-        return '<button class="skill c-' + m.cls + '" data-cast="' + id + '" title="' + esc(ab.desc) + '"><div class="cd"></div>' + icon(CLASS_ICON[m.cls]) + '<div><b>' + ab.name + '</b><small></small></div><kbd>' + (i + 1) + '</kbd></button>';
-      }).join('') + specs.map((ab, i) => '<button class="skill spec c-' + hc + '" data-spec="' + ab.id + '" title="' + esc(ab.desc) + '"><div class="cd"></div>' + icon('star') + '<div><b>' + esc(ab.name) + '</b><small></small></div><kbd>' + (6 + i) + '</kbd></button>').join('');
+        return '<button class="skill c-' + m.cls + '" data-cast="' + id + '"><div class="cd"></div>' + icon(CLASS_ICON[m.cls]) + '<div><b>' + ab.name + '</b><small></small></div><kbd>' + (i + 1) + '</kbd></button>';
+      }).join('') + specs.map((ab, i) => '<button class="skill spec c-' + hc + '" data-spec="' + ab.id + '"><div class="cd"></div>' + icon('star') + '<div><b>' + esc(ab.name) + '</b><small></small></div><kbd>' + (6 + i) + '</kbd></button>').join('');
     }
+    // v181: the tooltip says what the ability does right now, with sets, skills and forged powers; looked at once a second.
+    const tips = force || now - abilTip > 1000, tip = (b, t) => { if (b.dataset.tip !== t) { b.dataset.tip = t; b.setAttribute('aria-description', t); } }; if (tips) abilTip = now;
     box.querySelectorAll('[data-spec]').forEach(b => {
       const ab = specs.find(a => a.id === b.dataset.spec); if (!ab) return;
+      if (tips || !b.dataset.tip) tip(b, L.specText(S, ab));
       const st = S.abil['you:' + ab.id], active = st && st.until > now && ab.dur > 0, cd = st && st.readyAt > now ? (st.readyAt - now) / 1000 : 0, down = !!S.down.you;
       const lack = !cd && !active && L.resOf(S, 'you') < L.SPEC_COST, rn = L.resKind('you') === 'mana' ? 'mana' : 'stamina', cc = !down && L.ccOf(S, 'you', now);
       b.classList.toggle('active', !!active); b.classList.toggle('ready', !cd && !down && !lack); b.classList.toggle('lack', lack); b.disabled = down;
@@ -2584,6 +2587,7 @@
     });
     box.querySelectorAll('[data-cast]').forEach(b => {
       const id = b.dataset.cast, m = L.memberById(id), ab = L.CLASSES[m.cls].ability, st = S.abil[id];
+      if (tips || !b.dataset.tip) tip(b, L.abilityText(S, id));
       const active = st && st.until > now && ab.dur > 0, cd = st && st.readyAt > now ? (st.readyAt - now) / 1000 : 0;
       const down = !!S.down[id];
       const lack = !cd && !active && (m.cls === 'healer' ? L.oom(S, id) || L.resOf(S, id) <= 0 : L.resOf(S, id) < L.AB_COST), rn = L.resKind(id) === 'mana' ? 'mana' : 'stamina', cc = !down && L.ccOf(S, id, now);
@@ -3629,7 +3633,7 @@
         : guest ? 'Lent to your party by its owner. It fights with their build. You cannot change its gear or train it.' : (m.bio || m.line);
       let h = '<p class="bio">' + esc(bio) + '</p>' + (m.line && !guest && !me ? '<p class="quote">“' + esc(m.line) + '”</p>' : '') + kpi + xpbar;
       h += sec('Combat', '<div class="pstats">' + stats.map(([k, v]) => ptile(k, v)).join('') + '</div>', true);
-      h += sec(c.name + ' ability', '<div class="ability"><b>' + c.ability.name + '</b> <span>every ' + c.ability.cd + 's</span><small>' + esc(c.ability.desc) + '</small></div><p class="note">' + esc(CLASS_BLURB[m.cls]) + '</p>', !me);
+      h += sec(c.name + ' ability', '<div class="ability"><b>' + c.ability.name + '</b> <span>every ' + Math.round(L.abCd(S, id) * 10) / 10 + 's</span><small>' + esc(L.abilityText(S, id)) + '</small></div><p class="note">' + esc(CLASS_BLURB[m.cls]) + '</p>', !me);
       if (me) {
         // v166 Ascension (John, 6 Dec 2026): your hero climbs Rare -> Epic -> Legendary, like the hires.
         const an = L.ascendNext(S), aw = L.ascendWhy(S), rn = L.npcRar(L.heroRar(S));
@@ -8991,6 +8995,7 @@
       'Fine and Rare forged gear now has Epic stats, and pieces you already made are stronger too.',
       'New Fine recipe at the Forge: Apprentice’s Hood, a helmet with +5% hero XP.',
       'Sort your recipes by class at the Forge.',
+      'Ability tips now show your real numbers, with sets, skills and forged powers counted.',
     ] },
     { v: 180, date: 'December 2026', title: 'A cleaner Guide', items: [
       'The Guide is up to date, shorter and sorted into clearer groups, with new cards for the Armorer and the Forge.',

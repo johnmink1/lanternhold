@@ -1,4 +1,4 @@
-/* lh-build 202612250243 */
+/* lh-build 202612250245 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1563,7 +1563,7 @@
     let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps');
     if (id === 'you') { d *= (HERO_DPS[m.cls] || 1) * Math.max(0.05, 1 + sk(s, 'dps')); const fu = fxOn(s, 'fury', now); if (fu) d *= fu; }
     { const ra = fxOn(s, 'rally', now || Date.now()); if (ra) d *= 1 + ra; }
-    if (m.cls === 'mage' && abilityActive(s, id, now)) d *= ((setBonus(s, id) >= 3 ? 6 : 4) + powVal(s, id, 'storm')) * (id === 'you' ? 1 + sk(s, 'power') : 1);
+    if (m.cls === 'mage' && abilityActive(s, id, now)) d *= stormK(s, id);
     else if (m.cls === 'mage') d *= 1 + powVal(s, id, 'ember');
     else if (m.cls === 'necro') { const v = powVal(s, id, 'lead'); if (v) d *= 1 + v * s.minions.filter(x => x.by === id && x.until > now && x.hp > 0).length; }
     d *= (1 + wearVal(s, id, 'crit') + (m.cls === 'healer' ? 0 : wearVal(s, id, 'power'))) * (s.foe && (s.foe.boss || s.foe.world) ? 1 + wearVal(s, id, 'boss') : 1);
@@ -5220,7 +5220,7 @@
     const bl = wearVal(s, t, 'block'); if (bl > 0 && (rng || Math.random)() < bl) { qEv(s, 'dodge'); return -2; }
     if (c.armor) dmg *= 1 - c.armor;
     dmg *= 1 - wearVal(s, t, 'def');
-    if (m.cls === 'tank' && abilityActive(s, t, now)) dmg *= 0.3 * (t === 'you' ? 1 - sk(s, 'power') : 1);
+    if (m.cls === 'tank' && abilityActive(s, t, now)) dmg *= wallK(s, t);
     dmg *= 1 - Math.min(0.5, sk(s, 'guard'));
     dmg *= 1 - fxOn(s, 'shield', now);
     return dmg;
@@ -5499,6 +5499,33 @@
   function liftAll(s, fallen, events) {
     for (const f of fallen) { delete s.down[f]; s.hp[f] = maxHpOf(s, f) * 0.5; s.stats.revives++; qEv(s, 'revive'); events && events.push({ type: 'revive', id: f }); }
   }
+  // What a class ability does for this caster right now, with sets, skills, relics and forged powers. The fight and the
+  // tooltips both read these, so the text can't drift from the numbers (John, 25 Dec 2026: Ember Storm said 4x at 6x).
+  const abPow = (s, id) => (id === 'you' ? 1 + sk(s, 'power') : 1) * (1 + powVal(s, id, 'pow'));
+  const abCd = (s, id) => { const c = memberById(id).cls; return CLASSES[c].ability.cd * (c === 'rogue' && setBonus(s, id) >= 3 ? 0.6 : 1) * (id === 'you' ? 1 - Math.min(0.5, sk(s, 'cd')) : 1) * (1 - powVal(s, id, 'cd')); };
+  const abDur = (s, id) => { const c = memberById(id).cls; return abilityDuration(s, CLASSES[c].ability) * (1 + powVal(s, id, 'dur')) * (c === 'tank' && setBonus(s, id) >= 3 ? 2 : 1) * (id === 'you' ? 1 + sk(s, 'dur') : 1); };
+  const stormK = (s, id) => ((setBonus(s, id) >= 3 ? 6 : 4) + powVal(s, id, 'storm')) * (id === 'you' ? 1 + sk(s, 'power') : 1);
+  const boneN = (s, id) => (setBonus(s, id) >= 3 ? 5 : 3) + (id === 'you' ? sk(s, 'minion') : 0) + powVal(s, id, 'min');
+  const liftN = (s, id) => (setBonus(s, id) >= 3 ? 5 : 1) + (id === 'you' ? sk(s, 'revive') : 0) + powVal(s, id, 'raise');
+  const oathK = (s, id) => (setBonus(s, id) >= 3 ? OATH_SET : OATH_SHIELD) + powVal(s, id, 'shield');
+  const wallK = (s, id) => 0.3 * (id === 'you' ? 1 - sk(s, 'power') : 1);
+  const n1 = v => String(Math.round(v * 10) / 10), pcOf = v => Math.round(v * 100) + '%';
+  // Forged powers that are not already inside the numbers above get their own sentence.
+  const AB_FOLDED = { dur: 1, cd: 1, pow: 1, storm: 1, min: 1, raise: 1 };
+  function abilityText(s, id) {
+    const c = memberById(id).cls, k = abPow(s, id), sec = n1(abDur(s, id)) + 's'; let t;
+    if (c === 'tank') t = 'Takes ' + pcOf(1 - wallK(s, id)) + ' less damage for ' + sec + ' and holds the foe’s attention.';
+    else if (c === 'healer') { const n = liftN(s, id); t = 'Heals the whole party for ' + pcOf(0.45 * k * pathHeal(s)) + ' and lifts ' + (n >= 4 ? 'every fallen ally' : n > 1 ? 'up to ' + n + ' fallen allies' : 'one fallen ally') + ' back up.'; }
+    else if (c === 'rogue') t = 'Strikes for ' + n1(12 * k) + ' seconds’ worth of damage at once.';
+    else if (c === 'mage') t = 'Calls down fire: the Mage deals ' + n1(stormK(s, id)) + 'x damage for ' + sec + '.';
+    else if (c === 'necro') { const x = k * (setBonus(s, id) >= 2 ? 1.3 : 1); t = 'Raises ' + boneN(s, id) + ' skeletons for ' + sec + '. They fight and soak up blows.' + (Math.abs(x - 1) > 0.004 ? ' They hit ' + pcOf(Math.abs(x - 1)) + (x > 1 ? ' harder.' : ' softer.') : ''); }
+    else { const n = powVal(s, id, 'raise'); t = 'Heals the party for ' + pcOf(OATH_HEAL * k * pathHeal(s)) + ' and the party takes ' + pcOf(oathK(s, id)) + ' less damage for ' + sec + '.' + (n ? ' Lifts ' + (n > 1 ? n + ' fallen allies' : 'one fallen ally') + ' back up.' : ''); }
+    const g = s.gear && s.gear[id], seen = {}; if (!g || isGuest(s, id)) return t;
+    for (const p in g) { const rc = recipeOf(itemOf(s, g[p])); if (!rc || rc.cls !== c || seen[rc.id] || (p === 'legs' && robeOn(s, id))) continue; seen[rc.id] = 1; if (Object.keys(rc.k).some(x => !AB_FOLDED[x] && !(c === 'paladin' && x === 'shield'))) t += ' ' + rc.fx + '.'; }
+    return t;
+  }
+  // A hero's extra abilities have fixed strengths; only their time (Hourglass) and healing (Rekindle path) can change.
+  const specText = (s, ab) => { let t = ab.desc; if (ab.dur) t = t.replace(new RegExp('\\b' + ab.dur + 's\\b'), n1(abilityDuration(s, ab)) + 's'); if (ab.fx.heal) t = t.replace(pcOf(ab.fx.heal), pcOf(ab.fx.heal * pathHeal(s))); return t; };
   function castAbility(s, id, now, events) {
     if (s.cc && ccOf(s, id, now)) { events && events.push({ type: 'ccblock', id, k: ccOf(s, id, now).k }); return false; }
     if (!id || s.down[id] || !lvl(s, id)) return false;
@@ -5509,16 +5536,16 @@
     const hymnOk = memberById(id).cls === 'healer' && !oom(s, id) && resOf(s, id) > 0;
     if (hymnOk) s.res[id] = Math.max(0, resOf(s, id) - AB_COST * (1 - powVal(s, id, 'cost')));
     else if (!spendRes(s, id, AB_COST)) { events && events.push({ type: 'nores', id, k: resKind(id) }); return false; }
-    const sb = setBonus(s, id), me = id === 'you', pw = (me ? 1 + sk(s, 'power') : 1) * (1 + powVal(s, id, 'pow'));
-    st.readyAt = now + ab.cd * 1000 * (m.cls === 'rogue' && sb >= 3 ? 0.6 : 1) * (me ? 1 - Math.min(0.5, sk(s, 'cd')) : 1) * (1 - powVal(s, id, 'cd'));
-    st.until = now + abilityDuration(s, ab) * 1000 * (1 + powVal(s, id, 'dur')) * (m.cls === 'tank' && sb >= 3 ? 2 : 1) * (me ? 1 + sk(s, 'dur') : 1);
+    const sb = setBonus(s, id), pw = abPow(s, id);
+    st.readyAt = now + abCd(s, id) * 1000;
+    st.until = now + abDur(s, id) * 1000;
     s.abil[id] = st; qEv(s, 'cast', { cls: m.cls }); powCast(s, id, now);
     if (m.cls === 'healer') {
       if (s.dots && Object.keys(s.dots).length) qEv(s, 'cleanse');
       healParty(s, 0.45 * pw * pathHeal(s), true);
       if (s.foe && s.foe.wounded) s.foe.hp = Math.min(s.foe.max, s.foe.hp + s.foe.max * AID_HYMN * pw);
       s.dots = {};
-      const fallen = hcRaiseCost(s, id, s.party.filter(x => x && s.down[x]).slice(0, (sb >= 3 ? 5 : 1) + (me ? sk(s, 'revive') : 0) + powVal(s, id, 'raise')), events);
+      const fallen = hcRaiseCost(s, id, s.party.filter(x => x && s.down[x]).slice(0, liftN(s, id)), events);
       liftAll(s, fallen, events);
     } else if (m.cls === 'rogue') {
       let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 12 * pw * wbMult(s, id);
@@ -5532,10 +5559,10 @@
       const each = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 0.6 * (sb >= 2 ? 1.3 : 1) * pw * wbMult(s, id);
       const hp = maxHpOf(s, id) * 0.5 * (1 + powVal(s, id, 'bone'));
       // each Necromancer raises their own: a second necro's cast no longer replaces the first one's skeletons (Kyvia, Discord 30 Nov)
-      s.minions = s.minions.filter(x => x.by !== id && x.until > now && x.hp > 0).concat(Array.from({ length: (sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) + powVal(s, id, 'min') }, () => ({ dps: each, hp, max: hp, until: st.until, by: id })));
+      s.minions = s.minions.filter(x => x.by !== id && x.until > now && x.hp > 0).concat(Array.from({ length: boneN(s, id) }, () => ({ dps: each, hp, max: hp, until: st.until, by: id })));
     } else if (m.cls === 'paladin') {
       healParty(s, OATH_HEAL * pw * pathHeal(s), true);
-      s.fx = s.fx || {}; const v = (sb >= 3 ? OATH_SET : OATH_SHIELD) + powVal(s, id, 'shield'), cur = s.fx.shield;
+      s.fx = s.fx || {}; const v = oathK(s, id), cur = s.fx.shield;
       if (!cur || cur.until <= now || cur.v <= v) s.fx.shield = { v, until: st.until };
       const lift = powVal(s, id, 'raise'); if (lift) liftAll(s, hcRaiseCost(s, id, s.party.filter(x => x && s.down[x]).slice(0, lift), events), events);
     } else if (m.cls === 'mage') {
@@ -6011,8 +6038,7 @@
   // with a fair average for timed abilities: a Necromancer's skeletons and a Mage's spell count for the share of the
   // time they are up (duration / cooldown).
   function abilityUptime(s, id) {
-    const m = memberById(id), ab = CLASSES[m.cls].ability, me = id === 'you';
-    const cd = ab.cd * (me ? 1 - Math.min(0.5, sk(s, 'cd')) : 1) * (1 - powVal(s, id, 'cd')), dur = abilityDuration(s, ab) * (1 + powVal(s, id, 'dur')) * (me ? 1 + sk(s, 'dur') : 1);
+    const cd = abCd(s, id), dur = abDur(s, id);
     return cd > 0 ? Math.min(1, dur / cd) : 0;
   }
   function steadyPartyDps(s) {
@@ -6022,11 +6048,11 @@
       const m = memberById(id); if (!m) continue;
       let x = steadyDps(s, id);
       const sb = setBonus(s, id), me = id === 'you', up = abilityUptime(s, id);
-      if (m.cls === 'mage') x *= 1 + (((sb >= 3 ? 6 : 4) + powVal(s, id, 'storm')) * (me ? 1 + sk(s, 'power') : 1) - 1) * up + powVal(s, id, 'ember') * (1 - up);
+      if (m.cls === 'mage') x *= 1 + (stormK(s, id) - 1) * up + powVal(s, id, 'ember') * (1 - up);
       if (m.cls === 'necro') {
-        x *= 1 + powVal(s, id, 'lead') * ((sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) + powVal(s, id, 'min')) * up;
+        x *= 1 + powVal(s, id, 'lead') * boneN(s, id) * up;
         const each = CLASSES.necro.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 0.6 * (sb >= 2 ? 1.3 : 1) * (me ? 1 + sk(s, 'power') : 1) * (1 + powVal(s, id, 'pow'));
-        x += each * ((sb >= 3 ? 5 : 3) + (me ? sk(s, 'minion') : 0) + powVal(s, id, 'min')) * up;
+        x += each * boneN(s, id) * up;
       }
       d += x;
     }
@@ -6317,7 +6343,7 @@
     { id: 'rogue6', name: 'The Third Shadow', rar: 'legend', cls: 'rogue', slot: 'off', g: 110, k: { third: 1 }, fx: 'Every third Backstab hits for double damage' },
     { id: 'mage1', name: 'Staff of Twin Embers', rar: 'rare', cls: 'mage', slot: 'main', ty: 'staff', k: { dur: 0.25 }, fx: 'Ember Storm burns 25% longer' },
     { id: 'mage2', name: 'Robe of the Banked Fire', rar: 'epic', cls: 'mage', slot: 'robe', k: { cd: 0.15 }, fx: 'Ember Storm recovers 15% sooner' },
-    { id: 'mage3', name: 'Eye of the Storm', rar: 'legend', cls: 'mage', slot: 'off', g: 120, k: { storm: 1 }, fx: 'Ember Storm burns one step hotter: 5x damage instead of 4x' },
+    { id: 'mage3', name: 'Eye of the Storm', rar: 'legend', cls: 'mage', slot: 'off', g: 120, k: { storm: 1 }, fx: 'Ember Storm burns one step hotter: 5x damage instead of 4x, or 7x with the full class set' },
     { id: 'mage4', name: 'Wand of First Spark', rar: 'rare', cls: 'mage', slot: 'main', ty: 'wand', k: { burst: 5 }, fx: 'Ember Storm opens with a strike worth 5 seconds of the Mage’s damage' },
     { id: 'mage5', name: 'Slippers of Shared Warmth', rar: 'epic', cls: 'mage', slot: 'feet', k: { rally: 0.1 }, t: 8, fx: 'Ember Storm also lifts party damage by 10% for 8s' },
     { id: 'mage6', name: 'Everburning Coal', rar: 'legend', cls: 'mage', slot: 'neck', g: 130, k: { ember: 0.5 }, fx: 'The Mage deals 50% more damage between Ember Storms' },
@@ -7088,7 +7114,7 @@
     perkList, perkNum, perkTotals,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
+    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,

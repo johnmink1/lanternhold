@@ -13,6 +13,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - `FORGE_AS`: Fine and Rare forged gear uses the Epic stat share in `gearPct`. infra/lambda/save.js still rates them as Fine and Rare on the Hall of Fame until its next server update.
 - New Fine recipe `hood` (head; `usersOf` lets every class wear pieces from recipes without a class), so every class can wear three forged pieces beside its class set and new players can reach three from the shop.
 - Sim, party damage against the same party without forged gear: floor 30 with shop recipes -5% before, +35% now; floor 300 without Legendaries +10% before, +51% now; everything forged 2.05x before, 2.7x now. Tried and dropped: stronger powers at three pieces (5 to 6x) and a five-piece step that gives the class set bonus (4x).
+- Ability tooltips (John: Ember Storm said 4x while the full Ashcombe set gives 6x; the damage was right). `abilityText` / `specText` in core.js write the text from the same helpers the fight uses (`stormK`, `abDur`, `abCd`, `boneN`, `liftN`, `oathK`, `wallK`, `abPow`). `ability.desc` is now only the base text for the wiki.
 - The Forge lists recipes you can make first and filters by class (Kyvia, 25 Dec).
 
 ## v180: the Guide cleanup (John, 24 Dec 2026: "clean up the guide and update it"; live 24 Dec 2026, PR #199)
