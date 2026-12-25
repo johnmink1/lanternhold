@@ -1599,12 +1599,15 @@
     return !!(st.toastOff && st.toastOff[k]);
   };
   function toast(ic, title, sub, cls, det) {
-    if (toastOff(toastKind)) { noteLog(ic, title, sub, cls, det); return; }
+    // New heroes: journal pages go straight to the bell while the tutorial runs, so they don't pile up over the lesson.
+    if (toastOff(toastKind) || (S.tut && !S.tut.done && title === 'New journal entry')) { noteLog(ic, title, sub, cls, det); return; }
     const t = document.createElement('div');
     t.className = 'toast ' + (cls || '');
     t.innerHTML = icon(ic) + '<div><b></b><small></small></div>';
     t.querySelector('b').textContent = title; t.querySelector('small').textContent = sub || '';
     const box = $('toasts'); box.appendChild(t);
+    // Phones: pop-ups sit under the top bar, so To do and Menu stay in reach.
+    box.style.top = innerWidth <= 720 ? Math.max(8, Math.round(document.querySelector('header.top').getBoundingClientRect().bottom) + 6) + 'px' : '';
     // Phones: at most 2 at once, and only 1 in the first 10 s after loading (the welcome-back burst); the rest wait in the bell.
     const small = innerWidth <= 720, cap = small ? (performance.now() < 10000 ? 1 : 2) : 3;
     while (box.children.length > cap) box.firstChild.remove();
@@ -8374,9 +8377,13 @@
   }
   // v138 Next step chip: after the tutorial, one short hint at a time for new heroes (until hero level 12),
   // pointing at the most useful thing to do now. Tap it to go there; the x hides it for good.
+  // Three defeats in a row turn Descend off (WIPE_HOLD). The Next hint and the Notice Board say so until the player goes on.
+  const heldAt = () => S.heldF && !S.autoAdvance ? S.heldF : 0;
+  const goAgain = () => { S.autoAdvance = true; $('auto').checked = true; L.stopRetry(S); save(); setPage(false); paintNextStep(); toast('map', 'Heading back down', 'Your party tries again.', ''); };
   function nextStep() {
     if (L.heroPoints(S) > 0) return { t: 'Spend your stat point', go: () => switchTab('rekindle') };
     if (L.canUse(S, 'gear')) { const id = (S.party || []).find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) return { t: 'Equip an upgrade', go: () => { gearWho = id; switchTab('gear'); } }; }
+    if (heldAt()) return { t: 'Ready? Try floor ' + heldAt() + ' again', go: goAgain };
     try { if (L.questState(S).some(q => q.done && !q.got)) return { t: 'Claim a daily quest', go: () => openQuests() }; } catch (e) {}
     const ids = (S.party || []).filter(Boolean);
     if (ids.some(id => L.trainCost(S, id, 1) <= S.gold)) return { t: 'Train your party', go: () => switchTab('party') };
@@ -10967,13 +10974,14 @@
     if (!S.hero) return r;
     if (xmUp()) { const e = $('xmchip'), t = (e.querySelector('b') || {}).textContent || '', dot = !!e.querySelector('.dot'), on = e.classList.contains('on');
       add(0, 'Christmas Road', dot ? 'Something is waiting for you' : on ? 'You are on the road: ' + t : t === 'Christmas Road' ? 'Open through ' + xmDate(L.XMAS.to) : t, on ? 'See' : 'Go', () => openXmas(), dot, 'xmas'); }
-    if (typeof wbState === 'function') { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
+    if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
     { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
-    { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
+    if (L.canUse(S, 'guild')) { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
     if (!$('surge').hidden) add(0, 'Lantern Surge', 'Running now. ' + $('surgect').textContent + ' left', 'See', () => $('surge').click());
     if (!$('mercy').hidden) add(0, 'Mercy’s Blessing', 'Running now. ' + $('mercyct').textContent + ' left', 'See', () => $('mercy').click());
     const view = v => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle .subseg [data-v="' + v + '"]'); if (b) b.click(); };
     const hp = L.heroPoints(S), kd = S.kindling || 0, eggs = hatchN(), mail = dTxt('mailn').replace(/\D/g, '');
+    if (heldAt()) add(1, 'Holding above floor ' + heldAt(), 'It beat your party ' + L.WIPE_HOLD + ' times. Train or change gear, then go down again.', 'Go down', goAgain, 1, 'held');
     if (hp > 0) add(1, hp + ' stat point' + (hp === 1 ? '' : 's'), 'Make your hero stronger', 'Spend', () => view('stats'), 1, 'stats');
     if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1, 'kindling');
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');

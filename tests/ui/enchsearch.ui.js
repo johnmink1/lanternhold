@@ -5,7 +5,7 @@
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');
 const T = suite('enchant search');
-const make = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Testa', 'unsworn'); s.levels.you = 200; s.maxFloor = s.maxFloorEver = 160; s.floor = 1; s.bag = [];
+const make = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Testa', 'unsworn'); s.levels.you = 200; s.hxp = 400; s.maxFloor = s.maxFloorEver = 160; s.floor = 1; s.bag = [];
   for (let i = 0; i < 6; i++) { const it = L.rollGear(s, 101); it.en = i < 2 ? 'm3' : 'a3'; it.uid = 'es' + i; s.bag.push(it); } return s; };
 const grid = pg => pg.evaluate(() => [...document.querySelectorAll('#invgrid [data-item]')].map(e => e.dataset.item).sort().join(','));
 (async () => {

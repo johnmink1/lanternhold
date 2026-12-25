@@ -70,4 +70,12 @@ function bossFail(auto) {
   L.wipe(s, t0, []); L.wipe(s, t0 + 40e3, []); const w = watch(s, L.RETRY_AFTER + 5, t0 + 40e3);
   T.ok(!w.on, 'Descend stays off after two defeats while farming');
 }
+// 8. Three defeats in a row hold the party and remember the floor, so the game can say so; going on clears it.
+{
+  const s = party('rogue', ['vael'], { floor: 31, lv: 400 }); s.foe = null;
+  for (let i = 0; i < L.WIPE_HOLD; i++) { s.floor = 31; s.autoAdvance = true; holdFoe(s, t0); L.wipe(s, t0 + i, []); }
+  T.ok(s.heldF === 31 && !s.autoAdvance && !s.retryAt, `held by floor 31 (${s.heldF})`);
+  L.wipe(s, t0 + 9, []); T.ok(s.heldF === 31, 'losing again while holding keeps the notice');
+  L.stopRetry(s); T.ok(!s.heldF, 'going on clears the hold');
+}
 process.exit(T.done() ? 1 : 0);
