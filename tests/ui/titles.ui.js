@@ -22,6 +22,17 @@ const open = async pg => { await clear(pg); await pg.evaluate(() => { const t = 
     if (SH) await pg.screenshot({ path: `${SH}/titles-${size}.png` });
     await pg.evaluate(() => { const d = [...document.querySelectorAll('#titlebox details')].find(x => /Fighting/.test(x.textContent)); d.open = true; d.scrollIntoView(); }); await pg.waitForTimeout(150);
     if (SH) await pg.screenshot({ path: `${SH}/titles-open-${size}.png` });
+    // progress moves while the page stays open, without rebuilding the rows; "Almost there" re-sorts.
+    // Creature art that finishes loading also redraws the panel and would hide a frozen page, so that event is held back.
+    const live = await pg.evaluate(async () => {
+      window.addEventListener('lhsprites', e => e.stopImmediatePropagation(), true);
+      const { L, S } = window.LHDebug, wait = () => new Promise(r => setTimeout(r, 1500)), row = id => [...document.querySelectorAll('#titlebox [data-tt="' + id + '"]')].pop(), kills = S.stats.kills;
+      const t = L.TITLES.filter(x => /^k\d/.test(x.id) && !S.ttl.got[x.id] && x.n > 1)[0], el = row(t.id), a = el.querySelector('.ttpr').textContent;
+      S.stats.kills = Math.floor(t.n * 0.5); await wait(); const same = el.isConnected, b = row(t.id).querySelector('.ttpr').textContent, wd = row(t.id).querySelector('.ttbar i').style.width;
+      S.stats.kills = Math.floor(t.n * 0.999); await wait(); const near = document.querySelector('#titlebox .ttrow[data-tt]').dataset.tt; const out = { id: t.id, a, b, wd, same, near };
+      S.stats.kills = kills; await wait(); return out;
+    });
+    T.ok(live.a !== live.b && /^5\d%$/.test(live.wd), `${size}: progress moves while the page is open (${JSON.stringify(live)})`); T.ok(live.near === live.id, `${size}: Almost there re-sorts`);
     const dps0 = await pg.evaluate(() => window.LHDebug.L.partyMult(window.LHDebug.S)); await pg.click('#titlebox details[open] [data-ttwear="k2"]');
     T.ok(await pg.evaluate(() => window.LHDebug.S.ttl.on) === 'k2', `${size}: Wear works`);
     T.ok(await pg.evaluate(() => [...document.querySelectorAll('#titlebox details')].find(x => /Fighting/.test(x.textContent)).open), `${size}: the section stays open after wearing`);

@@ -1,4 +1,4 @@
-/* lh-build 202612252124 */
+/* lh-build 202612252136 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3952,15 +3952,24 @@
       (got ? '' : t.n > 1 ? '<span class="ttbar"><i style="width:' + Math.floor(v / t.n * 100) + '%"></i></span><small class="ttpr">' + fmt(Math.floor(v)) + ' of ' + fmt(t.n) + '</small>' : '') +
       '<em>' + esc(L.titleText(t)) + '</em></div>' + (got ? '<button class="btn small' + (on ? ' ghost' : '') + '" data-ttwear="' + (on ? '' : t.id) + '">' + (on ? 'Take off' : 'Wear') + '</button>' : '') + '</div>';
   }
+  const ttNear = () => { const got = titleGot(); return L.TITLES.filter(t => !got[t.id] && !t.hidden && t.n > 1).map(t => [L.titleProg(S, t) / t.n, t]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]); };
+  // While the page stays open only the bars move; the rows are rebuilt when a title is earned or "Almost there" changes.
+  function ttBars() {
+    $('titlebox').querySelectorAll('.ttrow[data-tt]:not(.got)').forEach(e => {
+      const t = L.TITLE_BY[e.dataset.tt], bar = e.querySelector('.ttbar i'); if (!t || !bar) return;
+      const v = L.titleProg(S, t), w = Math.floor(v / t.n * 100) + '%', tx = fmt(Math.floor(v)) + ' of ' + fmt(t.n), pr = e.querySelector('.ttpr');
+      if (bar.style.width !== w) bar.style.width = w; if (pr.textContent !== tx) pr.textContent = tx;
+    });
+  }
   function updateTitles(force) {
-    const w = L.titleOn(S), n = titleN(), key = n + '|' + (w ? w.id : '') + '|' + ttView; if (!force && key === ttKey) return; ttKey = key;
+    const w = L.titleOn(S), n = titleN(), near = ttView === 'all' ? ttNear() : [], key = n + '|' + (w ? w.id : '') + '|' + ttView + '|' + near.map(t => t.id);
+    if (!force && key === ttKey) { ttBars(); return; } ttKey = key;
     const got = titleGot(), box = $('titlebox'), hid = L.TITLES.filter(t => t.hidden);
     let h = '<div class="ttnow' + (w ? ' t' + w.t : '') + '" data-nofold><small>' + (w ? 'Wearing' : 'No title yet') + '</small><b>' + (w ? esc(w.name) : n ? 'Pick one below' : 'Earn one below') + '</b><span>' + (w ? esc(L.titleText(w)) : 'Only the title you wear gives its bonus.') + '</span></div>' +
       '<div class="seg ttseg" data-nofold><button data-ttv="all"' + (ttView === 'all' ? ' class="on"' : '') + '>All titles</button><button data-ttv="got"' + (ttView === 'got' ? ' class="on"' : '') + '>Earned <em>' + n + '</em></button></div>';
     if (ttView === 'got') h += L.TITLES.filter(t => got[t.id]).sort((a, b) => b.t - a.t || got[b.id] - got[a.id]).map(titleRow).join('') || '<p class="note">None yet. Your first ones come quickly.</p>';
     else {
-      const near = L.TITLES.filter(t => !got[t.id] && !t.hidden && t.n > 1).map(t => [L.titleProg(S, t) / t.n, t]).sort((a, b) => b[0] - a[0]).slice(0, 3);
-      if (near.length) h += '<h3 class="sub">Almost there</h3>' + near.map(x => titleRow(x[1])).join('');
+      if (near.length) h += '<h3 class="sub">Almost there</h3>' + near.map(titleRow).join('');
       for (const [c, name] of L.TITLE_CATS) { const l = L.TITLES.filter(t => t.c === c); h += '<h3 class="sub">' + name + ' <small data-n="' + c + '"></small></h3>' + l.map(titleRow).join(''); }
       h += '<h3 class="sub">Hidden <small data-n="hidden"></small></h3><p class="note">Ten titles nobody will explain. You find them by playing.</p>' + hid.filter(t => got[t.id]).concat(hid.filter(t => !got[t.id])).map(titleRow).join('');
     }
