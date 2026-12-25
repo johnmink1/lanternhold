@@ -1,10 +1,20 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; the next free number is v181. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); the next free number is v182. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
+
+## v181: Forgebound, the Forge set (John, 25 Dec 2026: "that seems good" to the sketch, then "ok lets roll it out"; PR #204)
+
+- Kyvia said forged Fine and Rare gear wasn't worth the stats lost. A sim (five-hero party, equal item level and upgrades) agreed once a party wears Epics and class sets. John asked to dig into a Forge set of its own.
+- `forgeCount` / `forgeSet` in core.js: forged pieces from different recipes on one wearer. 2 pieces +10% damage, healing and health; 3 pieces 15% more for the role (`FSET_ROLE`). It multiplies in `gearMult`. Guests get none.
+- `FORGE_AS`: Fine and Rare forged gear uses the Epic stat share in `gearPct`. infra/lambda/save.js still rates them as Fine and Rare on the Hall of Fame until its next server update.
+- New Fine recipe `hood` (head; `usersOf` lets every class wear pieces from recipes without a class), so every class can wear three forged pieces beside its class set and new players can reach three from the shop.
+- Sim, party damage against the same party without forged gear: floor 30 with shop recipes -5% before, +35% now; floor 300 without Legendaries +10% before, +51% now; everything forged 2.05x before, 2.7x now. Tried and dropped: stronger powers at three pieces (5 to 6x) and a five-piece step that gives the class set bonus (4x).
+- Ability tooltips (John: Ember Storm said 4x while the full Ashcombe set gives 6x; the damage was right). `abilityText` / `specText` in core.js write the text from the same helpers the fight uses (`stormK`, `abDur`, `abCd`, `boneN`, `liftN`, `oathK`, `wallK`, `abPow`). `ability.desc` is now only the base text for the wiki.
+- The Forge lists recipes you can make first and filters by class (Kyvia, 25 Dec).
 
 ## v180: the Guide cleanup (John, 24 Dec 2026: "clean up the guide and update it"; live 24 Dec 2026, PR #199)
 
