@@ -264,12 +264,13 @@ exports.handler = async (e) => {
       const cur = seasonOf(now), prev = prevSeason(cur), SK = hc ? 'season#hc#' : 'season#';
       let last = null;
       if (prev >= SEASON0) {
+        // 'at' is a DynamoDB reserved word: written bare, the first visit of a new season would fail for everyone
         const rec = await get(T, SK + prev);
         if (rec) last = js(rec, 'top') || [];
         else {
           const fin = all.filter(x => x.psn === prev && x.w + x.l > 0).sort((x, y) => y.ps - x.ps || y.w - x.w).slice(0, 25).map((x, i) => ({ id: x.id, n: x.n, c: x.c, r: x.ps, p: i + 1 }));
           try {
-            await db.send(new D.UpdateItemCommand({ TableName: T, Key: K(SK + prev), UpdateExpression: 'SET #t = :t, at = :a', ConditionExpression: 'attribute_not_exists(pid)', ExpressionAttributeNames: { '#t': 'top' }, ExpressionAttributeValues: { ':t': S(JSON.stringify(fin)), ':a': N(now) } }));
+            await db.send(new D.UpdateItemCommand({ TableName: T, Key: K(SK + prev), UpdateExpression: 'SET #t = :t, #a = :a', ConditionExpression: 'attribute_not_exists(pid)', ExpressionAttributeNames: { '#t': 'top', '#a': 'at' }, ExpressionAttributeValues: { ':t': S(JSON.stringify(fin)), ':a': N(now) } }));
             for (const f of fin) await award(f.id, prev, f.p);
           } catch (x) { if (x.name !== 'ConditionalCheckFailedException') throw x; }
           last = fin;
