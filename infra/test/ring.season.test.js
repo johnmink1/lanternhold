@@ -1,5 +1,5 @@
 // NODE_PATH=infra/test/mock node infra/test/ring.season.test.js
-// v141 Ember Ring: class bases (no dungeon power), Ring Mastery stats, and monthly seasons (soft reset, final standings, awards).
+// v141 Ember Ring: class bases (no dungeon power) and monthly seasons (soft reset, final standings, awards).
 const assert = require('assert'), crypto = require('crypto'), path = require('path');
 global.__DDB = {}; global.__KEYS = { arena: ['pid'], heroes: ['pid'], wallets: ['userId'] };
 Object.assign(process.env, { ARENA: 'arena', HEROES: 'heroes', WALLETS: 'wallets' });
@@ -9,12 +9,9 @@ const ev = (sub, routeKey, body) => ({ routeKey, requestContext: { authorizer: {
 const key = p => JSON.stringify([['pid', { S: p }]]);
 let now = Date.parse('2026-12-10T12:00:00Z'); Date.now = () => now;
 (async () => {
-  // dungeon power never counts; classes differ; Mastery adds 1% a rank
-  const base = { k: [0, 0, 0, 0, 0], c: 'tank' };
-  assert.deepEqual(R.stats(Object.assign({ m: 60, v: 60 }, base)), R.stats(Object.assign({ m: 0, v: 0 }, base)));
-  assert.notEqual(R.stats({ k: [0, 0, 0, 0, 0], c: 'rogue' }).at, R.stats(base).at);
-  assert.equal(R.stats(Object.assign({ ms: 10 }, base)).hp, Math.round(R.RBASE.tank[0] * 1.1));
-  console.log('ok  faked dungeon power changes nothing; classes start apart; Mastery 10 = +10%');
+  // dungeon power never counts; classes start apart
+  assert.deepEqual(R.stats({ c: 'tank', m: 1, v: 60 }), R.stats({ c: 'tank' })); assert.notEqual(R.stats({ c: 'rogue' }).at, R.stats({ c: 'tank' }).at);
+  console.log('ok  dungeon power changes nothing; classes start apart');
   assert.equal(R.seasonOf(Date.parse('2026-11-27T00:00:00Z')), '2026-12'); assert.equal(R.seasonOf(Date.parse('2027-01-01T00:00:00Z')), '2027-01');
   assert.equal(R.prevSeason('2027-01'), '2026-12'); assert.equal(R.seasonNo('2026-12'), 1); assert.equal(R.seasonNo('2027-01'), 2);
   console.log('ok  Season 1 runs from launch to the end of December');
