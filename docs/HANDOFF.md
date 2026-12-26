@@ -11,6 +11,10 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Counting and saving were right; Codex, Progress was only drawn when opened, so elites and stars looked stuck. `updateRoad` now refreshes it once a second while it is open, in place (`morph` touches only what changed). Client only, no numbers changed, no patch note, so no pop-up. Test: tests/ui/mastery.ui.js.
 - Elites only spawn on floors that are not multiples of 5, and the Guardian star needs a floor that ends in 0, so farming a floor like 25 can only add the Relic gear star (about 1 in 160 guardians).
 
+## Hotfix after v184: Equip best swapped strong worn gear for weak spares (Kyvia, 25 Dec 2026)
+
+- `bestKit` left out worn pieces that need more power levels than the wearer has, so any weak spare looked better, and the strong piece could not go back on. It happens after a Rekindle (power levels go to 1, gear stays on) and after Temper lifts a worn piece past its wearer. Worn pieces now always compete on strength; pieces from the pack still need the power level. Item strength is unchanged. Client only, no patch note, so no pop-up. Test: tests/equipbest.test.js.
+
 ## v184: open any player's profile (John, 25 Dec 2026: "what about the option of viewing another players profile?")
 
 - Public profiles existed since v132 but only opened from the Players Guild list. Now every player name on the leaderboards, Hall of Fame, world boss and Gulp lists, Ember Ring standings and in chat opens one: `plink` / `whoLink` (markup, `data-seepf`) and `openPlayer` in ui.js. New lists of players should use `whoLink(name, cls, hc)`, or `plink(html, {id, n})` when the id is known.

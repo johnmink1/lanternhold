@@ -1,4 +1,4 @@
-/* lh-build 202612252234 */
+/* lh-build 202612260047 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3753,8 +3753,11 @@
   function lockedSlots(s, id) { return openPos(s, id).filter(p => slotLocked(s, id, p)).length; }
   function bestKit(s, id) {
     const m = memberById(id); if (!m || m.guest) return {};
-    const pool = s.bag.filter(it => usable(m.cls, it) && canWear(s, id, it) && (!wearer(s, it.uid) || (wearer(s, it.uid) === id && !it.lk)));
-    const open = openPos(s, id).filter(p => !slotLocked(s, id, p)), kit = {}, job = jobFree(s, id) && jobOf(s, id), jid = job && job.id;
+    // What they already wear always competes, even when it now needs more power levels than they have (a Rekindle sets
+    // power levels to 1, Temper raises the item level): taking it off for a weaker piece would leave no way to put it back.
+    const all = openPos(s, id), mine = it => { const w = wornAt(s, it.uid); return !!w && w[0] === id && all.includes(w[1]); };
+    const pool = s.bag.filter(it => usable(m.cls, it) && (mine(it) ? !it.lk : canWear(s, id, it) && (!wearer(s, it.uid) || (wearer(s, it.uid) === id && !it.lk))));
+    const open = all.filter(p => !slotLocked(s, id, p)), kit = {}, job = jobFree(s, id) && jobOf(s, id), jid = job && job.id;
     // a companion working a camp job keeps gear that helps that job
     const score = it => itemScore(it) + (jid && (it.jset === jid || (it.aff && it.aff.j === jid)) ? 10 : 0);
     const top = (type, n) => pool.filter(it => it.slot === type).sort((a, b) => score(b) - score(a)).slice(0, n);
