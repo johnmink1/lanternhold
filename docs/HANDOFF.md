@@ -19,6 +19,10 @@ Why: Kyvia lost her hires' Ring kits on a New Playthrough, and in the old Ring o
 - The Ring stays open after a New Playthrough (`startNP` keeps `grand.ring`).
 - Tests: `infra/test/ring.gear.test.js`, `ring.refund.test.js`, `tests/ui/ring.ui.js` (the real server code behind the game, via `tests/ui/ringworld.js`).
 
+## Hotfix after v185: tonic timers no longer move the fight (Kyvia, 25 Dec 2026)
+
+- The tonic chips under the fight changed width as they counted down, so the last ones hopped rows and the battle window resized. Timers in `paintTonics` are now clocks (9:59) and a hidden `::after` in style.css reserves the longest reading; the Snowball chip does the same. Any new countdown on the fight screen needs a fixed width too. Client only, no patch note, so no pop-up. Test: tests/ui/tonicbar.ui.js.
+
 ## Hotfix after v185: squished rows in the Hold works, Pip's wagon and Warden Sable's chest (John's screenshot, 25 Dec 2026)
 
 - v185 named the Ring's gear rows `.rgrow`, a class those three screens already used, so their text was squeezed into a 44px column beside a full-width button. The Ring's rows are now `.rgitem`; the Ring looks the same. Before naming a new class, grep style.css for it. Client only, no patch note, so no pop-up. Test: tests/ui/rows.ui.js.

@@ -1,4 +1,4 @@
-/* lh-build 202612260229 */
+/* lh-build 202612260255 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2044,7 +2044,7 @@
         (snow ? '<button class="tonic snowb" data-snow title="Throw a Snowball: the foe cannot strike for ' + L.XMAS_SNOW_S + ' seconds"><i class="sball"></i><span></span></button>' : '');
     }
     if (snow) { const q = box.querySelector('.snowb'); if (q) { q.disabled = sl > 0; q.querySelector('span').textContent = sl > 0 ? sl + 's' : '\u00d7' + snow; } }
-    box.querySelectorAll('.tonic.on').forEach(b => { const m = b.dataset.mer && mer.find(x => x[0] === b.dataset.mer); b.querySelector('span').textContent = fmtTime(m ? Math.max(0, (m[2] - now) / 1000) : L.tonicLeft(S, b.dataset.tonic, now)); });
+    box.querySelectorAll('.tonic.on').forEach(b => { const m = b.dataset.mer && mer.find(x => x[0] === b.dataset.mer); const t = Math.floor(m ? Math.max(0, (m[2] - now) / 1000) : L.tonicLeft(S, b.dataset.tonic, now)); b.querySelector('span').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); });
   }
   $('tonicbar').addEventListener('click', e => { if (e.target.closest('[data-snow]')) { const evs = []; if (L.throwSnow(S, Date.now(), evs)) { evs.forEach(xmEvent); paintTonics(); save(); } else toast('star', 'No one to throw at', S.foe && S.foe.world ? 'World bosses shrug off Snowballs.' : 'Wait for a foe that fights back.', ''); return; } const b = e.target.closest('[data-tonic]'); if (b) drink(b.dataset.tonic); });
   setInterval(paintTonics, 1000);
@@ -11119,7 +11119,7 @@
   window.addEventListener('pagehide', save);
   // v144: the debug handle (the live game state) only exists on a local test server. On the live site it let anyone set
   // their gold or script strikes from the browser console.
-  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
+  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, paintTonics, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
   // ---------- v178 Lantern look (John, 24 Dec 2026: "less cluttered and easier to follow", "more themed with the game") ----------
   // The top bar keeps the lamp, gold, Embers, To do and Menu. Everything else that sat there lives in the Menu; everything
   // waiting for the player (events, points to spend, quests, the chapter goal) is one list, the Notice Board. The real
