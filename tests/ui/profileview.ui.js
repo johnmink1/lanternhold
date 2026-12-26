@@ -23,7 +23,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test'
       if (/\/parties$/.test(p)) return ok({ me: ME, parties: [] });
       if (/\/chat$/.test(p)) return ok({ me: ME, msgs: q.get('ch') === 'dm' ? [{ id: '2', from: KY, name: 'Kyvia', cls: 'rogue', text: 'psst', to: ME, toName: 'Test' }] : q.get('ch') === 'global' ? [{ id: '1', from: KY, name: 'Kyvia', cls: 'rogue', text: 'hello all' }] : [] });
       if (/\/boss$/.test(p)) { const now = Date.now(); return ok({ w: { id: '2026-12-25', start: now - 864e5, end: now + 864e5, live: true, next: 0 }, total: 5e9, n: 2, top: [{ name: 'Kyvia', cls: 'rogue', score: 4e9 }], me: { score: 0, last: 0, cl: false, pb: 0 }, prev: { id: '2026-12-18', score: 0, last: 0, cl: false } }); }
-      if (/\/arena$/.test(p)) return ok({ me: Object.assign(ringRow(ME, 'Test', 'mage', 1000), { ms: 0, pk: 1000, ll: 0, en: 5, rc: {}, rep: [3], tr: 1000 }), rank: 2, n: 2, top: [ringRow(KY, 'Kyvia', 'rogue', 1240), ringRow(ME, 'Test', 'mage', 1000)], foes: [ringRow(KY, 'Kyvia', 'rogue', 1240)], skills: [], skcost: [], slots: [2, 2], tfoes: [], ttop: [] });
+      if (/\/arena$/.test(p)) return ok({ me: Object.assign(ringRow(ME, 'Test', 'mage', 1000), { ms: 0, pk: 1000, ll: 0, en: 5, rc: {}, rep: [3], tr: 1000 }), rank: 2, n: 2, top: [ringRow(KY, 'Kyvia', 'rogue', 1240), ringRow(ME, 'Test', 'mage', 1000)], foes: [ringRow(KY, 'Kyvia', 'rogue', 1240)], skills: [], skcost: [], slots: [2, 2], tfoes: [], ttop: [], gear: { fam: {}, sig: {}, order: {} } });
       if (/\/heroes$/.test(p)) { asked.push(q.toString()); if (hold) await new Promise(r => setTimeout(r, hold)); const hit = q.get('v') === KY || q.get('n') === 'Kyvia'; 
         if (q.get('n') === 'Ashfall') return ok({ hero: q.get('m') === 'hc' ? Object.assign({}, KYVIA, { name: 'Ashfall', cls: 'tank', hc: 1 }) : null });
         if (q.get('n') === 'Test') return ok({ hero: Object.assign({}, KYVIA, { name: 'Test', cls: 'tank' }) });
@@ -63,7 +63,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test'
     }
     if (mode === 'new') {
       await pg.evaluate(() => document.querySelector('[data-tab="ring"]').click()); await pg.waitForTimeout(400);
-      await pg.evaluate(() => document.querySelector('[data-rv="top"]').click()); await pg.waitForSelector('.ringtop .plink'); await shot('ring');
+      await pg.evaluate(() => { document.querySelector('[data-rv="top"]').click(); document.querySelector('[data-rtop="duel"]').click(); }); await pg.waitForSelector('.ringtop .plink'); await shot('ring');
       await pg.locator('.ringtop li').first().click(); await profile('Ember Ring name opens the profile'); await clear(pg);
       // A window closed while the profile loads must not pop back open.
       hold = 700; await pg.locator('.ringtop li').first().click(); await clear(pg); await pg.waitForTimeout(1300); T.ok(!(await text()), tag + 'closing while it loads keeps it closed'); hold = 0;

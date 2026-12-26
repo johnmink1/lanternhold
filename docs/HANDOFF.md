@@ -1,10 +1,23 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) is on its release PR; the next free number is v185. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) shipped 25 Dec 2026; v185 (the Ember Ring overhaul) is being built on `claude/project-thread-chh2ih` and waits for John's go; the next free number is v186. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
+
+## v185: the Ember Ring overhaul (John, 26 Dec 2026: "I want to overhaul the PVP", picked "Build, forged gear stronger"; "make sure we refund laurels", "adding in NPC opponents", "the gauntlet idea ... having a leaderboard")
+
+Why: Kyvia lost her hires' Ring kits on a New Playthrough, and in the old Ring one kit rank on every piece won 80% of duels.
+
+- **Server first, then the game.** The new game against the old server says "being rebuilt"; old game tabs against the new server still show and fight, but can't buy kits. Code-only update of `lanternhold-arena` (two files in the zip), no new routes, tables or permissions.
+- Gear is the player's (`gi` on the Ring row: `[uid, family, slot, upgrades, forged]`), worn through the lineup `tm`. Teammates are a class plus an optional companion look, so nothing is tied to a companion id. `cleanLine` checks every lineup. Other new fields: `bp` blueprints, `fe` Ring iron, `ou` saved outfits (not `of`, a DynamoDB reserved word), `bw` wins since a blueprint, `nw` NPC wins, `ga` Gauntlet, `sb` season blueprint given, `rfd` Laurels refunded.
+- Rows move over the first time their owner loads the Ring (`own` -> `refund`, one conditional write): old kit, companion kits and Mastery paid back in full, starter outfit given. Rows not moved yet fight in the starter outfit. Ring skills stay learned.
+- The old class circle (+4%/-4%) is gone: its labels were often wrong. Every label now comes from fighting the match out (`odds`, 30 fights a label, 120 on the scout screen).
+- Numbers (sim, final): duel class win rates 40-57% with the free ability, 44-55% with full skills; families 49-56% in duels. Forged vs equal shop gear 58% duels / 61% teams; +5 vs +0 58% / 61%; both 66% / 71%. Best answer to a random team from 40 tries: 79%. Iterated best responses never found a team without an answer (each strong team loses 60-90% to its counter).
+- Gauntlet (`npcTeam(seed, stage)`): starter teams fall around stage 5, full shop gear around 9, forged +5 around 13-15 (three in four at 13 with a good outfit). 3 runs a day, start 4 stages below the week's best, stages pay once a week. Daily NPC teams are the same generator at stages 2, 5, 8, 11, 13; the champion is 14 with three signature pieces.
+- The Ring stays open after a New Playthrough (`startNP` keeps `grand.ring`).
+- Tests: `infra/test/ring.gear.test.js`, `ring.refund.test.js`, `tests/ui/ring.ui.js` (the real server code behind the game, via `tests/ui/ringworld.js`).
 
 ## Hotfix after v183: the region mastery page kept still (John, 25 Dec 2026: "is the region mastery updating?")
 
@@ -127,7 +140,7 @@ John, 27 Nov 2026 17:14 UTC, after v142: "no more game updates outside of QoL an
 | `lanternhold-music/` | The music renderer. |
 | `infra/lanternhold-accounts.yaml` | CloudFormation stack `lanternhold` in us-east-1. It holds Cognito, DynamoDB, the HTTP API and the inline Lambdas. |
 | `infra/lambda/*.js` | Lambda sources: heroes, market, mail, admin, profile, warden, exchange, store, perks, authchal, wixlogin, invite, worldboss, looks, reset, loot. `python3 infra/build.py` minifies them into the YAML. The inline limit is 4 KB each. |
-| `infra/chat`, `infra/ring` | Chat and Ember Ring (PvP) server code. |
+| `infra/chat`, `infra/ring` | Chat and Ember Ring (PvP) server code. The Ring is two files: `fight.js` (rules, gear tables, NPC teams, no storage; the wiki reads it) and `index.js` (storage and routes). |
 
 This repo also publishes the site: `.github/workflows/deploy.yml` builds `lanternhold/` plus the wiki and deploys GitHub Pages (custom domain lanternhold.born2gamellc.com) on every push to `main` that touches the game or wiki, or on demand (workflow_dispatch).
 

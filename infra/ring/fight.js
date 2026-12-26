@@ -10,15 +10,15 @@
 // shop: sold for Laurels. The other families only come from blueprints. Tuned in the sim: see docs/HANDOFF.md, v185.
 const SLOT = ['Arms', 'Helm', 'Mail', 'Charm'];
 const FAM = {
-  bulwark: { n: 'Bulwark', shop: 1, fx: { armor: .047 } },
-  keen: { n: 'Keen Eye', shop: 1, fx: { crit: .11 } },
-  blood: { n: 'Bloodbound', shop: 1, fx: { leech: .057 } },
-  stone: { n: 'Stoneveil', shop: 1, fx: { open: .071 } },
-  sunder: { n: 'Sunder', shop: 1, fx: { pen: .11 } },
-  thorn: { n: 'Thornguard', fx: { reflect: .034, hp: .0085 } },
-  wind: { n: 'Windstep', fx: { dodge: .037 } },
-  grave: { n: 'Gravebite', fx: { bleed: .046, wound: .08 } },
-  ember: { n: 'Emberheart', fx: { power: .085, at: .007 } },
+  bulwark: { n: 'Bulwark', t: 'Take less damage', shop: 1, fx: { armor: .047 } },
+  keen: { n: 'Keen Eye', t: 'More critical hits', shop: 1, fx: { crit: .11 } },
+  blood: { n: 'Bloodbound', t: 'Heal from the damage you deal', shop: 1, fx: { leech: .057 } },
+  stone: { n: 'Stoneveil', t: 'Start each fight with a shield', shop: 1, fx: { open: .071 } },
+  sunder: { n: 'Sunder', t: 'Cut through armor and hit harder', shop: 1, fx: { pen: .11 } },
+  thorn: { n: 'Thornguard', t: 'Return part of every blow', fx: { reflect: .034, hp: .0085 } },
+  wind: { n: 'Windstep', t: 'Dodge more blows', fx: { dodge: .037 } },
+  grave: { n: 'Gravebite', t: 'Hits bleed, and the foe heals less', fx: { bleed: .046, wound: .08 } },
+  ember: { n: 'Emberheart', t: 'Abilities hit and heal harder', fx: { power: .085, at: .007 } },
 };
 const STEP = [0, 1, 2.5, 3.5, 6];
 // Forged pieces are stronger (John's pick, 26 Dec 2026): their family effect counts more, and each adds health and attack.
@@ -319,4 +319,4 @@ const climbStart = best => Math.max(1, best - LEAD + 1);
 // What a stage pays the first time each week: [Laurels, Ring iron, a blueprint].
 const climbPay = s => [Math.min(15, 3 + (s >> 1)), Math.min(12, 2 + Math.floor(s / 3)), s % 5 === 0 && s <= 20 ? 1 : 0];
 
-module.exports = { npcTeam, npcs, NPC_CHAMP, dayOf, weekOf, weekEnd, RUNS, LEAD, gauntlet, climbStart, climbPay, SLOT, FAM, STEP, FORGED, UPMAX, UPST, SIG, isSig, okGear, gearFx, ROGUE_CRIT, NATURE, SK, SKB, FREE, SKCOST, LO_A, LO_P, RBASE, CLS, TPOS, ORDER, owned, loadout, stats, fighter, battle, duel, teamFight, rng, hash, odds, band };
+module.exports = { npcTeam, npcs, DAILY, CHAMP, NPC_CHAMP, dayOf, weekOf, weekEnd, RUNS, LEAD, gauntlet, climbStart, climbPay, SLOT, FAM, STEP, FORGED, UPMAX, UPST, SIG, isSig, okGear, gearFx, ROGUE_CRIT, NATURE, SK, SKB, FREE, SKCOST, LO_A, LO_P, RBASE, CLS, TPOS, ORDER, owned, loadout, stats, fighter, battle, duel, teamFight, rng, hash, odds, band };

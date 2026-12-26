@@ -2199,7 +2199,7 @@
     { id: 'buy',      lv: 5,  name: 'Market: buying',    icon: 'coin',   desc: 'Buy gear other players have listed.' },
     { id: 'jobs',     lv: 6, name: 'Camp jobs',         icon: 'hammer', desc: 'Put resting companions to work. One job to start, then more at hero levels 10, 15, 20, 25 and 30.' },
     { id: 'guild',    lv: 8, name: 'Players Guild',     icon: 'crown',  desc: 'Recruit other players\u2019 heroes into your party.' },
-    { id: 'ring',     lv: 6, name: 'The Ember Ring',    icon: 'duel',   desc: 'Duel other players\u2019 parties for Laurels.' },
+    { id: 'ring',     lv: 6, name: 'The Ember Ring',    icon: 'duel',   desc: 'Outfit a team and fight other players and NPCs.' },
     { id: 'sell',     lv: 12, name: 'Market: selling',   icon: 'coin',   desc: 'Sell and send gear, and trade on the Sigil exchange.' },
     { id: 'rekindle', lv: 15, name: 'Rekindling',        icon: 'star',   desc: 'Start a new descent from floor ' + REKINDLE_FLOOR + ' or deeper for Embers and Kindling.' },
     { id: 'boss',     lv: 12, name: 'World boss',        icon: 'skull',  desc: 'Join the weekend assaults on the shared world boss.' },
@@ -5993,6 +5993,7 @@
     // v143 (John, 27 Nov 2026): a Hardcore hero has its own NP+ tier (GET /np?hc=1). The run's death and lost-gear counts
     // stay (the server refuses a Hardcore save whose counts go down); carried gear and the Lost Pack belong to the old
     // tier and go with it.
+    const ring = canUse(s, 'ring');
     const hc = s.hc ? Object.assign(hcNorm(s.hc), { carry: {}, pack: null, dyingLoad: null }) : null;
     for (const k of Object.keys(s)) delete s[k];
     Object.assign(s, newState(), keep);
@@ -6001,7 +6002,7 @@
     s.stats = Object.assign(newState().stats, keep.stats || {}); s.stats.np = (s.stats.np || 0) + 1;
     s.story = { seen: {}, queue: [] };
     s.hxp = 0; s.attr = {};
-    s.grand = {};
+    s.grand = ring ? { ring: 1 } : {}; // the Ember Ring stays open (v185): nothing in it comes from dungeon power
     s.mode = 'multi'; registerHero(s);
     s.levels.you = 1; s.party[0] = 'you'; if (!s.unlocked.includes('you')) s.unlocked.unshift('you');
     npcMigrate(s); registerHero(s);
@@ -6962,15 +6963,15 @@
 
   // -- The Ember Ring (PvP) --
   Q({ id: 'duel3', c: 'ring', ev: 'duel', n: 3, w: 6, g: qOn('ring'), u: d => d.id, t: q => 'Battle ' + q.n + ' different players in the Ember Ring', go: 'ring' });
-  Q({ id: 'duel5', c: 'ring', ev: 'duel', n: 5, w: 5, g: qOn('ring'), t: q => 'Fight ' + q.n + ' duels in the Ember Ring', go: 'ring' });
-  Q({ id: 'win2', c: 'ring', ev: 'duel', n: 2, w: 6, g: qOn('ring'), m: d => d.win, t: q => 'Win ' + q.n + ' duels in the Ember Ring', go: 'ring' });
-  Q({ id: 'winup', c: 'ring', ev: 'duel', n: 1, w: 6, g: qOn('ring'), m: d => d.win && d.up, t: () => 'Beat a hero rated higher than you in the Ring', go: 'ring' });
-  Q({ id: 'winedge', c: 'ring', ev: 'duel', n: 1, w: 6, g: qOn('ring'), m: d => d.win && d.edge > 0, t: () => 'Win a duel where your class has the advantage', go: 'ring' });
-  Q({ id: 'wincounter', c: 'ring', ev: 'duel', n: 1, w: 7, g: qOn('ring'), m: d => d.win && d.edge < 0, t: () => 'Win a duel against a class that counters yours', go: 'ring' });
-  Q({ id: 'duelcls', c: 'ring', ev: 'duel', n: 3, w: 5, g: qOn('ring'), u: d => d.cls, t: q => 'Duel heroes of ' + q.n + ' different classes', go: 'ring' });
+  Q({ id: 'duel5', c: 'ring', ev: 'duel', n: 5, w: 5, g: qOn('ring'), t: q => 'Fight ' + q.n + ' times in the Ember Ring', go: 'ring' });
+  Q({ id: 'win2', c: 'ring', ev: 'duel', n: 2, w: 6, g: qOn('ring'), m: d => d.win, t: q => 'Win ' + q.n + ' fights in the Ember Ring', go: 'ring' });
+  Q({ id: 'winup', c: 'ring', ev: 'duel', n: 1, w: 6, g: qOn('ring'), m: d => d.win && d.up, t: () => 'Beat a player rated higher than you in the Ring', go: 'ring' });
+  Q({ id: 'winedge', c: 'ring', ev: 'duel', n: 1, w: 6, g: qOn('ring'), m: d => d.win && d.edge > 0, t: () => 'Win a Ring fight marked You are favored', go: 'ring' });
+  Q({ id: 'wincounter', c: 'ring', ev: 'duel', n: 1, w: 7, g: qOn('ring'), m: d => d.win && d.edge < 0, t: () => 'Win a Ring fight marked Tough fight', go: 'ring' });
+  Q({ id: 'duelcls', c: 'ring', ev: 'duel', n: 3, w: 5, g: qOn('ring'), m: d => !!d.cls, u: d => d.cls, t: q => 'Duel heroes of ' + q.n + ' different classes', go: 'ring' });
   Q({ id: 'wineven', c: 'ring', ev: 'duel', n: 1, w: 5, g: qOn('ring'), m: d => d.win && d.even, t: () => 'Win an Even match in the Ring', go: 'ring' });
   Q({ id: 'ringskill', c: 'ring', ev: 'ringskill', n: 1, w: 5, g: qOn('ring'), t: () => 'Learn or rank up a Ring skill with Laurels', go: 'ring' });
-  Q({ id: 'ringkit', c: 'ring', ev: 'ringkit', n: 1, w: 5, g: qOn('ring'), t: () => 'Claim or upgrade a piece of Ringwarden kit', go: 'ring' });
+  Q({ id: 'ringkit', c: 'ring', ev: 'ringkit', n: 1, w: 5, g: qOn('ring'), t: () => 'Buy, forge or upgrade a piece of Ring gear', go: 'ring' });
   Q({ id: 'ringdef', c: 'ring', ev: 'ringdef', n: 2, w: 5, g: qOn('ring'), t: q => 'Have your hero beat ' + q.n + ' challengers while it guards the Ring', go: 'ring' });
 
   // -- The Trading Post --
@@ -7026,7 +7027,7 @@
   Q({ id: 'oldguard', c: 'guard', ev: 'kill', n: 3, w: 5, g: qAt(41), m: (d, s) => qFoe(d) && d.foe.boss && d.f <= qTop(s) - 30, t: q => 'Defeat ' + q.n + ' guardians at least 30 floors above your deepest' });
   Q({ id: 'guestwin', c: 'guild', ev: 'kill', n: 3, w: 5, g: qOn('guild'), m: qKill((f, s) => f.boss && s.party.some(id => id && isGuest(s, id))), t: q => 'Defeat ' + q.n + ' guardians with another player’s hero in your party', go: 'guild' });
   Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, add: packN, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry NP+ marks' });
-  Q({ id: 'ringtop', c: 'ring', ev: 'duel', n: 1, w: 5, g: qOn('ring'), m: d => d.top10, t: () => 'Duel a hero from the top ten of the Ring standings', go: 'ring' });
+  Q({ id: 'ringtop', c: 'ring', ev: 'duel', n: 1, w: 5, g: qOn('ring'), m: d => d.top10, t: () => 'Fight a player from the top ten of the Ring standings', go: 'ring' });
   Q({ id: 'bagup', c: 'skill', ev: 'bag', n: 1, w: 5, g: s => (s.bagUps || 0) < BAG_UPS_MAX && (s.kindling || 0) >= bagUpCost(s), t: () => 'Spend Kindling to make your pack bigger' });
   Q({ id: 'dustspend', c: 'ench', ev: 'dustspend', n: 0, ds: 1, w: 5, g: qAt(10), add: d => d.n, t: q => 'Spend ' + fmtQ(q.n) + ' Dust moving enchants', go: 'ench' });
   Q({ id: 'tonic_luck', c: 'store', ev: 'tonic', n: 1, w: 4, g: qAt(5), m: d => d.id === 't_gold' || d.id === 't_loot', t: () => 'Drink a Prospector’s Luck or a Seeker’s Charm', go: 'store' });

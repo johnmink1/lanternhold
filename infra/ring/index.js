@@ -153,7 +153,7 @@ const npub = x => ({ id: x.id, n: x.n, npc: 1, dif: x.dif, champ: x.champ || 0, 
 const SKILLS = F.SK.map(s => ({ id: s.id, c: s.c, k: s.k, n: s.n, fx: s.fx, v: s.v, cd: s.cd || 0 }));
 const TEAM = { pos: F.TPOS };
 const MATCH = { beats: { tank: [], healer: [], rogue: [], mage: [], necro: [], paladin: [] }, adv: 0, why: {}, nature: F.NATURE };
-const CATALOG = { fam: FAM, sig: SIG, step: F.STEP, forged: F.FORGED, upmax: F.UPMAX, upst: F.UPST, price: PRICE, scrap: SCRAP, max: GMAX, order: F.ORDER, iron: IRON };
+const CATALOG = { base: F.RBASE, fam: FAM, sig: SIG, step: F.STEP, forged: F.FORGED, upmax: F.UPMAX, upst: F.UPST, price: PRICE, scrap: SCRAP, max: GMAX, order: F.ORDER, iron: IRON };
 // NPC teams beaten today and the champion beaten this week.
 const beaten = (x, now) => { const a = x.nw || {}; return (a.d === F.dayOf(now) ? a.t || [] : []).concat(a.w === F.weekOf(now) ? ['w'] : []); };
 // Gauntlet: this week's best and when it was reached, runs used today, the running climb's next stage (0 = no run),

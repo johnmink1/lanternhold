@@ -1941,7 +1941,7 @@
       ['relic', 'Sigils', sgn || (signedIn() ? '0' : 'Sign in'), 'Lanternholder, looks, Bag of Holding, campfire spots and packs.', 'Daily quests, rare finds in chests and guardians, world boss weekends.'],
       ['relic', 'Rift tokens', fmt(S.wbTok || 0), 'A world boss Mythic of any set at the Rift Gate (' + L.WB_TOKEN_COST + ' each).', 'World boss weekends, by your damage.'],
       ['relic', 'Boss shards', fmt(sh), 'Upgrading world boss Mythic gear. Trade them under Market, Boss shards.', 'World boss weekends.'],
-      ['duel', 'Laurels', 'In the Ring', 'Ring skills in the Ember Ring (PvP).', 'Ember Ring duels and team battles.'],
+      ['duel', 'Laurels', 'In the Ring', 'Ring gear, upgrades, blueprints and Ring skills in the Ember Ring (PvP).', 'Fights in the Ember Ring.'],
     ];
     modal('<div class="maphead"><div><h2>Your wallet</h2><small>Everything you collect, what it buys and where it comes from.</small></div><button class="iconbtn" id="wl-x" aria-label="Close">&times;</button></div>' +
       '<div class="wallet">' + rows.map(([ic, n, v, buy, from]) => '<div class="wrow">' + icon(ic) + '<div><b>' + n + '<em>' + esc(String(v)) + '</em></b><small><span>Buys:</span> ' + buy + '</small><small><span>From:</span> ' + from + '</small></div></div>').join('') + '</div>' +
@@ -4103,7 +4103,7 @@
     modal('<div class="center npconfirm"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-star"/></svg><h2>Start NP+' + t + '?</h2>' +
       '<p>This starts the whole story over from floor 1. It can not be undone.</p></div>' +
       '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold and Dust</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
-      '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring rating and Rift tokens</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
+      '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Rift tokens</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
       '<p class="note">At NP+' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the NP+' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
       '<label class="field">Type NP+' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
       '<div class="row"><button class="btn" id="m-yes" disabled>Start NP+' + t + '</button><button class="btn ghost" id="m-no">Not yet</button></div>', m => {
@@ -5288,7 +5288,7 @@
     places: { n: 'Around the Hold', i: 'lamp', d: 'Quick trips to the shops, the Hold, Hold works, the damage test and camp.', w: 1, v: () => '', a: () => dC('ench', 'Enchanter') + dC('arm', 'Armorer') + dC('store', 'Store') + dC('hold', 'The Hold') + dC('works', 'Hold works') + dC('train', 'Damage test') + dC('go', 'Return to camp') },
     camp: { n: 'Camp', i: 'flame', d: 'Companions resting by the fire and their jobs.', v: () => { const n = (S.unlocked || []).filter(id => id !== 'you' && !S.party.includes(id)).length; return '<b class="dbig">' + n + ' <small>at camp</small></b><p>Companions out of the party work camp jobs</p>'; }, a: () => dLock('camp') || dT('camp', 'Camp') },
     boss: { n: 'World boss', i: 'skull', d: 'The weekend world boss and the Golden Loot Goblin.', v: () => { const b = $('wbbar'), g = $('gobbar'); const t = [b, g].filter(x => x && !x.hidden).map(x => esc(x.textContent.trim())).join(' · '); return t ? '<p>' + t + '</p>' : '<p class="dsub">No world boss right now. It comes on weekends.</p>'; }, a: () => dLock('boss') || dF('boss', 'World boss') },
-    ring: { n: 'Ember Ring', i: 'duel', d: 'Duels and team battles against other players.', v: () => '<p>Duels and team battles</p>', a: () => dLock('ring') || dT('ring', 'Go to the Ring') },
+    ring: { n: 'Ember Ring', i: 'duel', d: 'Team battles, duels, NPC teams and the Gauntlet.', v: () => '<p>Outfit a team and fight</p>', a: () => dLock('ring') || dT('ring', 'Go to the Ring') },
     market: { n: 'Market and mail', i: 'coin', d: 'Player market and your mailbox.', v: () => { const m = dTxt('mailn'); return '<p>' + (m ? '<span class="dgood">' + esc(m) + ' in your mailbox</span>' : 'Mailbox is empty') + '</p>'; }, a: () => dLock('buy') || dT('market', 'Market') + dF('mail', 'Mailbox') },
     guild: { n: 'Players Guild', i: 'crown', d: 'Players online and the hero board.', v: () => '<b class="dbig">' + esc(dTxt('onlinect') || '0') + ' <small>online</small></b>', a: () => dLock('guild') || dT('guild', 'Guild') },
     codex: { n: 'Codex', i: 'book', d: 'Titles, feats, relics, journal and leaderboard.', v: () => '<p>' + L.featCount(S) + ' feats · ' + Object.keys(S.relics || {}).length + '/' + L.RELICS.length + ' relics</p>', a: () => dT('codex', 'Codex') + dF('journal', 'Journal') + dF('board', 'Leaderboard') },
@@ -9000,14 +9000,24 @@
         'Open <b>Town</b>, <b>Market</b>. It opens for signed-in players.', '<b>Sell</b>: tap an item in Gear, choose <b>Sell on market</b>. Listings last a week.',
         '<b>Mail</b>: send to someone you recruited or chatted with, as a gift or for a price.',
         'Gold and gear have no real-money value.']],
-      ['The Ember Ring (PvP)', 'i:duel', 'Duel other players’ heroes, or fight their teams, for Laurels and rating. Opens at hero level ' + L.unlockOf('ring').lv + '.', [
-        'Open <b>Town</b>, <b>PvP</b> and press <b>Duel</b>. Only your own hero fights, with its class’s Ring health and attack. Dungeon gear and power, companions, tonics and Sigils never count.',
-        'You hold 10 challenges, one back every 30 minutes. Wins give rating and Laurels, losses a few Laurels. Your hero also defends while you are away. Rematches within a day pay less each time.',
-        'Each class has the <b>advantage</b> over two classes (+4% damage) and is <b>countered</b> by two (4% less). The Paladin has neither.',
-        'Laurels buy <b>Ring skills</b> (2 abilities and 2 passives in your loadout) and the <b>Ringwarden kit</b>, gear that works only in the Ring. <b>Edge</b> adds damage to other heroes and <b>Resolve</b> softens their blows. Tap a Ring number to see what yours does.',
-        'With all five kit pieces at +15, <b>Ring Mastery</b> ranks add 1% Ring health and attack each, up to 10.',
-        '<b>Team battles</b>: your hero and two of your own companions against another player’s team. The front fighter takes most of the blows. Companions wear their own Ring kit. A win pays 10 Laurels, a loss 4.',
-        '<b>Ring seasons</b> last a calendar month. The top 3 win the Ember Champion title and frame, the top 25 the Season Laurel emblem. Then every rating moves halfway back to 1,000.']],
+      ['The Ember Ring (PvP)', 'i:duel', 'Outfit a team of three with Ring gear and fight other players and NPC teams. Opens at hero level ' + L.unlockOf('ring').lv + ' and stays open through a New Playthrough.', [
+        'Open <b>Town</b>, <b>PvP</b>. Your hero and two teammates fight. You pick each teammate’s class, and they can borrow the name and look of a companion you own. Dungeon gear and power, tonics and Sigils never count.',
+        '<b>Scout</b> a foe before you fight: you see their gear and how often you would win. Then change your outfit to beat it.',
+        '<b>Teams</b> and <b>Duels</b> (hero against hero) are other players and move your rating. Rematches within a day pay less each time. Your team also defends while you are away.',
+        'You hold 10 challenges, one back every 30 minutes. Wins pay the most Laurels, losses a few. Fights also give Ring iron, and wins sometimes a blueprint.',
+        '<b>Ring seasons</b> last a calendar month. The top 3 duelists win the Ember Champion title and frame, the top 25 the Season Laurel emblem, and everyone who fought gets a Ring blueprint. Then every rating moves halfway back to 1,000.']],
+      ['Ring gear and the Forge', 'i:shield', 'PvP gear for all three fighters: what it does and how you get it.', [
+        'Each fighter wears <b>arms, helm, mail and a charm</b>. The gear is yours, not the fighter’s: move it between them as you like.',
+        'Nine families each do one thing, from blocking to bleeding. Two pieces of a family count for more, four for a lot more. Mix two pairs or wear a full set.',
+        '<b>Laurels</b> buy five of the families, upgrades up to +5, Ring skills and two blueprints a day.',
+        '<b>Forged</b> gear is stronger. It needs a <b>blueprint</b>, which you keep, and <b>Ring iron</b>. Break down spare Ring gear for more iron.',
+        'Six <b>signature pieces</b> have effects of their own. A fighter can wear one.',
+        '<b>Orders</b> tell a fighter whom to go for, or to guard the others. Save up to 3 outfits for different foes.']],
+      ['NPC teams and the Gauntlet', 'i:crown', 'Ring fights that are always open, against teams the game makes.', [
+        '<b>NPC teams</b>: five new ones a day, from easy to brutal, and one champion a week. Each pays once. They move no rating.',
+        '<b>The Gauntlet</b>: climb one NPC team after another, each stronger than the last. A run uses one challenge and ends at your first loss. You get 3 runs a day.',
+        'A run starts 4 stages below your best of the week. Stages pay the first time you clear them each week, and stages 5, 10, 15 and 20 give a blueprint.',
+        'Everyone climbs the same teams. The board shows the highest stage of the week and starts over every Monday.']],
       ['Leaderboards and Hall of Fame', 'i:crown', 'Where the standings live: Codex, Leaderboard.', [
         'Five boards: <b>Deepest</b> floor, <b>Hardcore</b>, <b>Eternal</b> (crystal depth), <b>Embers</b> (top 10 by Embers earned, all time) and the <b>Hall of Fame</b>.',
         'The Hall of Fame holds records: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more. On the feats board, a tie goes to whoever reached that count first.',
@@ -9123,6 +9133,15 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 185, date: 'December 2026', title: 'The Ember Ring, rebuilt', items: [
+      'PvP has its own gear now. Your hero and two teammates each wear four pieces, and what they wear decides the fight.',
+      'Nine gear families and six signature pieces. Buy gear with Laurels, or forge stronger pieces from blueprints.',
+      'Pick your teammates by class. Ring gear is yours and never leaves with a companion or a New Playthrough.',
+      'Scout a foe first: see their gear and your real chance to win.',
+      'Five NPC teams a day and a weekly champion.',
+      'The Gauntlet: climb NPC teams that keep getting harder, with a weekly leaderboard.',
+      'Laurels spent on the old Ring kits and Mastery are paid back in full.',
+    ] },
     { v: 184, date: 'December 2026', title: 'Meet the other delvers', items: [
       'Tap a player’s name on the leaderboards, in the Hall of Fame, the Ember Ring or the world boss list to see their profile.',
       'Tap a name in chat and choose View profile.',
@@ -10320,60 +10339,40 @@
       });
   }
   // ---------- The Ember Ring (PvP) ----------
-  // Only the player's own hero fights here, one on one, against the saved build of another player's hero.
-  // The server fights the duel (infra/ring/index.js); this part sends our build, shows challengers and class
-  // matchups, sells Ring skills and Ringwarden kit ranks for Laurels, keeps the skill loadout, plays the duel back
-  // and shows the Ring standings. No Sigils, no tonics. The skill list and matchups come from the server.
-  // Keep RING_KIT, ringGate, ringCost and the stat formula in step with infra/ring/index.js.
-  const RING_KIT = [
-    { id: 'helm', name: 'Helm', slot: 'head', R: 5, E: 0, hp: .02, at: 0 },
-    { id: 'hauberk', name: 'Hauberk', slot: 'chest', R: 7, E: 0, hp: .015, at: 0 },
-    { id: 'signet', name: 'Signet', slot: 'ring', R: 0, E: 5, hp: 0, at: .015 },
-    { id: 'greaves', name: 'Greaves', slot: 'legs', R: 3, E: 3, hp: .01, at: .01 },
-    { id: 'arms', name: 'Arms', slot: 'main', R: 0, E: 7, hp: 0, at: .02 },
-  ];
-  const RING_ARMS = { tank: 'Warhammer', healer: 'Censer', rogue: 'Twin Fangs', mage: 'Focus Rod', necro: 'Grave Scythe', paladin: 'Dawn Maul' };
-  const RING_MAX = 15, RING_EMAX = 10, RING_EINT = 30 * 6e4;
-  const ringGate = r => r >= 10 ? 1600 : r >= 5 ? 1300 : 0, ringCost = r => 60 + 30 * r;
-  const RING_TIER = r => r <= 0 ? ['Plain', 'common'] : r <= 5 ? ['Ironbound', 'rare'] : r <= 10 ? ['Emberforged', 'epic'] : ['Starwrought', 'set'];
+  // v185 (John, 26 Dec 2026): Ring gear decides the fight. Your hero and two teammates (picked by class) each wear four
+  // pieces, bought with Laurels or forged from blueprints; the gear is yours, not the fighter's. The server owns the rules
+  // (infra/ring/fight.js) and fights every duel, team battle, NPC team and Gauntlet stage (infra/ring/index.js); this part
+  // shows them, sends your choices and plays the fights back. Gear tables, prices, skills and odds all come with GET /arena,
+  // so nothing here needs keeping in step. No Sigils, no tonics, no dungeon power.
+  const RING_EMAX = 10, RING_EINT = 30 * 6e4;
   const RING_TITLES = [[1900, 'Riftbreaker'], [1700, 'Lanternsworn'], [1500, 'Gilded'], [1300, 'Emberborn'], [1100, 'Ironclad'], [0, 'Ashen']];
   const ringTitle = r => RING_TITLES.find(t => r >= t[0])[1];
-  // A rough strength score for "even match" hints: damage per hit times health, Edge and Resolve included.
-  const ringPower = s => s.at * (1 + s.E / (s.E + 300)) * s.hp / (1 - .5 * s.R / (s.R + 300));
-  const rg = { st: null, at: 0, view: 'foes', busy: false, err: '', sent: 0, tl: null, gid: '', topv: 'duel' };
-  // ---- Ring skills and class matchups (the data comes with GET /arena) ----
+  const TEAM_POS = ['Front', 'Middle', 'Back'];
+  const RING_CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin'];
+  const MATE_NAME = { tank: 'Shieldbearer', healer: 'Mender', rogue: 'Knife', mage: 'Emberhand', necro: 'Gravecaller', paladin: 'Oathsworn' };
+  // view: the tab. sub: what the Fight tab lists. scout: the foe being looked at { k: team|duel|npc|climb, id }.
+  // who, slot: the fighter and the slot open in the Armory. fs: the slot shown in the Forge.
+  const rg = { st: null, at: 0, view: 'fight', sub: 'team', scout: null, who: -1, slot: -1, fs: -1, busy: false, err: '', sent: 0, topv: 'team' };
+  // ---- Ring skills (the data comes with GET /arena) ----
   const CLS_NAME = c => L.CLASSES[c].name;
   const ringPc = x => Math.round(x * 1000) / 10 + '%';
   const ringSkill = id => (rg.st && rg.st.skills || []).find(s => s.id === id);
   function ringSkillText(s, r) {
     const v = s.v[Math.max(0, (r || 1) - 1)];
     return ({
-      hit: 'Strikes for ' + ringPc(v) + ' damage.', pierce: 'A radiant strike for ' + ringPc(v) + ' damage that never misses and ignores Resolve and armor.',
+      hit: 'Strikes for ' + ringPc(v) + ' damage.', pierce: 'A radiant strike for ' + ringPc(v) + ' damage that never misses and ignores armor.',
       stun: 'Hits for ' + ringPc(v) + ' damage and stuns: the foe loses its next turn.', heal: 'Restores ' + ringPc(v) + ' of max health. Used once you drop below 70%.',
       shield: 'Raises a shield that absorbs ' + ringPc(v) + ' of max health, with a light blow.', dot: 'Deals ' + ringPc(v) + ' of your attack on each of the foe\u2019s next 3 turns.',
       drain: 'Hits for ' + ringPc(v) + ' damage and heals you for all of it.', weaken: 'The foe deals ' + ringPc(v) + ' less damage for 4 turns.',
       ward: 'Take ' + ringPc(v) + ' less damage from the next 3 hits, with a light blow.', evade: 'Dodge the next ' + (v === 1 ? 'attack' : v + ' attacks') + ', with a light blow.',
       armor: 'Take ' + ringPc(v) + ' less damage.', reflect: 'Return ' + ringPc(v) + ' of the damage you take.', regen: 'Heal ' + ringPc(v) + ' of max health every turn.',
       crit: '+' + ringPc(v) + ' critical hit chance.', dodge: '+' + ringPc(v) + ' chance that attacks miss you.', power: 'Abilities hit and heal ' + ringPc(v) + ' harder.',
-      leech: 'Heal ' + ringPc(v) + ' of the damage you deal.', undying: 'Once per duel, survive a killing blow with ' + ringPc(v) + ' health.', execute: '+' + ringPc(v) + ' damage to foes under 30% health.',
+      leech: 'Heal ' + ringPc(v) + ' of the damage you deal.', undying: 'Once per fight, survive a killing blow with ' + ringPc(v) + ' health.', execute: '+' + ringPc(v) + ' damage to foes under 30% health.',
     })[s.fx] + (s.cd ? ' Every ' + s.cd + ' turns.' : '');
   }
-  const NATURE_TEXT = { tank: 'Sturdy: takes 10% less damage.', healer: 'Blessed: heals 1% each turn and takes 6% less damage.', rogue: 'Deadly: +8% critical chance, and crits hit harder.', mage: 'Arcane: abilities hit 10% harder.', necro: 'Hungry: heals 12% of the damage it deals.', paladin: 'Devoted: heals 0.5% each turn and takes 5% less damage. No class advantage or counter.' };
-  // 1 if a has the advantage over b, -1 if b counters a, 0 otherwise.
-  const ringEdge = (a, b) => { const m = rg.st && rg.st.match; if (!m) return 0; return m.beats[a].includes(b) ? 1 : m.beats[b].includes(a) ? -1 : 0; };
-  const ringWhy = (a, b) => (rg.st && rg.st.match.why[a + '>' + b]) || '';
+  const NATURE_TEXT = { tank: 'Sturdy: takes 10% less damage.', healer: 'Blessed: heals 1% each turn and takes 6% less damage.', rogue: 'Deadly: +8% critical chance, crits hit harder, and in team battles it goes for the weakest foe.', mage: 'Arcane: abilities hit 10% harder.', necro: 'Hungry: heals 12% of the damage it deals.', paladin: 'Devoted: heals 0.5% each turn and takes 5% less damage.' };
   const laurel = n => '<span class="laurel">' + icon('crown') + Number(n).toLocaleString('en-US') + '</span>';
-  // A Ring build: the log of a member's own damage and health (the hero by default), with no tonics, abilities or knocked-out state.
-  function ringBuild(id) {
-    id = id || 'you';
-    const keep = { t: S.tonic, d: S.down, a: S.abil, f: S.fx, p: S.pets, w: S.ttl };
-    let dps = 0, hp = 0;
-    // Hatchery pets, titles and Rallying Light do nothing in the Ember Ring (PvP stays apart from PvE).
-    try { S.tonic = {}; S.down = {}; S.abil = {}; S.fx = {}; S.pets = null; S.ttl = null; dps = L.memberDps(S, id, Date.now()) / (1 + L.leadBonus(S)); hp = L.maxHpOf(S, id); }
-    catch (e) {} finally { S.tonic = keep.t; S.down = keep.d; S.abil = keep.a; S.fx = keep.f; S.pets = keep.p; S.ttl = keep.w; }
-    const lg = x => Math.round(Math.log(1 + Math.max(0, x || 0)) * 10) / 10;
-    return { m: lg(dps), v: lg(hp) };
-  }
+  const iron = n => '<span class="laurel">' + icon('ingot') + Number(n).toLocaleString('en-US') + '</span>';
   const ringEnergy = me => me ? Math.max(0, RING_EMAX - Math.ceil(Math.max(0, me.et - Date.now()) / RING_EINT)) : 0;
   const ringIn = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m >= 60 ? Math.ceil(m / 60) + 'h' : m + 'm'; };
   async function loadRing(force) {
@@ -10382,12 +10381,11 @@
     rg.busy = true; rg.err = '';
     try {
       // The hero board row must exist first (it holds the name); publishing is quick and harmless.
-      if (Date.now() - rg.sent > 5 * 6e4) { try { await api('PUT', { name: S.hero.name, cls: S.hero.cls, side: S.hero.side, level: L.wearLv(S, 'you'), floor: S.maxFloorEver, ref: '', bp: L.buildCard(S) }, '/hero'); } catch (e) {} const t = rg.st ? teamLine() : null; await api('PUT', Object.assign(ringBuild(), t && t.length === 3 ? { tl: teamBody(t) } : {}), '/arena'); rg.sent = Date.now(); }
+      if (Date.now() - rg.sent > 5 * 6e4) { try { await api('PUT', { name: S.hero.name, cls: S.hero.cls, side: S.hero.side, level: L.wearLv(S, 'you'), floor: S.maxFloorEver, ref: '', bp: L.buildCard(S) }, '/hero'); } catch (e) {} await api('PUT', {}, '/arena'); rg.sent = Date.now(); }
       const st = await api('GET', null, '/arena'); if (!st) throw 0; rg.st = st; rg.at = Date.now();
-      fetchLooks((st.foes || []).map(f => f.id).concat((st.top || []).map(t => t.id))).then(n => { if (n) paintRing(); });
+      fetchLooks((st.foes || []).concat(st.tfoes || [], st.top || [], st.climb ? st.climb.top : []).map(f => f.id)).then(n => { if (n) paintRing(); });
       ringDefenseNews();
-      // a first visit: enter your strongest two companions as your team, so it can defend and be challenged
-      if (st.me && !st.me.tl) { const t = teamLine(); if (t.length === 3) { const u = await api('PUT', Object.assign(ringBuild(), { tl: teamBody(t) }), '/arena'); if (u && u.me) rg.st.me = u.me; } }
+      if (st.gift) toast('star', 'Ring Season ' + st.gift.no + ' is over', st.gift.bp ? 'Your reward for fighting: the ' + bpName(st.gift.bp) + ' blueprint.' : 'Your reward for fighting: 40 Ring iron.', 'feat');
     } catch (e) { rg.err = 'The Ring could not be reached right now. Try again in a minute.'; }
     rg.busy = false; paintRing();
   }
@@ -10404,18 +10402,6 @@
     if (w > 0 || l > 0) toast('shield', 'Your hero held the Ring', (w ? w + (w === 1 ? ' challenger beaten' : ' challengers beaten') : '') + (w && l ? ', ' : '') + (l ? l + ' lost' : '') + ' while you were away.' + (w ? ' +' + (w * 2) + ' Laurels.' : ''), w >= l ? 'feat' : '');
   }
   function ringFig(cls, hue, size) { return '<img class="ringspr" src="' + SP.spriteURL(cls, size || 3, hue || 0) + '" alt="">'; }
-  // v141 (John, 27 Nov 2026): every Ring number explains itself. Same formulas as strike() in infra/ring/index.js.
-  // Each class's Ring base [health, attack]; keep in step with RBASE in infra/ring/index.js.
-  const RING_BASE = { tank: [1420, 115], healer: [1250, 140], rogue: [970, 185], mage: [1000, 195], necro: [1140, 150], paladin: [1250, 155] };
-  const ringBase = c => RING_BASE[c] || RING_BASE.necro;
-  const ringEdgeOf = E => E / (E + 300), ringResOf = R => .5 * R / (R + 300);
-  const ringPct0 = x => Math.round(x * 1000) / 10 + '%';
-  const ringTipE = E => 'Edge ' + E + ': you deal ' + ringPct0(ringEdgeOf(E)) + ' more damage to other heroes. Each point adds a little less (Edge 100 is +25%, 300 is +50%). Ring kit pieces raise it.';
-  const ringTipR = R => 'Resolve ' + R + ': other heroes deal ' + ringPct0(ringResOf(R)) + ' less damage to you. Each point adds a little less, and it never blocks more than half (Resolve 100 is 12.5%, 300 is 25%). Radiant strikes ignore it.';
-  const ringCls = c => L.CLASSES[c] ? CLS_NAME(c) + 's start' : 'Heroes start'; // v141 hotfix: never throw on a missing class
-  const ringTipA = c => 'Ring attack: ' + ringCls(c) + ' at ' + ringBase(c)[1] + '. Dungeon gear and power never count here; attack ranks on Ring kit pieces raise it.';
-  const ringTipH = c => 'Ring health: ' + ringCls(c) + ' at ' + fmt(ringBase(c)[0]) + '. Dungeon gear and power never count here; health ranks on Ring kit pieces raise it.';
-  const ringNum = (t, v) => '<span class="rnum" data-tip="' + esc(t) + '" tabindex="0">' + v + '</span>';
   // v141 seasons: the season chip, the awards a hero has won, and the season box on the Standings tab.
   const ringDays = t => Math.max(1, Math.ceil((t - Date.now()) / 864e5));
   const ringSeasonNo = sn => { const [y, m] = sn.split('-').map(Number); return (y - 2026) * 12 + m - 11; };
@@ -10424,91 +10410,196 @@
   const ringAwards = sa => (sa || []).map(a => a.split(':')).sort().map(([sn, p]) => '<span class="rtitle sm raward" title="' + esc('Finished Ring Season ' + ringSeasonNo(sn) + ' in place ' + p) + '">S' + ringSeasonNo(sn) + ' #' + p + '</span>').join('');
   function ringSeasonBox(st) {
     const z = st.season; if (!z) return '';
-    let h = '<details class="rseasonbox"><summary>' + icon('star') + ' <b>Ring Season ' + z.no + '</b> ends in ' + ringSeasonEnds(z) + '</summary><p>The top 3 duelists win the <b>Ember Champion</b> title and frame, the top 25 the <b>Season Laurel</b> emblem, all for your profile. Then every duel and team rating moves halfway back to 1,000. Your best rating (for kit tiers) stays.</p></details>';
+    let h = '<details class="rseasonbox"><summary>' + icon('star') + ' <b>Ring Season ' + z.no + '</b> ends in ' + ringSeasonEnds(z) + '</summary><p>The top 3 duelists win the <b>Ember Champion</b> title and frame, the top 25 the <b>Season Laurel</b> emblem, all for your profile. Then every duel and team rating moves halfway back to 1,000. Everyone who fought gets a Ring blueprint.</p></details>';
     if (z.last && z.last.top.length) h += '<div class="rslast"><small>Ring Season ' + z.last.no + ' champions</small>' + z.last.top.slice(0, 3).map(t => '<span><i>' + t.p + '</i>' + (t.id ? plink(esc(t.n), { id: t.id, n: t.n }) : esc(t.n)) + ' ' + classTag(t.c) + ' <small>' + t.r.toLocaleString('en-US') + '</small></span>').join('') + '</div>';
     return h;
   }
-  function ringStatLine(s, all) { return ringNum(ringTipH(s.c), fmt(s.hp) + ' health') + ' &middot; ' + ringNum(ringTipA(s.c), fmt(s.at) + ' attack') + (s.E || all ? ' &middot; ' + ringNum(ringTipE(s.E || 0), 'Edge ' + (s.E || 0)) : '') + (s.R || all ? ' &middot; ' + ringNum(ringTipR(s.R || 0), 'Resolve ' + (s.R || 0)) : ''); }
-  // After a duel: roughly how much each side's Edge added and Resolve blocked (radiant strikes and poison skip both).
-  function ringSplit(r) {
-    const X = [r.a, r.b], o = [{ e: 0, b: 0 }, { e: 0, b: 0 }];
-    for (const [a, d, c, , tag] of r.log) {
-      if (!(d > 0) || c > 1) continue;
-      const k = tag && ringSkill(tag); if (k && k.fx === 'pierce') continue;
-      const e = ringEdgeOf(X[a].s.E || 0), rv = ringResOf(X[1 - a].s.R || 0);
-      o[a].e += d * e / (1 + e); o[1 - a].b += d * rv / (1 - rv);
+  // ---- Ring gear: names, what an outfit does, and the difference one piece makes ----
+  // A piece is [uid, family or signature, slot, upgrades, forged]; in other players' outfits the uid is left out.
+  const RG_ICON = ['main', 'head', 'chest', 'neck'], RG_SLOT = ['Arms', 'Helm', 'Mail', 'Charm'];
+  const RG_COL = { keen: '#ff9a5a', blood: '#ff6b6b', thorn: '#8fcf6a', bulwark: '#6cc4e8', grave: '#c78bff', ember: '#f5c242', sunder: '#e0b07a', wind: '#9fe3d2', stone: '#b9c0cc' };
+  const rgG = () => rg.st.gear, rgSig = f => rgG().sig[f];
+  const rgCol = f => RG_COL[f] || '#ffe08a';
+  const rgName = (f, s) => rgSig(f) ? rgSig(f).n : (rgG().fam[f] || { n: f }).n + ' ' + RG_SLOT[s];
+  const rgText = f => rgSig(f) ? rgSig(f).t : (rgG().fam[f] || { t: '' }).t + '.';
+  const bpParts = id => rgSig(id) ? [id, rgSig(id).slot] : [id.split('.')[0], +id.split('.')[1]];
+  const bpName = id => rgName(...bpParts(id));
+  const rgTile = (cls, f, s, forged) => { const r = rgSig(f) ? 'legend' : forged ? 'epic' : 'rare'; return '<div class="tile r-' + r + '"><img class="iimg" src="' + SP.itemIcon(cls, RG_ICON[s], r) + '" alt=""></div>'; };
+  // Same sums as gearFx() in infra/ring/fight.js, with the tables the server sent.
+  function rgFx(gs) {
+    const G = rgG(), o = {}, cnt = {}, add = (k, v) => { o[k] = (o[k] || 0) + v; }; let sig = 0;
+    for (const g of gs) {
+      const st = G.upst * g[3] + (g[4] ? G.forged.st : 0); add('hp', st); add('at', st);
+      if (rgSig(g[1])) { if (!sig) for (const k in rgSig(g[1]).fx) add(k, rgSig(g[1]).fx[k]); sig = 1; continue; }
+      const c = cnt[g[1]] = cnt[g[1]] || { n: 0, w: 0 }; c.n++; c.w += g[4] ? G.forged.fx : 1;
     }
-    const ln = (i, who) => [o[i].e >= 1 ? who + ' Edge: +' + fmt(Math.round(o[i].e)) + ' damage' : '', o[i].b >= 1 ? who + ' Resolve: ' + fmt(Math.round(o[i].b)) + ' blocked' : ''].filter(Boolean).join(' &middot; ');
-    const t = [ln(0, 'Your'), ln(1, esc(r.b.n) + '’s')].filter(Boolean);
-    return t.length ? '<p class="note small rdsplit">' + t.join('<br>') + '</p>' : '';
+    for (const f in cnt) for (const k in G.fam[f].fx) add(k, G.fam[f].fx[k] * G.step[cnt[f].n] * cnt[f].w / cnt[f].n);
+    return o;
   }
+  const RG_FX = [['armor', 'less damage taken'], ['open', 'health as an opening shield'], ['dodge', 'dodge chance'], ['reflect', 'of each blow returned'], ['crit', 'critical chance'], ['pen', 'armor cut'], ['power', 'ability power'], ['leech', 'of damage dealt healed'], ['bleed', 'of each hit again as bleeding'], ['wound', 'less healing for the foe'], ['execute', 'damage to foes under 30% health'], ['avenge', 'damage per fallen teammate'], ['undying', 'health left after a killing blow'], ['hp', 'health'], ['at', 'attack']];
+  const RG_ONCE = { bell: 'first blow stuns', quick: 'abilities ready two turns sooner', calm: 'can’t be stunned or weakened' };
+  const rgP = v => (Math.abs(v) < .01 ? Math.round(Math.abs(v) * 1e4) / 100 : Math.round(Math.abs(v) * 1000) / 10).toLocaleString('en-US') + '%';
+  // What an outfit gives, as chips; with `was`, only what changes against that outfit.
+  function rgChips(gs, was) {
+    const a = rgFx(gs), b = was ? rgFx(was) : {}, o = [];
+    for (const [k, t] of RG_FX) { const d = (a[k] || 0) - (b[k] || 0); if (Math.abs(d) >= .0005) o.push('<span class="' + (was ? d > 0 ? 'up' : 'dn' : '') + '">' + (d > 0 ? '+' : '&minus;') + rgP(d) + ' ' + t + '</span>'); }
+    for (const k in RG_ONCE) if (!!a[k] !== !!b[k]) o.push('<span class="' + (was ? a[k] ? 'up' : 'dn' : '') + '">' + (a[k] ? '' : 'No longer: ') + RG_ONCE[k] + '</span>');
+    return o.length ? '<div class="rgfx">' + o.join('') + '</div>' : was ? '<div class="rgfx"><span>Same as now</span></div>' : '';
+  }
+  // "4 Thornguard" or "2 Bloodbound, 1 Keen Eye, Dawnbell +5", from pieces with or without the uid.
+  function rgSum(g) {
+    if (!g || !g.length) return 'No Ring gear';
+    const n = {}, up = g.reduce((t, p) => t + p[p.length - 2], 0) / g.length, sig = [];
+    for (const p of g) { const f = p[p.length - 4]; if (rgSig(f)) sig.push(rgSig(f).n); else n[f] = (n[f] || 0) + 1; }
+    return Object.keys(n).sort((a, b) => n[b] - n[a]).map(f => n[f] + ' ' + rgG().fam[f].n).concat(sig).join(', ') + (up >= 1 ? ' +' + Math.round(up) : '') + (g.some(p => p[p.length - 1]) ? ' <i class="rgf" title="Has forged pieces">' + icon('hammer') + '</i>' : '');
+  }
+  // ---- your lineup ----
+  const rgPiece = u => rg.st.me.gi.find(g => g[0] === u);
+  const rgWorn = e => e.g.map(rgPiece).filter(Boolean);
+  const rgCls = e => e.you ? rg.st.me.c : e.c;
+  const rgMate = e => e.k && L.memberById(e.k);
+  const rgNm = e => e.you ? S.hero.name : e.n || MATE_NAME[e.c];
+  const rgHue = e => e.you ? lookHue(L.memberById('you')) : (rgMate(e) || {}).hue || 0;
+  const teamHue = (t, owner) => t.hero ? (owner === rg.st.me.id ? lookHue(L.memberById('you')) : outfitHue((looksCache[owner] || {}).k)) : ((L.memberById(t.id) || {}).hue || 0);
+  // Companions whose name and look a teammate can borrow: your own, not borrowed players.
+  const teamPool = c => (S.unlocked || []).filter(id => id !== 'you' && L.memberById(id) && L.memberById(id).cls === c && !L.isGuest(S, id) && L.lvl(S, id) > 0);
+  const rgLine = () => JSON.parse(JSON.stringify(rg.st.me.tm));
+  const rgStats = (c, gs) => { const f = rgFx(gs), b = ((rg.st.gear.base || {})[c]) || [0, 0]; return fmt(Math.round(b[0] * (1 + (f.hp || 0)))) + ' health &middot; ' + fmt(Math.round(b[1] * (1 + (f.at || 0)))) + ' attack'; };
+  // One fighter's card: mine (a lineup entry) or a foe's (from the server).
+  const mineCard = (e, i, on, act) => '<' + (act ? 'button data-rwho="' + i + '"' : 'div') + ' class="rgcard' + (on ? ' on' : '') + (e.you ? ' mine' : '') + '"><small>' + TEAM_POS[i] + '</small>' + ringFig(rgCls(e), rgHue(e), 3) + '<b>' + esc(rgNm(e)) + '</b>' + classTag(rgCls(e)) + '<small class="rgsum">' + rgSum(rgWorn(e)) + '</small></' + (act ? 'button' : 'div') + '>';
+  const foeCard = (t, i, owner) => '<div class="rgcard"><small>' + (i < 0 ? '' : TEAM_POS[i]) + '</small>' + ringFig(t.c, teamHue(t, owner), 3) + '<b>' + esc(t.n) + '</b>' + classTag(t.c) + '<small class="rgsum">' + rgSum(t.g) + '</small></div>';
+  const ODDS = { 1: ['easy', 'You are favored'], 0: ['even', 'Even match'], '-1': ['tough', 'Tough fight'] };
+  const oddsTag = od => '<i class="odds ' + ODDS[od][0] + '">' + ODDS[od][1] + '</i>';
+  // ---- the screens ----
   function paintRing() {
     const box = $('ringbox'); if (!box || typeof tab === 'undefined' || tab !== 'ring') return;
-    const intro = '<p class="note">Duel other players’ heroes one on one, or bring two of your companions for a team battle. Tonics and Sigils never count. Win Laurels and climb the standings.</p>';
-    if (!CL) { box.innerHTML = '<div class="ringempty"><h3>The Ember Ring (PvP)</h3>' + intro + '<p class="note">The Ring needs the online server.</p></div>'; return; }
-    if (!signedIn() || !S.hero) { box.innerHTML = '<div class="ringempty"><h3>The Ember Ring (PvP)</h3>' + intro + '<button class="btn" id="ring-in">Sign in to enter the Ring</button></div>'; $('ring-in').onclick = () => authForm('in'); return; }
+    const intro = '<p class="note">Outfit your hero and two teammates with Ring gear, then fight other players’ teams, duel their heroes, face NPC teams and climb the Gauntlet. Dungeon power and Sigils never count.</p>';
+    const empty = t => { box.innerHTML = '<div class="ringempty"><h3>The Ember Ring (PvP)</h3>' + intro + t + '</div>'; };
+    if (!CL) return empty('<p class="note">The Ring needs the online server.</p>');
+    if (!signedIn() || !S.hero) { empty('<button class="btn" id="ring-in">Sign in to enter the Ring</button>'); $('ring-in').onclick = () => authForm('in'); return; }
     const st = rg.st;
-    if (!st || !st.me) { box.innerHTML = '<div class="ringempty"><h3>The Ember Ring (PvP)</h3>' + intro + '<p class="note">' + (rg.err || 'Stepping into the Ring…') + '</p>' + (rg.err ? '<button class="btn small" id="ring-retry">Try again</button>' : '') + '</div>'; const b = $('ring-retry'); if (b) b.onclick = () => loadRing(true); return; }
-    const me = st.me, you = L.memberById('you'), en = ringEnergy(me), nextIn = me.et - Date.now() - (RING_EMAX - en - 1) * RING_EINT;
-    let h = '<div class="ringhead' + (myBanner() ? ' hasban' : '') + '">' + (myBanner() ? '<div class="rhban">' + bannerSVG(myBanner()) + '</div>' : '') + '<div class="rhfig">' + ringFig(you.cls, lookHue(you), 3) + '</div><div class="rhinfo"><div class="rhtop"><h3>The Ember Ring</h3><span class="rtitle rt-' + ringTitle(me.r).toLowerCase() + '">' + ringTitle(me.r) + '</span>' + ringAwards(me.sa) + '</div>' +
-      '<div class="rhrate"><b>' + me.r.toLocaleString('en-US') + '</b> rating' + (st.rank ? ' &middot; rank ' + st.rank + ' of ' + st.n : '') + (me.pk > me.r ? ' &middot; best ' + me.pk.toLocaleString('en-US') : '') + '</div>' +
-      '<div class="rhchips"><span title="Wins and losses">' + icon('sword') + me.w + '&ndash;' + me.l + '</span>' + '<span title="Laurels, spent on Ring skills and the Ringwarden kit">' + laurel(me.ll) + '</span>' +
-      ringSeasonChip(st) + '<span title="Challenges refill one every 30 minutes, up to 10" class="' + (en ? '' : 'out') + '">' + icon('flame') + en + '/' + RING_EMAX + (en < RING_EMAX ? ' <small>+1 in ' + fmtTime(Math.max(1, Math.ceil(nextIn / 1000))) + '</small>' : '') + '</span></div></div></div>' +
-      '<div class="seg ringseg">' + [['foes', 'Duels'], ['team', 'Team'], ['skills', 'Skills'], ['kit', 'Kit'], ['top', 'Standings']].map(v => '<button data-rv="' + v[0] + '"' + (rg.view === v[0] || (v[0] === 'team' && rg.view === 'tgear') ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
-    if (rg.view === 'foes') {
-      const ms = me.s, mp = ringPower(ms);
-      h += '<p class="note small ringbuild"><b>Your hero in the Ring:</b> ' + ringStatLine(ms, true) + '. Dungeon power never counts in the Ring: your class, Ring kit and Ring skills do.</p>';
-      h += st.foes.length ? '<div class="ringfoes">' + st.foes.map(f => {
-        const q = ringPower(f.s) / mp, odd = q > 1.35 ? ['tough', 'Tough fight'] : q < 0.75 ? ['easy', 'You are favored'] : ['even', 'Even match'];
-        const ed = ringEdge(you.cls, f.c), mu = ed > 0 ? '<span class="mu good" title="' + esc(ringWhy(you.cls, f.c)) + '">' + icon('star') + 'Your ' + CLS_NAME(you.cls).toLowerCase() + ' has the advantage</span>' : ed < 0 ? '<span class="mu bad" title="' + esc(ringWhy(f.c, you.cls)) + '">' + icon('shield') + 'Counters your ' + CLS_NAME(you.cls).toLowerCase() + '</span>' : '';
-        const rc = me.rc && me.rc[f.id], rq = rc ? (me.rep || [1, .5, .25, 0])[Math.min(rc[0], 3)] : 1;
-        const rm = !rc ? '' : rq > 0 ? '<span class="mu rep">' + icon('refresh') + 'Rematch: ' + Math.round(rq * 100) + '% rating and Laurels</span>' : '<span class="mu bad">' + icon('refresh') + 'Rematch pays nothing for ' + ringIn(rc[1] - Date.now()) + '</span>';
-        const brings = (f.lo ? f.lo.a.concat(f.lo.p) : []).map(id => { const k = ringSkill(id); return k ? k.n : ''; }).filter(Boolean);
-        return '<div class="ringfoe"><div class="rffig">' + (theirBanner(f.id) ? bannerSVG(theirBanner(f.id), 'rfban') : '') + ringFig(f.c, outfitHue((looksCache[f.id] || {}).k), 2) + '</div><div class="rfinfo"><div class="nm">' + esc(f.n) + (f.hc ? hcTag() : '') + ' ' + classTag(f.c) + '</div><small><span class="rtitle sm rt-' + ringTitle(f.r).toLowerCase() + '">' + ringTitle(f.r) + '</span> ' + f.r.toLocaleString('en-US') + ' &middot; ' + f.w + '&ndash;' + f.l + ' &middot; <i class="odds ' + odd[0] + '">' + odd[1] + '</i></small>' + (mu ? '<small>' + mu + '</small>' : '') + (rm ? '<small>' + rm + '</small>' : '') + (brings.length ? '<small class="brings">Brings ' + brings.map(esc).join(' &middot; ') + '</small>' : '') + '<small class="dim">' + ringStatLine(f.s) + '</small></div>' +
-          '<button class="btn small" data-duel="' + f.id + '"' + (en ? '' : ' disabled title="No challenges left. One returns every 30 minutes."') + '>Duel</button></div>';
-      }).join('') + '</div>' : '<p class="note">No other heroes have entered the Ring yet. Check back soon, or tell a friend to bring their hero.</p>';
-      h += '<div class="row"><button class="btn ghost small" id="ring-ref">' + icon('refresh') + ' New challengers</button></div>';
-    } else if (rg.view === 'team') {
-      h += teamView(me, you);
-    } else if (rg.view === 'tgear') {
-      h += teamGearView(me);
-    } else if (rg.view === 'skills') {
-      h += ringSkillsView(me, you.cls);
-    } else if (rg.view === 'kit') {
-      h += '<p class="note small">Ringwarden gear is separate from your dungeon gear and works only in the Ring. <b>Edge</b> adds damage against heroes (100 is +25%); <b>Resolve</b> softens their blows (100 blocks 12.5%, never more than half). Each point adds a little less than the one before. Each piece has ' + RING_MAX + ' ranks: Ironbound, then Emberforged (needs a best rating of 1,300), then Starwrought (1,600).</p><div class="ringkit">';
-      h += RING_KIT.map((p, i) => {
-        const r = me.k[i] || 0, t = RING_TIER(r), nt = RING_TIER(r + 1), g = ringGate(r), cost = ringCost(r);
-        const nm = (r ? t[0] + ' ' : 'Ringwarden ') + (p.id === 'arms' ? RING_ARMS[you.cls] : p.name) + (r ? ' <em>+' + r + '</em>' : '');
-        const fx = x => [p.R ? 'Resolve +' + p.R * x : '', p.E ? 'Edge +' + p.E * x : '', p.hp ? 'health +' + Math.round(p.hp * x * 1000) / 10 + '%' : '', p.at ? 'attack +' + Math.round(p.at * x * 1000) / 10 + '%' : ''].filter(Boolean).join(' &middot; ');
-        let act;
-        if (r >= RING_MAX) act = '<span class="rkmax">Mastered</span>';
-        else if (me.pk < g) act = '<span class="rklock" title="Reach a rating of ' + g.toLocaleString('en-US') + ' once to unlock ' + nt[0] + ' ranks">' + icon('lock') + g.toLocaleString('en-US') + ' rating</span>';
-        else act = '<button class="btn small" data-kit="' + i + '"' + (me.ll < cost ? ' disabled title="Not enough Laurels"' : '') + '>' + (r ? 'Upgrade' : 'Claim') + ' ' + laurel(cost) + '</button>';
-        return '<div class="ringpiece r-' + t[1] + '"><div class="tile r-' + t[1] + (r ? '' : ' ghost') + '"><img class="iimg" src="' + SP.itemIcon(you.cls, p.slot, r ? t[1] : 'common') + '" alt=""></div><div class="rpinfo"><b>' + nm + '</b><small>' + (r ? fx(r) : 'Not claimed yet') + '</small>' + (r < RING_MAX ? '<small class="dim">Next rank: ' + fx(1) + '</small>' : '') + '</div><div class="rpact">' + act + '</div></div>';
-      }).join('') + '</div>';
-      h += ringMasteryRow(me);
-    } else {
-      h += ringSeasonBox(st);
-      h += '<div class="seg ringseg tmtopseg">' + [['duel', 'Duels'], ['team', 'Teams']].map(v => '<button data-rtop="' + v[0] + '"' + (rg.topv === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
-      if (rg.topv === 'team') {
-        const tt = st.ttop || [];
-        h += tt.length ? '<ol class="ringtop tmtop">' + tt.map((t, i) => '<li class="' + (t.id === me.id ? 'me' : '') + '"><span class="rk">' + (i + 1) + '</span><span class="tmtrio">' + t.t.map(x => ringFig(x.c, teamHue(x, t.id), 1)).join('') + '</span><span class="nm c-' + esc(t.c) + '">' + plink(esc(t.n), { id: t.id, n: t.n }) + '</span><span class="rtitle sm rt-' + ringTitle(t.tr).toLowerCase() + '">' + ringTitle(t.tr) + '</span><b>' + t.tr.toLocaleString('en-US') + '</b><small>' + t.tw + '&ndash;' + t.tx + '</small></li>').join('') + '</ol>' : '<p class="note">No team battles yet. The first win puts your team on top.</p>';
-        h += '<p class="note small">Every team starts at 1,000 team rating. Beating a higher-rated team is worth more.</p>';
-        box.innerHTML = h; return;
-      }
-      h += st.top.length ? '<ol class="ringtop">' + st.top.map((t, i) => '<li class="' + (t.id === me.id ? 'me' : '') + '"><span class="rk">' + (i + 1) + '</span>' + ((t.id === me.id ? myBanner() : theirBanner(t.id)) ? bannerSVG(t.id === me.id ? myBanner() : theirBanner(t.id), 'tban') : '') + ringFig(t.c, outfitHue((looksCache[t.id] || {}).k), 1) + '<span class="nm c-' + esc(t.c) + '">' + plink(esc(t.n), { id: t.id, n: t.n }) + (t.hc ? hcTag() : '') + '</span><span class="rtitle sm rt-' + ringTitle(t.r).toLowerCase() + '">' + ringTitle(t.r) + '</span><b>' + t.r.toLocaleString('en-US') + '</b><small>' + t.w + '&ndash;' + t.l + '</small></li>').join('') + '</ol>' : '<p class="note">Nobody has fought yet. The first win puts you on top.</p>';
-      h += '<p class="note small">Everyone starts at 1,000. Beating a higher-rated hero is worth more. Heroes that defend well while their owner is away climb too.</p>';
-    }
+    if (!st || !st.me) { empty('<p class="note">' + (rg.err || 'Stepping into the Ring…') + '</p>' + (rg.err ? '<button class="btn small" id="ring-retry">Try again</button>' : '')); const b = $('ring-retry'); if (b) b.onclick = () => loadRing(true); return; }
+    // the server moves to the new Ring in its own deploy; until then, say so
+    if (!st.gear) return empty('<p class="note">The Ring is being rebuilt with new gear and opens again soon.</p>');
+    const me = st.me, you = L.memberById('you'), en = ringEnergy(me), nextIn = me.et - Date.now() - (RING_EMAX - en - 1) * RING_EINT, best = Math.max(me.r, me.tr);
+    let h = '<div class="ringhead' + (myBanner() ? ' hasban' : '') + '">' + (myBanner() ? '<div class="rhban">' + bannerSVG(myBanner()) + '</div>' : '') + '<div class="rhfig">' + ringFig(you.cls, lookHue(you), 3) + '</div><div class="rhinfo"><div class="rhtop"><h3>The Ember Ring</h3><span class="rtitle rt-' + ringTitle(best).toLowerCase() + '">' + ringTitle(best) + '</span>' + ringAwards(me.sa) + '</div>' +
+      '<div class="rhrate"><b>' + me.tr.toLocaleString('en-US') + '</b> team &middot; <b>' + me.r.toLocaleString('en-US') + '</b> duel rating</div>' +
+      '<div class="rhchips"><span title="Laurels: buy Ring gear, upgrades, blueprints and skills">' + laurel(me.ll) + '</span><span title="Ring iron: forges gear from blueprints">' + iron(me.fe) + '</span>' +
+      '<span title="Challenges refill one every 30 minutes, up to 10" class="' + (en ? '' : 'out') + '">' + icon('flame') + en + '/' + RING_EMAX + (en < RING_EMAX ? ' <small>+1 in ' + fmtTime(Math.max(1, Math.ceil(nextIn / 1000))) + '</small>' : '') + '</span>' + ringSeasonChip(st) + '</div></div></div>';
+    if (me.rfd > 0 && !localStorage.getItem('lh_ringrfd')) h += '<div class="rgback"><b>The Ring has new gear.</b> Your old Ring kits and Mastery were paid back: ' + laurel(me.rfd) + ' Laurels. You also got a free starter outfit. Ring skills and ratings stay.<button class="btn ghost small" data-rrfd="1">Got it</button></div>';
+    h += '<div class="seg ringseg rgtabs">' + [['fight', 'Fight'], ['armory', 'Armory'], ['forge', 'Forge'], ['skills', 'Skills'], ['top', 'Standings']].map(v => '<button data-rv="' + v[0] + '"' + (rg.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
+    h += rg.view === 'fight' ? (rg.scout ? scoutView(me) : fightView(me, en)) : rg.view === 'armory' ? armoryView(me) : rg.view === 'forge' ? forgeView(me) : rg.view === 'skills' ? ringSkillsView(me, me.c) : standView(me);
+    // keep opened folds open across repaints
+    const open = [...box.querySelectorAll('details[data-k]')].filter(d => d.open).map(d => d.dataset.k);
     box.innerHTML = h;
+    box.querySelectorAll('details[data-k]').forEach(d => { if (open.includes(d.dataset.k)) d.open = true; });
   }
-  // The Skills view: what the class is good and bad at, the skills to learn and rank up, and the loadout.
+  const rgFoe = (figs, name, sub, btn, cls) => '<div class="tmfoe' + (cls ? ' ' + cls : '') + '"><div class="tmtrio' + (figs.length > 1 ? '' : ' one') + '">' + figs.join('') + '</div><div><span class="nm">' + name + '</span>' + sub + '</div>' + btn + '</div>';
+  const scoutBtn = (k, id, dis) => '<button class="btn small" data-rscout="' + k + ':' + id + '"' + (dis ? ' disabled' : '') + '>Scout</button>';
+  function rematch(rc) {
+    if (!rc) return ''; const q = (rg.st.me.rep || [1, .5, .25, 0])[Math.min(rc[0], 3)];
+    return q > 0 ? '<small><span class="mu rep">' + icon('refresh') + 'Rematch: ' + Math.round(q * 100) + '% rewards</span></small>' : '<small><span class="mu bad">' + icon('refresh') + 'Rematch pays nothing for ' + ringIn(rc[1] - Date.now()) + '</span></small>';
+  }
+  function fightView(me, en) {
+    const st = rg.st, c = me.climb;
+    let h = '<div class="seg ringseg rgsub">' + [['team', 'Teams'], ['duel', 'Duels'], ['npc', 'NPC teams'], ['climb', 'Gauntlet']].map(v => '<button data-rsub="' + v[0] + '"' + (rg.sub === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
+    const rate = (r, w, l, od) => '<small><span class="rtitle sm rt-' + ringTitle(r).toLowerCase() + '">' + ringTitle(r) + '</span> ' + r.toLocaleString('en-US') + ' &middot; ' + w + '&ndash;' + l + ' &middot; ' + oddsTag(od) + '</small>';
+    const ref = '<div class="row"><button class="btn ghost small" id="ring-ref">' + icon('refresh') + ' New challengers</button></div>', none = '<p class="note">No other players here yet. NPC teams and the Gauntlet are always open.</p>';
+    if (rg.sub === 'team') {
+      h += '<p class="note small">Your three against another player’s three. Scout a team to see its gear, then change yours to beat it.</p>';
+      h += st.tfoes.length ? '<div class="tmfoes">' + st.tfoes.map(f => rgFoe(f.t.map(t => ringFig(t.c, teamHue(t, f.id), 2)), esc(f.n) + '’s team' + (f.hc ? ' ' + hcTag() : ''), rate(f.tr, f.tw, f.tx, f.od) + rematch(me.trc[f.id]), scoutBtn('team', f.id))).join('') + '</div>' + ref : none;
+    } else if (rg.sub === 'duel') {
+      h += '<p class="note small">Your hero alone against another player’s hero, in the gear your hero wears in the lineup.</p>';
+      h += st.foes.length ? '<div class="tmfoes">' + st.foes.map(f => rgFoe([ringFig(f.c, outfitHue((looksCache[f.id] || {}).k), 2)], esc(f.n) + (f.hc ? hcTag() : '') + ' ' + classTag(f.c), rate(f.r, f.w, f.l, f.od) + rematch(me.rc[f.id]) + '<small class="dim">' + rgSum(f.g) + '</small>', scoutBtn('duel', f.id))).join('') + '</div>' + ref : none;
+    } else if (rg.sub === 'npc') {
+      h += '<p class="note small">Five NPC teams a day and one champion a week. Each pays once. They give no rating, so they are a good place to try an outfit. New teams in ' + ringIn(st.npcEnds[0] - Date.now()) + '.</p>';
+      h += '<div class="tmfoes">' + st.npc.slice().sort((a, b) => b.champ - a.champ).map(n => { const won = me.won.includes(n.id); return rgFoe(n.t.map(t => ringFig(t.c, 0, 2)), esc(n.n) + ' <span class="rgnpc">NPC</span>', '<small><b class="rgdif">' + n.dif + '</b> &middot; ' + (won ? '<span class="rgwon">Beaten ' + (n.champ ? 'this week' : 'today') + '</span>' : oddsTag(n.od)) + '</small><small class="rgpay">' + laurel(n.ll) + iron(n.fe) + (n.bp >= 1 ? 'a blueprint' : Math.round(n.bp * 100) + '% blueprint') + '</small>', won ? '<span class="rkmax">Done</span>' : scoutBtn('npc', n.id), (n.champ ? 'champ' : '') + (won ? ' done' : '')); }).join('') + '</div>';
+    } else {
+      const g = st.climb;
+      h += '<div class="rggate"><div><small>This week’s best</small><b>' + (c.best ? 'Stage ' + c.best : 'Not climbed yet') + '</b></div><div><small>Rank</small><b>' + (g.rank ? g.rank + ' of ' + g.n : '&ndash;') + '</b></div><div><small>Best ever</small><b>' + (c.all || '&ndash;') + '</b></div><div><small>Runs left today</small><b>' + (c.left + (c.run ? ' <i>+1 going</i>' : '')) + '</b></div></div>';
+      h += '<p class="note small">Climb one NPC team after another, each stronger than the last. The first loss ends the run. Everyone climbs the same teams, and new ones come every Monday (' + ringIn(g.ends - Date.now()).replace('h', ' hours') + ' left).</p>';
+      h += c.run || c.left ? rgFoe(g.foe.t.map(t => ringFig(t.c, 0, 2)), 'Stage ' + c.next + ' <span class="rgnpc">NPC</span>', '<small>' + (c.run ? '<b class="rgdif">Run going</b> &middot; ' : '') + oddsTag(g.foe.od) + '</small>' + (c.pay ? '<small class="rgpay">First time: ' + laurel(c.pay[0]) + iron(c.pay[1]) + (c.pay[2] ? 'a blueprint' : '') + '</small>' : '<small class="dim">Already paid this week</small>'), scoutBtn('climb', c.next), 'champ') : '<p class="note">No runs left today. Three more tomorrow.</p>';
+      h += climbBoard(g, me);
+    }
+    if (!en && !(rg.sub === 'climb' && c.run)) h += '<p class="note small">No challenges left. One comes back every 30 minutes.</p>';
+    return h + rgRules();
+  }
+  const climbBoard = (g, me) => '<h3 class="sub">Highest climbers this week</h3>' + (g.top.length ? '<ol class="ringtop rgclimb">' + g.top.map((t, i) => '<li class="' + (t.id === me.id ? 'me' : '') + '"><span class="rk">' + (i + 1) + '</span><span class="tmtrio">' + t.t.map(x => ringFig(x, 0, 1)).join('') + '</span><span class="nm c-' + esc(t.c) + '">' + plink(esc(t.n), { id: t.id, n: t.n }) + '</span><b>Stage ' + t.b + '</b></li>').join('') + '</ol>' : '<p class="note small">Nobody has climbed yet this week. Be the first.</p>') +
+    (g.last ? '<p class="note small">Last week: <b>' + esc(g.last.n) + '</b> reached stage ' + g.last.b + '.</p>' : '');
+  const rgRules = () => '<details class="tmfold" data-k="rules"><summary>How the Ring works <small>tap to open</small></summary><ul class="tmrule"><li>Your class, your gear, your Ring skills, who stands where and their orders decide a fight. Dungeon power and dungeon gear never count.</li><li>The front fighter takes most of the blows. Healers mend the weakest teammate.</li><li>The label on each foe is real: the server fights the match many times and counts your wins.</li><li>A team win pays 10 to 14 Laurels, a duel win 8 to 12, a loss 4 or 3. The first win of each kind each day pays 10 more.</li><li>Wins also give Ring iron and sometimes a blueprint, at least one every 15 paid wins.</li><li>Your team and hero defend while you are away: +2 Laurels for each challenger beaten.</li></ul></details>';
+  // Looking a foe over before the fight: their gear, yours, and how often you would win.
+  function scoutFoe() {
+    const st = rg.st, s = rg.scout;
+    if (s.k === 'climb') return st.climb.foe && { n: 'Gauntlet, stage ' + st.me.climb.next, t: st.climb.foe.t };
+    const l = s.k === 'npc' ? st.npc : s.k === 'team' ? st.tfoes : st.foes, f = l.find(x => x.id === s.id);
+    return f && (s.k === 'duel' ? { n: f.n, t: [f], id: f.id, f } : { n: s.k === 'team' ? f.n + '’s team' : f.n, t: f.t, id: f.id });
+  }
+  const skillLine = t => { const l = t.lo ? t.lo.a.concat(t.lo.p).map(id => (ringSkill(id) || {}).n).filter(Boolean) : []; return l.length ? '<small><b>' + esc(t.n) + '</b>: ' + l.map(esc).join(', ') + '</small>' : ''; };
+  function scoutView(me) {
+    const s = rg.scout, f = scoutFoe();
+    if (!f) { rg.scout = null; return fightView(me, ringEnergy(me)); }
+    if (s.p == null && !s.w) scoutOdds();
+    const duel = s.k === 'duel', free = s.k === 'climb' && me.climb.run, can = free || (ringEnergy(me) > 0 && (s.k !== 'climb' || me.climb.left > 0));
+    let h = '<div class="rghead"><button class="btn ghost small" data-rback="1">Back</button><h3>' + esc(f.n) + '</h3></div>';
+    h += '<div class="rgcards' + (duel ? ' one' : '') + '">' + f.t.map((t, i) => foeCard(duel ? { ...t, hero: 1 } : t, duel ? -1 : i, f.id)).join('') + '</div>';
+    h += '<details class="tmfold" data-k="scout"><summary>Their gear and skills in detail</summary><div class="rgdet">' + f.t.map(t => '<div><b>' + esc(t.n) + '</b>' + (rgChips(t.g.map(g => [0].concat(g))) || '<small>No Ring gear</small>') + skillLine(t) + (t.o && t.o !== 'std' && !duel ? '<small>Orders: ' + rgG().order[t.o].n + '</small>' : '') + '</div>').join('') + '</div></details>';
+    h += '<div class="rgodds">' + (s.p == null ? '<b>Weighing it up…</b>' : '<b class="odds ' + ODDS[s.od][0] + '">' + ODDS[s.od][1] + '</b><span>In this outfit you win about ' + (s.p >= 95 ? 'every time' : s.p <= 5 ? '1 in 20' : s.p + '% of the time') + '.</span>') + '</div>';
+    const line = me.tm; h += '<div class="rgcards' + (duel ? ' one' : '') + '">' + line.map((e, i) => duel && !e.you ? '' : mineCard(e, i, false, true)).join('') + '</div>';
+    h += '<div class="rgbtns"><button class="btn ghost" data-rv="armory">Change outfit</button><button class="btn" data-rfight="1"' + (can ? '' : ' disabled') + '>' + (can ? 'Fight' : 'No ' + (ringEnergy(me) ? 'runs' : 'challenges') + ' left') + '</button></div>';
+    return h;
+  }
+  async function scoutOdds() {
+    const s = rg.scout; s.w = 1;
+    try { const r = await api('POST', Object.assign({ a: 'odds' }, s.k === 'npc' ? { npc: s.id } : s.k === 'climb' ? { climb: 1 } : { id: s.id, team: s.k === 'team' ? 1 : 0 }), '/arena/kit'); if (r && r.p != null) { s.p = r.p; s.od = r.od; } } catch (e) {}
+    s.w = 0; if (s.p == null) { s.p = 50; s.od = 0; } if (rg.scout === s) paintRing();
+  }
+  // ---- the Armory: who fights, where, under what orders, and what each one wears ----
+  function armoryView(me) {
+    const line = me.tm; if (rg.who < 0 || rg.who > 2) rg.who = line.findIndex(e => e.you);
+    const e = line[rg.who], c = rgCls(e), worn = rgWorn(e), G = rgG();
+    let h = rg.scout ? '<div class="rgnote"><span>Dressing for ' + esc((scoutFoe() || {}).n || 'a fight') + '</span><button class="btn small" data-rv="fight">Back to the fight</button></div>' : '';
+    h += '<div class="rgcards">' + line.map((x, i) => mineCard(x, i, i === rg.who, true)).join('') + '</div>';
+    h += '<div class="rgwho"><div class="rgopts">' + (e.you ? '<span class="rgl">Your hero</span>' : '<label>Class <select data-rset="c">' + RING_CLS.map(k => '<option value="' + k + '"' + (k === c ? ' selected' : '') + '>' + CLS_NAME(k) + '</option>').join('') + '</select></label><label title="Borrow the name and look of a companion you own">Look <select data-rset="k"><option value="">' + MATE_NAME[c] + '</option>' + teamPool(c).map(id => '<option value="' + esc(id) + '"' + (id === e.k ? ' selected' : '') + '>' + esc(L.memberById(id).name) + '</option>').join('') + '</select></label>') +
+      '<label>Orders <select data-rset="o">' + Object.keys(G.order).map(o => '<option value="' + o + '"' + (o === e.o ? ' selected' : '') + '>' + G.order[o].n + '</option>').join('') + '</select></label><button class="btn ghost small" data-rmove="1">Move ' + (rg.who ? 'forward' : 'to the back') + '</button></div>' +
+      '<small>' + NATURE_TEXT[c] + ' ' + (c === 'rogue' && e.o === 'std' ? 'Slips past the front line.' : G.order[e.o].t) + '</small></div>';
+    h += '<div class="rgslots">' + RG_SLOT.map((n, s) => { const g = rgPiece(e.g[s]); return '<button data-rslot="' + s + '" class="rgslot' + (rg.slot === s ? ' on' : '') + (g ? '' : ' none') + '" style="--c:' + (g ? rgCol(g[1]) : '#6b4c26') + '">' + (g ? rgTile(c, g[1], s, g[4]) : '<div class="tile ghost"></div>') + '<b>' + (g ? rgSig(g[1]) ? esc(rgSig(g[1]).n) : G.fam[g[1]].n : 'Empty') + '</b><small>' + n + (g && g[3] ? ' +' + g[3] : '') + (g && g[4] ? ' &middot; forged' : '') + '</small></button>'; }).join('') + '</div>';
+    if (rg.slot >= 0) h += slotView(me, e, c, worn);
+    else h += '<div class="rgbox"><b>' + rgSum(worn) + '</b><small>' + rgStats(c, worn) + '</small>' + (rgChips(worn) || '') + '<small class="dim">Two of a family give a bonus, four give a bigger one. Tap a slot to change it.</small></div>';
+    h += '<details class="tmfold" data-k="saved"><summary>Saved outfits <small>keep up to 3 for different foes</small></summary><div class="rgsaved">' + [0, 1, 2].map(i => { const o = (me.of || [])[i]; return '<div><span>' + (o ? '<b>' + esc(o.n) + '</b><small>' + o.tm.map(x => CLS_NAME(rgCls(x))).join(', ') + '</small>' : '<small>Empty</small>') + '</span>' + (o ? '<button class="btn small" data-rload="' + i + '">Wear</button>' : '') + '<button class="btn ghost small" data-rsave="' + i + '">Save ' + (o ? 'over' : 'this one') + '</button></div>'; }).join('') + '</div></details>';
+    return h;
+  }
+  // One slot opened: the piece worn (upgrade it, take it off), then everything that could go there instead.
+  function slotView(me, e, c, worn) {
+    const s = rg.slot, G = rgG(), cur = rgPiece(e.g[s]), P = G.price;
+    const after = g => worn.filter(w => w !== cur && !(rgSig(g[1]) && rgSig(w[1]))).concat([g]);
+    const row = (g, nm, sub, btn) => '<div class="rgrow" style="--c:' + rgCol(g[1]) + '">' + rgTile(c, g[1], s, g[4]) + '<div><b>' + nm + '</b>' + sub + '</div>' + btn + '</div>';
+    let h = '';
+    if (cur) h += row(cur, esc(rgName(cur[1], s)) + (cur[3] ? ' +' + cur[3] : ''), '<small>' + esc(rgText(cur[1])) + (cur[4] ? ' Forged.' : '') + (cur[3] < G.upmax ? ' Next upgrade: +' + rgP(G.upst) + ' health and attack.' : '') + '</small>', '<span class="rgact">' + (cur[3] < G.upmax ? '<button class="btn small" data-rup="' + cur[0] + '"' + (me.ll < P.up[cur[3]] ? ' disabled title="Not enough Laurels"' : '') + '>Upgrade ' + laurel(P.up[cur[3]]) + '</button>' : '<span class="rkmax">Fully upgraded</span>') + '<button class="btn ghost small" data-roff="1">Take off</button></span>').replace('rgrow', 'rgrow cur');
+    const on = {}; me.tm.forEach((x, i) => x.g.forEach(u => { if (u) on[u] = i; }));
+    const own = me.gi.filter(g => g[2] === s && g !== cur).sort((a, b) => (on[a[0]] != null) - (on[b[0]] != null) || b[4] - a[4] || b[3] - a[3]);
+    h += '<h3 class="sub">Swap the ' + RG_SLOT[s].toLowerCase() + '</h3>';
+    h += own.map(g => row(g, esc(rgName(g[1], s)) + (g[3] ? ' +' + g[3] : '') + (g[4] ? ' <i class="rgf" title="Forged">' + icon('hammer') + '</i>' : ''), (on[g[0]] != null ? '<small>Worn by ' + esc(rgNm(me.tm[on[g[0]]])) + '</small>' : '') + rgChips(after(g), worn), '<button class="btn small" data-rwear="' + g[0] + '">Wear</button>')).join('');
+    h += Object.keys(G.fam).filter(f => G.fam[f].shop).map(f => { const g = [0, f, s, 0, 0]; return row(g, esc(rgName(f, s)), rgChips(after(g), worn), '<button class="btn small" data-rbuy="' + f + '"' + (me.ll < P.buy ? ' disabled title="Not enough Laurels"' : '') + '>Buy ' + laurel(P.buy) + '</button>'); }).join('');
+    return '<div class="rgpick">' + h + '<p class="note small">Four more families and six signature pieces can only be forged from blueprints.</p></div>';
+  }
+  // ---- the Forge: blueprints and Ring iron ----
+  function forgeView(me) {
+    const G = rgG(), P = G.price, st = rg.st, c = me.c, fams = Object.keys(G.fam), sigs = Object.keys(G.sig), total = fams.length * 4 + sigs.length;
+    const row = (id, sub, btn, cls) => { const [f, s] = bpParts(id); return '<div class="rgrow' + (cls ? ' ' + cls : '') + '" style="--c:' + rgCol(f) + '">' + rgTile(c, f, s, 1) + '<div><b>' + esc(rgName(f, s)) + '</b><small>' + sub + '</small></div>' + btn + '</div>'; };
+    let h = '<p class="note small">Forged gear is stronger than shop gear: its family counts ' + Math.round((G.forged.fx - 1) * 100) + '% more, with ' + rgP(G.forged.st) + ' extra health and attack a piece. A blueprint can be forged as often as you like for Ring iron.</p>';
+    h += '<h3 class="sub">Blueprints for Laurels today</h3><div class="rgrows">' + st.shop.map(([id, p]) => row(id, esc(rgText(bpParts(id)[0])), me.bp.includes(id) ? '<span class="rkmax">Known</span>' : '<button class="btn small" data-rbp="' + id + '"' + (me.ll < p ? ' disabled title="Not enough Laurels"' : '') + '>Buy ' + laurel(p) + '</button>')).join('') + '</div>';
+    const list = me.bp.slice().sort((a, b) => !!rgSig(b) - !!rgSig(a) || !!(G.fam[bpParts(a)[0]] || {}).shop - !!(G.fam[bpParts(b)[0]] || {}).shop || (a < b ? -1 : 1)).filter(id => rg.fs < 0 || bpParts(id)[1] === rg.fs);
+    h += '<h3 class="sub">Your blueprints <small>' + me.bp.length + ' of ' + total + ' found</small></h3>' + (me.bp.length > 5 ? '<div class="seg ringseg">' + [[-1, 'All']].concat(RG_SLOT.map((n, i) => [i, n])).map(v => '<button data-rfs="' + v[0] + '"' + (rg.fs === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>' : '');
+    h += list.length ? '<div class="rgrows">' + list.map(id => { const k = rgSig(id) ? P.forgeSig : P.forge, n = me.gi.filter(g => g[4] && (rgSig(id) ? g[1] === id : g[1] + '.' + g[2] === id)).length; return row(id, esc(rgText(bpParts(id)[0])) + (n ? ' You own ' + n + '.' : ''), '<button class="btn small" data-rforge="' + id + '"' + (me.fe < k ? ' disabled title="Not enough Ring iron"' : '') + '>Forge ' + iron(k) + '</button>'); }).join('') + '</div>' : '<p class="note small">' + (me.bp.length ? 'None for this slot yet.' : 'None yet. Buy one above or win one in the Ring.') + '</p>';
+    h += '<details class="tmfold" data-k="find"><summary>Where blueprints come from</summary><ul class="tmrule"><li>Winning against players: about 1 win in 12, and at least one every 15 paid wins.</li><li>NPC teams: 8% for the easy team up to 30% for the brutal one. The weekly champion always has one.</li><li>The Gauntlet: stages 5, 10, 15 and 20, once a week each.</li><li>Finishing a Ring season you fought in.</li><li>Signature pieces, one of a kind effects, come from the champion, stage 20 and now and then from a win against a player.</li></ul></details>';
+    const worn = new Set(me.tm.flatMap(e => e.g)), spare = me.gi.filter(g => !worn.has(g[0])), pay = g => (rgSig(g[1]) ? G.scrap.sig : g[4] ? G.scrap.forged : G.scrap.shop) + G.scrap.up * g[3];
+    h += '<details class="tmfold" data-k="spare"><summary>Break down spare gear <small>' + spare.length + ' spare, ' + me.gi.length + ' of ' + G.max + ' pieces</small></summary><div class="rgrows">' + (spare.length ? spare.map(g => '<div class="rgrow" style="--c:' + rgCol(g[1]) + '">' + rgTile(c, g[1], g[2], g[4]) + '<div><b>' + esc(rgName(g[1], g[2])) + (g[3] ? ' +' + g[3] : '') + '</b><small>' + (g[4] ? 'Forged' : 'From the shop') + '</small></div><button class="btn ghost small" data-rscrap="' + g[0] + '">Break down ' + iron(pay(g)) + '</button></div>').join('') : '<p class="note small">Nothing spare. Pieces your fighters wear are safe.</p>') + '</div></details>';
+    return h;
+  }
+  // The Skills view: the class's nature, the skills to learn and rank up, and the loadout.
   function ringSkillsView(me, cls) {
-    const st = rg.st, m = st.match, own = me.sk || {}, lo = me.lo || { a: [], p: [] }, sl = st.slots || [2, 2];
-    const beats = m.beats[cls], weak = Object.keys(m.beats).filter(c => m.beats[c].includes(cls));
-    let h = '<div class="rmatch"><div><b>' + CLS_NAME(cls) + '</b> <small>' + NATURE_TEXT[cls] + '</small></div>' +
-      '<div class="rmrow"><span class="mu good">' + icon('star') + 'Strong against</span>' + beats.map(c => '<span class="rmc c-' + c + '" title="' + esc(ringWhy(cls, c)) + '">' + CLS_NAME(c) + '</span>').join('') + '</div>' +
-      '<div class="rmrow"><span class="mu bad">' + icon('shield') + 'Weak against</span>' + weak.map(c => '<span class="rmc c-' + c + '" title="' + esc(ringWhy(c, cls)) + '">' + CLS_NAME(c) + '</span>').join('') + '</div>' +
-      '<small class="dim">With the advantage you deal 4% more damage; when countered, 4% less.</small></div>';
+    const st = rg.st, own = me.sk || {}, lo = me.lo || { a: [], p: [] }, sl = st.slots || [2, 2];
+    let h = '<div class="rmatch"><div><b>' + CLS_NAME(cls) + '</b> <small>' + NATURE_TEXT[cls] + '</small></div></div>';
     h += '<p class="note small">Learn skills with Laurels and choose what your hero brings: ' + sl[0] + ' abilities, used in the order you set whenever they make sense, and ' + sl[1] + ' passives. Your loadout also defends while you are away.</p>';
     const list = st.skills.filter(s => s.c === cls);
     const card = s => {
@@ -10530,7 +10621,7 @@
       const r = await api('POST', { id }, '/arena/skill'); if (!r || !r.me) throw 0;
       const was = (rg.st.me.sk || {})[id] || 0; rg.st.me = r.me; sfx.buy(); L.qEv(S, 'ringskill'); save();
       const s = ringSkill(id), lo = r.me.lo;
-      toast('star', s.n + (was ? ' rank ' + (was + 1) : ' learned'), was ? 'Stronger in every duel it is equipped for.' : 'Equip it in your loadout to take it into duels.', 'feat');
+      toast('star', s.n + (was ? ' rank ' + (was + 1) : ' learned'), was ? 'Stronger in every fight it is equipped for.' : 'Equip it in your loadout to take it into fights.', 'feat');
       // A first ability or passive goes straight into an empty slot.
       if (!was && s && lo && (s.k === 'a' ? lo.a.length < rg.st.slots[0] : lo.p.length < rg.st.slots[1])) { rg.busy = false; return ringSetLoadout(s.k === 'a' ? lo.a.concat(id) : lo.a, s.k === 'p' ? lo.p.concat(id) : lo.p); }
     } catch (e) { toast('lock', 'Could not learn that', 'Check your Laurels and try again in a moment.', 'warn'); }
@@ -10554,171 +10645,104 @@
     if (fst) { list.splice(list.indexOf(k), 1); list.unshift(k); }
     ringSetLoadout(a, p); return true;
   }
-  // v141 Ring Mastery: after the full kit, Laurels keep buying small ranks.
-  function ringMasteryRow(me) {
-    const M = rg.st.mastery; if (!M) return '';
-    const ms = me.ms || 0, full = (me.k || []).length === RING_KIT.length && me.k.every(r => r >= RING_MAX), per = Math.round(M.per * 100);
-    const act = ms >= M.max ? '<span class="rkmax">Mastered</span>' : !full ? '<span class="rklock" title="Raise all five pieces to +' + RING_MAX + ' first">' + icon('lock') + 'Full kit</span>' : '<button class="btn small" data-kit="m"' + (me.ll < M.cost ? ' disabled title="Not enough Laurels"' : '') + '>Rank up ' + laurel(M.cost) + '</button>';
-    return '<div class="ringpiece rmastery"><div class="tile r-legend' + (ms ? '' : ' ghost') + '">' + icon('star') + '</div><div class="rpinfo"><b>Ring Mastery' + (ms ? ' <em>' + ms + '/' + M.max + '</em>' : '') + '</b><small>' + (ms ? '+' + ms * per + '% Ring health and attack' : 'Opens once every piece is +' + RING_MAX) + '</small>' + (ms < M.max ? '<small class="dim">+' + per + '% more each rank, up to ' + M.max + '</small>' : '') + '</div><div class="rpact">' + act + '</div></div>';
+  function standView(me) {
+    const st = rg.st; let h = '';
+    h += ringSeasonBox(st);
+    h += '<div class="seg ringseg tmtopseg">' + [['team', 'Teams'], ['duel', 'Duels'], ['climb', 'Gauntlet']].map(v => '<button data-rtop="' + v[0] + '"' + (rg.topv === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
+    if (rg.topv === 'team') {
+      const tt = st.ttop || [];
+      h += tt.length ? '<ol class="ringtop tmtop">' + tt.map((t, i) => '<li class="' + (t.id === me.id ? 'me' : '') + '"><span class="rk">' + (i + 1) + '</span><span class="tmtrio">' + t.t.map(x => ringFig(x.c, teamHue(x, t.id), 1)).join('') + '</span><span class="nm c-' + esc(t.c) + '">' + plink(esc(t.n), { id: t.id, n: t.n }) + '</span><span class="rtitle sm rt-' + ringTitle(t.tr).toLowerCase() + '">' + ringTitle(t.tr) + '</span><b>' + t.tr.toLocaleString('en-US') + '</b><small>' + t.tw + '&ndash;' + t.tx + '</small></li>').join('') + '</ol>' : '<p class="note">No team battles yet. The first win puts your team on top.</p>';
+      h += '<p class="note small">Every team starts at 1,000 team rating. Beating a higher-rated team is worth more.</p>';
+      return h;
+    }
+    if (rg.topv === 'climb') return h + climbBoard(st.climb, me);
+    h += st.top.length ? '<ol class="ringtop">' + st.top.map((t, i) => '<li class="' + (t.id === me.id ? 'me' : '') + '"><span class="rk">' + (i + 1) + '</span>' + ((t.id === me.id ? myBanner() : theirBanner(t.id)) ? bannerSVG(t.id === me.id ? myBanner() : theirBanner(t.id), 'tban') : '') + ringFig(t.c, outfitHue((looksCache[t.id] || {}).k), 1) + '<span class="nm c-' + esc(t.c) + '">' + plink(esc(t.n), { id: t.id, n: t.n }) + (t.hc ? hcTag() : '') + '</span><span class="rtitle sm rt-' + ringTitle(t.r).toLowerCase() + '">' + ringTitle(t.r) + '</span><b>' + t.r.toLocaleString('en-US') + '</b><small>' + t.w + '&ndash;' + t.l + '</small></li>').join('') + '</ol>' : '<p class="note">Nobody has fought yet. The first win puts you on top.</p>';
+    h += '<p class="note small">Everyone starts at 1,000. Beating a higher-rated hero is worth more. Heroes that defend well while their owner is away climb too.</p>';
+    return h;
   }
-  async function ringKit(i, btn) {
-    if (rg.busy) return; rg.busy = true; if (btn) btn.disabled = true;
-    try {
-      const r = await api('POST', { p: i }, '/arena/kit');
-      if (!r || !r.me) throw 0;
-      rg.st.me = r.me; sfx.buy(); L.qEv(S, 'ringkit'); save();
-      if (i === 'm') { toast('star', 'Ring Mastery ' + r.me.ms, '+' + Math.round(r.me.ms * rg.st.mastery.per * 100) + '% Ring health and attack. It only counts in the Ring.', 'feat'); rg.busy = false; paintRing(); return; }
-      const p = RING_KIT[i], k = r.me.k[i];
-      toast('shield', RING_TIER(k)[0] + ' ' + (p.id === 'arms' ? RING_ARMS[L.memberById('you').cls] : p.name) + ' +' + k, 'Your Ringwarden kit grows stronger. It only counts in the Ring.', 'feat');
-    } catch (e) { toast('lock', 'Could not upgrade', 'Check your Laurels and try again in a moment.', 'warn'); }
-    rg.busy = false; paintRing();
-  }
-  // ---- team battles (John, 27 Nov 2026): the hero plus two of your own companions, 3 vs 3 ----
-  // Borrowed player heroes never join. The lineup (Front, Middle, Back) is saved on the server with each companion's
-  // Ring build (the log of its own damage and health, like the hero's) and fights for you while you are away.
-  // Companions wear a companion Ring kit bought with Laurels; it stays with that companion.
-  // Keep TEAM_KIT, teamGate, teamCost and the stat formula in step with CKIT/cgate/ccost/cstats in infra/ring/index.js.
-  const TEAM_KIT = [
-    { id: 'arms', name: 'Arms', slot: 'main', R: 0, E: 6, hp: 0, at: .02 },
-    { id: 'mail', name: 'Mail', slot: 'chest', R: 6, E: 0, hp: .02, at: 0 },
-    { id: 'charm', name: 'Charm', slot: 'neck', R: 3, E: 3, hp: .01, at: .01 },
-  ];
-  const TEAM_MAX = 10, teamGate = r => r >= 5 ? 1300 : 0, teamCost = r => 40 + 20 * r;
-  const TEAM_TIER = r => r <= 0 ? ['Plain', 'common'] : r <= 5 ? ['Ironbound', 'rare'] : ['Emberforged', 'epic'];
-  const TEAM_POS = ['Front', 'Middle', 'Back'];
-  const ringFree = c => ({ tank: 'bash', healer: 'mend', rogue: 'backstab', mage: 'fireball', necro: 'drain', paladin: 'judgment' })[c];
-  // Companions that can fight: your own, not borrowed players and not two-hour contracts.
-  function teamPool() {
-    return (S.unlocked || []).filter(id => id !== 'you' && L.memberById(id) && !L.isGuest(S, id) && L.lvl(S, id) > 0 && !(S.hires && S.hires[id] && S.hires[id].kind === 'short'));
-  }
-  const teamKitOf = id => { const me = rg.st && rg.st.me; return (((me && me.ck) || {})[id] || '0.0.0').split('.').map(Number); };
-  function teamStats(id) {
-    const k = teamKitOf(id);
-    let R = 0, E = 0, hp = 1, at = 1;
-    k.forEach((r, i) => { const p = TEAM_KIT[i]; R += p.R * r; E += p.E * r; hp += p.hp * r; at += p.at * r; });
-    const c = (L.memberById(id) || {}).cls, bs = ringBase(c);
-    return { hp: Math.round(bs[0] * hp), at: Math.round(bs[1] * at), E, R, c }; // v141: same class base as the server, dungeon power never counts
-  }
-  // The lineup: the saved one, with companions you no longer have dropped; with none saved, you plus your two strongest.
-  function teamLine() {
-    const me = rg.st && rg.st.me, pool = teamPool();
-    if (rg.tl) return rg.tl.filter(id => id === 'you' || pool.includes(id));
-    const saved = me && Array.isArray(me.tl) ? me.tl.map(e => e.id).filter(id => id === 'you' || pool.includes(id)) : null;
-    if (saved && saved.length) return saved.includes('you') ? saved : ['you'].concat(saved).slice(0, 3);
-    const best = pool.map(id => { const s = teamStats(id); return [id, s.hp * s.at]; }).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
-    return ['you'].concat(best);
-  }
-  const teamBody = ids => ids.map(id => { if (id === 'you') return { id: 'you' }; const m = L.memberById(id), b = ringBuild(id); return { id, n: m.name, c: m.cls, m: b.m, v: b.v }; });
-  async function teamSave(ids) {
-    rg.tl = ids.slice();
-    if (ids.length !== 3) { paintRing(); return; }
+  // ---- changes: every one goes to the server, which checks it and sends the row back ----
+  async function ringDo(body, done, fail) {
     if (rg.busy) return; rg.busy = true;
-    try { const r = await api('PUT', Object.assign(ringBuild(), { tl: teamBody(ids) }), '/arena'); if (!r || !r.me) throw 0; rg.st.me = r.me; rg.tl = null; rg.sent = Date.now(); sfx.buy(); }
-    catch (e) { toast('lock', 'Lineup not saved', 'Try again in a moment.', 'warn'); }
+    try { const r = await api('POST', body, '/arena/kit'); if (!r || !r.me) throw 0; rg.st.me = r.me; if (rg.scout) rg.scout = { k: rg.scout.k, id: rg.scout.id }; rg.stale = 1; sfx.buy(); if (done) done(r.got, r.me); }
+    catch (e) { toast('lock', fail || 'That did not go through', 'Try again in a moment.', 'warn'); }
     rg.busy = false; paintRing();
   }
-  const teamName = (t, i) => esc(t.hero ? t.n : t.n || '');
-  const teamHue = (t, owner) => t.hero ? (owner === rg.st.me.id ? lookHue(L.memberById('you')) : outfitHue((looksCache[owner] || {}).k)) : ((L.memberById(t.id) || {}).hue || 0);
-  function teamView(me, you) {
-    // the server learns team battles in its own deploy; until then, say so instead of sending fights it would treat as duels
-    if (!rg.st.tkit) return '<p class="note">Team battles open soon. Check back after the next update.</p>';
-    const line = teamLine(), pool = teamPool(), en = ringEnergy(me), full = line.length === 3, saved = !!(me.tl && me.tl.length === 3) && !rg.tl;
-    let h = '<p class="note small tmnote">Fight another player’s team with your hero and two companions. Borrowed player heroes can’t join, only companions you hired or found. The front fighter takes most of the blows; rogues go for the weakest foe and healers mend the weakest teammate.</p>';
-    h += '<div class="tmhead"><span><b>' + (me.tr || 1000).toLocaleString('en-US') + '</b> team rating</span><span class="rtitle sm rt-' + ringTitle(me.tr || 1000).toLowerCase() + '">' + ringTitle(me.tr || 1000) + '</span>' + (rg.st.trank ? '<span>rank ' + rg.st.trank + ' of ' + rg.st.tn + '</span>' : '') + '<span title="Team wins and losses">' + icon('sword') + (me.tw || 0) + '&ndash;' + (me.tx || 0) + '</span><span>' + laurel(me.ll) + '</span></div>';
-    h += '<h3 class="sub">Your lineup</h3><div class="tmline">' + [0, 1, 2].map(i => {
-      const id = line[i];
-      if (!id) return '<div class="tmslot empty"><span class="tmposl">' + TEAM_POS[i] + '</span><div class="tmempty">' + icon('users') + '</div><small>' + (pool.length > line.length - 1 ? 'Add a companion below' : 'Hire or find more companions to fill this spot') + '</small></div>';
-      const m = L.memberById(id), isYou = id === 'you', s = isYou ? me.s : teamStats(id), k = isYou ? null : teamKitOf(id);
-      return '<div class="tmslot' + (i === 0 ? ' tmfront' : '') + '"><span class="tmposl' + (isYou ? ' tmyou' : '') + '">' + TEAM_POS[i] + '</span>' + ringFig(m.cls, isYou ? lookHue(m) : m.hue, 3) +
-        '<div class="nm">' + esc(isYou ? S.hero.name : m.name) + '</div><div class="tmtags">' + classTag(m.cls) + (isYou ? '<span class="rartag" style="--rc:#6cc4e8">Your hero</span>' : rarTag(id)) + '</div>' +
-        '<small>Power level ' + L.lvl(S, id) + '</small><small class="st">' + fmt(s.hp) + ' health &middot; ' + fmt(s.at) + ' attack</small>' +
-        (isYou ? '<small class="st">Ringwarden kit + Ring skills</small>' : '<div class="tmkit" title="Companion Ring kit">' + k.map(r => '<i class="' + (r > 5 ? 'ep' : r ? 'on' : '') + '"></i>').join('') + '</div>') +
-        '<div class="tmbtn"><button class="btn ghost small" data-tmmove="' + i + '" title="Move one spot toward the front">Move</button>' + (isYou ? '' : '<button class="btn ghost small" data-tmgear="' + esc(id) + '">Gear</button>') + '</div>' + (isYou ? '' : '<button class="tmx" data-tmout="' + esc(id) + '" title="Remove from the lineup" aria-label="Remove ' + esc(m.name) + ' from the lineup">&times;</button>') + '</div>';
-    }).join('') + '</div>';
-    if (!full) h += '<p class="note small">' + (pool.length < 2 ? 'You need two companions of your own for a team. Hire some at the Guild Hall.' : 'Pick two companions to save your team.') + '</p>';
-    else if (!saved) h += '<p class="note small">Saving your lineup…</p>';
-    const fr = line.filter(id => id !== 'you').length;
-    h += '<details class="tmfold"' + (full ? '' : ' open') + '><summary>Pick companions <small>' + fr + ' of 2 chosen</small></summary><div class="tmroster">' + (pool.length ? pool.map(id => {
-      const m = L.memberById(id), on = line.includes(id), s = teamStats(id);
-      return '<div class="tmrow' + (on ? ' in' : '') + '">' + ringFig(m.cls, m.hue, 2) + '<div><span class="nm">' + esc(m.name) + '</span> ' + classTag(m.cls) + ' ' + rarTag(id) + '<small>Power level ' + L.lvl(S, id) + ' &middot; ' + fmt(s.hp) + ' health &middot; ' + fmt(s.at) + ' attack</small></div>' +
-        (on ? '<span class="inl">In lineup</span>' : '<button class="btn ghost small" data-tmin="' + esc(id) + '"' + (full ? ' disabled title="Remove a companion from your lineup first"' : '') + '>Add</button>') + '</div>';
-    }).join('') : '<p class="note small">No companions yet.</p>') + '</div></details>';
-    const tf = rg.st.tfoes || [];
-    h += '<h3 class="sub">Team challengers</h3>' + (tf.length ? '<div class="tmfoes">' + tf.map(f => {
-      const my = (me.team || []).reduce((t, x) => t + ringPower(x.s), 0) || 1, q = f.t.reduce((t, x) => t + ringPower(x.s), 0) / my;
-      const odd = q > 1.35 ? ['tough', 'Tough fight'] : q < 0.75 ? ['easy', 'You are favored'] : ['even', 'Even match'];
-      const rc = me.trc && me.trc[f.id], rq = rc ? (me.rep || [1, .5, .25, 0])[Math.min(rc[0], 3)] : 1;
-      const rm = !rc ? '' : rq > 0 ? '<small><span class="mu rep">' + icon('refresh') + 'Rematch: ' + Math.round(rq * 100) + '% rating and Laurels</span></small>' : '<small><span class="mu bad">' + icon('refresh') + 'Rematch pays nothing for ' + ringIn(rc[1] - Date.now()) + '</span></small>';
-      return '<div class="tmfoe"><div class="tmtrio">' + f.t.map(t => ringFig(t.c, teamHue(t, f.id), 2)).join('') + '</div><div><span class="nm">' + esc(f.n) + '’s team</span><small><span class="rtitle sm rt-' + ringTitle(f.tr).toLowerCase() + '">' + ringTitle(f.tr) + '</span> ' + f.tr.toLocaleString('en-US') + ' &middot; ' + f.tw + '&ndash;' + f.tx + ' &middot; <i class="odds ' + odd[0] + '">' + odd[1] + '</i></small>' + rm + '<small class="dim">' + f.t.map(t => esc(t.n)).join(' &middot; ') + '</small></div>' +
-        '<button class="btn small" data-tfight="' + f.id + '"' + (!saved ? ' disabled title="Save a full lineup first"' : !en ? ' disabled title="No challenges left. One returns every 30 minutes."' : '') + '>Fight</button></div>';
-    }).join('') + '</div>' : '<p class="note">No other teams have entered yet. Check back soon.</p>');
-    h += '<details class="tmfold"><summary>How team battles work <small>tap to open</small></summary><ul class="tmrule"><li>Win: 10 Laurels, up to 14 against a stronger team. Loss: 4. First team win of the day: +10.</li><li>Uses the same challenges as duels.</li><li>Your team defends while you are away: +2 Laurels for each challenger it beats.</li><li>Companions use their class ability and their companion Ring kit. Your hero brings its Ringwarden kit and Ring skills.</li><li>Team battles have their own rating and standings, and never hurt your dungeon party.</li></ul></details>';
-    return h;
+  const rgBought = t => () => { L.qEv(S, 'ringkit'); save(); if (t) toast('shield', t[0], t[1], 'feat'); };
+  const ringLine = tm => ringDo({ a: 'line', tm }, null, 'Lineup not saved');
+  function ringClick(e) {
+    const at = k => { const x = e.target.closest('[data-' + k + ']'); return x && !x.disabled ? x.dataset[k] : null; };
+    let v; const me = rg.st && rg.st.me; if (!me || !rg.st.gear) return false;
+    if ((v = at('rrfd')) != null) { try { localStorage.setItem('lh_ringrfd', '1'); } catch (x) {} paintRing(); return true; }
+    if ((v = at('rsub')) != null) { rg.sub = v; paintRing(); loadRing(); return true; }
+    if ((v = at('rscout')) != null) { const i = v.indexOf(':'); rg.scout = { k: v.slice(0, i), id: v.slice(i + 1) }; paintRing(); return true; }
+    if (at('rback') != null) { rg.scout = null; paintRing(); if (rg.stale) { rg.stale = 0; loadRing(true); } return true; }
+    if (at('rfight') != null) { ringFight(e.target.closest('[data-rfight]')); return true; }
+    if ((v = at('rwho')) != null) { if (rg.view !== 'armory') { rg.view = 'armory'; rg.slot = -1; } rg.who = +v; paintRing(); return true; }
+    if ((v = at('rslot')) != null) { rg.slot = rg.slot === +v ? -1 : +v; paintRing(); return true; }
+    if (at('rmove') != null) { const t = rgLine(), i = rg.who, j = (i + 2) % 3; [t[i], t[j]] = [t[j], t[i]]; rg.who = j; ringLine(t); return true; }
+    if (at('roff') != null) { const t = rgLine(); t[rg.who].g[rg.slot] = 0; ringLine(t); return true; }
+    if ((v = at('rwear')) != null) {
+      const t = rgLine(), g = rgPiece(+v), was = t[rg.who].g[rg.slot]; if (!g) return true;
+      // a piece another fighter wears: the two swap
+      t.forEach((x, i) => { if (i !== rg.who) x.g = x.g.map(u => u === g[0] ? was : u); });
+      if (rgSig(g[1])) t[rg.who].g = t[rg.who].g.map(u => { const p = rgPiece(u); return p && rgSig(p[1]) ? 0 : u; });
+      t[rg.who].g[rg.slot] = g[0];
+      const sigs = x => x.g.filter(u => { const p = rgPiece(u); return p && rgSig(p[1]); }).length;
+      t.forEach((x, i) => { if (sigs(x) > 1) x.g[rg.slot] = 0; });
+      ringLine(t); return true;
+    }
+    if ((v = at('rbuy')) != null) { ringDo({ a: 'buy', f: v, s: rg.slot, w: rg.who }, rgBought([rgName(v, rg.slot), 'Yours now, and ' + rgNm(me.tm[rg.who]) + ' is wearing it.']), 'Could not buy that'); return true; }
+    if ((v = at('rup')) != null) { ringDo({ a: 'up', u: +v }, rgBought(), 'Could not upgrade'); return true; }
+    if ((v = at('rbp')) != null) { ringDo({ a: 'bp', id: v }, rgBought(['Blueprint: ' + bpName(v), 'You can forge it now for Ring iron.']), 'Could not buy that'); return true; }
+    if ((v = at('rforge')) != null) { ringDo({ a: 'forge', id: v }, rgBought([bpName(v) + ' forged', 'Put it on in the Armory.']), 'Could not forge that'); return true; }
+    if ((v = at('rscrap')) != null) { ringDo({ a: 'scrap', u: +v }, n => toast('ingot', '+' + n + ' Ring iron', 'The piece is gone. Its blueprint, if you know it, stays.'), 'Could not break that down'); return true; }
+    if ((v = at('rfs')) != null) { rg.fs = +v; paintRing(); return true; }
+    if ((v = at('rload')) != null) { ringDo({ a: 'load', i: +v }, () => { rg.slot = -1; }, 'Could not put that on'); return true; }
+    if ((v = at('rsave')) != null) { ringDo({ a: 'save', i: +v, n: outfitName(me) }, () => toast('shield', 'Outfit saved', 'Wear it again from here at any time.'), 'Outfit not saved'); return true; }
+    return false;
   }
-  function teamGearView(me) {
-    const line = teamLine().filter(id => id !== 'you');
-    let id = rg.gid && line.includes(rg.gid) ? rg.gid : line[0];
-    if (!id) return '<p class="note">Add companions to your lineup first.</p><div class="row"><button class="btn ghost small" data-rv="team">Back to lineup</button></div>';
-    rg.gid = id;
-    const m = L.memberById(id), k = teamKitOf(id), s = teamStats(id), ab = ringSkill(ringFree(m.cls));
-    let h = '<div class="tmgear-who">' + line.map(x => '<button data-tmgear="' + esc(x) + '" class="' + (x === id ? 'on' : '') + '">' + ringFig(L.memberById(x).cls, L.memberById(x).hue, 2) + esc(L.memberById(x).name) + '</button>').join('') + '<button class="tmback" data-rv="team">Back to lineup</button></div>';
-    h += '<div class="tmgearhead">' + ringFig(m.cls, m.hue, 3) + '<div><h3>' + esc(m.name) + '’s Ring kit</h3><small>' + classTag(m.cls) + ' ' + rarTag(id) + ' Power level ' + L.lvl(S, id) + '</small><small>In the Ring: ' + ringStatLine(s) + '</small>' + (ab ? '<small>Fights with: ' + esc(ab.n) + ' (class ability)</small>' : '') + '</div></div>';
-    h += '<p class="note small">Companion Ring gear is separate from dungeon gear and counts only in team battles. It stays with this companion. Each piece has ' + TEAM_MAX + ' ranks: Ironbound, then Emberforged (needs a best team rating of 1,300).</p><div class="ringkit">';
-    h += TEAM_KIT.map((p, i) => {
-      const r = k[i] || 0, t = TEAM_TIER(r), g = teamGate(r), cost = teamCost(r);
-      const nm = (r ? t[0] + ' ' : 'Ringwarden ') + p.name + (r ? ' <em>+' + r + '</em>' : '');
-      const fx = x => [p.R ? 'Resolve +' + p.R * x : '', p.E ? 'Edge +' + p.E * x : '', p.hp ? 'health +' + Math.round(p.hp * x * 1000) / 10 + '%' : '', p.at ? 'attack +' + Math.round(p.at * x * 1000) / 10 + '%' : ''].filter(Boolean).join(' &middot; ');
-      let act;
-      if (r >= TEAM_MAX) act = '<span class="rkmax">Mastered</span>';
-      else if ((me.tp || 1000) < g) act = '<span class="rklock" title="Reach a team rating of ' + g.toLocaleString('en-US') + ' once to unlock Emberforged ranks">' + icon('lock') + g.toLocaleString('en-US') + ' team rating</span>';
-      else act = '<button class="btn small" data-ckit="' + i + '"' + (me.ll < cost ? ' disabled title="Not enough Laurels"' : '') + '>' + (r ? 'Upgrade' : 'Claim') + ' ' + laurel(cost) + '</button>';
-      return '<div class="ringpiece r-' + t[1] + '"><div class="tile r-' + t[1] + (r ? '' : ' ghost') + '"><img class="iimg" src="' + SP.itemIcon(m.cls, p.slot, r ? t[1] : 'common') + '" alt=""></div><div class="rpinfo"><b>' + nm + '</b><small>' + (r ? fx(r) : 'Not claimed yet') + '</small>' + (r < TEAM_MAX ? '<small class="dim">Next rank: ' + fx(1) + '</small>' : '') + '</div><div class="rpact">' + act + '</div></div>';
-    }).join('') + '</div>';
-    return h;
+  // A saved outfit is named after what it wears most of.
+  const outfitName = me => { const n = {}; me.tm.forEach(e => rgWorn(e).forEach(g => { n[g[1]] = (n[g[1]] || 0) + 1; })); return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 2).map(f => rgSig(f) ? rgSig(f).n : rgG().fam[f].n).join(' and ').replace(/[^A-Za-z .'-]/g, '').slice(0, 24).trim(); };
+  function ringChange(e) {
+    const k = e.target.dataset && e.target.dataset.rset; if (!k) return;
+    const t = rgLine(), x = t[rg.who], v = e.target.value;
+    if (k === 'o') x.o = v;
+    if (k === 'c') { x.c = v; delete x.n; delete x.k; const id = teamPool(v).filter(id => !t.some(y => y !== x && y.k === id)).sort((a, b) => L.lvl(S, b) - L.lvl(S, a))[0]; if (id) { x.k = id; x.n = L.memberById(id).name; } }
+    if (k === 'k') { delete x.n; delete x.k; if (v) { x.k = v; x.n = L.memberById(v).name; } }
+    e.target.blur(); ringLine(t);
   }
-  async function teamKit(i, btn) {
-    const id = rg.gid; if (rg.busy || !id) return; rg.busy = true; if (btn) btn.disabled = true;
-    try {
-      const r = await api('POST', { cid: id, p: i }, '/arena/kit'); if (!r || !r.me) throw 0;
-      rg.st.me = r.me; sfx.buy(); save();
-      const k = teamKitOf(id)[i];
-      toast('shield', TEAM_TIER(k)[0] + ' ' + TEAM_KIT[i].name + ' +' + k, L.memberById(id).name + '’s Ring kit grows stronger. It counts only in team battles.', 'feat');
-    } catch (e) { toast('lock', 'Could not upgrade', 'Check your Laurels and try again in a moment.', 'warn'); }
-    rg.busy = false; paintRing();
-  }
-  function teamClick(e) {
-    const mv = e.target.closest('[data-tmmove]'), out = e.target.closest('[data-tmout]'), add = e.target.closest('[data-tmin]'), gear = e.target.closest('[data-tmgear]'), ck = e.target.closest('[data-ckit]'), tf = e.target.closest('[data-tfight]');
-    if (gear) { rg.gid = gear.dataset.tmgear; rg.view = 'tgear'; paintRing(); return true; }
-    if (ck) { teamKit(+ck.dataset.ckit, ck); return true; }
-    if (tf) { if (rg.st && rg.st.tkit) teamFight(tf.dataset.tfight, tf); return true; }
-    if (!mv && !out && !add) return false;
-    const line = teamLine().slice();
-    if (mv) { const i = +mv.dataset.tmmove, j = (i + line.length - 1) % line.length; if (line.length > 1) [line[i], line[j]] = [line[j], line[i]]; }
-    if (out) line.splice(line.indexOf(out.dataset.tmout), 1);
-    if (add && line.length < 3 && !line.includes(add.dataset.tmin)) line.push(add.dataset.tmin);
-    teamSave(line); return true;
-  }
-  async function teamFight(id, btn) {
-    if (rg.busy) return;
-    const me = rg.st && rg.st.me; if (!me || !ringEnergy(me)) return;
-    rg.busy = true; if (btn) btn.disabled = true;
+  // ---- the fight, and its playback ----
+  async function ringFight(btn) {
+    const s = rg.scout; if (rg.busy || !s) return; rg.busy = true; if (btn) btn.disabled = true;
     let r;
-    try {
-      // refresh the lineup's builds first, so the companions fight as strong as they are now
-      if (Date.now() - rg.sent > 5 * 6e4) { const t = teamLine(); const u = await api('PUT', Object.assign(ringBuild(), t.length === 3 ? { tl: teamBody(t) } : {}), '/arena'); if (u && u.me) rg.st.me = u.me; rg.sent = Date.now(); }
-      r = await api('POST', { id, team: 1 }, '/arena/fight'); if (!r || !r.log || !r.team) throw 0;
-    } catch (e) { rg.busy = false; if (btn) btn.disabled = false; toast('lock', 'The battle did not start', 'The Ring could not be reached. Your challenge was not spent.', 'warn'); return; }
+    try { r = await api('POST', s.k === 'npc' ? { npc: s.id } : s.k === 'climb' ? { climb: 1 } : { id: s.id, ...(s.k === 'team' ? { team: 1 } : {}) }, '/arena/fight'); if (!r || !r.log) throw 0; }
+    catch (e) { rg.busy = false; if (btn) btn.disabled = false; toast('lock', 'The fight did not start', 'The Ring could not be reached. Your challenge was not spent.', 'warn'); return; }
     rg.st.me = r.me; rg.busy = false;
-    playTeam(r);
+    if (r.next) rg.st.climb.foe = r.next;
+    const B = r.b, od = s.od == null ? 0 : s.od;
+    try { L.qEv(S, 'duel', { id: B.id, cls: s.k === 'duel' ? B.c : '', win: !!r.win, up: s.k === 'duel' ? B.r > r.a.r : s.k === 'team' && B.tr > r.a.tr, edge: od, even: od === 0, top10: ((s.k === 'team' ? rg.st.ttop : rg.st.top) || []).slice(0, 10).some(t => t.id === B.id) }); save(); } catch (e) {}
+    // after an NPC win or a Gauntlet stage, stay close: back to the list, or on to the next stage
+    rg.scout = s.k === 'climb' && r.win ? { k: 'climb', id: '' } : null;
+    r.team ? playTeam(r) : playDuel(r);
+  }
+  const rgResult = r => '<p>' + (r.npc ? '' : (r.dr >= 0 ? '+' : '') + r.dr + (r.team ? ' team' : '') + ' rating &middot; ') + (r.ll || r.fe ? '+' + r.ll + ' Laurels &middot; +' + r.fe + ' Ring iron' : r.npc ? r.win ? 'This stage already paid this week' : r.stage ? 'The climb ends at stage ' + r.stage : 'No reward for a loss. Try another outfit.' : '+0 Laurels') + (r.fw ? ' (first win of the day bonus)' : '') + '</p>' +
+    (r.bp ? '<p class="rgfound">' + icon('star') + ' New blueprint: <b>' + esc(bpName(r.bp)) + '</b></p>' : '') + (r.best ? '<p class="rgfound">Stage ' + r.stage + ' is your best this week</p>' : '') +
+    (r.q < 1 ? '<p class="note small">' + (r.q > 0 ? 'Rematch: ' + Math.round(r.q * 100) + '% of the usual rewards.' : 'You have fought this player too often today, so this fight paid nothing. Try another.') + '</p>' : '') + rgTally(r);
+  // What gear, skills and nature did for each side, so a loss points at the next outfit.
+  function rgTally(r) {
+    const T = r.tally; if (!T) return '';
+    const N = [['blocked', 'blocked'], ['shield', 'stopped by shields'], ['returned', 'returned'], ['healed', 'healed'], ['bled', 'bleeding damage'], ['dodged', 'blows dodged'], ['crits', 'critical hits']];
+    const rows = N.filter(([k]) => T[0][k] || T[1][k]).map(([k, t]) => '<tr><td>' + fmt(T[0][k]) + '</td><th>' + t + '</th><td>' + fmt(T[1][k]) + '</td></tr>').join('');
+    return rows ? '<table class="rgtally"><tr><td>You</td><th></th><td>Them</td></tr>' + rows + '</table>' : '';
   }
   // Play a team battle back from the server's log: [side, slot, target side, target slot, damage, flag, heal, tag, ...six healths].
   function playTeam(r) {
-    const T = [r.a.t, r.b.t], own = [r.a.id, r.b.id], max = T[0].concat(T[1]).map(t => t.s.hp), cur = max.slice();
+    const theirs = r.stage ? 'Stage ' + r.stage + ' team' : r.npc ? r.b.n : r.b.n + '’s team', T = [r.a.t, r.b.t], own = [r.a.id, r.b.id], max = T[0].concat(T[1]).map(t => t.s.hp), cur = max.slice();
     const sname = id => { const k = ringSkill(id); return k ? k.n : ''; };
     const nm = (sd, i) => esc(T[sd][i] ? T[sd][i].n : '');
     const fig = (t, sd, i) => '<div class="tmf" id="tm-f' + (sd * 3 + i) + '"><span class="tmpos">' + TEAM_POS[i] + '</span><div class="fig"><img src="' + SP.spriteURL(t.c, 5, teamHue(t, own[sd])) + '" alt=""><div class="rdpop" id="tm-pop' + (sd * 3 + i) + '"></div></div><b>' + esc(t.n) + '</b><div class="bar"><i id="tm-hp' + (sd * 3 + i) + '" style="width:100%"></i><span id="tm-ht' + (sd * 3 + i) + '">' + fmt(t.s.hp) + '</span></div></div>';
-    modal('<div class="maphead"><div><h2>Team battle</h2><small>Your team challenges ' + esc(r.b.n) + '’s team</small></div><button class="iconbtn" id="tm-x" aria-label="Close">&times;</button></div>' +
-      '<div class="tmarena"><div class="tmside them">' + T[1].map((t, i) => fig(t, 1, i)).join('') + '</div><div class="tmmid"><small>' + esc(r.b.n) + '’s team</small><span class="rdvs">VS</span><small>Your team</small></div><div class="tmside us">' + T[0].map((t, i) => fig(t, 0, i)).join('') + '</div></div>' +
+    modal('<div class="maphead"><div><h2>' + (r.stage ? 'Gauntlet, stage ' + r.stage : 'Team battle') + '</h2><small>Your team against ' + esc(theirs) + '</small></div><button class="iconbtn" id="tm-x" aria-label="Close">&times;</button></div>' +
+      '<div class="tmarena"><div class="tmside them">' + T[1].map((t, i) => fig(t, 1, i)).join('') + '</div><div class="tmmid"><small>' + esc(theirs) + '</small><span class="rdvs">VS</span><small>Your team</small></div><div class="tmside us">' + T[0].map((t, i) => fig(t, 0, i)).join('') + '</div></div>' +
       '<div class="rdlog" id="tm-log"></div><div class="rdres" id="tm-res" hidden></div><div class="row"><button class="btn ghost" id="tm-skip">Skip to the end</button></div>', md => {
       $('modal').dataset.lock = '1';
       const lines = []; let i = 0, timer = 0, done = false;
@@ -10753,12 +10777,9 @@
         if (done) return; done = true; clearInterval(timer);
         while (step(true)); paint();
         const res = q('#tm-res'); res.hidden = false; res.className = 'rdres ' + (r.win ? 'won' : 'lost');
-        const down = T[0].filter((t, k) => cur[k] <= 0 && !t.hero).map(t => esc(t.n));
-        res.innerHTML = '<h3>' + (r.win ? 'Victory' : 'Defeat') + '</h3><p>' + (r.dr >= 0 ? '+' : '') + r.dr + ' team rating &middot; +' + r.ll + ' Laurels' + (r.fw ? ' (first team win of the day bonus)' : '') + '</p>' +
-          (r.q < 1 ? '<p class="note small">' + (r.q > 0 ? 'Rematch: ' + Math.round(r.q * 100) + '% of the usual rating and Laurels.' : 'You have fought this team too often today, so this battle paid nothing. Try another team.') + '</p>' : '') +
-          (down.length ? '<p class="note small">' + down.join(' and ') + (down.length > 1 ? ' are' : ' is') + ' fine after the match. Team battles never hurt your dungeon party.</p>' : '');
+        res.innerHTML = '<h3>' + (r.win ? 'Victory' : 'Defeat') + '</h3>' + rgResult(r);
         r.win ? sfx.relic() : sfx.fail();
-        const sk = q('#tm-skip'); sk.textContent = 'Back to the Ring'; sk.className = 'btn'; sk.onclick = close;
+        const sk = q('#tm-skip'); sk.textContent = r.stage && r.win ? 'On to stage ' + r.me.climb.next : 'Back to the Ring'; sk.className = 'btn'; sk.onclick = close; sk.scrollIntoView({ block: 'nearest' });
         rg.at = 0; loadRing(true);
       };
       const close = () => { clearInterval(timer); delete $('modal').dataset.lock; closeModal(); paintRing(); };
@@ -10768,27 +10789,14 @@
       timer = setInterval(() => { if (!step(false)) return finish(); paint(); }, 360);
     });
   }
-  // ---- the duel itself, played back from the server's log ----
-  async function ringDuel(id, btn) {
-    if (rg.busy) return;
-    const me = rg.st && rg.st.me; if (!me || !ringEnergy(me)) return;
-    rg.busy = true; if (btn) btn.disabled = true;
-    let r;
-    try { if (Date.now() - rg.sent > 5 * 6e4) { await api('PUT', ringBuild(), '/arena'); rg.sent = Date.now(); } r = await api('POST', { id }, '/arena/fight'); if (!r || !r.log) throw 0; }
-    catch (e) { rg.busy = false; if (btn) btn.disabled = false; toast('lock', 'The duel did not start', 'The Ring could not be reached. Your challenge was not spent.', 'warn'); return; }
-    rg.st.me = r.me; rg.busy = false;
-    try { const A = r.a, B = r.b, q = ringPower(B.s) / ringPower(A.s); L.qEv(S, 'duel', { id: B.id, cls: B.c, win: !!r.win, up: B.r > A.r, edge: ringEdge(A.c, B.c), even: q >= 0.75 && q <= 1.35, top10: (rg.st.top || []).slice(0, 10).some(t => t.id === B.id) }); save(); } catch (e) {}
-    playDuel(r);
-  }
   function playDuel(r) {
     const you = L.memberById('you'), A = r.a, B = r.b, hp = [A.s.hp, B.s.hp];
     const sname = id => { const k = ringSkill(id); return k ? k.n : ''; };
     const kit = x => (x.lo ? x.lo.a.concat(x.lo.p) : []).map(sname).filter(Boolean);
-    const ed = ringEdge(A.c, B.c), edl = ed ? '<div class="rdedge ' + (ed > 0 ? 'good' : 'bad') + '">' + esc(ed > 0 ? ringWhy(A.c, B.c) : ringWhy(B.c, A.c)) + ': ' + esc(ed > 0 ? A.n : B.n) + ' has the advantage</div>' : '';
     const side = (x, i, hue) => '<div class="rdside s' + i + '"><div class="rdname"><b>' + esc(x.n) + '</b>' + classTag(x.c) + '</div><small class="rdkit">' + kit(x).map(esc).join(' &middot; ') + '</small><div class="rdfig"><img src="' + SP.spriteURL(x.c, 5, hue || 0) + '" alt=""><div class="rdpop" id="rd-pop' + i + '"></div></div>' +
       '<div class="bar rdhp"><i id="rd-hp' + i + '" style="width:100%"></i><span id="rd-ht' + i + '">' + fmt(hp[i]) + '</span></div><small>' + ringTitle(x.r) + ' &middot; ' + x.r.toLocaleString('en-US') + '</small></div>';
     modal('<div class="maphead"><div><h2>The Ember Ring</h2><small>' + esc(A.n) + ' challenges ' + esc(B.n) + '</small></div><button class="iconbtn" id="rd-x" aria-label="Close">&times;</button></div>' +
-      edl + '<div class="ringduel">' + side(A, 0, lookHue(you)) + '<div class="rdvs">VS</div>' + side(B, 1, outfitHue((looksCache[B.id] || {}).k)) + '</div><div class="rdlog" id="rd-log"></div><div class="rdres" id="rd-res" hidden></div>' +
+      '<div class="ringduel">' + side(A, 0, lookHue(you)) + '<div class="rdvs">VS</div>' + side(B, 1, outfitHue((looksCache[B.id] || {}).k)) + '</div><div class="rdlog" id="rd-log"></div><div class="rdres" id="rd-res" hidden></div>' +
       '<div class="row"><button class="btn ghost" id="rd-skip">Skip to the end</button></div>', md => {
       $('modal').dataset.lock = '1';
       const cur = hp.slice(), lines = [];
@@ -10824,9 +10832,9 @@
         while (step(true)); paint();
         md.querySelector('.rdside.s' + (r.win ? 1 : 0)).classList.add('fallen');
         const res = md.querySelector('#rd-res'); res.hidden = false; res.className = 'rdres ' + (r.win ? 'won' : 'lost');
-        res.innerHTML = '<h3>' + (r.win ? 'Victory' : 'Defeat') + '</h3><p>' + (r.dr >= 0 ? '+' : '') + r.dr + ' rating &middot; +' + r.ll + ' Laurels' + (r.fw ? ' (first win of the day bonus)' : '') + '</p>' + (r.q < 1 ? '<p class="note small">' + (r.q > 0 ? 'Rematch: ' + Math.round(r.q * 100) + '% of the usual rating and Laurels.' : 'You have fought this hero too often today, so this duel paid nothing. Try another challenger.') + '</p>' : '') + ringSplit(r);
+        res.innerHTML = '<h3>' + (r.win ? 'Victory' : 'Defeat') + '</h3>' + rgResult(r);
         r.win ? sfx.relic() : sfx.fail();
-        const sk = md.querySelector('#rd-skip'); sk.textContent = 'Back to the Ring'; sk.className = 'btn'; sk.onclick = close;
+        const sk = md.querySelector('#rd-skip'); sk.textContent = 'Back to the Ring'; sk.className = 'btn'; sk.onclick = close; sk.scrollIntoView({ block: 'nearest' });
         rg.at = 0; loadRing(true);
       };
       const close = () => { clearInterval(timer); delete $('modal').dataset.lock; closeModal(); paintRing(); };
@@ -10836,16 +10844,17 @@
       timer = setInterval(() => { if (!step(false)) return finish(); paint(); }, 420);
     });
   }
-  if ($('ringbox')) $('ringbox').addEventListener('click', e => {
-    const v = e.target.closest('[data-rv]'); if (v) { rg.view = v.dataset.rv; paintRing(); if (v.dataset.rv === 'foes' || v.dataset.rv === 'top' || v.dataset.rv === 'team') loadRing(); return; }
-    const tv = e.target.closest('[data-rtop]'); if (tv) { rg.topv = tv.dataset.rtop; paintRing(); return; }
-    if (teamClick(e)) return;
-    const d = e.target.closest('[data-duel]'); if (d) { ringDuel(d.dataset.duel, d); return; }
-    const k = e.target.closest('[data-kit]'); if (k) { ringKit(k.dataset.kit === 'm' ? 'm' : +k.dataset.kit, k); return; }
-    const sk = e.target.closest('[data-skl]'); if (sk) { ringLearn(sk.dataset.skl, sk); return; }
-    if (ringLoadoutClick(e)) return;
-    if (e.target.closest('#ring-ref')) { rg.sent = 0; loadRing(true); }
-  });
+  if ($('ringbox')) {
+    $('ringbox').addEventListener('click', e => {
+      const v = e.target.closest('[data-rv]'); if (v) { if (v.dataset.rv === 'top' || (v.dataset.rv === 'fight' && rg.view === 'fight')) rg.scout = null; rg.view = v.dataset.rv; rg.slot = -1; paintRing(); if (rg.view === 'fight' || rg.view === 'top') loadRing(rg.stale && !rg.scout ? (rg.stale = 0, true) : false); return; }
+      const tv = e.target.closest('[data-rtop]'); if (tv) { rg.topv = tv.dataset.rtop; paintRing(); return; }
+      if (ringClick(e)) return;
+      const sk = e.target.closest('[data-skl]'); if (sk) { ringLearn(sk.dataset.skl, sk); return; }
+      if (ringLoadoutClick(e)) return;
+      if (e.target.closest('#ring-ref')) { rg.sent = 0; loadRing(true); }
+    });
+    $('ringbox').addEventListener('change', ringChange);
+  }
   document.querySelectorAll('.tabs [data-tab="ring"]').forEach(b => b.addEventListener('click', () => { paintRing(); loadRing(); }));
   // Keep the challenge timer fresh while the tab is open.
   setInterval(() => { if (typeof tab !== 'undefined' && tab === 'ring' && !document.hidden && !$('modal').dataset.lock) { const a = document.activeElement; if (!a || !$('ringbox') || !$('ringbox').contains(a)) paintRing(); } }, 30000);
