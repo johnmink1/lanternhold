@@ -21,10 +21,10 @@ function cond(expr, item, vals, names) {
       q = q.trim(); let m;
       if ((m = q.match(/^attribute_not_exists\((.+)\)$/))) return !(nm(m[1], names) in item);
       if ((m = q.match(/^attribute_exists\((.+)\)$/))) return nm(m[1], names) in item;
-      if ((m = q.match(/^(\S+)\s*(<=|=|<|>)\s*(\S+)$/))) {
+      if ((m = q.match(/^(\S+)\s*(<=|>=|=|<|>)\s*(\S+)$/))) {
         const a = item[nm(m[1], names)], b = vals[m[3]]; if (!a) return false;
         const x = a.N != null ? +a.N : a.S, y = b.N != null ? +b.N : b.S;
-        return m[2] === '=' ? x === y : m[2] === '<=' ? x <= y : m[2] === '<' ? x < y : x > y;
+        return m[2] === '=' ? x === y : m[2] === '<=' ? x <= y : m[2] === '>=' ? x >= y : m[2] === '<' ? x < y : x > y;
       }
       throw new Error('mock cond ' + q);
     });

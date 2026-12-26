@@ -342,6 +342,31 @@ function teamFight(A, B, rowA, rowB, rnd) {
   return { win, log, first };
 }
 
+// ---- the PvP overhaul refund (John, 26 Dec 2026: "make sure we refund laurels") ----
+// Every Laurel spent on the old Ring kit: the hero's five pieces, every companion kit still on the row (also those of
+// hires lost to a New Playthrough or let go) and Ring Mastery. Ring skills stay learned, so they are not paid back.
+// Not called yet: the overhaul release calls refund() when a player's own row is loaded, and only once their old kit
+// stops counting. A companion kit dropped by the 40-kit limit left no record and can't be counted.
+const spent = (r, max, c) => { let t = 0; for (let i = 0; i < Math.min(max, Math.max(0, r | 0)); i++) t += c(i); return t; };
+function refundOf(x) {
+  const hero = (x.k || []).slice(0, KIT.length).reduce((t, r) => t + spent(r, 15, cost), 0);
+  const team = Object.keys(x.ck || {}).reduce((t, id) => t + ckOf(x, id).reduce((u, r) => u + spent(r, CMAX, ccost), 0), 0);
+  const mastery = Math.min(MS.max, Math.max(0, x.ms || 0)) * MS.cost;
+  return { hero, team, mastery, all: hero + team + mastery };
+}
+// Pays the refund and clears the old kit in one conditional write, so it can never pay twice: `rfd` (Laurels paid back)
+// marks a row as done, and the write fails if the kit changed since it was read. Returns the new row item, or null when
+// it was already paid or something else changed the row first (the next load tries again).
+async function refund(send, table, item) {
+  if (!item || item.rfd) return null;
+  const v = refundOf(row0(item)), eq = [], vals = { ':z': S('0.0.0.0.0'), ':r': N(v.all) };
+  for (const f of ['k', 'ck', 'ms']) if (item[f]) { eq.push(f + ' = :o' + f); vals[':o' + f] = item[f]; } else eq.push('attribute_not_exists(' + f + ')');
+  try {
+    return (await send(new D.UpdateItemCommand({ TableName: table, Key: { pid: item.pid }, UpdateExpression: 'SET k = :z, rfd = :r REMOVE ck, ms ADD ll :r',
+      ConditionExpression: 'attribute_not_exists(rfd) AND ' + eq.join(' AND '), ExpressionAttributeValues: vals, ReturnValues: 'ALL_NEW' }))).Attributes;
+  } catch (e) { if (e.name === 'ConditionalCheckFailedException') return null; throw e; }
+}
+
 // ---- storage ----
 const n = (i, k, d) => i && i[k] ? +i[k].N : d;
 const js = (i, k) => { try { return i && i[k] ? JSON.parse(i[k].S) : null; } catch (e) { return null; } };
@@ -539,4 +564,4 @@ exports.handler = async (e) => {
   } catch (x) { if (x.name === 'ConditionalCheckFailedException') return res(409, { error: 'state' }); throw x; }
   return res(404, { error: 1 });
 };
-exports._test = { RBASE, MS, seasonOf, prevSeason, seasonNo, seasonEnd, season, row0, duel, stats, owned, loadout, SK, BEATS, teamFight, team, cstats, CKIT, ccost, cgate, tpub };
+exports._test = { RBASE, MS, seasonOf, prevSeason, seasonNo, seasonEnd, season, row0, duel, stats, owned, loadout, SK, BEATS, teamFight, team, cstats, CKIT, ccost, cgate, tpub, refundOf, refund };
