@@ -1,4 +1,4 @@
-/* lh-build 202612260216 */
+/* lh-build 202612260229 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3743,9 +3743,10 @@ button.rgcard{cursor:pointer}.rgcard .ctag{font-size:10px;letter-spacing:.02em;p
 .rgslot.on{border-color:var(--gold);box-shadow:0 0 0 1px #f5c24266}.rgslot .tile{width:46px;height:46px}.rgslot .tile.ghost{opacity:.4}.rgslot b{color:var(--c);font-size:13px;line-height:1.2}.rgslot.none b{color:var(--muted)}.rgslot small{color:var(--muted);font-size:11.5px}
 .rgbox{display:grid;gap:5px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:10px 12px;margin:0 0 10px;font-size:14px}.rgbox small{color:var(--muted);font-size:12.5px}
 .rgfx{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:3px}.rgfx span{font-size:12px;line-height:1.35;padding:1px 7px;border-radius:7px;background:#0005;border:1px solid var(--line);color:#e9d3a2}.rgfx .up{color:var(--good)}.rgfx .dn{color:var(--bad)}
+/* Ring gear rows. Not .rgrow: that is the Hold works, Pip's wagon and Warden Sable. */
 .rgpick,.rgrows{display:grid;gap:7px;margin:0 0 10px}
-.rgrow{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-left:3px solid var(--c);border-radius:10px;background:var(--bg2);font-size:13.5px}.rgrow.cur{border-color:var(--gold2);border-left-color:var(--c)}
-.rgrow .tile{width:44px;height:44px}.rgrow>div{min-width:0}.rgrow b{color:var(--c)}.rgrow small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}.rgact{display:grid;gap:5px;justify-items:end}
+.rgitem{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-left:3px solid var(--c);border-radius:10px;background:var(--bg2);font-size:13.5px}.rgitem.cur{border-color:var(--gold2);border-left-color:var(--c)}
+.rgitem .tile{width:44px;height:44px}.rgitem>div{min-width:0;display:flex;flex-direction:column;gap:2px}.rgitem .btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.rgitem .btn svg{width:15px;height:15px;flex:none}.rgitem b{color:var(--c)}.rgitem small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}.rgact{display:grid;gap:5px;justify-items:end}
 .rgsaved{display:grid;gap:6px;padding-bottom:10px}.rgsaved>div{display:flex;gap:8px;align-items:center}.rgsaved span{flex:1;min-width:0}.rgsaved small{display:block;color:var(--muted);font-size:12px}
 .rgnpc{font-size:10px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:999px;border:1px solid #6cc4e8;color:#6cc4e8;vertical-align:1px}
 .tmtrio.one{width:46px;justify-content:center}.tmfoe.champ{border-color:var(--gold2);background:linear-gradient(90deg,#2a1d06,var(--bg2))}.tmfoe.done{opacity:.6}
@@ -3754,4 +3755,4 @@ button.rgcard{cursor:pointer}.rgcard .ctag{font-size:10px;letter-spacing:.02em;p
 .ringtop.rgclimb li{grid-template-columns:26px auto 1fr auto}.rgclimb .tmtrio .ringspr{width:24px;height:24px;margin-right:-4px}
 .rgfound{color:var(--gold)!important;font-weight:700}.rgfound svg{width:14px;height:14px;vertical-align:-2px}
 .rgtally{margin:8px auto 0;font-size:12.5px;color:var(--muted);border-collapse:collapse}.rgtally th{font-weight:500;padding:1px 14px}.rgtally td{min-width:44px;color:var(--text);font-weight:700}
-@media (max-width:560px){.rggate{grid-template-columns:repeat(2,minmax(0,1fr))}.rgcard .ringspr{width:50px;height:50px}.rgrow{grid-template-columns:40px 1fr auto;gap:8px;padding:7px 8px}.rgrow .tile{width:40px;height:40px}.rgslots{gap:6px}.tmfoe{gap:8px;padding:8px}.tmtrio .ringspr{width:34px;height:34px}.rgopts select{max-width:128px}}
+@media (max-width:560px){.rggate{grid-template-columns:repeat(2,minmax(0,1fr))}.rgcard .ringspr{width:50px;height:50px}.rgitem{grid-template-columns:40px 1fr auto;gap:8px;padding:7px 8px}.rgitem .tile{width:40px;height:40px}.rgslots{gap:6px}.tmfoe{gap:8px;padding:8px}.tmtrio .ringspr{width:34px;height:34px}.rgopts select{max-width:128px}}

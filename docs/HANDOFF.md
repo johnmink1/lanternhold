@@ -19,6 +19,10 @@ Why: Kyvia lost her hires' Ring kits on a New Playthrough, and in the old Ring o
 - The Ring stays open after a New Playthrough (`startNP` keeps `grand.ring`).
 - Tests: `infra/test/ring.gear.test.js`, `ring.refund.test.js`, `tests/ui/ring.ui.js` (the real server code behind the game, via `tests/ui/ringworld.js`).
 
+## Hotfix after v185: squished rows in the Hold works, Pip's wagon and Warden Sable's chest (John's screenshot, 25 Dec 2026)
+
+- v185 named the Ring's gear rows `.rgrow`, a class those three screens already used, so their text was squeezed into a 44px column beside a full-width button. The Ring's rows are now `.rgitem`; the Ring looks the same. Before naming a new class, grep style.css for it. Client only, no patch note, so no pop-up. Test: tests/ui/rows.ui.js.
+
 ## Hotfix after v183: the region mastery page kept still (John, 25 Dec 2026: "is the region mastery updating?")
 
 - Counting and saving were right; Codex, Progress was only drawn when opened, so elites and stars looked stuck. `updateRoad` now refreshes it once a second while it is open, in place (`morph` touches only what changed). Client only, no numbers changed, no patch note, so no pop-up. Test: tests/ui/mastery.ui.js.

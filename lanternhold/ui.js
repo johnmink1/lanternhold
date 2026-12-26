@@ -1,4 +1,4 @@
-/* lh-build 202612260216 */
+/* lh-build 202612260229 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -10572,9 +10572,9 @@
   function slotView(me, e, c, worn) {
     const s = rg.slot, G = rgG(), cur = rgPiece(e.g[s]), P = G.price;
     const after = g => worn.filter(w => w !== cur && !(rgSig(g[1]) && rgSig(w[1]))).concat([g]);
-    const row = (g, nm, sub, btn) => '<div class="rgrow" style="--c:' + rgCol(g[1]) + '">' + rgTile(c, g[1], s, g[4]) + '<div><b>' + nm + '</b>' + sub + '</div>' + btn + '</div>';
+    const row = (g, nm, sub, btn) => '<div class="rgitem" style="--c:' + rgCol(g[1]) + '">' + rgTile(c, g[1], s, g[4]) + '<div><b>' + nm + '</b>' + sub + '</div>' + btn + '</div>';
     let h = '';
-    if (cur) h += row(cur, esc(rgName(cur[1], s)) + (cur[3] ? ' +' + cur[3] : ''), '<small>' + esc(rgText(cur[1])) + (cur[4] ? ' Forged.' : '') + (cur[3] < G.upmax ? ' Next upgrade: +' + rgP(G.upst) + ' health and attack.' : '') + '</small>', '<span class="rgact">' + (cur[3] < G.upmax ? '<button class="btn small" data-rup="' + cur[0] + '"' + (me.ll < P.up[cur[3]] ? ' disabled title="Not enough Laurels"' : '') + '>Upgrade ' + laurel(P.up[cur[3]]) + '</button>' : '<span class="rkmax">Fully upgraded</span>') + '<button class="btn ghost small" data-roff="1">Take off</button></span>').replace('rgrow', 'rgrow cur');
+    if (cur) h += row(cur, esc(rgName(cur[1], s)) + (cur[3] ? ' +' + cur[3] : ''), '<small>' + esc(rgText(cur[1])) + (cur[4] ? ' Forged.' : '') + (cur[3] < G.upmax ? ' Next upgrade: +' + rgP(G.upst) + ' health and attack.' : '') + '</small>', '<span class="rgact">' + (cur[3] < G.upmax ? '<button class="btn small" data-rup="' + cur[0] + '"' + (me.ll < P.up[cur[3]] ? ' disabled title="Not enough Laurels"' : '') + '>Upgrade ' + laurel(P.up[cur[3]]) + '</button>' : '<span class="rkmax">Fully upgraded</span>') + '<button class="btn ghost small" data-roff="1">Take off</button></span>').replace('rgitem', 'rgitem cur');
     const on = {}; me.tm.forEach((x, i) => x.g.forEach(u => { if (u) on[u] = i; }));
     const own = me.gi.filter(g => g[2] === s && g !== cur).sort((a, b) => (on[a[0]] != null) - (on[b[0]] != null) || b[4] - a[4] || b[3] - a[3]);
     h += '<h3 class="sub">Swap the ' + RG_SLOT[s].toLowerCase() + '</h3>';
@@ -10585,7 +10585,7 @@
   // ---- the Forge: blueprints and Ring iron ----
   function forgeView(me) {
     const G = rgG(), P = G.price, st = rg.st, c = me.c, fams = Object.keys(G.fam), sigs = Object.keys(G.sig), total = fams.length * 4 + sigs.length;
-    const row = (id, sub, btn, cls) => { const [f, s] = bpParts(id); return '<div class="rgrow' + (cls ? ' ' + cls : '') + '" style="--c:' + rgCol(f) + '">' + rgTile(c, f, s, 1) + '<div><b>' + esc(rgName(f, s)) + '</b><small>' + sub + '</small></div>' + btn + '</div>'; };
+    const row = (id, sub, btn, cls) => { const [f, s] = bpParts(id); return '<div class="rgitem' + (cls ? ' ' + cls : '') + '" style="--c:' + rgCol(f) + '">' + rgTile(c, f, s, 1) + '<div><b>' + esc(rgName(f, s)) + '</b><small>' + sub + '</small></div>' + btn + '</div>'; };
     let h = '<p class="note small">Forged gear is stronger than shop gear: its family counts ' + Math.round((G.forged.fx - 1) * 100) + '% more, with ' + rgP(G.forged.st) + ' extra health and attack a piece. A blueprint can be forged as often as you like for Ring iron.</p>';
     h += '<h3 class="sub">Blueprints for Laurels today</h3><div class="rgrows">' + st.shop.map(([id, p]) => row(id, esc(rgText(bpParts(id)[0])), me.bp.includes(id) ? '<span class="rkmax">Known</span>' : '<button class="btn small" data-rbp="' + id + '"' + (me.ll < p ? ' disabled title="Not enough Laurels"' : '') + '>Buy ' + laurel(p) + '</button>')).join('') + '</div>';
     const list = me.bp.slice().sort((a, b) => !!rgSig(b) - !!rgSig(a) || !!(G.fam[bpParts(a)[0]] || {}).shop - !!(G.fam[bpParts(b)[0]] || {}).shop || (a < b ? -1 : 1)).filter(id => rg.fs < 0 || bpParts(id)[1] === rg.fs);
@@ -10593,7 +10593,7 @@
     h += list.length ? '<div class="rgrows">' + list.map(id => { const k = rgSig(id) ? P.forgeSig : P.forge, n = me.gi.filter(g => g[4] && (rgSig(id) ? g[1] === id : g[1] + '.' + g[2] === id)).length; return row(id, esc(rgText(bpParts(id)[0])) + (n ? ' You own ' + n + '.' : ''), '<button class="btn small" data-rforge="' + id + '"' + (me.fe < k ? ' disabled title="Not enough Ring iron"' : '') + '>Forge ' + iron(k) + '</button>'); }).join('') + '</div>' : '<p class="note small">' + (me.bp.length ? 'None for this slot yet.' : 'None yet. Buy one above or win one in the Ring.') + '</p>';
     h += '<details class="tmfold" data-k="find"><summary>Where blueprints come from</summary><ul class="tmrule"><li>Winning against players: about 1 win in 12, and at least one every 15 paid wins.</li><li>NPC teams: 8% for the easy team up to 30% for the brutal one. The weekly champion always has one.</li><li>The Gauntlet: stages 5, 10, 15 and 20, once a week each.</li><li>Finishing a Ring season you fought in.</li><li>Signature pieces, one of a kind effects, come from the champion, stage 20 and now and then from a win against a player.</li></ul></details>';
     const worn = new Set(me.tm.flatMap(e => e.g)), spare = me.gi.filter(g => !worn.has(g[0])), pay = g => (rgSig(g[1]) ? G.scrap.sig : g[4] ? G.scrap.forged : G.scrap.shop) + G.scrap.up * g[3];
-    h += '<details class="tmfold" data-k="spare"><summary>Break down spare gear <small>' + spare.length + ' spare, ' + me.gi.length + ' of ' + G.max + ' pieces</small></summary><div class="rgrows">' + (spare.length ? spare.map(g => '<div class="rgrow" style="--c:' + rgCol(g[1]) + '">' + rgTile(c, g[1], g[2], g[4]) + '<div><b>' + esc(rgName(g[1], g[2])) + (g[3] ? ' +' + g[3] : '') + '</b><small>' + (g[4] ? 'Forged' : 'From the shop') + '</small></div><button class="btn ghost small" data-rscrap="' + g[0] + '">Break down ' + iron(pay(g)) + '</button></div>').join('') : '<p class="note small">Nothing spare. Pieces your fighters wear are safe.</p>') + '</div></details>';
+    h += '<details class="tmfold" data-k="spare"><summary>Break down spare gear <small>' + spare.length + ' spare, ' + me.gi.length + ' of ' + G.max + ' pieces</small></summary><div class="rgrows">' + (spare.length ? spare.map(g => '<div class="rgitem" style="--c:' + rgCol(g[1]) + '">' + rgTile(c, g[1], g[2], g[4]) + '<div><b>' + esc(rgName(g[1], g[2])) + (g[3] ? ' +' + g[3] : '') + '</b><small>' + (g[4] ? 'Forged' : 'From the shop') + '</small></div><button class="btn ghost small" data-rscrap="' + g[0] + '">Break down ' + iron(pay(g)) + '</button></div>').join('') : '<p class="note small">Nothing spare. Pieces your fighters wear are safe.</p>') + '</div></details>';
     return h;
   }
   // The Skills view: the class's nature, the skills to learn and rank up, and the loadout.
