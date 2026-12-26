@@ -71,7 +71,7 @@ const now0 = 1.8e12;
   assert.ok(!m.unlocked.includes(v2) && ev.some(e => e.type === 'hcdie'), 'dying on close = died');
   console.log('ok  closing the game while someone lies dying does not save them');
   // 7. v143 (John): NP+ (own tier) and Sigil finds are open
-  assert.ok(L.npReady(Object.assign(party(), { maxFloorEver: 999 })) && L.sigilChance(s, 'chest') > 0);
+  const np = Object.assign(party(), { maxFloorEver: 999 }); np.story.seen.finale_mercy = 1; assert.ok(L.npReady(np) && L.sigilChance(s, 'chest') > 0);
   console.log('ok  NP+ and Sigil finds open (v143)');
   // 7b. v143: the world boss and the Ember Ring are open; a world boss can wipe a Hardcore party; Escape works
   { const w = party(); w.hc.flee = 0; w.hc.caution = 0; for (const id of w.party) if (id) w.gear[id] = {}; // no gear: the boss wins

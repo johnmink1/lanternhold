@@ -19,6 +19,11 @@ Why: Kyvia lost her hires' Ring kits on a New Playthrough, and in the old Ring o
 - The Ring stays open after a New Playthrough (`startNP` keeps `grand.ring`).
 - Tests: `infra/test/ring.gear.test.js`, `ring.refund.test.js`, `tests/ui/ring.ui.js` (the real server code behind the game, via `tests/ui/ringworld.js`).
 
+## Hotfix after v185: the floor header keeps its height (full recheck, John, 25 Dec 2026: "recheck everything in the game")
+
+- On a computer the header is always one row; a long region name takes two lines instead of pushing the Map button down (that resized the battle window by 33 px between floors). While a region trial is open its goal has its own row up to 1500 px wide. On phones up to 430 px the You tag hides on a folded row so the hero's name fits. Client only, no patch note, so no pop-up. Test: tests/ui/floorhead.ui.js.
+- `infra/test/hardcore.test.js` and `v143.test.js` pass again: they still expected NP+ at floor 151, which moved to the floor 400 finale. Every test in the sweep should now be green.
+
 ## Hotfix after v185: tonic timers no longer move the fight (Kyvia, 25 Dec 2026)
 
 - The tonic chips under the fight changed width as they counted down, so the last ones hopped rows and the battle window resized. Timers in `paintTonics` are now clocks (9:59) and a hidden `::after` in style.css reserves the longest reading; the Snowball chip does the same. Any new countdown on the fight screen needs a fixed width too. Client only, no patch note, so no pop-up. Test: tests/ui/tonicbar.ui.js.
