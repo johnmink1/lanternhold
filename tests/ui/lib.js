@@ -12,11 +12,13 @@ function serve() {
     }).listen(0, '127.0.0.1', () => ok({ srv, url: 'http://127.0.0.1:' + srv.address().port + '/index.html' }));
   });
 }
+// A secret title is earned by playing between 3 and 4 AM, so a run in that hour uses another time zone.
+const TZ = new Date().getUTCHours() === 3 ? 'America/New_York' : 'UTC';
 const SIZES = { desktop: { viewport: { width: 1280, height: 800 } }, phone: devices['iPhone 13'] };
 // `make(L)` runs in the page and returns the save (a state object). Extra localStorage keys go in `ls`.
 // `api(route, url, body)` answers calls to the game's API (default: 404, i.e. signed out or nothing stored).
 async function boot(br, base, size, make, { ls = {}, api, slot = '' } = {}) {
-  const ctx = await br.newContext(Object.assign({ deviceScaleFactor: 1 }, SIZES[size]));
+  const ctx = await br.newContext(Object.assign({ deviceScaleFactor: 1, timezoneId: TZ }, SIZES[size]));
   await ctx.route(/execute-api|cognito|war\.born2game|googleapis|gstatic|wixapis|discord/, async r => {
     const u = r.request().url();
     if (/googleapis|gstatic/.test(u)) return r.abort();

@@ -1,4 +1,4 @@
-/* lh-build 202612260229 */
+/* lh-build 202612260255 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -1351,6 +1351,10 @@ button.stat.quests.done{color:var(--good);background:rgba(143,207,106,.08);borde
 /* tonics */
 .tonicbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
 .tonic{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 6px;border-radius:999px;border:1px solid var(--line2,#594535);background:#251a11;color:#e8eef8;font:600 12px Inter,sans-serif;cursor:pointer}
+/* a running timer keeps the width of its longest reading, so chips never hop rows and move the fight as it counts down */
+.tonic.on>span,.snowb>span{display:inline-grid;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tonic.on>span::after,.snowb>span::after{content:"59:59";height:0;overflow:hidden;visibility:hidden}
+.snowb>span::after{content:"\d7 999"}
 .tonic svg{width:16px;height:16px;color:#c9b89e}
 .tonic.on{border-color:rgba(245,194,66,.7);background:rgba(245,194,66,.09)}
 .tonic.on svg{color:#f5c242}
