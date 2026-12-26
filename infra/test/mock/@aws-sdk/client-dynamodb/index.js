@@ -21,10 +21,10 @@ function cond(expr, item, vals, names) {
       q = q.trim(); let m;
       if ((m = q.match(/^attribute_not_exists\((.+)\)$/))) return !(nm(m[1], names) in item);
       if ((m = q.match(/^attribute_exists\((.+)\)$/))) return nm(m[1], names) in item;
-      if ((m = q.match(/^(\S+)\s*(<=|=|<|>)\s*(\S+)$/))) {
+      if ((m = q.match(/^(\S+)\s*(<=|>=|=|<|>)\s*(\S+)$/))) {
         const a = item[nm(m[1], names)], b = vals[m[3]]; if (!a) return false;
         const x = a.N != null ? +a.N : a.S, y = b.N != null ? +b.N : b.S;
-        return m[2] === '=' ? x === y : m[2] === '<=' ? x <= y : m[2] === '<' ? x < y : x > y;
+        return m[2] === '=' ? x === y : m[2] === '<=' ? x <= y : m[2] === '>=' ? x >= y : m[2] === '<' ? x < y : x > y;
       }
       throw new Error('mock cond ' + q);
     });
@@ -45,8 +45,20 @@ function update(item, expr, vals, names) {
     }
   }
 }
+// The real service refuses a request that names a reserved word bare, or that sends a value it never uses. This is the part
+// of AWS's reserved word list (docs.aws.amazon.com, ReservedWords) short enough to be picked as a field name here.
+const RESERVED = new Set('ADD ALL AND ANY AS ASC AT BASE BEGIN BETWEEN BIN BY CALL CASE CLASS COUNT CURRENT DATA DATE DAY DEC DESC DO EACH END ESCAPE FOR FROM FULL GET GO GROUP HASH IF IN INDEX INT INTO IS ITEM KEY LAST LEFT LEVEL LIKE LIST LOAD LOG LONG MAP MAX MIN MODE NAME NEW NEXT NO NONE NOT NULL OF OFF ON OPEN OR ORDER OUT OWNER PATH PLAN PUT RANGE RAW READ REF REPLACE ROLE ROW RULE SCAN SET SHOW SIZE SOME START STATE STATUS SUM TABLE TIME TO TOTAL TTL TYPE UNIT UP UPDATE USE USER VALUE VALUES VIEW WHEN WITH WORK YEAR'.split(' '));
+const SYNTAX = /^(SET|ADD|REMOVE|DELETE|AND|OR|NOT|BETWEEN|IN|size)$/;
+function strict(i) {
+  const e = [i.KeyConditionExpression, i.UpdateExpression, i.ConditionExpression, i.FilterExpression, i.ProjectionExpression].filter(Boolean).join(' ; ');
+  const err = m => { const x = new Error('mock validation: ' + m + ' in ' + e); x.name = 'ValidationException'; throw x; };
+  for (const w of e.replace(/[:#]\w+/g, '').match(/[A-Za-z_]\w*/g) || []) if (RESERVED.has(w.toUpperCase()) && !SYNTAX.test(w)) err('reserved word ' + w);
+  const has = Object.keys(i.ExpressionAttributeValues || {}), used = new Set(e.match(/:\w+/g) || []);
+  for (const v of has) if (!used.has(v)) err('unused value ' + v); for (const v of used) if (!has.includes(v)) err('missing value ' + v);
+}
 class DynamoDBClient {
   async send(c) {
+    strict(c.input);
     const i = c.input, t = i.TableName && tab(i.TableName);
     if (c.op === 'get') { const it = t.get(keyOf(i.TableName, i.Key)); return { Item: it ? JSON.parse(JSON.stringify(it)) : undefined }; }
     if (c.op === 'put') { const k = {}; for (const n of global.__KEYS[i.TableName]) k[n] = i.Item[n]; const old = t.get(keyOf(i.TableName, k)) || {};

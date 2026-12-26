@@ -1,47 +1,31 @@
-// The Ember Ring: Lanternhold's PvP. Only each player's own hero fights, one on one, against the saved build of
-// another player's hero (async, like the rest of the multiplayer). The server fights every duel.
+// The Ember Ring: Lanternhold's PvP. Fights are async, like the rest of the multiplayer: you meet another player's saved
+// hero (duels) or their team of three. The server fights every one of them.
 //
-// What decides a duel:
-// - the same base strength for every hero (800 health, 100 attack): dungeon power never counts (John, 27 Nov 2026:
-//   keep PvP and PvE separate, so no dungeon exploit can carry into the Ring; the old m/v were sent by the client),
-// - the Ringwarden kit: PvP-only gear with Edge (more damage to heroes) and Resolve (less damage from heroes),
-// - the class matchup: every class has the advantage over two classes (+4% damage) and is countered by two others,
-// - the class's own nature (tanks are sturdy, healers mend, rogues crit, mages hit hard with spells, necromancers leech),
-// - the Ring skills the player bought with Laurels and chose for their loadout: 2 abilities (used in the order
-//   the player sets, when they make sense) and 2 passives.
-// Laurels are earned only by fighting. Sigils and real money never touch any of this.
+// v185 (John, 26 Dec 2026): Ring gear decides the fight. The hero and both teammates each wear four pieces, bought with
+// Laurels or forged from blueprints. The gear belongs to the player, not the fighter, and teammates are picked by class,
+// so nothing is lost when a companion leaves (New Playthrough, letting a hire go). The rules, the gear tables, the NPC
+// teams and the Gauntlet are in fight.js; this file is storage and routes. Dungeon power, Sigils and real money never count.
 //
-// Team battles (John, 27 Nov 2026): the hero plus two of the player's own companions (never borrowed player
-// heroes) against another player's saved team, 3 vs 3. Front, Middle and Back: the front fighter takes most of
-// the blows, rogues go for the weakest foe, healers mend the weakest teammate. Companions bring their class's
-// free Ring ability and class nature, and wear a companion Ring kit (Arms, Mail, Charm, 10 ranks, Laurels) that
-// stays with that companion. Team battles share the 10 challenges, have their own team rating and standings,
-// and pay a little more Laurels than duels. No new routes: the team rides on the existing ones
-// (PUT /arena with tl, POST /arena/kit with cid, POST /arena/fight with team: 1).
+// No new routes: everything rides on the existing ones.
+//   GET /arena            your row, challengers with real odds, NPC teams, the Gauntlet, standings and the gear catalog
+//   PUT /arena            enters or refreshes the hero (name, class, banner)
+//   POST /arena/kit       { a: 'buy' | 'up' | 'bp' | 'forge' | 'scrap' | 'line' | 'save' | 'odds' }: see KIT_ACTIONS below
+//   POST /arena/skill, POST /arena/loadout   the hero's Ring skills
+//   POST /arena/fight     { id } a duel, { id, team: 1 } a team battle, { npc } an NPC team, { climb: 1 } the next Gauntlet stage
 //
 // Unlike the other functions this one is not inlined into the template; `aws cloudformation package` uploads it.
-// Routes: GET /arena, PUT /arena, POST /arena/kit, POST /arena/skill, POST /arena/loadout, POST /arena/fight.
 const D = require('@aws-sdk/client-dynamodb');
 const crypto = require('crypto');
+const F = require('./fight.js');
+const { FAM, SIG, SKB, SKCOST, LO_A, LO_P, CLS, owned, loadout, stats, duel, teamFight, odds, band } = F;
 const db = new D.DynamoDBClient({}), { ARENA: T, HEROES: H, WALLETS: W } = process.env;
 const res = (c, b) => ({ statusCode: c, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
-const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
+const S = v => ({ S: String(v) }), N = v => ({ N: String(v) }), J = v => S(JSON.stringify(v));
 const pidOf = sub => crypto.createHash('sha256').update('lh:' + sub).digest('hex').slice(0, 16);
+const EMAX = 10, EINT = 30 * 6e4, START = 1000;
 
-// ---- the Ringwarden kit (keep in step with RING_KIT in the game's v_pvp.js) ----
-// Per rank: [Resolve, Edge, +hp share, +attack share]. Ranks 6-10 need a best rating of 1300, 11-15 need 1600.
-const KIT = [[5, 0, .02, 0], [7, 0, .015, 0], [0, 5, 0, .015], [3, 3, .01, .01], [0, 7, 0, .02]];
-const gate = r => r >= 10 ? 1600 : r >= 5 ? 1300 : 0, cost = r => 60 + 30 * r;
-// v141 (John, 27 Nov 2026): dungeon power never counts. Each class starts from its own Ring base [health, attack],
-// tuned in the sim so every class still wins about half its duels with equal kits; then only Ring kit and skills change it.
-// Sim 27 Nov 2026 (best loadouts, kit ranks 0/5/15): class win rates 42-59%; the old shared base gave 36-66%.
-const RBASE = { tank: [1420, 115], healer: [1250, 140], rogue: [970, 185], mage: [1000, 195], necro: [1140, 150], paladin: [1250, 155] };
-const rbase = c => RBASE[c] || RBASE.necro;
-// ---- Ring Mastery (v141, John 27 Nov 2026): once all five kit pieces are at rank 15, Laurels keep buying Mastery ranks,
-// each +1% Ring health and attack, up to 10. Counts only in the Ring (the hero in duels and team battles).
-const MS = { max: 10, cost: 500, per: .01 };
 // ---- Seasons (v141, John 27 Nov 2026): one calendar month each (UTC); Season 1 runs from launch to the end of December 2026.
-// When a season ends, every duel and team rating moves halfway back to 1,000 (best rating pk, which opens kit tiers, stays).
+// When a season ends, every duel and team rating moves halfway back to 1,000 (best rating pk stays).
 // The final duel standings are saved once as 'season#YYYY-MM'; the top 3 win the Ember Champion title and frame, the top 25
 // the Season Laurel emblem (cosmetics on the wallet, so they show on the profile card). Rows reset lazily, on read.
 const SEASON0 = '2026-12', AWARD = [[3, ['t.emberchamp', 'f.emberchamp', 'e.laurel']], [25, ['e.laurel']]];
@@ -50,296 +34,85 @@ const prevSeason = s => { let [y, m] = s.split('-').map(Number); if (--m < 1) { 
 const seasonNo = s => { const [y, m] = s.split('-').map(Number); return (y - 2026) * 12 + m - 11; };
 const seasonEnd = s => { const [y, m] = s.split('-').map(Number); return Date.UTC(y, m, 1); };
 const soft = r => Math.round(START + (r - START) / 2);
-const EMAX = 10, EINT = 30 * 6e4, START = 1000;
 
-// ---- classes ----
-// Each class beats two classes and is beaten by the other two (a five-way rock-paper-scissors circle):
-// with the edge a hero deals 4% more damage, against a counter 4% less.
-const BEATS = { tank: ['rogue', 'healer'], healer: ['necro', 'mage'], rogue: ['mage', 'healer'], mage: ['tank', 'necro'], necro: ['tank', 'rogue'], paladin: [] };
-// v139 Paladin (a Sigil class): no edge and no counter (sim 27 Nov 2026, equal builds: 50% average win rate, 45-60% per matchup), so it changes no live matchup and buys no advantage.
-// Its duels and team battles also move no rating until PAL_RATED (two weeks after it opened); Laurels are paid as usual.
-const PAL_RATED = Date.UTC(2026, 11, 14);
-const palQuiet = (now, ...c) => now < PAL_RATED && c.includes('paladin');
-const ADV = 0.04;
-// v151 (John, 1 Dec 2026: tone Rogue down): attack 205 -> 185 and crits x1.8 -> x1.65. Sim, kit rank 5, equal builds:
-// Rogue's average win rate 73% -> 56% with only its free ability and 67% -> 51% over all loadouts; Necromancer vs Rogue 29% -> 57%.
-const ROGUE_CRIT = 1.65;
-const WHY = {
-  'tank>rogue': 'Plate turns daggers aside', 'tank>healer': 'Outlasts every prayer', 'healer>necro': 'Holy light burns the dead', 'healer>mage': 'Mends faster than spells can burn',
-  'rogue>mage': 'Gets inside the spell', 'rogue>healer': 'Strikes before the healing lands', 'mage>tank': 'Fire melts through plate', 'mage>necro': 'Flame scours bone',
-  'necro>tank': 'Curses ignore armor', 'necro>rogue': 'Drains what it cannot catch' };
-// Each class's nature, always on. Same keys as the passives below.
-const NATURE = { tank: { armor: .1 }, healer: { regen: .01, armor: .06 }, rogue: { crit: .08 }, mage: { power: .1 }, necro: { leech: .12 }, paladin: { armor: .05, regen: .005 } };
-
-// ---- Ring skills, bought with Laurels ----
-// k: 'a' ability (takes the hero's turn, has a cooldown in own turns) or 'p' passive. v: value at ranks 1-3.
-// Ability fx: hit (damage x v), pierce (hit that ignores Resolve and armor), stun (hit x v, foe loses a turn),
-// heal (v of max health, used below 70%), shield (absorbs v of max health), dot (v x attack on each of the foe's
-// next 3 turns), drain (hit x v, heals what it deals), weaken (foe deals v less for 3 turns), ward (take v less
-// from the next 3 hits), evade (dodge the next v attacks).
-// Passive fx: armor (take less), reflect (return a share of damage taken), regen (heal v of max health each turn),
-// crit (+crit chance), dodge (+chance foes miss), power (abilities hit and heal harder), leech (heal a share of
-// damage dealt), undying (once per duel, survive a killing blow with v of max health), execute (+v damage to
-// foes under 30% health).
-// The first ability of each class is free at rank 1.
-const SK = [
-  ['bash', 'tank', 'a', 'Shield Bash', 'stun', [.8, 1, 1.2], 6],
-  ['bulwark', 'tank', 'a', 'Bulwark', 'shield', [.12, .16, .2], 6],
-  ['rally', 'tank', 'a', 'Rallying Roar', 'weaken', [.25, .3, .35], 6],
-  ['ironhide', 'tank', 'p', 'Iron Hide', 'armor', [.06, .09, .12]],
-  ['spikes', 'tank', 'p', 'Spiked Plate', 'reflect', [.1, .15, .2]],
-  ['laststand', 'tank', 'p', 'Last Stand', 'undying', [.08, .12, .16]],
-  ['mend', 'healer', 'a', 'Mend', 'heal', [.2, .22, .24], 5],
-  ['smite', 'healer', 'a', 'Smite', 'pierce', [1.6, 1.9, 2.2], 4],
-  ['holyward', 'healer', 'a', 'Holy Ward', 'ward', [.3, .4, .5], 7],
-  ['renewal', 'healer', 'p', 'Renewal', 'regen', [.006, .009, .012]],
-  ['zeal', 'healer', 'p', 'Zeal', 'power', [.08, .12, .16]],
-  ['sanctity', 'healer', 'p', 'Sanctity', 'armor', [.04, .06, .08]],
-  ['backstab', 'rogue', 'a', 'Backstab', 'hit', [1.6, 1.9, 2.2], 4],
-  ['poison', 'rogue', 'a', 'Poisoned Blade', 'dot', [.4, .5, .6], 5],
-  ['smoke', 'rogue', 'a', 'Smoke Bomb', 'evade', [1, 1, 2], 8],
-  ['precision', 'rogue', 'p', 'Precision', 'crit', [.06, .1, .14]],
-  ['shadowstep', 'rogue', 'p', 'Shadowstep', 'dodge', [.04, .06, .08]],
-  ['finisher', 'rogue', 'p', 'Finisher', 'execute', [.25, .4, .55]],
-  ['fireball', 'mage', 'a', 'Fireball', 'hit', [1.7, 2, 2.3], 4],
-  ['frostnova', 'mage', 'a', 'Frost Nova', 'stun', [.9, 1.1, 1.3], 6],
-  ['barrier', 'mage', 'a', 'Arcane Barrier', 'shield', [.12, .16, .2], 6],
-  ['spellweave', 'mage', 'p', 'Spellweave', 'power', [.1, .15, .2]],
-  ['overload', 'mage', 'p', 'Overload', 'crit', [.05, .08, .11]],
-  ['blink', 'mage', 'p', 'Blink', 'dodge', [.04, .06, .08]],
-  ['drain', 'necro', 'a', 'Life Drain', 'drain', [1, 1.2, 1.4], 4],
-  ['frailty', 'necro', 'a', 'Curse of Frailty', 'weaken', [.25, .3, .35], 6],
-  ['plague', 'necro', 'a', 'Plague', 'dot', [.35, .45, .55], 5],
-  ['siphon', 'necro', 'p', 'Soul Siphon', 'leech', [.08, .12, .16]],
-  ['bonearmor', 'necro', 'p', 'Bone Armor', 'armor', [.06, .09, .12]],
-  ['unholy', 'necro', 'p', 'Unholy Will', 'undying', [.08, .12, .16]],
-  ['judgment', 'paladin', 'a', 'Judgment', 'stun', [.8, 1, 1.2], 6],
-  ['oath', 'paladin', 'a', 'Oath of Dawn', 'heal', [.18, .2, .22], 5],
-  ['aegis', 'paladin', 'a', 'Aegis', 'ward', [.3, .4, .5], 7],
-  ['devotion', 'paladin', 'p', 'Devotion', 'regen', [.005, .008, .011]],
-  ['blessedplate', 'paladin', 'p', 'Blessed Plate', 'armor', [.05, .08, .11]],
-  ['vow', 'paladin', 'p', 'Unbroken Vow', 'undying', [.08, .12, .16]],
-].map(([id, c, k, n, fx, v, cd]) => ({ id, c, k, n, fx, v, cd }));
-const SKB = Object.fromEntries(SK.map(s => [s.id, s]));
-const FREE = { tank: 'bash', healer: 'mend', rogue: 'backstab', mage: 'fireball', necro: 'drain', paladin: 'judgment' };
-const SKCOST = [150, 300, 600]; // Laurels for rank 1, 2, 3
-const LO_A = 2, LO_P = 2;
-
-// ---- team battles ----
-// Companion Ring kit per rank: [Resolve, Edge, +hp share, +attack share] for Arms, Mail, Charm. 10 ranks;
-// ranks 6-10 need a best team rating of 1300. Keep in step with TEAM_KIT in the game's ui.js.
-const CKIT = [[0, 6, 0, .02], [6, 0, .02, 0], [3, 3, .01, .01]];
-const CMAX = 10, cgate = r => r >= 5 ? 1300 : 0, ccost = r => 40 + 20 * r;
-const TPOS = [.6, .25, .15];          // share of blows aimed at Front, Middle, Back
-const CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin'];
-// A companion id: a story/unique companion (letters) or a hired NPC ('n' + base 36). Never a player id (16 hex).
-const CID = /^(?:[a-z]{2,12}|n[0-9a-z]{1,8})$/;
+// ---- Ring gear: prices and what a player owns ----
+// A piece is [uid, family or signature, slot, upgrades, forged]; a blueprint is 'family.slot' or a signature's id.
+// The lineup `tm` is three fighters, Front, Middle, Back: the hero { you: 1, g: [uid or 0 per slot], o: order } and two
+// teammates { c: class, g, o, n: name, k: companion whose look they borrow }.
+const PRICE = { buy: 120, up: [20, 40, 60, 80, 100], bp: 250, bpRare: 400, forge: 60, forgeSig: 150 };
+const SCRAP = { shop: 10, forged: 25, sig: 60, up: 3 };
+const GMAX = 60, DROP = 1 / 12, PITY = 15, IRON = { win: 5, loss: 2 };
+const FAMS = Object.keys(FAM), BPS = FAMS.flatMap(f => [0, 1, 2, 3].map(s => f + '.' + s)), SIGS = Object.keys(SIG);
+const okBp = id => BPS.includes(id) || SIGS.includes(id);
+const bpPrice = id => FAM[id.split('.')[0]].shop ? PRICE.bp : PRICE.bpRare;
+const scrapFor = g => (F.isSig(g[1]) ? SCRAP.sig : g[4] ? SCRAP.forged : SCRAP.shop) + SCRAP.up * g[3];
+// Two blueprints a day for Laurels, the same for everybody: one of a shop family, one rarer.
+const shopOf = now => { const r = F.rng(F.hash('shop:' + F.dayOf(now))), one = l => l[r() * l.length | 0]; return [one(BPS.filter(b => FAM[b.split('.')[0]].shop)), one(BPS.filter(b => !FAM[b.split('.')[0]].shop))]; };
+// A blueprint the player doesn't have yet: any family piece, or with sig a signature first. null when they have them all.
+const newBp = (x, rnd, sig) => { const free = l => l.filter(b => !x.bp.includes(b)), a = free(SIGS), b = free(BPS), l = sig ? (a.length ? a : b) : b; return l.length ? l[rnd() * l.length | 0] : null; };
+const NO_BP = 40; // Ring iron instead, once every blueprint is known
+// The free starter outfit, and the lineup of a row from before the overhaul: its old companions, by class.
+const STARTER = [[1, 'keen', 0, 0, 0], [2, 'bulwark', 1, 0, 0], [3, 'bulwark', 2, 0, 0], [4, 'keen', 3, 0, 0]];
+function firstLine(x) {
+  const you = { you: 1, g: [1, 2, 3, 4], o: 'std' }, mate = (c, n, k) => Object.assign({ c, g: [0, 0, 0, 0], o: 'std' }, n ? { n, k } : {});
+  if (Array.isArray(x.tl) && x.tl.length === 3 && x.tl.some(e => e.id === 'you')) return x.tl.map(e => e.id === 'you' ? you : mate(CLS.includes(e.c) ? e.c : 'tank', e.n, e.id));
+  return x.c === 'tank' ? [you, mate('mage'), mate('healer')] : [mate('tank'), you, mate('healer')];
+}
+const COMP = /^(?:[a-z]{2,12}|n[0-9a-z]{1,8})$/;  // a companion id, never a player id (16 hex)
 const cname = x => String(x || '').replace(/[^A-Za-z .'-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
-
-function stats(x) {
-  let R = 0, E = 0, hp = 1, at = 1;
-  x.k.forEach((r, i) => { const p = KIT[i]; R += p[0] * r; E += p[1] * r; hp += p[2] * r; at += p[3] * r; });
-  const mm = 1 + MS.per * Math.min(MS.max, x.ms || 0);
-  return { hp: Math.round(rbase(x.c)[0] * hp * mm), at: Math.round(rbase(x.c)[1] * at * mm), E, R, c: x.c };
-}
-// Skills a hero owns ({id: rank}), with the class's free ability.
-function owned(x) {
-  const o = {};
-  for (const [id, r] of Object.entries(x.sk || {})) if (SKB[id] && r >= 1) o[id] = Math.min(3, r | 0);
-  if (FREE[x.c] && !o[FREE[x.c]]) o[FREE[x.c]] = 1;
-  return o;
-}
-// The loadout as it will fight: only owned skills of the hero's current class, at most 2 + 2.
-function loadout(x) {
-  const o = owned(x), lo = x.lo || {};
-  const pick = (ids, k, n) => (ids || []).filter((id, i, a) => o[id] && SKB[id].c === x.c && SKB[id].k === k && a.indexOf(id) === i).slice(0, n);
-  let a = pick(lo.a, 'a', LO_A);
-  if (!x.lo) a = [FREE[x.c]].filter(Boolean);
-  return { a, p: pick(lo.p, 'p', LO_P) };
-}
-
-// ---- the duel ----
-function fighter(x) {
-  const f = stats(x), o = owned(x), lo = loadout(x);
-  f.P = Object.assign({}, NATURE[x.c]);
-  for (const id of lo.p) { const s = SKB[id]; f.P[s.fx] = (f.P[s.fx] || 0) + s.v[o[id] - 1]; }
-  f.ab = lo.a.map(id => ({ s: SKB[id], v: SKB[id].v[o[id] - 1], cd: 0 }));
-  Object.assign(f, { h: f.hp, sh: 0, dot: [], weak: 0, wv: 0, ward: 0, wdv: 0, ev: 0, stun: false, und: f.P.undying || 0 });
-  return f;
-}
-function duel(A, B, rnd) {
-  const f = [fighter(A), fighter(B)], log = [], first = rnd() < .5 ? 0 : 1;
-  const P = (x, k) => x.P[k] || 0;
-  const push = (i, d, fl, hl, tag) => log.push([i, Math.round(d), fl, Math.round(hl), tag || '', Math.max(0, Math.round(f[0].h)), Math.max(0, Math.round(f[1].h))]);
-  const heal = (x, v) => { const h = Math.max(0, Math.min(x.hp - x.h, v)); x.h += h; return h; };
-  // Damage from a to d. Returns [damage, flag]: flag 0 hit, 1 crit, 2 miss.
-  function strike(a, d, mult, o, t) {
-    if (d.ev > 0) { d.ev--; return [0, 2]; }
-    if (!o.sure && rnd() < .08 + P(d, 'dodge')) return [0, 2];
-    const cr = rnd() < .1 + P(a, 'crit');
-    let x = a.at * (.75 + .5 * rnd()) * mult * (cr ? (a.c === 'rogue' ? ROGUE_CRIT : 1.5) : 1) * (1 + a.E / (a.E + 300));
-    if (!o.pierce) x *= (1 - .5 * d.R / (d.R + 300)) * (1 - P(d, 'armor'));
-    if (BEATS[a.c].includes(d.c)) x *= 1 + ADV; else if (BEATS[d.c].includes(a.c)) x *= 1 - ADV;
-    if (a.weak > 0) x *= 1 - a.wv;
-    if (d.ward > 0) { x *= 1 - d.wdv; d.ward--; }
-    if (d.h < d.hp * .3) x *= 1 + P(a, 'execute');
-    if (o.ab) x *= 1 + P(a, 'power');
-    if (t >= 50) x *= 1.5; // a long duel: the crowd wants blood
-    const ab = Math.min(d.sh, x); d.sh -= ab;
-    d.h -= x - ab;
-    if (P(d, 'reflect')) a.h -= x * P(d, 'reflect');
-    return [x, cr ? 1 : 0];
-  }
-  const fell = x => { if (x.h > 0) return false; if (x.und) { x.h = x.hp * x.und; x.und = 0; return 'und'; } return true; };
-  for (let t = 0; t < 100 && f[0].h > 0 && f[1].h > 0; t++) {
-    const i = (t + first) % 2, a = f[i], d = f[1 - i];
-    // poison and plague tick at the start of the victim's turn
-    if (a.dot.length) {
-      let x = 0; for (const p of a.dot) { x += p.v; p.n--; } a.dot = a.dot.filter(p => p.n > 0);
-      a.h -= x; const u = fell(a); push(1 - i, x, 4, 0, 'dot');
-      if (u === 'und') push(i, 0, 5, 0, 'und'); else if (u) break;
+// Checks a lineup sent by a player and returns it clean, or null: the hero once, two teammates by class, pieces the
+// player owns in their own slots, no piece worn twice, one signature piece a fighter.
+function cleanLine(x, t, lax) {
+  if (!Array.isArray(t) || t.length !== 3 || t.filter(e => e && e.you).length !== 1) return null;
+  const own = new Map(x.gi.map(g => [g[0], g])), used = new Set(), out = [];
+  for (const e of t) {
+    if (!e || (!e.you && !CLS.includes(e.c)) || !Array.isArray(e.g) || e.g.length !== 4) return null;
+    let sig = 0; const g = [];
+    for (let s = 0; s < 4; s++) {
+      const u = e.g[s] | 0, p = own.get(u), ok = !u || (p && p[2] === s && !used.has(u) && !(F.isSig(p[1]) && sig));
+      if (!ok && !lax) return null;
+      if (!ok || !u) { g.push(0); continue; }
+      used.add(u); if (F.isSig(p[1])) sig = 1; g.push(u);
     }
-    if (a.stun) { a.stun = false; push(i, 0, 3, 0, 'stun'); continue; }
-    for (const b of a.ab) if (b.cd > 0) b.cd--;
-    if (a.weak > 0) a.weak--;
-    // the first ready ability in the player's order that makes sense right now
-    const b = a.ab.find(b => b.cd <= 0 && (b.s.fx === 'heal' ? a.h < a.hp * .7 : b.s.fx === 'shield' ? a.sh <= 0 : b.s.fx === 'ward' ? a.ward <= 0 : b.s.fx === 'evade' ? a.ev <= 0 : b.s.fx === 'weaken' ? d.weak <= 0 : b.s.fx === 'dot' ? !d.dot.length : true));
-    let dmg = 0, fl = 0, hl = 0, tag = '';
-    if (b) {
-      b.cd = b.s.cd; tag = b.s.id;
-      const v = b.v, pw = 1 + P(a, 'power'), fx = b.s.fx;
-      if (fx === 'heal') hl = heal(a, a.hp * v * pw);
-      else if (fx === 'shield' || fx === 'ward' || fx === 'evade') {
-        // guarding moves still get a light blow in
-        if (fx === 'shield') a.sh = a.hp * v * pw; else if (fx === 'ward') { a.ward = 3; a.wdv = v; } else a.ev = v;
-        [dmg, fl] = strike(a, d, .6, {}, t);
-      }
-      else if (fx === 'weaken') { d.weak = 4; d.wv = v; [dmg, fl] = strike(a, d, .8, {}, t); }
-      else if (fx === 'dot') { d.dot.push({ v: a.at * v * pw, n: 3 }); [dmg, fl] = strike(a, d, .7, {}, t); }
-      else {
-        [dmg, fl] = strike(a, d, v, { ab: 1, pierce: fx === 'pierce', sure: fx === 'pierce' }, t);
-        if (fx === 'stun' && fl !== 2) d.stun = true;
-        if (fx === 'drain') hl = heal(a, dmg);
-      }
-    } else [dmg, fl] = strike(a, d, 1, {}, t);
-    hl += heal(a, dmg * P(a, 'leech') + a.hp * P(a, 'regen'));
-    const u = fell(d);
-    push(i, dmg, fl, hl, tag);
-    if (u === 'und') push(1 - i, 0, 5, 0, 'und');
-    if (a.h <= 0 && fell(a) === 'und') push(i, 0, 5, 0, 'und');
+    const o = F.ORDER[e.o] ? e.o : 'std', n = !e.you && cname(e.n), k = !e.you && COMP.test(String(e.k || '')) ? String(e.k) : '';
+    out.push(e.you ? { you: 1, g, o } : Object.assign({ c: e.c, g, o }, n ? { n } : {}, k ? { k } : {}));
   }
-  const win = f[1].h <= 0 && f[0].h > 0 ? true : f[0].h <= 0 ? false : f[0].h / f[0].hp >= f[1].h / f[1].hp;
-  return { win, log, first };
+  return out;
 }
+// A row as the fight engine wants it: three fighters, or the hero alone for duels.
+const MATE = { tank: 'Shieldbearer', healer: 'Mender', rogue: 'Knife', mage: 'Emberhand', necro: 'Gravecaller', paladin: 'Oathsworn' };
+function team(x) {
+  const own = new Map(x.gi.map(g => [g[0], g]));
+  return x.tm.map(e => { const g = e.g.map(u => own.get(u)).filter(Boolean); return e.you ? { hero: 1, id: 'you', n: x.n, c: x.c, g, o: e.o, sk: x.sk, lo: x.lo } : { id: e.k || e.c, n: e.n || MATE[e.c], c: e.c, g, o: e.o }; });
+}
+const hero = x => team(x).find(f => f.hero);
 
-// ---- team battles: fighters and the fight ----
-// A companion: the same base as every hero (dungeon power never counts), plus its companion kit.
-function cstats(x, k) {
-  let R = 0, E = 0, hp = 1, at = 1;
-  (k || [0, 0, 0]).forEach((r, i) => { const p = CKIT[i]; R += p[0] * r; E += p[1] * r; hp += p[2] * r; at += p[3] * r; });
-  return { hp: Math.round(rbase(x.c)[0] * hp), at: Math.round(rbase(x.c)[1] * at), E, R, c: x.c };
-}
+// ---- the old Ring kit and its refund (John, 26 Dec 2026: "make sure we refund laurels") ----
+// Until v185 the hero had five kit pieces (15 ranks), each companion a kit of three (10 ranks) and a full hero kit opened
+// Ring Mastery. None of it counts any more.
+const cost = r => 60 + 30 * r, CMAX = 10, ccost = r => 40 + 20 * r, MS = { max: 10, cost: 500 };
 const ckOf = (row, id) => ((row.ck || {})[id] || '0.0.0').split('.').map(Number).slice(0, 3);
-// The saved lineup as it will fight: [{id, n, c, s, lo}] with the hero ('you') filled in from the hero's row.
-function team(row) {
-  const tl = Array.isArray(row.tl) ? row.tl : [];
-  return tl.map(e => e.id === 'you'
-    ? { id: 'you', n: row.n, c: row.c, s: stats(row), lo: loadout(row), hero: 1 }
-    : { id: e.id, n: e.n, c: e.c, s: cstats(e, ckOf(row, e.id)), lo: { a: [FREE[e.c]], p: [] }, k: ckOf(row, e.id) });
+// Every Laurel spent on the old Ring kit: the hero's five pieces, every companion kit still on the row (also those of
+// hires lost to a New Playthrough or let go) and Ring Mastery. Ring skills stay learned, so they are not paid back.
+// It runs the first time a player's own row is loaded, together with their free starter outfit. A companion kit dropped by the 40-kit limit left no record and can't be counted.
+const spent = (r, max, c) => { let t = 0; for (let i = 0; i < Math.min(max, Math.max(0, r | 0)); i++) t += c(i); return t; };
+function refundOf(x) {
+  const hero = (x.k || []).slice(0, 5).reduce((t, r) => t + spent(r, 15, cost), 0);
+  const team = Object.keys(x.ck || {}).reduce((t, id) => t + ckOf(x, id).reduce((u, r) => u + spent(r, CMAX, ccost), 0), 0);
+  const mastery = Math.min(MS.max, Math.max(0, x.ms || 0)) * MS.cost;
+  return { hero, team, mastery, all: hero + team + mastery };
 }
-const hasTeam = row => Array.isArray(row.tl) && row.tl.length === 3;
-function tfighter(t, row) {
-  let f;
-  if (t.hero) f = fighter(row);
-  else {
-    f = Object.assign({}, t.s);
-    f.P = Object.assign({}, NATURE[t.c]);
-    f.ab = [{ s: SKB[FREE[t.c]], v: SKB[FREE[t.c]].v[0], cd: 0 }];
-  }
-  return Object.assign(f, { h: f.hp, sh: 0, dot: [], weak: 0, wv: 0, ward: 0, wdv: 0, ev: 0, stun: false, und: f.P.undying || 0 });
-}
-// 3 vs 3. Sides take turns; on a side's turn its next standing fighter (Front, Middle, Back, round and round) acts.
-// Log entries: [side, slot, target side, target slot, damage, flag, heal, tag, ...health of all six].
-// Flags as in duels: 0 hit, 1 crit, 2 miss, 3 stunned, 4 poison ticking, 5 survives a killing blow.
-function teamFight(A, B, rowA, rowB, rnd) {
-  const T = [team(rowA).map(t => tfighter(t, rowA)), team(rowB).map(t => tfighter(t, rowB))];
-  const log = [], first = rnd() < .5 ? 0 : 1, nx = [0, 0];
-  const P = (x, k) => x.P[k] || 0, up = x => x.h > 0;
-  const hps = () => T[0].concat(T[1]).map(x => Math.max(0, Math.round(x.h)));
-  const push = (sd, i, ts, ti, d, fl, hl, tag) => log.push([sd, i, ts, ti, Math.round(d), fl, Math.round(hl), tag || ''].concat(hps()));
-  const heal = (x, v) => { const h = Math.max(0, Math.min(x.hp - x.h, v)); x.h += h; return h; };
-  const alive = sd => T[sd].map((x, i) => i).filter(i => up(T[sd][i]));
-  function aim(a, sd) {
-    const live = alive(sd); if (!live.length) return -1;
-    // rogues slip past the front line to the weakest foe
-    if (a.c === 'rogue') return live.slice().sort((x, y) => T[sd][x].h / T[sd][x].hp - T[sd][y].h / T[sd][y].hp)[0];
-    let w = live.reduce((t, i) => t + TPOS[i], 0), r = rnd() * w;
-    for (const i of live) { r -= TPOS[i]; if (r <= 0) return i; }
-    return live[live.length - 1];
-  }
-  function strike(a, d, mult, o, t) {
-    if (d.ev > 0) { d.ev--; return [0, 2]; }
-    if (!o.sure && rnd() < .08 + P(d, 'dodge')) return [0, 2];
-    const cr = rnd() < .1 + P(a, 'crit');
-    let x = a.at * (.75 + .5 * rnd()) * mult * (cr ? (a.c === 'rogue' ? ROGUE_CRIT : 1.5) : 1) * (1 + a.E / (a.E + 300));
-    if (!o.pierce) x *= (1 - .5 * d.R / (d.R + 300)) * (1 - P(d, 'armor'));
-    if (BEATS[a.c].includes(d.c)) x *= 1 + ADV; else if (BEATS[d.c].includes(a.c)) x *= 1 - ADV;
-    if (a.weak > 0) x *= 1 - a.wv;
-    if (d.ward > 0) { x *= 1 - d.wdv; d.ward--; }
-    if (d.h < d.hp * .3) x *= 1 + P(a, 'execute');
-    if (o.ab) x *= 1 + P(a, 'power');
-    if (t >= 40) x *= 1.5; // a long battle: the crowd wants blood
-    const ab = Math.min(d.sh, x); d.sh -= ab;
-    d.h -= x - ab;
-    if (P(d, 'reflect')) a.h -= x * P(d, 'reflect');
-    return [x, cr ? 1 : 0];
-  }
-  const fell = x => { if (x.h > 0) return false; if (x.und) { x.h = x.hp * x.und; x.und = 0; return 'und'; } return true; };
-  for (let t = 0; t < 120 && alive(0).length && alive(1).length; t++) {
-    const sd = (t + first) % 2, os = 1 - sd;
-    // the side's next standing fighter, in lineup order
-    let i = -1; for (let k = 0; k < 3; k++) { const j = (nx[sd] + k) % 3; if (T[sd][j] && up(T[sd][j])) { i = j; break; } }
-    if (i < 0) break; nx[sd] = (i + 1) % 3;
-    const a = T[sd][i];
-    if (a.dot.length) {
-      let x = 0; for (const p of a.dot) { x += p.v; p.n--; } a.dot = a.dot.filter(p => p.n > 0);
-      a.h -= x; const u = fell(a); push(os, -1, sd, i, x, 4, 0, 'dot');
-      if (u === 'und') push(sd, i, sd, i, 0, 5, 0, 'und'); else if (u) continue;
-    }
-    if (a.stun) { a.stun = false; push(sd, i, sd, i, 0, 3, 0, 'stun'); continue; }
-    for (const b of a.ab) if (b.cd > 0) b.cd--;
-    if (a.weak > 0) a.weak--;
-    const ti = aim(a, os); if (ti < 0) break;
-    const d = T[os][ti];
-    // the weakest standing teammate, for heals
-    const low = alive(sd).map(j => T[sd][j]).sort((x, y) => x.h / x.hp - y.h / y.hp)[0];
-    const b = a.ab.find(b => b.cd <= 0 && (b.s.fx === 'heal' ? low.h < low.hp * .7 : b.s.fx === 'shield' ? a.sh <= 0 : b.s.fx === 'ward' ? a.ward <= 0 : b.s.fx === 'evade' ? a.ev <= 0 : b.s.fx === 'weaken' ? d.weak <= 0 : b.s.fx === 'dot' ? !d.dot.length : true));
-    let dmg = 0, fl = 0, hl = 0, tag = '', hs = sd, hi = ti, hts = os;
-    if (b) {
-      b.cd = b.s.cd; tag = b.s.id;
-      const v = b.v, pw = 1 + P(a, 'power'), fx = b.s.fx;
-      if (fx === 'heal') { hl = heal(low, low.hp * v * pw); hi = T[sd].indexOf(low); hts = sd; }
-      else if (fx === 'shield' || fx === 'ward' || fx === 'evade') {
-        if (fx === 'shield') a.sh = a.hp * v * pw; else if (fx === 'ward') { a.ward = 3; a.wdv = v; } else a.ev = v;
-        [dmg, fl] = strike(a, d, .6, {}, t);
-      }
-      else if (fx === 'weaken') { d.weak = 4; d.wv = v; [dmg, fl] = strike(a, d, .8, {}, t); }
-      else if (fx === 'dot') { d.dot.push({ v: a.at * v * pw, n: 3 }); [dmg, fl] = strike(a, d, .7, {}, t); }
-      else {
-        [dmg, fl] = strike(a, d, v, { ab: 1, pierce: fx === 'pierce', sure: fx === 'pierce' }, t);
-        if (fx === 'stun' && fl !== 2) d.stun = true;
-        if (fx === 'drain') hl = heal(a, dmg);
-      }
-    } else [dmg, fl] = strike(a, d, 1, {}, t);
-    hl += heal(a, dmg * P(a, 'leech') + a.hp * P(a, 'regen'));
-    const u = hts === os ? fell(d) : false;
-    push(sd, i, hts, hi, dmg, fl, hl, tag);
-    if (u === 'und') push(os, ti, os, ti, 0, 5, 0, 'und');
-    if (a.h <= 0 && fell(a) === 'und') push(sd, i, sd, i, 0, 5, 0, 'und');
-  }
-  const share = sd => T[sd].reduce((t, x) => t + Math.max(0, x.h) / x.hp, 0);
-  const win = !alive(1).length && alive(0).length ? true : !alive(0).length ? false : share(0) >= share(1);
-  return { win, log, first };
+// Pays the refund and clears the old kit in one conditional write, so it can never pay twice: `rfd` (Laurels paid back)
+// marks a row as done, and the write fails if the kit changed since it was read. Returns the new row item, or null when
+// it was already paid or something else changed the row first (the next load tries again).
+async function refund(send, table, item) {
+  if (!item || item.rfd) return null;
+  const v = refundOf(row0(item)), eq = [], vals = { ':z': S('0.0.0.0.0'), ':r': N(v.all), ':g': J(STARTER), ':t': J(firstLine(row0(item))) };
+  for (const f of ['k', 'ck', 'ms']) if (item[f]) { eq.push(f + ' = :o' + f); vals[':o' + f] = item[f]; } else eq.push('attribute_not_exists(' + f + ')');
+  try {
+    return (await send(new D.UpdateItemCommand({ TableName: table, Key: { pid: item.pid }, UpdateExpression: 'SET k = :z, rfd = :r, gi = :g, tm = :t REMOVE ck, ms ADD ll :r',
+      ConditionExpression: 'attribute_not_exists(rfd) AND ' + eq.join(' AND '), ExpressionAttributeValues: vals, ReturnValues: 'ALL_NEW' }))).Attributes;
+  } catch (e) { if (e.name === 'ConditionalCheckFailedException') return null; throw e; }
 }
 
 // ---- storage ----
@@ -351,9 +124,12 @@ const row0 = i => ({ hc: i.hc ? 1 : 0, id: i.pid.S, n: i.n.S, c: i.c.S, sd: i.sd
   // team battles: lineup, companion kits, team rating, best, wins, losses, defense wins/losses, first team win day, repeats
   tl: js(i, 'tl'), ck: js(i, 'ck') || {}, tr: n(i, 'tr', START), tp: n(i, 'tp', START), tw: n(i, 'tw', 0), tx: n(i, 'tx', 0),
   tdw: n(i, 'tdw', 0), tdl: n(i, 'tdl', 0), tfd: i.tfd ? i.tfd.S : '', trp: js(i, 'trp') || {},
-  // v141: Ring Mastery ranks, the season this row's ratings belong to, last season's final ratings, season awards
-  ms: n(i, 'ms', 0), sn: i.sn ? i.sn.S : SEASON0, ps: n(i, 'ps', 0), psn: i.psn ? i.psn.S : '', tps: n(i, 'tps', 0), sa: i.sa ? i.sa.SS : [] });
-const row = i => season(row0(i), Date.now());
+  // v141: Ring Mastery ranks (refunded in v185), the season this row's ratings belong to, last season's final ratings, season awards
+  ms: n(i, 'ms', 0), sn: i.sn ? i.sn.S : SEASON0, ps: n(i, 'ps', 0), psn: i.psn ? i.psn.S : '', tps: n(i, 'tps', 0), sa: i.sa ? i.sa.SS : [],
+  // v185: gear, lineup, blueprints, Ring iron, saved outfits, wins since the last blueprint found, NPC teams beaten,
+  // the Gauntlet, the season whose blueprint was handed out, Laurels refunded (null until the row has moved over)
+  gi: js(i, 'gi') || STARTER, tm: js(i, 'tm'), bp: js(i, 'bp') || [], fe: n(i, 'fe', 0), of: js(i, 'ou') || [], bw: n(i, 'bw', 0), nw: js(i, 'nw') || {}, ga: js(i, 'ga') || {}, sb: i.sb ? i.sb.S : '', rfd: n(i, 'rfd', null) });
+const row = i => { const x = season(row0(i), Date.now()); x.tm = cleanLine(x, x.tm, true) || firstLine(x); return x; };
 // A row from an older season: keep its final ratings as last season's, and move both ratings halfway back to 1,000.
 function season(x, now) {
   const cur = seasonOf(now);
@@ -367,12 +143,84 @@ const sv = (x, k) => { const o = k === 'r' ? 'tr' : 'r'; return [', sn = :sn, ps
 // rc (per foe, for the client): [duels in the last day, when a rematch pays something again].
 const REP = [1, .5, .25, 0], REPW = 864e5;
 const reps = (x, now, key) => { const o = {}, src = x[key || 'rp'] || {}; for (const k in src) { const t = src[k].filter(v => now - v < REPW); if (t.length) o[k] = t; } return o; };
-const pub = x => ({ ...(x.hc ? { hc: 1 } : {}), id: x.id, n: x.n, c: x.c, sd: x.sd, lv: x.lv, r: x.r, w: x.w, l: x.l, k: x.k, s: stats(x), lo: loadout(x), sk: owned(x) });
-// A team as others see it: the three fighters with their Ring stats, plus team rating and record.
-const tpub = x => ({ ...(x.hc ? { hc: 1 } : {}), id: x.id, n: x.n, c: x.c, sd: x.sd, tr: x.tr, tw: x.tw, tx: x.tx, t: team(x).map(t => ({ id: t.id, n: t.n, c: t.c, s: t.s, k: t.k, lo: t.lo, hero: t.hero || 0 })) });
-const TEAM = { kit: CKIT, max: CMAX, gate: 1300, pos: TPOS };
-const MATCH = { beats: BEATS, adv: ADV, why: WHY, nature: NATURE };
-const SKILLS = SK.map(s => ({ id: s.id, c: s.c, k: s.k, n: s.n, fx: s.fx, v: s.v, cd: s.cd || 0 }));
+const gearOf = f => f.g.map(g => g.slice(1));
+// zero kit ranks, Edge and Resolve: game tabs still open from before v185 read them
+const pub = x => { const h = hero(x); return { ...(x.hc ? { hc: 1 } : {}), id: x.id, n: x.n, c: x.c, sd: x.sd, lv: x.lv, r: x.r, w: x.w, l: x.l, k: [0, 0, 0, 0, 0], s: { ...stats(h), E: 0, R: 0 }, lo: loadout(x), sk: owned(x), g: gearOf(h) }; };
+const fpub = f => ({ id: f.id || f.c, n: f.n, c: f.c, s: { ...stats(f), E: 0, R: 0 }, k: [0, 0, 0], lo: loadout(f), g: gearOf(f), o: f.o, hero: f.hero || 0, ...(f.hero ? { sk: owned(f) } : {}) });
+// A team as others see it: the three fighters with their Ring stats and gear, plus team rating and record.
+const tpub = x => ({ ...(x.hc ? { hc: 1 } : {}), id: x.id, n: x.n, c: x.c, sd: x.sd, tr: x.tr, tw: x.tw, tx: x.tx, t: team(x).map(fpub) });
+const npub = x => ({ id: x.id, n: x.n, npc: 1, dif: x.dif, champ: x.champ || 0, ll: x.ll, fe: x.fe, bp: x.bp, t: x.t.map(fpub) });
+const SKILLS = F.SK.map(s => ({ id: s.id, c: s.c, k: s.k, n: s.n, fx: s.fx, v: s.v, cd: s.cd || 0 }));
+const TEAM = { pos: F.TPOS };
+const MATCH = { beats: { tank: [], healer: [], rogue: [], mage: [], necro: [], paladin: [] }, adv: 0, why: {}, nature: F.NATURE };
+const CATALOG = { base: F.RBASE, fam: FAM, sig: SIG, step: F.STEP, forged: F.FORGED, upmax: F.UPMAX, upst: F.UPST, price: PRICE, scrap: SCRAP, max: GMAX, order: F.ORDER, iron: IRON };
+// NPC teams beaten today and the champion beaten this week.
+const beaten = (x, now) => { const a = x.nw || {}; return (a.d === F.dayOf(now) ? a.t || [] : []).concat(a.w === F.weekOf(now) ? ['w'] : []); };
+// Gauntlet: this week's best and when it was reached, runs used today, the running climb's next stage (0 = no run),
+// best ever, and last week's best. Rolls over by itself on Monday and at midnight, UTC.
+function climb(x, now) {
+  const a = x.ga || {}, w = F.weekOf(now), d = F.dayOf(now), same = a.w === w;
+  return { w, b: same ? a.b || 0 : 0, t: same ? a.t || 0 : 0, s: same ? a.s || 0 : 0, d, n: a.d === d ? a.n || 0 : 0, all: a.all || 0, lw: same ? a.lw || '' : a.w || '', lb: same ? a.lb || 0 : a.b || 0 };
+}
+const myClimb = (x, now) => { const a = climb(x, now), s = a.s || F.climbStart(a.b); return { best: a.b, all: a.all, run: a.s, next: s, left: Math.max(0, F.RUNS - a.n), pay: s > a.b ? F.climbPay(s) : null }; };
+
+const SIMS = 30; // fights per odds label; 15 labels a visit, about 0.05-0.2 s of processor time
+// ---- what POST /arena/kit can do ----
+// Each takes (row, body, now) and returns what to write: gi, bp, tm, of (new values), ll and fe (what it costs; negative
+// pays out), got (for the pop-up), or { error }. 'odds' reads another row, so it lives in the handler.
+const wear = (x, gi, g, at) => { if (!(at >= 0 && at < 3)) return null; const tm = JSON.parse(JSON.stringify(x.tm)); if (F.isSig(g[1])) tm[at].g = tm[at].g.map(u => { const p = gi.find(q => q[0] === u); return p && F.isSig(p[1]) ? 0 : u; }); tm[at].g[g[2]] = g[0]; return tm; };
+const newPiece = (x, f, s, forged) => [x.gi.reduce((m, g) => Math.max(m, g[0]), 4) + 1, f, s, 0, forged];
+const KIT_ACTIONS = {
+  // a shop piece: f family, s slot, w (optional) the fighter who puts it on
+  buy(x, b) {
+    const f = String(b.f), s = b.s | 0;
+    if (!Object.hasOwn(FAM, f) || !FAM[f].shop || !(s >= 0 && s < 4)) return { error: 'piece' };
+    if (x.gi.length >= GMAX) return { error: 'full' };
+    if (x.ll < PRICE.buy) return { error: 'laurels' };
+    const g = newPiece(x, f, s, 0), gi = x.gi.concat([g]), tm = b.w == null ? null : wear(x, gi, g, +b.w);
+    return { gi, ...(tm ? { tm } : {}), ll: PRICE.buy, got: g };
+  },
+  // one upgrade: u piece
+  up(x, b) {
+    const i = x.gi.findIndex(g => g[0] === b.u), g = x.gi[i];
+    if (!g || g[3] >= F.UPMAX) return { error: 'piece' };
+    const c = PRICE.up[g[3]]; if (x.ll < c) return { error: 'laurels' };
+    const gi = x.gi.slice(), z = g.slice(); z[3]++; gi[i] = z;
+    return { gi, ll: c, got: z };
+  },
+  // one of today's two blueprints: id
+  bp(x, b, now) {
+    const id = String(b.id); if (!shopOf(now).includes(id) || x.bp.includes(id)) return { error: 'blueprint' };
+    if (x.ll < bpPrice(id)) return { error: 'laurels' };
+    return { bp: x.bp.concat(id), ll: bpPrice(id), got: id };
+  },
+  // forge a piece from a known blueprint: id, w (optional) the fighter who puts it on
+  forge(x, b) {
+    const id = String(b.id); if (!okBp(id) || !x.bp.includes(id)) return { error: 'blueprint' };
+    if (x.gi.length >= GMAX) return { error: 'full' };
+    const sig = Object.hasOwn(SIG, id), c = sig ? PRICE.forgeSig : PRICE.forge; if (x.fe < c) return { error: 'iron' };
+    const [f, s] = sig ? [id, SIG[id].slot] : [id.split('.')[0], +id.split('.')[1]], g = newPiece(x, f, s, 1), gi = x.gi.concat([g]), tm = b.w == null ? null : wear(x, gi, g, +b.w);
+    return { gi, ...(tm ? { tm } : {}), fe: c, got: g };
+  },
+  // break a piece nobody wears down into Ring iron: u
+  scrap(x, b) {
+    const g = x.gi.find(g => g[0] === b.u);
+    if (!g) return { error: 'piece' };
+    if (x.tm.some(e => e.g.includes(g[0]))) return { error: 'worn' };
+    return { gi: x.gi.filter(q => q !== g), fe: -scrapFor(g), got: scrapFor(g) };
+  },
+  // the lineup: tm
+  line(x, b) { const tm = cleanLine(x, b.tm); return tm ? { tm } : { error: 'team' }; },
+  // keep the lineup as one of three saved outfits (i, n name), or clear it (off)
+  save(x, b) {
+    const i = b.i | 0; if (!(i >= 0 && i < 3)) return { error: 'outfit' };
+    const of = [0, 1, 2].map(k => x.of[k] || null);
+    of[i] = b.off ? null : { n: cname(b.n) || 'Outfit ' + (i + 1), tm: x.tm };
+    return { of };
+  },
+  // put a saved outfit on: i. Pieces scrapped since are left out.
+  load(x, b) { const o = x.of[b.i | 0], tm = o && cleanLine(x, o.tm, true); return tm ? { tm } : { error: 'outfit' }; },
+};
 
 exports.handler = async (e) => {
   const cl = e.requestContext.authorizer && e.requestContext.authorizer.jwt && e.requestContext.authorizer.jwt.claims;
@@ -390,24 +238,39 @@ exports.handler = async (e) => {
     const items = (AWARD.find(a => p <= a[0]) || [0, []])[1], h = W && items.length && await get(H, pid);
     if (h && h.u) await db.send(new D.UpdateItemCommand({ TableName: W, Key: { userId: h.u }, UpdateExpression: 'ADD own :o', ExpressionAttributeValues: { ':o': { SS: items } } })).catch(e => console.log('award wallet', pid, e.name));
   };
-  const mine = x => { if (!x) return x; const rp = reps(x, now), rc = {}; for (const k in rp) { const t = rp[k].slice().sort((x, y) => x - y); rc[k] = [t.length, t[Math.max(0, t.length - REP.length + 1)] + REPW]; } const tp = reps(x, now, 'trp'), trc = {}; for (const k in tp) { const t = tp[k].slice().sort((x, y) => x - y); trc[k] = [t.length, t[Math.max(0, t.length - REP.length + 1)] + REPW]; }
-    return Object.assign(pub(x), { ms: x.ms, sa: x.sa, pk: x.pk, dw: x.dw, dl: x.dl, ll: x.ll, en: Math.max(0, EMAX - Math.ceil(Math.max(0, x.et - now) / EINT)), et: x.et, rc, rep: REP,
-      tl: x.tl || null, ck: x.ck, tr: x.tr, tp: x.tp, tw: x.tw, tx: x.tx, tdw: x.tdw, tdl: x.tdl, team: hasTeam(x) ? tpub(x).t : [], trc }); };
+  const again = (x, key) => { const rp = reps(x, now, key), o = {}; for (const k in rp) { const t = rp[k].slice().sort((x, y) => x - y); o[k] = [t.length, t[Math.max(0, t.length - REP.length + 1)] + REPW]; } return o; };
+  const mine = x => x && Object.assign(pub(x), { sa: x.sa, pk: x.pk, dw: x.dw, dl: x.dl, ll: x.ll, en: Math.max(0, EMAX - Math.ceil(Math.max(0, x.et - now) / EINT)), et: x.et, rc: again(x, 'rp'), rep: REP,
+    tl: x.tl || null, ck: {}, tr: x.tr, tp: x.tp, tw: x.tw, tx: x.tx, tdw: x.tdw, tdl: x.tdl, team: tpub(x).t, trc: again(x, 'trp'),
+    gi: x.gi, tm: x.tm, bp: x.bp, fe: x.fe, of: x.of, rfd: x.rfd || 0, won: beaten(x, now), climb: myClimb(x, now) });
+  const send = c => db.send(c);
+  // The player's own row, moved over to v185 the first time it is seen: old kit refunded, starter outfit given.
+  const own = async it => { if (!it || it.rfd) return it; return await refund(send, T, it) || await get(T, me); };
+  const dice = () => F.rng(crypto.randomBytes(4).readUInt32LE(0));
   try {
     if (rk === 'GET /arena') {
       // v144 (John, 29 Nov 2026): Normal and Hardcore have separate Rings: lists, ranks, fights and season standings.
       const all = [];
-      let k; do { const r = await db.send(new D.ScanCommand({ TableName: T, ExclusiveStartKey: k })); all.push(...(r.Items || []).filter(i => i.n).map(row).filter(x => !!x.hc === hc)); k = r.LastEvaluatedKey; } while (k);
-      const m = all.find(x => x.id === me), r0 = m ? m.r : START;
+      let k; do { const r = await db.send(new D.ScanCommand({ TableName: T, ExclusiveStartKey: k })); all.push(...(r.Items || []).filter(i => i.n)); k = r.LastEvaluatedKey; } while (k);
+      const at = all.findIndex(i => i.pid.S === me);
+      if (at >= 0) all[at] = await own(all[at]);
+      all.splice(0, all.length, ...all.map(row).filter(x => !!x.hc === hc));
+      let m = all.find(x => x.id === me), gift = null;
+      const r0 = m ? m.r : START;
+      // Finishing a season pays one blueprint, handed out on the first visit after it ends.
+      if (m && m.psn && m.psn !== '-' && m.sb !== m.psn && m.w + m.l + m.tw + m.tx > 0) {
+        const id = newBp(m, dice()), bp = id ? m.bp.concat(id) : m.bp;
+        try { const a = await up(me, 'SET bp = :b, sb = :s ADD fe :f', { ':b': J(bp), ':s': S(m.psn), ':f': N(id ? 0 : NO_BP), ...(m.bp.length ? { ':o': J(m.bp) } : {}) }, m.bp.length ? 'bp = :o' : 'attribute_not_exists(bp)'); const y = row(a.Attributes); all[all.indexOf(m)] = y; m = y; gift = { bp: id, no: seasonNo(m.psn) }; } catch (e) { if (e.name !== 'ConditionalCheckFailedException') throw e; }
+      }
       const cur = seasonOf(now), prev = prevSeason(cur), SK = hc ? 'season#hc#' : 'season#';
       let last = null;
       if (prev >= SEASON0) {
+        // 'at' is a DynamoDB reserved word: written bare, the first visit of a new season would fail for everyone
         const rec = await get(T, SK + prev);
         if (rec) last = js(rec, 'top') || [];
         else {
           const fin = all.filter(x => x.psn === prev && x.w + x.l > 0).sort((x, y) => y.ps - x.ps || y.w - x.w).slice(0, 25).map((x, i) => ({ id: x.id, n: x.n, c: x.c, r: x.ps, p: i + 1 }));
           try {
-            await db.send(new D.UpdateItemCommand({ TableName: T, Key: K(SK + prev), UpdateExpression: 'SET #t = :t, at = :a', ConditionExpression: 'attribute_not_exists(pid)', ExpressionAttributeNames: { '#t': 'top' }, ExpressionAttributeValues: { ':t': S(JSON.stringify(fin)), ':a': N(now) } }));
+            await db.send(new D.UpdateItemCommand({ TableName: T, Key: K(SK + prev), UpdateExpression: 'SET #t = :t, #a = :a', ConditionExpression: 'attribute_not_exists(pid)', ExpressionAttributeNames: { '#t': 'top', '#a': 'at' }, ExpressionAttributeValues: { ':t': S(JSON.stringify(fin)), ':a': N(now) } }));
             for (const f of fin) await award(f.id, prev, f.p);
           } catch (x) { if (x.name !== 'ConditionalCheckFailedException') throw x; }
           last = fin;
@@ -415,13 +278,23 @@ exports.handler = async (e) => {
       }
       const top = all.slice().sort((x, y) => y.r - x.r || y.w - x.w), foes = all.filter(x => x.id !== me).sort((x, y) => Math.abs(x.r - r0) - Math.abs(y.r - r0)).slice(0, 8);
       for (let i = foes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [foes[i], foes[j]] = [foes[j], foes[i]]; }
-      // team battles: teams that have a full lineup, nearest team rating first
-      const teams = all.filter(hasTeam), t0 = m ? m.tr : START;
-      const fought = x => x.tw + x.tx + x.tdw + x.tdl > 0, ttop = teams.filter(fought).sort((x, y) => y.tr - x.tr || y.tw - x.tw);
-      const tfoes = teams.filter(x => x.id !== me).sort((x, y) => Math.abs(x.tr - t0) - Math.abs(y.tr - t0)).slice(0, 8);
+      // team battles: nearest team rating first
+      const t0 = m ? m.tr : START;
+      const fought = x => x.tw + x.tx + x.tdw + x.tdl > 0, ttop = all.filter(fought).sort((x, y) => y.tr - x.tr || y.tw - x.tw);
+      const tfoes = all.filter(x => x.id !== me).sort((x, y) => Math.abs(x.tr - t0) - Math.abs(y.tr - t0)).slice(0, 8);
       for (let i = tfoes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tfoes[i], tfoes[j]] = [tfoes[j], tfoes[i]]; }
-      return res(200, { me: mine(m), rank: m ? top.indexOf(m) + 1 : 0, n: all.length, top: top.slice(0, 25).map(pub), foes: foes.slice(0, 4).map(pub), skills: SKILLS, skcost: SKCOST, slots: [LO_A, LO_P], match: MATCH,
-        tfoes: tfoes.slice(0, 4).map(tpub), ttop: ttop.slice(0, 25).map(tpub), trank: m && hasTeam(m) && fought(m) ? ttop.indexOf(m) + 1 : 0, tn: ttop.length, tkit: TEAM, mastery: MS,
+      // Real odds: each matchup is fought out on the server. The label on a challenger is that result, not a guess.
+      const mt = m && team(m), mh = m && [hero(m)], tag = (a, b, t) => m ? band(odds(a, b, t, SIMS)) : 0;
+      const won = m ? beaten(m, now) : [], gw = F.weekOf(now), mc = m && myClimb(m, now);
+      const npc = F.npcs(now).map(x => ({ ...npub(x), won: won.includes(x.id) ? 1 : 0, od: won.includes(x.id) ? 1 : tag(mt, x.t, true) }));
+      const climbs = all.map(x => [x, climb(x, now)]), cb = climbs.filter(([, a]) => a.b > 0).sort((x, y) => y[1].b - x[1].b || x[1].t - y[1].t);
+      const lastw = new Date(Date.parse(gw) - 7 * 864e5).toISOString().slice(0, 10), cl = climbs.filter(([, a]) => a.lw === lastw && a.lb > 0).sort((x, y) => y[1].lb - x[1].lb)[0];
+      const cpub = ([x, a]) => ({ id: x.id, n: x.n, c: x.c, b: a.b, t: team(x).map(f => f.c) });
+      const gf = mc && F.gauntlet(gw, mc.next);
+      return res(200, { me: mine(m), rank: m ? top.indexOf(m) + 1 : 0, n: all.length, top: top.slice(0, 25).map(pub), foes: foes.slice(0, 4).map(x => ({ ...pub(x), od: tag(mh, [hero(x)], false) })), skills: SKILLS, skcost: SKCOST, slots: [LO_A, LO_P], match: MATCH,
+        tfoes: tfoes.slice(0, 4).map(x => ({ ...tpub(x), od: tag(mt, team(x), true) })), ttop: ttop.slice(0, 25).map(tpub), trank: m && fought(m) ? ttop.indexOf(m) + 1 : 0, tn: ttop.length, tkit: TEAM,
+        gear: CATALOG, shop: shopOf(now).map(id => [id, bpPrice(id)]), npc, npcEnds: [Date.parse(F.dayOf(now)) + 864e5, F.weekEnd(gw)], gift,
+        climb: { ends: F.weekEnd(gw), runs: F.RUNS, foe: gf ? { t: gf.map(fpub), od: tag(mt, gf, true) } : null, top: cb.slice(0, 25).map(cpub), rank: m ? cb.findIndex(c => c[0] === m) + 1 : 0, n: cb.length, last: cl ? { n: cl[0].n, id: cl[0].id, c: cl[0].c, b: cl[1].lb } : null },
         season: { no: seasonNo(cur), ends: seasonEnd(cur), awards: AWARD.map(a => [a[0], a[1]]), last: last ? { no: seasonNo(prev), top: last.slice(0, 10) } : null } });
     }
     if (rk === 'PUT /arena') {
@@ -429,51 +302,42 @@ exports.handler = async (e) => {
       // and health) are still stored for old clients but no longer count in any fight (v141).
       const h = await get(H, me), c = x => Math.max(0, Math.min(60, Math.round((+x || 0) * 10) / 10));
       if (!h || !h.name || h.ban || !!h.hc !== hc) return res(403, { error: 'hero' });
-      // The team lineup (optional): exactly the hero ('you') once and two different companions of the player's own,
+      // The team lineup as game tabs from before v185 still send it (optional): exactly the hero ('you') once and two different companions of the player's own,
       // each with class, name and the log of its own damage and health. Player heroes (16 hex ids) can never join.
       let tl = null;
       if (Array.isArray(b.tl)) {
         const ids = b.tl.map(e => e && String(e.id || ''));
         const ok = b.tl.length === 3 && ids.filter(x => x === 'you').length === 1 && new Set(ids).size === 3 &&
-          b.tl.every(e => e && (e.id === 'you' || (CID.test(String(e.id)) && CLS.includes(e.c) && cname(e.n))));
+          b.tl.every(e => e && (e.id === 'you' || (COMP.test(String(e.id)) && CLS.includes(e.c) && cname(e.n))));
         if (!ok) return res(400, { error: 'team' });
         tl = b.tl.map(e => e.id === 'you' ? { id: 'you' } : { id: String(e.id), n: cname(e.n), c: e.c, m: c(e.m), v: c(e.v) });
       }
       const r = await up(me, 'SET n = :n, c = :c, sd = :s, lv = :l, m = :m, v = :v, t = :t, r = if_not_exists(r, :r), pk = if_not_exists(pk, :r)' + (hc ? ', hc = :hc' : '') + (tl ? ', tl = :tl, tr = if_not_exists(tr, :r), tp = if_not_exists(tp, :r)' : ''),
         Object.assign(hc ? { ':hc': N(1) } : {}, { ':n': h.name, ':c': h.cls, ':s': h.sd || S('unsworn'), ':l': h.lv, ':m': N(c(b.m)), ':v': N(c(b.v)), ':t': N(now), ':r': N(START) }, tl ? { ':tl': S(JSON.stringify(tl)) } : {}));
-      return res(200, { me: mine(row(r.Attributes)) });
+      return res(200, { me: mine(row(await own(r.Attributes))) });
     }
-    const x = await get(T, me), my = x && row(x);
+    const x = await own(await get(T, me)), my = x && row(x);
     if (!my) return res(409, { error: 'build' });
-    if (rk === 'POST /arena/kit' && b.cid != null) {
-      // A companion Ring kit rank. Only for a companion in the saved team lineup; the kit stays with that companion.
-      const id = String(b.cid), p = Math.floor(b.p);
-      if (!CID.test(id) || !(p >= 0 && p < 3) || !(my.tl || []).some(e => e.id === id)) return res(400, { error: 'piece' });
-      const k = ckOf(my, id), r = k[p];
-      if (r >= CMAX) return res(400, { error: 'piece' });
-      if (my.tp < cgate(r)) return res(409, { error: 'rating', need: cgate(r) });
-      if (my.ll < ccost(r)) return res(409, { error: 'laurels' });
-      const ck = Object.assign({}, my.ck); k[p]++; ck[id] = k.join('.');
-      // at most 40 companions keep a kit; the oldest unused ones drop off
-      const keys = Object.keys(ck); if (keys.length > 40) for (const x of keys) { if (Object.keys(ck).length <= 40) break; if (!(my.tl || []).some(e => e.id === x)) delete ck[x]; }
-      const a = await up(me, 'SET ck = :k, ll = ll - :c', { ':k': S(JSON.stringify(ck)), ':c': N(ccost(r)), ':o': S(JSON.stringify(my.ck)) }, 'll >= :c AND (ck = :o OR attribute_not_exists(ck))');
-      return res(200, { me: mine(row(a.Attributes)) });
-    }
-    if (rk === 'POST /arena/kit' && b.p === 'm') {
-      // A Ring Mastery rank: only once every kit piece is at rank 15.
-      if (!my.k.every(r => r >= 15) || my.ms >= MS.max) return res(400, { error: 'piece' });
-      if (my.ll < MS.cost) return res(409, { error: 'laurels' });
-      const a = await up(me, 'SET ms = :m, ll = ll - :c', { ':m': N(my.ms + 1), ':c': N(MS.cost), ':o': N(my.ms) }, 'll >= :c AND (ms = :o OR attribute_not_exists(ms))');
-      return res(200, { me: mine(row(a.Attributes)) });
-    }
     if (rk === 'POST /arena/kit') {
-      const p = Math.floor(b.p), r = my.k[p];
-      if (!(p >= 0 && p < 5) || r >= 15) return res(400, { error: 'piece' });
-      if (my.pk < gate(r)) return res(409, { error: 'rating', need: gate(r) });
-      if (my.ll < cost(r)) return res(409, { error: 'laurels' });
-      const k = my.k.slice(); k[p]++;
-      const a = await up(me, 'SET k = :k, ll = ll - :c', { ':k': S(k.join('.')), ':c': N(cost(r)), ':o': S(my.k.join('.')) }, 'll >= :c AND (k = :o OR attribute_not_exists(k))');
-      return res(200, { me: mine(row(a.Attributes)) });
+      if (b.a === 'odds') {
+        // Before a fight: how often this lineup beats that foe, fought out on the server, to the nearest 5%.
+        const id = String(b.id || ''), n = b.npc ? F.npcs(now).find(q => q.id === String(b.npc)) : null, c = climb(my, now), y = !b.npc && !b.climb && /^[0-9a-f]{16}$/.test(id) && await get(T, id), fo = y && y.n && row(y);
+        const ft = b.climb ? F.gauntlet(c.w, myClimb(my, now).next) : n ? n.t : fo ? b.team ? team(fo) : [hero(fo)] : null, tb = !!(b.team || b.npc || b.climb);
+        if (!ft) return res(404, { error: 'foe' });
+        const p = odds(tb ? team(my) : [hero(my)], ft, tb, 120);
+        return res(200, { p: Math.min(95, Math.max(5, Math.round(p * 20) * 5)), od: band(p) });
+      }
+      // Kit buttons in game tabs from before v185 send no action: nothing is sold to them.
+      if (!Object.hasOwn(KIT_ACTIONS, String(b.a))) return res(400, { error: 'piece' });
+      const r = KIT_ACTIONS[b.a](my, b, now);
+      if (r.error) return res(r.error === 'laurels' || r.error === 'iron' || r.error === 'full' ? 409 : 400, r);
+      // One conditional write: the gear, blueprints and lineup must still be as they were read, and the price affordable.
+      const set = [], v = {}, cond = [], add = [];
+      for (const [f, val] of [['gi', r.gi], ['bp', r.bp], ['tm', r.tm], ['ou', r.of]]) if (val) { set.push(f + ' = :' + f); v[':' + f] = J(val); } // ou, not of: a reserved word in DynamoDB
+      for (const f of ['gi', 'bp', 'tm']) if (x[f]) { cond.push(f + ' = :o' + f); v[':o' + f] = x[f]; } else cond.push('attribute_not_exists(' + f + ')');
+      for (const [f, c] of [['ll', r.ll || 0], ['fe', r.fe || 0]]) if (c) { add.push(f + ' :d' + f); v[':d' + f] = N(-c); if (c > 0) { cond.push(f + ' >= :c' + f); v[':c' + f] = N(c); } }
+      const a = await up(me, 'SET ' + set.join(', ') + (add.length ? ' ADD ' + add.join(', ') : ''), v, cond.join(' AND '));
+      return res(200, { me: mine(row(a.Attributes)), got: r.got || null });
     }
     if (rk === 'POST /arena/skill') {
       // Learn a Ring skill or raise it one rank. Only skills of the hero's own class.
@@ -494,49 +358,57 @@ exports.handler = async (e) => {
       const a = await up(me, 'SET lo = :l', { ':l': S(JSON.stringify({ a: b.a, p: b.p })) });
       return res(200, { me: mine(row(a.Attributes)) });
     }
-    if (rk === 'POST /arena/fight' && b.team) {
-      const id = String(b.id || ''), y = /^[0-9a-f]{16}$/.test(id) && id !== me && await get(T, id), fo = y && row(y);
-      if (fo && !!fo.hc !== hc) return res(403, { error: 'mode' });
-      if (!fo || !hasTeam(fo)) return res(404, { error: 'foe' });
-      if (!hasTeam(my)) return res(409, { error: 'team' });
-      if (my.et > now + (EMAX - 1) * EINT) return res(429, { error: 'tired' });
-      let s = crypto.randomBytes(4).readUInt32LE(0);
-      const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-      const d = teamFight(null, null, my, fo, rnd), w = d.win ? 1 : 0, ex = 1 / (1 + Math.pow(10, (fo.tr - my.tr) / 400));
-      const rp = reps(my, now, 'trp'), seen = (rp[id] || []).length, q = REP[Math.min(seen, REP.length - 1)];
-      rp[id] = (rp[id] || []).concat(now); const ks = Object.keys(rp).sort((x, y) => Math.max(...rp[y]) - Math.max(...rp[x])).slice(0, 40), rp2 = {}; ks.forEach(k => rp2[k] = rp[k]);
-      const pq = palQuiet(now, my.c, fo.c) ? 0 : 1;
-      const dr = Math.round(32 * (w - ex) * q * pq), fr = Math.round(16 * (w - ex) * q * pq), day = new Date(now).toISOString().slice(0, 10), fw = w && q > 0 && my.tfd !== day;
-      // Team battles pay a little more than duels (John OK'd 27 Nov 2026): a win 10, up to 14 against a stronger team, a loss 4, the day's first team win +10.
-      const ll = Math.round((w ? 10 + Math.min(4, Math.max(0, Math.round((fo.tr - my.tr) / 50))) : 4) * q) + (fw ? 10 : 0), dl = Math.round(2 * q);
-      const [sx, sv1] = sv(my, 'tr'), [fx2, sv2] = sv(fo, 'tr');
-      const a = await up(me, 'SET tr = :r, tp = :pk, et = :et, tfd = :fd, trp = :rp' + sx + ' ADD ' + (w ? 'tw' : 'tx') + ' :one, ll :ll',
-        { ...sv1, ':r': N(Math.max(0, my.tr + dr)), ':pk': N(Math.max(my.tp, my.tr + dr)), ':et': N(Math.max(my.et, now) + EINT), ':fd': S(fw ? day : my.tfd || '-'), ':rp': S(JSON.stringify(rp2)), ':one': N(1), ':ll': N(ll), ':o': N(my.et) }, 'et = :o OR attribute_not_exists(et)');
-      await up(id, 'SET tr = :r' + fx2 + ' ADD ' + (w ? 'tdl :one' : 'tdw :one, ll :d'), Object.assign({ ...sv2, ':r': N(Math.max(0, fo.tr - fr)), ':one': N(1) }, w ? {} : { ':d': N(dl) }));
-      return res(200, { team: 1, win: !!w, log: d.log, first: d.first, dr, ll, fw: !!fw, q, a: tpub(my), b: tpub(fo), me: mine(row(a.Attributes)) });
+    if (rk === 'POST /arena/fight' && (b.npc || b.climb)) {
+      // NPC teams and the Gauntlet: Laurels, Ring iron and blueprints, never rating. Only first wins pay (a day, a week).
+      const rnd = dice(), a = climb(my, now), on = !!b.climb, foe = on ? null : F.npcs(now).find(q => q.id === String(b.npc));
+      if (!on && !foe) return res(404, { error: 'foe' });
+      if (!on && beaten(my, now).includes(foe.id)) return res(409, { error: 'done' });
+      const start = !on || !a.s; // a running climb already paid its challenge
+      if (on && start && a.n >= F.RUNS) return res(429, { error: 'runs' });
+      if (start && my.et > now + (EMAX - 1) * EINT) return res(429, { error: 'tired' });
+      const stage = on ? a.s || F.climbStart(a.b) : 0, ft = on ? F.gauntlet(a.w, stage) : foe.t, d = teamFight(team(my), ft, rnd);
+      const best = on && d.win && stage > a.b, pay = on ? best ? F.climbPay(stage) : [0, 0, 0] : d.win ? [foe.ll, foe.fe, foe.bp] : [0, 0, 0];
+      const drop = pay[2] > 0 && rnd() < pay[2], id = drop ? newBp(my, rnd, on ? stage >= 20 : foe.champ && rnd() < .5) : null, fe = pay[1] + (drop && !id ? NO_BP : 0);
+      const set = [], v = { ':l': N(pay[0]), ':f': N(fe) }, cond = [], same = (f, o) => { if (x[f]) { cond.push(f + ' = :o' + f); v[':o' + f] = x[f]; } else cond.push('attribute_not_exists(' + f + ')'); };
+      if (start) { set.push('et = :et'); v[':et'] = N(Math.max(my.et, now) + EINT); same('et'); }
+      if (id) { set.push('bp = :bp'); v[':bp'] = J(my.bp.concat(id)); same('bp'); }
+      if (on) {
+        const g = { ...a, s: d.win ? stage + 1 : 0, n: a.n + (start ? 1 : 0), ...(best ? { b: stage, t: now, all: Math.max(a.all, stage) } : {}) };
+        set.push('ga = :ga'); v[':ga'] = J(g); same('ga');
+      } else if (d.win) {
+        const k = my.nw || {}, day = F.dayOf(now), t = k.d === day ? k.t || [] : [];
+        set.push('nw = :nw'); v[':nw'] = J({ d: day, t: foe.id === 'w' ? t : t.concat(foe.id), w: foe.id === 'w' ? F.weekOf(now) : k.w || '' }); same('nw');
+      }
+      const r = await up(me, 'SET ' + set.join(', ') + ' ADD ll :l, fe :f', v, cond.join(' AND ')), z = row(r.Attributes);
+      const fb = on ? { id: 'climb', n: 'Stage ' + stage, npc: 1, t: ft.map(fpub) } : npub(foe);
+      let next = null; if (on) { const s = myClimb(z, now).next, t = F.gauntlet(a.w, s); next = { t: t.map(fpub), od: band(odds(team(z), t, true, SIMS)) }; }
+      return res(200, { team: 1, npc: 1, stage, best: best ? 1 : 0, win: !!d.win, log: d.log, first: d.first, tally: d.tally, dr: 0, ll: pay[0], fe, bp: id, fw: false, q: 1, a: tpub(my), b: fb, me: mine(z), next });
     }
     if (rk === 'POST /arena/fight') {
-      const id = String(b.id || ''), y = /^[0-9a-f]{16}$/.test(id) && id !== me && await get(T, id), fo = y && row(y);
+      // Another player: a duel, hero against hero, or a team battle with { team: 1 }. Each has its own rating.
+      const tb = !!b.team, id = String(b.id || ''), y = /^[0-9a-f]{16}$/.test(id) && id !== me && await get(T, id), fo = y && y.n && row(y);
       if (fo && !!fo.hc !== hc) return res(403, { error: 'mode' });
       if (!fo) return res(404, { error: 'foe' });
       if (my.et > now + (EMAX - 1) * EINT) return res(429, { error: 'tired' });
-      let s = crypto.randomBytes(4).readUInt32LE(0);
-      const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-      const d = duel(my, fo, rnd), w = d.win ? 1 : 0, ex = 1 / (1 + Math.pow(10, (fo.r - my.r) / 400));
-      // Repeat duels against the same hero within a day: full, half, a quarter, then nothing (rating and Laurels, both sides).
-      const rp = reps(my, now), seen = (rp[id] || []).length, q = REP[Math.min(seen, REP.length - 1)];
+      const [R, PK, FD, RP, WN, LN, DWN, DLN] = tb ? ['tr', 'tp', 'tfd', 'trp', 'tw', 'tx', 'tdw', 'tdl'] : ['r', 'pk', 'fd', 'rp', 'w', 'l', 'dw', 'dl'];
+      const rnd = dice(), d = tb ? teamFight(team(my), team(fo), rnd) : duel(hero(my), hero(fo), rnd), w = d.win ? 1 : 0, ex = 1 / (1 + Math.pow(10, (fo[R] - my[R]) / 400));
+      // Repeat fights against the same player within a day: full, half, a quarter, then nothing (rating, Laurels and iron).
+      const rp = reps(my, now, RP), seen = (rp[id] || []).length, q = REP[Math.min(seen, REP.length - 1)];
       rp[id] = (rp[id] || []).concat(now); const ks = Object.keys(rp).sort((x, y) => Math.max(...rp[y]) - Math.max(...rp[x])).slice(0, 40), rp2 = {}; ks.forEach(k => rp2[k] = rp[k]);
-      const pq = palQuiet(now, my.c, fo.c) ? 0 : 1;
-      const dr = Math.round(32 * (w - ex) * q * pq), fr = Math.round(16 * (w - ex) * q * pq), day = new Date(now).toISOString().slice(0, 10), fw = w && q > 0 && my.fd !== day;
-      // Laurels are a grind on purpose (John): a win is 8, up to 12 against a stronger hero, a loss 3, the day's first win +10.
-      const ll = Math.round((w ? 8 + Math.min(4, Math.max(0, Math.round((fo.r - my.r) / 50))) : 3) * q) + (fw ? 10 : 0), dl = Math.round(2 * q);
-      const [sx, sv1] = sv(my, 'r'), [fx2, sv2] = sv(fo, 'r');
-      const a = await up(me, 'SET r = :r, pk = :pk, et = :et, fd = :fd, rp = :rp' + sx + ' ADD ' + (w ? 'w' : 'l') + ' :one, ll :ll',
-        { ...sv1, ':r': N(Math.max(0, my.r + dr)), ':pk': N(Math.max(my.pk, my.r + dr)), ':et': N(Math.max(my.et, now) + EINT), ':fd': S(fw ? day : my.fd || '-'), ':rp': S(JSON.stringify(rp2)), ':one': N(1), ':ll': N(ll), ':o': N(my.et) }, 'et = :o OR attribute_not_exists(et)');
-      await up(id, 'SET r = :r' + fx2 + ' ADD ' + (w ? 'dl :one' : 'dw :one, ll :d'), Object.assign({ ...sv2, ':r': N(Math.max(0, fo.r - fr)), ':one': N(1) }, w ? {} : { ':d': N(dl) }));
-      return res(200, { win: !!w, log: d.log, first: d.first, dr, ll, fw: !!fw, q, a: pub(my), b: pub(fo), me: mine(row(a.Attributes)) });
+      const dr = Math.round(32 * (w - ex) * q), fr = Math.round(16 * (w - ex) * q), day = F.dayOf(now), fw = w && q > 0 && my[FD] !== day;
+      // Laurels are a grind on purpose (John): a duel win is 8 (up to 12 against a stronger hero), a loss 3; a team win 10 (up to 14), a loss 4; the day's first win of each kind +10.
+      const ll = Math.round((w ? (tb ? 10 : 8) + Math.min(4, Math.max(0, Math.round((fo[R] - my[R]) / 50))) : tb ? 4 : 3) * q) + (fw ? 10 : 0), dl = Math.round(2 * q);
+      // Ring iron, and now and then a blueprint: 1 win in 12, never more than 15 paid wins without one.
+      const bw = my.bw + (w && q > 0 ? 1 : 0), drop = w && q > 0 && (rnd() < DROP * q || bw >= PITY), bp = drop ? newBp(my, rnd, rnd() < .05) : null;
+      const fe = Math.round((w ? IRON.win : IRON.loss) * q) + (drop && !bp ? NO_BP : 0);
+      const [sx, sv1] = sv(my, R), [fx2, sv2] = sv(fo, R);
+      const a = await up(me, 'SET ' + R + ' = :r, ' + PK + ' = :pk, et = :et, ' + FD + ' = :fd, ' + RP + ' = :rp, bw = :bw' + (bp ? ', bp = :bp' : '') + sx + ' ADD ' + (w ? WN : LN) + ' :one, ll :ll, fe :fe',
+        { ...sv1, ':r': N(Math.max(0, my[R] + dr)), ':pk': N(Math.max(my[PK], my[R] + dr)), ':et': N(Math.max(my.et, now) + EINT), ':fd': S(fw ? day : my[FD] || '-'), ':rp': J(rp2), ':bw': N(drop ? 0 : bw), ':one': N(1), ':ll': N(ll), ':fe': N(fe), ':o': N(my.et), ...(bp ? { ':bp': J(my.bp.concat(bp)), ...(x.bp ? { ':obp': x.bp } : {}) } : {}) },
+        '(et = :o OR attribute_not_exists(et))' + (bp ? x.bp ? ' AND bp = :obp' : ' AND attribute_not_exists(bp)' : ''));
+      await up(id, 'SET ' + R + ' = :r' + fx2 + ' ADD ' + (w ? DLN + ' :one' : DWN + ' :one, ll :d'), Object.assign({ ...sv2, ':r': N(Math.max(0, fo[R] - fr)), ':one': N(1) }, w ? {} : { ':d': N(dl) }));
+      return res(200, { ...(tb ? { team: 1 } : {}), win: !!w, log: d.log, first: d.first, tally: d.tally, dr, ll, fe, bp, fw: !!fw, q, a: (tb ? tpub : pub)(my), b: (tb ? tpub : pub)(fo), me: mine(row(a.Attributes)) });
     }
   } catch (x) { if (x.name === 'ConditionalCheckFailedException') return res(409, { error: 'state' }); throw x; }
   return res(404, { error: 1 });
 };
-exports._test = { RBASE, MS, seasonOf, prevSeason, seasonNo, seasonEnd, season, row0, duel, stats, owned, loadout, SK, BEATS, teamFight, team, cstats, CKIT, ccost, cgate, tpub };
+exports._test = { ...F, seasonOf, prevSeason, seasonNo, seasonEnd, season, row0, row, team, hero, tpub, refundOf, refund, cleanLine, firstLine, shopOf, climb, PRICE, SCRAP, BPS, KIT_ACTIONS };
