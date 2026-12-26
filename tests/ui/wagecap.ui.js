@@ -20,7 +20,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     T.ok(tag, `${size}: the page marks them unpaid`);
     if (size === 'phone') await pg.waitForTimeout(9000); // phones hold toasts back for 10 s after loading
     await pg.evaluate(() => { const S = LHDebug.S; S.gold = 0; S.owed = 1e30; }); await pg.waitForTimeout(2500);
-    const t = await pg.evaluate(() => [...document.querySelectorAll('.toast, .toasts *')].map(x => x.textContent).join(' | '));
+    const t = await pg.evaluate(() => [...document.querySelectorAll('.toast, .toasts *')].map(x => x.textContent).concat(JSON.parse(localStorage.getItem('lh_notes') || '[]').map(x => x.title)).join(' | ')); // phones show two pop-ups at once, so a newer one can push it to the bell
     T.ok(/sitting out unpaid/.test(t), `${size}: a toast says the next hire is sitting out (${t.slice(0, 120)})`);
     const hs = await pg.evaluate(() => Object.keys(LHDebug.S.hires)), st = await pg.evaluate(() => Object.keys(LHDebug.S.hires).filter(id => LHDebug.S.hires[id].out).length);
     T.ok(st === 2 && ['pell', 'ashe', 'oracle', 'bramble'].every(id => hs.includes(id)), `${size}: one more sat out, nobody quit (${st} out, ${hs.join(',')})`);

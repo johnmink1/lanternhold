@@ -1,4 +1,4 @@
-/* lh-build 202612260255 */
+/* lh-build 202612260348 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3667,7 +3667,18 @@ details.fold>summary small{font:500 12.5px var(--body);color:var(--muted)}detail
 }
 @media (max-width:360px){.top .stat.ember{display:none!important}}
 .notice{cursor:pointer}
-@media (max-width:360px){#tab-party #seats .seat:not(.open) .you{display:none}.tplace b{font-size:11.5px;letter-spacing:0}.tplace{gap:6px}.tplace .tth{width:32px}#menubox .iconbtn,#menubox .account,#menubox .onlinect,#menubox .stat.sigils,#menubox .support,#menubox .warstrip{padding:0 7px;gap:6px;font-size:12.5px;min-width:0}.stage .foe #lanterntext{font-size:9px}}
+/* the floor header stays one row on a computer: a long region name takes two lines instead of pushing the Map button down,
+   which resized the battle window from floor to floor */
+@media (min-width:721px){.stage .sh-row{flex-wrap:nowrap;padding:3px 12px;min-height:48px;box-sizing:border-box}.stage .floorbar{flex:0 1 auto;min-width:0}.stage .stagebar{flex:1 0 145px}
+  .stage .flsub{flex:0 1 auto}.stage .flsub .biome{white-space:normal;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.stage .stagehead .nav{flex:none}.stage .sh-row:has(.pathchip:not([hidden])){min-height:57px}}
+@media (min-width:721px) and (max-width:1180px){.stage .floorname span{display:none}}
+/* while a region trial is open its goal gets a row of its own, so it can be read in full */
+@media (min-width:721px) and (max-width:1500px){.stage .sh-row:has(.goal.trial){flex-wrap:wrap;gap:5px;padding:4px 12px}.stage .sh-row:has(.goal.trial) .floorbar{flex:1 0 100%;min-height:37px}
+  .stage .sh-row:has(.goal.trial) .stagebar{flex:1 0 100%;flex-flow:row nowrap;justify-content:flex-end;align-items:center;gap:8px;min-height:32px}.stage .sh-row:has(.goal.trial) .stagebar .goal{order:-1;flex:1 1 0;justify-content:flex-start;text-align:left}
+  .stage .sh-row:has(.goal.trial) .goal b{max-width:none}.stage .sh-row:has(.goal.trial):has(.pathchip:not([hidden])) #goalch{display:none}}
+/* late-game Train prices leave little room on a phone: the hero's name matters more than the You tag (the gold frame marks the row) */
+@media (max-width:430px){#tab-party #seats .seat:not(.open) .you{display:none}#tab-party #seats .seat:not(.open) .nm{font-size:14px}}
+@media (max-width:360px){.tplace b{font-size:11.5px;letter-spacing:0}.tplace{gap:6px}.tplace .tth{width:32px}#menubox .iconbtn,#menubox .account,#menubox .onlinect,#menubox .stat.sigils,#menubox .support,#menubox .warstrip{padding:0 7px;gap:6px;font-size:12.5px;min-width:0}.stage .foe #lanterntext{font-size:9px}}
 .tmute{display:inline-block;margin:2px 0 -4px -6px;padding:5px 6px;background:none;border:0;color:#6b4a22;font:600 12.5px var(--body);text-decoration:underline;text-underline-offset:2px;cursor:pointer}.notice.muted{opacity:.72}.notice.muted::before{background:#8a7a5c}
 
 /* v179 the Forge and satchels */

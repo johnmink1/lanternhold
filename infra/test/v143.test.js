@@ -5,7 +5,7 @@ const L = require('../../lanternhold/core.js');
 (async () => {
   // ---------- core: a Hardcore hero can start NP+ and keeps its run counters ----------
   const s = L.newState(); L.startGame(s, 'multi', 'tank', 'Ember', 'mercy'); L.startHardcore(s);
-  s.maxFloor = s.maxFloorEver = 151; s.story.seen.act1 = 1; s.created = 9;
+  s.maxFloor = s.maxFloorEver = 401; s.story.seen.act1 = s.story.seen.finale_mercy = 1; s.created = 9; // since 4 Dec NP+ needs the floor 400 finale
   Object.assign(s.hc, { n: 3, hf: 2, w: 1, lostN: 7, lost: ['a', 'b'], carry: { x: { main: 'u1' } }, pack: { f: 40, items: [{ uid: 'p1' }], at: Date.now() } });
   assert.ok(L.npReady(s), 'NP+ ready in Hardcore');
   assert.ok(L.startNP(s, 1, Date.now()), 'Hardcore NP+1 starts');
@@ -16,7 +16,7 @@ const L = require('../../lanternhold/core.js');
   assert.ok(require('../lambda/hccheck').check(true, s, { c: 9, n: 3, hf: 2, w: 1, ln: 7, lost: ['a', 'b'] }).ok, 'server accepts the NP+ Hardcore save');
   assert.ok(L.sigilChance(s, 'chest') > 0, 'Sigil finds in Hardcore');
   console.log('ok  core: Hardcore NP+ keeps the run counters, Sigil finds on');
-  const n = L.newState(); L.startGame(n, 'multi', 'rogue', 'Normy', 'mercy'); n.maxFloor = n.maxFloorEver = 151; n.story.seen.act1 = 1;
+  const n = L.newState(); L.startGame(n, 'multi', 'rogue', 'Normy', 'mercy'); n.maxFloor = n.maxFloorEver = 401; n.story.seen.act1 = n.story.seen.finale_mercy = 1;
   assert.ok(L.startNP(n, 1, Date.now()) && !n.hc, 'Normal NP+ unchanged');
   console.log('ok  core: Normal NP+ unchanged');
 
@@ -29,7 +29,7 @@ const L = require('../../lanternhold/core.js');
   const ev = (rk, hc, body) => ({ routeKey: rk, queryStringParameters: hc ? { hc: '1' } : {}, requestContext: { authorizer: { jwt: { claims: { sub } } } }, body: body ? JSON.stringify(body) : undefined });
   const D = require('@aws-sdk/client-dynamodb'), db = new D.DynamoDBClient({});
   const putHero = (p, o) => db.send(new D.PutItemCommand({ TableName: 'heroes', Item: Object.assign({ pid: { S: p }, name: { S: o.name }, cls: { S: 'tank' }, fl: { N: String(o.fl) }, seen: { N: String(Date.now()) } }, o.hc ? { hc: { N: '1' } } : {}) }));
-  await putHero(pN, { name: 'Normy', fl: 160 }); await putHero(pH, { name: 'Hardy', fl: 151, hc: 1 });
+  await putHero(pN, { name: 'Normy', fl: 160 }); await putHero(pH, { name: 'Hardy', fl: 401, hc: 1 });
   await db.send(new D.PutItemCommand({ TableName: 'wallets', Item: { userId: { S: sub }, bal: { N: '100' }, np: { N: '2' }, npAt: { N: String(Date.now() - 1e9) } } }));
   // np.js
   const np = Lm('np.js');
@@ -52,7 +52,7 @@ const L = require('../../lanternhold/core.js');
   const keys = [...global.__DDB.trade.keys()].filter(k => k.includes('mkt#'));
   assert.ok(keys.length === 1 && keys[0].includes('mkt#tank#hc#1'), 'Hardcore NP+1 market: ' + keys);
   assert.equal((await market.handler(ev('POST /market/list', true, { item: it(5000, 1), price: 10, name: 'Hardy' }))).statusCode, 400, 'item level far above the floor is refused');
-  console.log('ok  market: Hardcore NP+ market, item level cap', Math.ceil((151 + 10) * 1.1));
+  console.log('ok  market: Hardcore NP+ market, item level cap', Math.ceil((401 + 10) * 1.1));
   // mail: item level cap
   const mail = Lm('mail.js', { TABLE: 'trade' });
   await putHero(pid('someone'), { name: 'Somebody', fl: 10 });
