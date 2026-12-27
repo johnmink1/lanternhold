@@ -1,4 +1,4 @@
-/* lh-build 202612260348 */
+/* lh-build 202612271648 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4179,7 +4179,7 @@
   // ---------- v174 Skill Web: one map for every class, pan with a drag, zoom with the wheel, pinch or the buttons ----------
   const WCOL = { tank: '#7fa8d8', healer: '#86cf8a', rogue: '#c49be6', mage: '#62c3e6', necro: '#9fd39a', paladin: '#f0c96a' };
   const WKIND = { s: 'Small', n: 'Notable', a: 'Ability', k: 'Keystone', start: 'Start' };
-  const webV = { x: null, y: null, k: 1, sel: null, cls: null };
+  const webV = { x: null, y: null, k: 1, sel: null, cls: null, drag: false };
   const webR = k => k.t === 'k' ? 15 : k.t === 'a' ? 13 : k.t === 'n' ? 12 : k.t === 'start' ? 15 : 8;
   function webNodeText(k) { return k.fx || k.ab || k.t === 'start' ? k.d : L.skillText(k, 1); }
   function webInfo(onBar) {
@@ -4226,35 +4226,42 @@
   }
   function webBind() {
     const svg = $('wsvg'); if (!svg) return; webView();
-    const pts = new Map(); let moved = 0, last = null, pinch = 0;
+    const pts = new Map(); let moved = 0, last = null, pinch = 0, node = null;
     const scaleNow = () => webV.k * Math.min(svg.clientWidth || 600, svg.clientHeight || 400) / 520;
     const zoom = f => { webV.k = Math.max(0.45, Math.min(3, webV.k * f)); webView(); };
-    svg.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; last = [e.clientX, e.clientY]; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    // The pointer is captured from the press, so the node under it is remembered here for a tap.
+    svg.addEventListener('pointerdown', e => { webV.drag = true; const g = e.target.closest('[data-wn]'); node = g ? g.dataset.wn : null; try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+      pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; last = [e.clientX, e.clientY]; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
     svg.addEventListener('pointermove', e => {
       if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch); pinch = d; moved = 99; return; }
       const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
-      if (moved > 6) { const k = scaleNow(); webV.x -= dx / k; webV.y -= dy / k; webView(); try { svg.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (moved > 6) { const k = scaleNow(); webV.x -= dx / k; webV.y -= dy / k; webView(); }
     });
+    const drop = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; webV.drag = pts.size > 0; if (webV.drag) last = [...pts.values()][0]; };
     const up = e => {
-      const tap = pts.size === 1 && moved <= 6; pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+      const tap = pts.size === 1 && moved <= 6; drop(e);
       if (!tap) return;
-      const g = e.target.closest && e.target.closest('[data-wn]'); webV.sel = g ? g.dataset.wn : null; updateSkills();
+      webV.sel = node; updateSkills();
     };
-    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = 0; });
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', drop); svg.addEventListener('lostpointercapture', drop);
     svg.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
   }
+  let skHtml = '';
   function updateSkills() {
     const box = $('skills'); if (!box) return;
     const cls = L.heroCls(S), k = S.kindling || 0;
     const hp = cls ? L.heroPoints(S) : 0;
     $('kindcount').textContent = k ? k : hp ? '+' + hp : '';
     paintSheet();
-    if (!cls) { box.innerHTML = ''; return; }
+    if (!cls) { box.innerHTML = skHtml = ''; return; }
+    // The panel refresh lands here several times a second. Never swap the map out from under a finger (Kyvia, 26 Dec
+    // 2026: the drag flickered and stopped), and leave it alone when nothing changed.
+    if (webV.drag && $('wsvg')) return;
     const c = L.CLASSES[cls];
     const onBar = L.heroSpecs(S).map(a => a.id);
     const capNext = L.BAG_UPS_MAX - (S.bagUps || 0), bc = L.bagUpCost(S);
-    box.innerHTML = '<div class="khead"><div><h3>' + esc(L.memberById('you').name) + '’s Skill Web</h3><small>Start at the ' + c.name + ' spot and grow outward ' + tipI('One web for every class. Learn any node next to one you hold. Your hero’s skills work while they are in the party. Kindling comes from rekindling.') + '</small></div>' +
+    const html = '<div class="khead"><div><h3>' + esc(L.memberById('you').name) + '’s Skill Web</h3><small>Start at the ' + c.name + ' spot and grow outward ' + tipI('One web for every class. Learn any node next to one you hold. Your hero’s skills work while they are in the party. Kindling comes from rekindling.') + '</small></div>' +
       '<div class="kbal">' + icon('flame') + '<b>' + k + '</b><small>Kindling</small></div></div>' +
       webHtml(cls, onBar) +
       '<div class="kfoot"><span>Spent ' + L.skillSpent(S) + ' Kindling on the web</span>' + (L.skillSpent(S) ? '<button class="btn ghost small" id="k-reset">Reset web</button>' : '') + '</div>' +
@@ -4266,6 +4273,8 @@
         return '<div class="kitem"><div class="kic">' + icon(u.icon) + '</div><div><b>' + u.name + ' <span class="kp">' + Array.from({ length: u.max }, (_, i) => '<i class="' + (i < r ? 'on' : '') + '"></i>').join('') + '</span></b><small>' + u.desc + '.' + (r ? ' Rank ' + r + ' of ' + u.max + '.' : '') + '</small></div>' +
           (c ? '<button class="btn small" data-kup="' + u.id + '"' + (k >= c ? '' : ' disabled') + '>' + c + ' Kindling</button>' : '<em class="kmax">Maxed</em>') + '</div>'; }).join('') +
       '</div><h3 class="sub">Change class</h3><div class="kshop"><div class="kitem respec"><div class="kic">' + icon('refresh') + '</div><div><b>Take up a new class</b><small>Your hero becomes another class. Every Kindling spent on the Skill Web comes back, then the change costs ' + L.CLASS_CHANGE_COST + '. Pack size, gear slots and upgrades stay as they are. Done at camp.</small></div><button class="btn small ghost" id="k-respec"' + (k + L.skillSpent(S) >= L.CLASS_CHANGE_COST || L.HERO_CLASSES.some(c => c !== cls && clsOwned(c) && L.freeClassChange(S, c)) ? '' : ' disabled title="Needs ' + L.CLASS_CHANGE_COST + ' Kindling, counting what your web would refund"') + '>' + L.CLASS_CHANGE_COST + ' Kindling</button></div></div>';
+    if (html === skHtml && $('wsvg')) { webView(); return; }
+    box.innerHTML = skHtml = html;
     webBind();
   }
   $('skills') && $('skills').addEventListener('click', e => {

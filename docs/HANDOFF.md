@@ -19,6 +19,10 @@ Why: Kyvia lost her hires' Ring kits on a New Playthrough, and in the old Ring o
 - The Ring stays open after a New Playthrough (`startNP` keeps `grand.ring`).
 - Tests: `infra/test/ring.gear.test.js`, `ring.refund.test.js`, `tests/ui/ring.ui.js` (the real server code behind the game, via `tests/ui/ringworld.js`).
 
+## Hotfix after v185: the Skill Web can be dragged (Kyvia, 26 Dec 2026)
+
+- The panel refresh called `updateSkills` several times a second and rebuilt the whole map, so a drag lost its pointer. `updateSkills` now leaves the page alone while a finger is down (`webV.drag`) and when its HTML hasn't changed (`skHtml`). The pointer is captured from the press, so taps use the node remembered at `pointerdown`. Client only, no patch note, so no pop-up. Test: tests/ui/webdrag.ui.js.
+
 ## Hotfix after v185: the floor header keeps its height (full recheck, John, 25 Dec 2026: "recheck everything in the game")
 
 - On a computer the header is always one row; a long region name takes two lines instead of pushing the Map button down (that resized the battle window by 33 px between floors). While a region trial is open its goal has its own row up to 1500 px wide. On phones up to 430 px the You tag hides on a folded row so the hero's name fits. Client only, no patch note, so no pop-up. Test: tests/ui/floorhead.ui.js.
