@@ -1,4 +1,4 @@
-/* lh-build 202612271648 */
+/* lh-build 202612271947 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -6337,6 +6337,14 @@
     let b = v; for (const x of p.best || []) if (x && x.d >= d0 && x.v > b) b = x.v;
     return b;
   }
+  // The Forge store (recipes, Miner's Satchel) uses the week's best of this NP+ tier only (v186, Kyvia 27 Dec 2026: a day
+  // into NP+3 a Fine recipe still cost 170Qa of NP+2 gold). A Rekindle stays in its tier, so it still can't cut a price.
+  function forgeRate(s) {
+    const t = npTier(s), p = pipOf(s), d0 = pipDay((s.clock || Date.now()) - (PIP_BEST_DAYS - 1) * 864e5);
+    let b = pipRate(s); for (const x of p.best || []) if (x && x.t === t && x.d >= d0 && x.v > b) b = x.v;
+    return b;
+  }
+  const forgePriceH = (s, h) => Math.max(1, Math.round(Math.max(3600, forgeRate(s) * 3600) * h));
   const incomeHour = s => Math.max(3600, pipRate(s) * 3600);
   const priceH = (s, h) => Math.max(1, Math.round(incomeHour(s) * h));
   const holdPriceH = (s, h) => Math.max(1, Math.round(Math.max(3600, holdRate(s) * 3600) * h));
@@ -6612,7 +6620,7 @@
     rollEnch(it, rng || Math.random); s.bag.push(it); enchDirty(); return it;
   }
   function wearSatchel(s, id) { const f = forgeOf(s), b = satchelById(id); if (!b || !f.own[id] || f.p > b.cap) return false; f.on = id; return true; }
-  const satchelPrice = (s, id) => { const b = satchelById(id); return b && b.h ? holdPriceH(s, b.h) : 0; };
+  const satchelPrice = (s, id) => { const b = satchelById(id); return b && b.h ? forgePriceH(s, b.h) : 0; };
   function buySatchel(s, id) {
     const b = satchelById(id), f = forgeOf(s), c = satchelPrice(s, id); if (!b || !b.h || f.own[id] || s.gold < c) return false;
     s.gold -= c; f.own[id] = 1; if (b.cap > satchelOf(s).cap) f.on = id; return true;
@@ -6621,7 +6629,7 @@
   function sellSatchel(s, id) { const f = forgeOf(s), v = satchelSell(s, id); if (!v || !f.own[id] || f.on === id) return 0; delete f.own[id]; s.gold += v; return v; }
   // The Forge sells every Fine recipe, and one Rare recipe a day.
   const RECIPE_H = { fine: 1, rare: 8 };
-  const recipePrice = (s, id) => RECIPE_H[RECIPE_BY[id].rar] ? holdPriceH(s, RECIPE_H[RECIPE_BY[id].rar]) : 0;
+  const recipePrice = (s, id) => RECIPE_H[RECIPE_BY[id].rar] ? forgePriceH(s, RECIPE_H[RECIPE_BY[id].rar]) : 0;
   function recipeShop(s, now) {
     const f = forgeOf(s), d = pipDay(now || s.clock);
     if (!f.shop || f.shop.d !== d) { const l = RECIPES.filter(x => x.rar === 'rare' && !f.k[x.id]); if (l.length) f.shop = { d, id: l[Math.floor(seeded(d + (s.created || ''))() * l.length)].id }; else delete f.shop; }

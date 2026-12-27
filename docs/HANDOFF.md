@@ -1,10 +1,16 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) shipped 25 Dec 2026; v185 (the Ember Ring overhaul, PR #211) shipped 25 Dec 2026 with infra/deploy/v185/server.sh run first (keep branch `claude/project-thread-chh2ih`, the script pins a commit on it); the next free number is v186. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) shipped 25 Dec 2026; v185 (the Ember Ring overhaul, PR #211) shipped 25 Dec 2026 with infra/deploy/v185/server.sh run first (keep branch `claude/project-thread-chh2ih`, the script pins a commit on it); v186 (safer Rekindle window, Forge store prices per playthrough, PR #216) shipped 27 Dec 2026; the next free number is v187. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
+
+## v186 (shipped 27 Dec 2026, PR #216): safer Rekindle window, Forge store prices (Kyvia, 26 and 27 Dec 2026)
+
+- `pathModal`: No path is a card you pick (`data-path=""`), then Rekindle. The left button is now Cancel and resets nothing. Kyvia hit the old No path button twice, thinking it went back.
+- Forge store prices (recipes, Miner's Satchel) use `forgePriceH` / `forgeRate`: the best daily income of the last 7 days in this NP+ tier only. Before, `holdPriceH` counted every tier, so NP+2 prices stayed up to a week into NP+3. A Rekindle still can't lower them. `holdPriceH` / `holdRate` now price nothing. John picked "Reset on New Playthrough" on 27 Dec 2026.
+- Tests: tests/holdprice.test.js, tests/ui/paths.ui.js, tests/ui/headstart.ui.js.
 
 ## v185: the Ember Ring overhaul (John, 26 Dec 2026: "I want to overhaul the PVP", picked "Build, forged gear stronger"; "make sure we refund laurels", "adding in NPC opponents", "the gauntlet idea ... having a leaderboard")
 

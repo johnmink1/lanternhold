@@ -32,6 +32,17 @@ T.ok(L.crateCost(s, 'pouch') === Math.round(Math.max(3600, LOW / 2 * 3600) * 0.5
 const at2 = (ms, v) => { s.clock = ms; s.pip.avg = { k: 2, t: t2, v, at: ms, n: 3600e3 }; s.pip.lock = null; return L.pipRate(s); };
 at2(d0 + 10 * DAY, LOW / 2); T.ok(s.pip.best.some(x => x.t === t) && s.pip.best.some(x => x.t === t2), 'history keeps both tiers inside the week');
 at2(d0 + 17 * DAY, LOW / 2); T.ok(L.holdRate(s) === LOW / 2 && !s.pip.best.some(x => x.t === t), 'the last tier’s best ages out after a week');
+// v186: the Forge store follows the week's best of this tier only (Kyvia, 27 Dec 2026).
+{
+  const f = party('rogue', ['vael'], { floor: 151, lv: 600 }); f.np = 2; const t2 = L.npTier(f), fine = L.RECIPES.find(x => x.rar === 'fine').id, rare = L.RECIPES.find(x => x.rar === 'rare').id;
+  const day = (n, tier, v) => { f.clock = d0 + n * DAY; f.pip = f.pip || { n: 0, spent: 0, opened: 0 }; f.pip.avg = { k: 2, t: tier, v, at: f.clock, n: 3600e3 }; f.pip.lock = null; return L.pipRate(f); };
+  day(0, t2, HIGH); const top = L.recipePrice(f, fine);
+  T.ok(top === HIGH * 3600 && L.recipePrice(f, rare) === top * 8, 'Forge store: a Fine recipe costs an hour of income, a Rare one eight');
+  day(1, t2, LOW); T.ok(L.recipePrice(f, fine) === top && L.satchelPrice(f, 'miner') === top * 4, 'Forge store: a Rekindle does not lower prices');
+  f.np = 3; day(2, L.npTier(f), LOW / 100);
+  T.ok(L.recipePrice(f, fine) === Math.max(3600, LOW / 100 * 3600), `Forge store: a New Playthrough starts its own prices (${L.recipePrice(f, fine)}, was ${top})`);
+  day(3, L.npTier(f), LOW); day(4, L.npTier(f), LOW / 10); T.ok(L.recipePrice(f, fine) === LOW * 3600, 'Forge store: and they follow the best day of the new playthrough');
+}
 // Old saves and junk.
 s.np = 1; s.pip.best = [null, { d: 'x', t, v: NaN }, 5]; s.pip.lock = null; s.pip.avg = { k: 2, t, v: LOW, at: s.clock, n: 3600e3 };
 const r = L.holdRate(s);
