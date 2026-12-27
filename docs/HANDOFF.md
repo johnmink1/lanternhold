@@ -6,6 +6,12 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v186 (draft, held for the next bundle): safer Rekindle window, Forge store prices (Kyvia, 26 and 27 Dec 2026)
+
+- `pathModal`: No path is a card you pick (`data-path=""`), then Rekindle. The left button is now Cancel and resets nothing. Kyvia hit the old No path button twice, thinking it went back.
+- Forge store prices (recipes, Miner's Satchel) use `forgePriceH` / `forgeRate`: the best daily income of the last 7 days in this NP+ tier only. Before, `holdPriceH` counted every tier, so NP+2 prices stayed up to a week into NP+3. A Rekindle still can't lower them. `holdPriceH` / `holdRate` now price nothing. WAITS for John's pick on the price rule: if he says keep, revert the `forgePriceH` calls, the store hint line, the patch note line and the Forge store cases in tests/holdprice.test.js.
+- Tests: tests/holdprice.test.js, tests/ui/paths.ui.js, tests/ui/headstart.ui.js.
+
 ## v185: the Ember Ring overhaul (John, 26 Dec 2026: "I want to overhaul the PVP", picked "Build, forged gear stronger"; "make sure we refund laurels", "adding in NPC opponents", "the gauntlet idea ... having a leaderboard")
 
 Why: Kyvia lost her hires' Ring kits on a New Playthrough, and in the old Ring one kit rank on every piece won 80% of duels.

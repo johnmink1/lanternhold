@@ -3041,7 +3041,7 @@
       '<p class="ewhint">Common to Epic gear gives parts, guardian drops included. Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. New finds give far more than gear from before the Forge opened.</p>' +
       '<div class="ltitle">Recipes you know</div>' + (known.length > 5 && kc.length > 1 ? '<div class="fgchips fgcls" role="group" aria-label="Show recipes for">' + [['', 'All']].concat(kc.map(c => [c, L.CLASSES[c].name])).map(([c, n]) => '<button class="ewchip' + (pick === c ? ' sel' : '') + '" data-fgcls="' + c + '" aria-pressed="' + (pick === c) + '"><b>' + n + '</b></button>').join('') + '</div>' : '') + (known.length ? show.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
       '<p class="ewhint">Forged at item level ' + L.temperTo(S) + ', with at least Epic stats. Wear 2 or 3 forged pieces from different recipes for the <b>' + L.FSET_NAME + '</b> bonus.</p>' +
-      (sale.length || miner ? '<div class="ltitle">For sale</div>' + (miner ? fgRow(miner.rar, satchelArt('miner'), miner.name, '<em>' + rarName(miner.rar) + '</em> satchel, holds ' + miner.cap + '<span class="fgpw">' + miner.fx + '</span>', priced(L.satchelPrice(S, 'miner'), 'data-fgbag="miner"')) : '') +
+      (sale.length || miner ? '<div class="ltitle">For sale</div><p class="ewhint">Prices follow your best daily income of the last week in this playthrough.</p>' + (miner ? fgRow(miner.rar, satchelArt('miner'), miner.name, '<em>' + rarName(miner.rar) + '</em> satchel, holds ' + miner.cap + '<span class="fgpw">' + miner.fx + '</span>', priced(L.satchelPrice(S, 'miner'), 'data-fgbag="miner"')) : '') +
         sale.map(rc => fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + (rc.rar === 'rare' ? ', today only' : '') + '<span class="fgpw">' + rc.fx + '</span>', priced(L.recipePrice(S, rc.id), 'data-fgbuy="' + rc.id + '"'))).join('') : '') +
       (left.length ? '<div class="ltitle">Still to find <em>' + known.length + ' of ' + L.RECIPES.length + ' known</em></div>' + left.slice(0, fgAll ? 99 : 3).map(rc => fgRow(rc.rar, recipeArt(rc), 'Unknown recipe', '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span>' + recipeSrc(rc) + '</span>', partNum(L.FORGE_COST[rc.rar]) + ' parts', 'unk')).join('') + (left.length > 3 ? '<button class="btn ghost small fgmore" data-fg="all">' + (fgAll ? 'Show fewer' : 'Show all ' + left.length) + '</button>' : '') : '');
   }
@@ -4143,13 +4143,15 @@
     });
   });
   // v177 Rekindle paths (John, 23 Dec 2026): the second window of a Rekindle. Nothing resets until a button here is
-  // pressed. Picking a card only marks it; "No path" plays exactly as before.
+  // pressed. Picking a card only marks it; "No path" is a card too (v186, Kyvia: the old
+  // No path button sat where a cancel button belongs) and plays exactly as before.
   const pathCard = (p, tag, attr) => '<' + tag + ' class="pathc" style="--pc:' + p.color + '"' + (attr || '') + '><span class="ic">' + icon(p.icon) + '</span><b>' + p.name + '</b><span class="up">' + p.up + '</span><span class="dn">' + p.down + '</span><small>' + p.tip + '</small></' + tag + '>';
   function pathModal(start) {
     let pick = null;
     modal('<div class="center"><h2>Choose your path</h2><p class="pathlead">It lasts until your next Rekindle.</p></div><div class="paths" role="radiogroup" aria-label="Paths">' +
       L.PATHS.map(p => pathCard(p, 'button', ' type="button" role="radio" aria-checked="false" data-path="' + p.id + '"')).join('') +
-      '</div><div class="prow"><button class="btn ghost" id="m-nopath">No path</button><button class="btn" id="m-path" disabled>Rekindle</button></div>', m => {
+      '<button type="button" class="pathc none" role="radio" aria-checked="false" data-path="" id="m-nopath"><b>No path</b><small>Play as before</small></button>' +
+      '</div><div class="prow"><button class="btn ghost" id="m-back">Cancel</button><button class="btn" id="m-path" disabled>Rekindle</button></div>', m => {
       const go = id => {
         const kind = L.skillPointsFor(S), got = L.rekindle(S, start, id), p = L.pathOf(S); closeModal(); if (!got) return; sfx.relic(); save();
         toast('flame', 'The lantern burns brighter', '+' + fmt(got) + ' Embers and +' + kind + ' Kindling. ' + (S.headAt > 1 ? 'The descent begins at floor ' + S.headAt : 'The descent begins again') + (p ? ' on the ' + p.name + '.' : '.'), 'feat');
@@ -4159,8 +4161,8 @@
         pick = b.dataset.path; m.querySelector('#m-path').disabled = false;
         m.querySelectorAll('[data-path]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
       }; });
-      m.querySelector('#m-nopath').onclick = () => go('');
-      m.querySelector('#m-path').onclick = () => { if (pick) go(pick); };
+      m.querySelector('#m-back').onclick = closeModal;
+      m.querySelector('#m-path').onclick = () => { if (pick !== null) go(pick); };
     });
   }
   // The badge beside the Map button: which path this run is on. Tapping it shows what the path gives and costs.
@@ -9142,6 +9144,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 186, date: 'December 2026', title: 'Safer Rekindle, fairer Forge', items: [
+      'Choose your path: No path is now a card you pick, and Cancel takes you back without rekindling.',
+      'Forge store prices start over with each New Playthrough.',
+    ] },
     { v: 185, date: 'December 2026', title: 'The Ember Ring, rebuilt', items: [
       'PvP has its own gear now. Your hero and two teammates each wear four pieces, and what they wear decides the fight.',
       'Nine gear families and six signature pieces. Buy gear with Laurels, or forge stronger pieces from blueprints.',
