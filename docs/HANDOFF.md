@@ -9,7 +9,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 ## v186 (draft, held for the next bundle): safer Rekindle window, Forge store prices (Kyvia, 26 and 27 Dec 2026)
 
 - `pathModal`: No path is a card you pick (`data-path=""`), then Rekindle. The left button is now Cancel and resets nothing. Kyvia hit the old No path button twice, thinking it went back.
-- Forge store prices (recipes, Miner's Satchel) use `forgePriceH` / `forgeRate`: the best daily income of the last 7 days in this NP+ tier only. Before, `holdPriceH` counted every tier, so NP+2 prices stayed up to a week into NP+3. A Rekindle still can't lower them. `holdPriceH` / `holdRate` now price nothing. WAITS for John's pick on the price rule: if he says keep, revert the `forgePriceH` calls, the store hint line, the patch note line and the Forge store cases in tests/holdprice.test.js.
+- Forge store prices (recipes, Miner's Satchel) use `forgePriceH` / `forgeRate`: the best daily income of the last 7 days in this NP+ tier only. Before, `holdPriceH` counted every tier, so NP+2 prices stayed up to a week into NP+3. A Rekindle still can't lower them. `holdPriceH` / `holdRate` now price nothing. John picked "Reset on New Playthrough" on 27 Dec 2026.
 - Tests: tests/holdprice.test.js, tests/ui/paths.ui.js, tests/ui/headstart.ui.js.
 
 ## v185: the Ember Ring overhaul (John, 26 Dec 2026: "I want to overhaul the PVP", picked "Build, forged gear stronger"; "make sure we refund laurels", "adding in NPC opponents", "the gauntlet idea ... having a leaderboard")
