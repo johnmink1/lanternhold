@@ -6,6 +6,11 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix after v186: World Boss loot always lists its shards (Kyvia, 28 Dec 2026)
+
+- `lootBoss` showed the shards and tokens only when no World Boss egg dropped, and a Mythic win without an egg also said "No Mythic this time". The shards were always added. The egg pop-up now comes first and the loot last, because a phone keeps only the newest pop-up while the game loads. Test: tests/ui/bossloot.ui.js.
+- A New Playthrough resets boss shards, Gilded shards (`s.shards`, not in `NP_KEEP`) and Mythic gear, and keeps Rift tokens. The New Playthrough window, the Guide and the wiki now say so. Whether shards or Mythics should carry over is John's choice; nothing changed yet. Client only, no patch note, so no pop-up.
+
 ## v186 (shipped 27 Dec 2026, PR #216): safer Rekindle window, Forge store prices (Kyvia, 26 and 27 Dec 2026)
 
 - `pathModal`: No path is a card you pick (`data-path=""`), then Rekindle. The left button is now Cancel and resets nothing. Kyvia hit the old No path button twice, thinking it went back.
