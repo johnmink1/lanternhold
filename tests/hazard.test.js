@@ -1,0 +1,55 @@
+// node tests/hazard.test.js
+// v188 hazard rooms (John, 28 Dec 2026): a floor can carry a rule; class auras and warded gear soften it.
+const { L, COMP, party, run, holdFoe, badNumbers, suite, rng } = require('./lib');
+const T = suite('hazard rooms');
+const near = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b));
+const mk = (k, cls = 'mage', comps = []) => { const s = party(cls, comps, { floor: 151, lv: 200 }); s.maxFloor = s.maxFloorEver = 160; s.room = { f: 151, k }; return s; };
+const NOW = 1e12;
+{ // where rooms happen
+  const roll = (f, r, o = {}) => { const s = party('mage', [], { floor: f }); Object.assign(s, { room: null, foeIdx: 0 }, o); L.rollRoom(s, NOW, () => r, []); return s.room.k; };
+  T.ok(!roll(L.HAZ_FLOOR - 1, 0) && roll(L.HAZ_FLOOR, 0) === 'burn', 'start at floor ' + L.HAZ_FLOOR);
+  T.ok(!roll(50, 0) && !roll(55, 0), 'never on a guardian floor'); T.ok(!roll(51, 0.99), 'most floors are calm'); T.ok(!roll(51, 0, { foeIdx: 3 }), 'never appear half way through a floor');
+  T.ok(!roll(51, 0, { wb: { until: NOW + 1e5 } }), 'never in a world boss fight');
+  const s = party('mage', [], { floor: 51 }); let n = 0; const r = rng(5); for (let i = 0; i < 20000; i++) { s.room = null; L.rollRoom(s, NOW, r, []); if (s.room.k) n++; } T.ok(Math.abs(n / 20000 - L.HAZ_CHANCE) < 0.01, 'about ' + L.HAZ_CHANCE * 100 + '% of floors');
+  for (let i = 0; i < 40; i++) { const q = party('mage', [], { floor: 51 }); q.maxFloor = 60; q.floor = 51; q.retryAt = 1; q.retryF = 53; q.autoAdvance = false; run(q, 0.2, { seed: i + 1 }); if (q.floor === 53 && q.room.k) T.ok(false, 'travel fished a room'); }
+}
+{ // direct ability strikes are cut too, not only the steady damage (Codex review)
+  const bare = L.hazDepth(151), hit = k => { const q = mk(k, 'rogue'); q.res = { you: 1e9 }; q.abil = {}; q.traits = {}; const ev = []; if (!L.castAbility(q, 'you', NOW, ev)) return NaN; return ev.find(e => e.type === 'ability').dmg; };
+  const g = hit('gloom'), n = hit(''); T.ok(near(g, n * (1 - 0.2 * bare * 0.75)), 'smothering cuts a Rogue strike: ' + g / n);
+}
+{ // each effect, bare and protected
+  const bare = L.hazDepth(151);
+  let s = mk('gloom'), c = mk(''); T.ok(near(L.memberDps(s, 'you', NOW), L.memberDps(c, 'you', NOW) * (1 - 0.2 * bare)), 'smothering cuts damage');
+  s = mk('gloom', 'mage', [COMP.rogue]); c = mk('', 'mage', [COMP.rogue]); T.ok(near(L.memberDps(s, 'you', NOW), L.memberDps(c, 'you', NOW) * (1 - 0.2 * bare * 0.75)), 'a Rogue aura blocks a quarter');
+  s.down[COMP.rogue] = NOW + 1e4; T.ok(L.hazAura(s, 'gloom') === 0, 'the aura ends when its hero falls');
+  s = mk('wither', 'healer'); c = mk('', 'healer'); T.ok(near(L.healPerSec(s, 'you'), L.healPerSec(c, 'you') * (1 - 0.4 * bare * 0.75)), 'withering cuts healing, less with a Healer');
+  s = mk('drain'); c = mk(''); T.ok(near(L.resRegen(s, 'you'), L.resRegen(c, 'you') * (1 - 0.5 * bare)), 'draining slows mana');
+  T.ok(L.hazAura(mk('drain', 'paladin'), 'drain') === L.HAZ_AURA_ALL, 'a Paladin covers a little of everything');
+  s = mk('crush'); T.ok(near(L.hazCut(s, 'you', 'crush'), 0.25 * bare) && L.hazCut(s, 'you', 'burn') === 0, 'crushing only crushes');
+}
+{ // a furnace alone can't kill
+  const s = mk('burn'); holdFoe(s, NOW, f => { f.atk = 0; f.mods = []; f.sp = null; }); s.room = { f: 151, k: 'burn' }; const mx = L.maxHpOf(s, 'you'); s.hp.you = mx; s.clock = NOW;
+  run(s, 10); const a = s.hp.you; T.ok(a < mx && a > mx * 0.8, 'the furnace burns a mage ' + Math.round((1 - a / mx) * 100) + '% in 10 s');
+  run(s, 400); T.ok(!s.down.you && s.hp.you >= mx * L.HAZ_LOW * 0.99, 'and stops at ' + L.HAZ_LOW * 100 + '% health');
+}
+{ // warded gear
+  const s = mk('gloom'); const it = L.makeWard(s, 151, 'gloom', () => 0.3); T.ok(it.slot === 'ring' && it.wr === 'gloom' && /^Lamplit /.test(L.gearName(it)), 'a warded ring: ' + L.gearName(it));
+  it.cls = 'mage'; it.ilvl = 10; s.bag.push(it); s.gear.you = { ring1: it.uid }; T.ok(near(L.hazProt(s, 'you', 'gloom'), L.HAZ_RING), 'protects its wearer');
+  for (let i = 0; i < 5; i++) { const x = Object.assign({}, it, { uid: 'w' + i, up: 10 }); s.bag.push(x); s.gear.you['ring' + (i + 1)] = x.uid; } const q = L.migrate(JSON.parse(JSON.stringify(s))); T.ok(near(L.hazProt(q, 'you', 'gloom'), L.HAZ_CAP), 'protection is capped'); T.ok(q.bag.every(x => x.wr === 'gloom') && q.room.k === 'gloom', 'wards and the room survive a save');
+  const a = L.makeWard(s, 151, 'burn', () => 0.3), b = Object.assign({}, a, { uid: 'zz', wr: 'crush' }), p = Object.assign({}, a, { uid: 'yy' }); delete p.wr;
+  T.ok(!L.mergeable(a, b) && L.mergeable(a, p), 'two different wards never merge, a plain copy does');
+  s.autoScrap = { on: true, r: ['rare', 'epic'], up: true }; T.ok(L.packFind(s, a, [], { f: 151 }) === 'kept', 'auto-scrap leaves wards alone');
+}
+{ // a New Playthrough: warded gear resets, Mythics stay (v187)
+  const s = mk('burn'); s.maxFloor = s.maxFloorEver = 401; s.bag = [L.makeWard(s, 151, 'burn', () => 0.3), { uid: 'my', cls: 'mage', slot: 'main', rar: 'mythic', wb: 1, up: 2, ilvl: 300, en: '' }];
+  T.ok(L.startNP(s, 1, Date.now(), true) && s.bag.length === 1 && s.bag[0].uid === 'my' && !(s.room && s.room.k), 'a New Playthrough drops wards and the room, keeps Mythics');
+}
+{ // pay, clearing and the daily cap
+  const pay = k => { const s = mk(k); s.hxp = 0; s.gold = 0; holdFoe(s, NOW, null); s.traits = {}; /* companions roll random gold traits */ Object.assign(s.foe, { chest: false, elite: false, pack: 0, cid: null, boss: false, rescue: null }); s.room = { f: 151, k }; L.killFoe(s, NOW, () => 0.5, []); return [s.gold, s.hxp]; };
+  const [g0, x0] = pay(''), [g1, x1] = pay('drain'); T.ok(near(g1, g0 * 1.3) && near(x1, x0 * 1.3), 'rooms pay 30% more (' + [g0, g1, x0, x1] + ')');
+  const s = mk('burn'); let got = 0; for (let i = 0; i < 30; i++) { const ev = []; L.hazardClear(s, NOW, () => 0.05, ev); got = s.bag.filter(x => x.wr).length; } T.ok(got === L.EV_DAY.ward, 'at most ' + L.EV_DAY.ward + ' warded finds a day');
+}
+{ // long run, no broken numbers, both modes of play
+  for (const adv of [true, false]) { const s = party('mage', [COMP.tank, COMP.healer, COMP.rogue, COMP.necro], { floor: 51, lv: 400 }); s.hxp = 0; s.maxFloor = s.maxFloorEver = 90; s.autoAdvance = adv; const ev = run(s, 1500); T.ok(ev.some(e => e.type === 'room') && ev.some(e => e.type === 'roomclear'), 'rooms turn up and end (descend ' + adv + ')'); T.ok(!badNumbers(s).length, 'no broken numbers'); }
+}
+process.exit(T.done() ? 1 : 0);

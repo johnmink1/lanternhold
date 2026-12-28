@@ -1,4 +1,4 @@
-/* lh-build 202612282213 */
+/* lh-build 202612282250 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1268,6 +1268,7 @@
       case 'rglass': flog('loot', 'Found <b>Rift-glass</b> (you have ' + (S.rglass || 0) + ')'); break;
       case 'craftxp': flog('party', '+' + fmt(e.xp) + ' hero XP for ' + (e.why === 'merge' ? 'merging' : e.why === 'exp' ? 'an expedition' : 'enchanting'), 'cx', 1500); break;
       case 'mercyleft': flog('fight', esc(e.who) + ' was carried to safety'); break;
+      case 'room': { const h = L.HAZ_BY[e.k]; flog('fight', '<b class="bad">' + h.name + ':</b> ' + h.say(L.hazFull(S, h)).replace(/^./, x => x.toLowerCase()) + ', but gold and hero XP are +' + Math.round(L.HAZ_PAY * 100) + '%'); break; }
       case 'pack': flog('fight', '<b class="bad">Ambush pack:</b> ' + e.n + ' monsters attack together'); break;
       case 'ward': flog('fight', 'The foe raises a ward', 'ward', 4000); break;
       case 'shieldup': flog('fight', '<b class="bad">' + (e.again ? 'The guardian raises its shield again' : 'The foe hides behind a shield') + '</b>: the party deals ' + Math.round(L.SHIELD_CUT * 100) + '% less damage until it breaks'); break;
@@ -1517,6 +1518,9 @@
         toast('cross', 'Other medics carried ' + esc(e.who) + ' to safety', 'They will be fine. Next time, more healing (or a Lantern Hymn and some taps) gets them up in time.', '');
       } else if (e.type === 'bandage') {
         floatText('+' + fmt(e.amt), e.crit ? 'heal crit' : 'heal', FOE_X + (Math.random() - 0.5) * 0.08, 0.4);
+      } else if (e.type === 'room') {
+        const h = L.HAZ_BY[e.k]; floatText(h.name, 'skill', 0.5, 0.3);
+        if (e.first) toast(h.icon, 'A hazard room: ' + h.name, h.say(L.hazFull(S, h)) + ' until you clear this floor. It pays ' + Math.round(L.HAZ_PAY * 100) + '% more gold and hero XP. Tap its name over the fight to see what protects you.', 'feat');
       } else if (e.type === 'pack') {
         floatText('Ambush!', 'crit', 0.5, 0.3);
         if (!(S.stats.packs > 0)) toast('sword', 'Ambush!', e.n + ' monsters have teamed up to jump your party. They hit harder and strike the back first, but they pay ' + (e.n * L.PACK_GOLD) + ' times the gold, ' + (e.n * L.PACK_XP) + ' times the hero XP and often drop gear.', 'feat');
@@ -2649,7 +2653,7 @@
   // Everything a search can match: name, rarity, type, effect, enchants (name and what they do, Kyvia 2 Dec 2026), set and
   // job set names, who can use it and who wears it.
   const invText = it => { const w = L.wearer(S, it.uid), set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
-    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.jset && 'job set', it.aff && 'job bonus',
+    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.jset && 'job set', it.aff && 'job bonus', it.wr && L.HAZ_BY[it.wr] && 'ward ' + L.HAZ_BY[it.wr].name,
       (L.usersOf(it) || L.HERO_CLASSES).map(c => L.CLASSES[c].name).join(' '), w ? 'worn ' + L.memberById(w).name : 'pack', it.lk && 'locked', it.up && '+' + it.up].filter(Boolean).join(' ').replace(/<[^>]*>/g, '').toLowerCase(); };
   const invMatch = (it, q) => !q || q.toLowerCase().split(/\s+/).filter(Boolean).every(w => invText(it).includes(w));
   const invKind = it => it.slot === 'main' ? 'weapon' : it.slot === 'off' ? 'off' : it.slot === 'ring' || it.slot === 'neck' ? 'jewel' : 'armor';
@@ -2719,7 +2723,7 @@
   const fsetText = cls => ['+' + pct100(L.FSET_TWO) + ' damage, healing and health', '+' + pct100(L.FSET_THREE) + ' more ' + L.FSET_ROLE[cls].map(k => ({ hp: 'health', heal: 'healing', dps: 'damage' }[k])).join(' and ')];
   function typeFx(it) { const rc = L.recipeOf(it); return typeTxt(it) + (rc ? '<p class="ityfx pwfx">' + icon('flare') + '<span><b>Power:</b> ' + esc(rc.fx) + '</span></p>' : '') + (wornFxText(it) ? '<p class="ityfx">' + icon('star') + '<span><b>While worn:</b> ' + esc(wornFxText(it)) + '</span></p>' : ''); }
   function typeTxt(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + (it.slot !== 'main' && it.slot !== 'off' ? ' per piece worn' : '') + '</span></p>' : ''; }
-  const bound = it => !!it.pw || it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
+  const bound = it => !!it.pw || !!it.wr || it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
   function itemEffect(it) {
     const st = L.itemStats(it);
     return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (it.aff ? ', ' + affText(it) : '') + (wornFxText(it) ? ', ' + esc(wornFxText(it)) : '') + (L.recipeOf(it) ? ', ' + esc(L.recipeOf(it).fx) : '');
@@ -2907,7 +2911,7 @@
       '<div class="ititle"><span class="irar">' + rar.name + ' ' + esc(typeLine(it).split(' · ')[0].toLowerCase()) + ' &middot; ' + L.SLOT_NAME[it.slot] + '</span><h2>' + esc(L.gearName(it)) + '</h2>' + pips + '<small>Requires power level <b class="' + (fits && !w && !L.canWear(S, gearWho, it) ? 'bad' : '') + '">' + L.reqLevel(it) + '</b> &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : (it.pw ? 'item level ' : 'found on floor ') + it.ilvl) + '</small></div></div>' +
       typeBlock(it, m) + '<div class="istats">' + stats + '</div>' + typeFx(it) +
       (fits && !w ? '<p class="icmp">' + (ci ? 'Compared with ' + esc(m.name) + '’s ' + reps.map(r => esc(L.gearName(r)) + (r.up ? ' +' + r.up : '')).join(' and ') + '.' : esc(m.name) + ' has an open ' + L.SLOT_NAME[it.slot].toLowerCase() + ' slot.') + (it.slot === 'robe' ? ' A robe covers the chest and legs.' : '') + '</p>' : '') +
-      enchBlock(it) +
+      enchBlock(it) + wardBlock(it) +
       (it.aff ? '<div class="iaff">' + icon('flame') + '<span><b>' + affText(it) + '</b><small>Counts while the wearer works the ' + jobName(it.aff.j) + ' job at the campfire.</small></span></div>' : '') +
       (it.jset ? (() => { const js = L.JOB_SETS[it.jset], n = wearer ? L.jobSetCount(S, w, it.jset) : 0; return '<div class="iset"><b>' + js.name + (wearer ? ' <em>' + n + '/3 worn</em>' : '') + '</b><small>A job set for the ' + jobName(it.jset) + '. It helps whoever wears it while they work that job at camp.</small><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% ' + jobName(it.jset) + ' output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% ' + jobName(it.jset) + ' output</small></div>'; })() : '') +
       (it.pw && L.recipeOf(it) ? (() => { const n = wearer ? L.forgeCount(S, w) : 0, [a, b] = fsetText(wearer ? wearer.cls : it.cls); return '<div class="iset"><b>' + L.FSET_NAME + (wearer ? ' <em>' + Math.min(3, n) + '/3 worn</em>' : '') + '</b><small><em>2 forged pieces</em> ' + a + '</small><small><em>3 forged pieces</em> ' + b + '</small><small>Any forged pieces count, each from a different recipe.</small></div>'; })() : '') +
@@ -4102,7 +4106,7 @@
     const t = L.npTier(S) + 1;
     modal('<div class="center npconfirm"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-star"/></svg><h2>Start NP+' + t + '?</h2>' +
       '<p>This starts the whole story over from floor 1. It can not be undone.</p></div>' +
-      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold and Dust</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack, except Mythics</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
+      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold and Dust</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack (warded gear too), except Mythics</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
       '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Mythic gear and its upgrades, back at a low item level</li><li>Rift tokens, boss shards and Gilded shards</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
       '<p class="note">At NP+' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the NP+' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
       '<label class="field">Type NP+' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
@@ -4175,6 +4179,32 @@
     const p = L.pathOf(S); if (!p) return;
     modal('<div class="center"><h2>Your path</h2><p class="pathlead">It lasts until your next Rekindle.</p></div><div class="paths">' + pathCard(p, 'div') + '</div><p class="note small">World bosses, the Ember Ring and Expeditions ignore it.</p><div class="row" style="justify-content:center"><button class="btn" id="m-no">Close</button></div>', m => { m.querySelector('#m-no').onclick = closeModal; });
   });
+
+  // ---------- hazard rooms (v188) ----------
+  // The chip over the fight names the room; the colour around the scene says so at a glance. Tapping the chip shows what
+  // each hero feels of it, and what protects them.
+  function paintRoom() {
+    const c = $('roomchip'), g = $('roomglow'); if (!c || !g) return;
+    const h = !L.resting(S, Date.now()) && !L.visiting(S) ? L.hazardOn(S) : null, k = h ? h.id : '';
+    if (c.dataset.k === k) return;
+    c.dataset.k = k; c.hidden = g.hidden = !h; if (!h) return;
+    c.style.setProperty('--rc', h.color); g.style.setProperty('--rc', h.color);
+    c.setAttribute('aria-label', h.name + ', a hazard room. Details'); c.innerHTML = icon(h.icon) + '<b>' + h.name + '</b>';
+  }
+  function openRoom() {
+    const h = L.hazardOn(S); if (!h) return;
+    const p = v => Math.round(v * 100) + '%', full = L.hazFull(S, h), au = L.hazAura(S, h.id);
+    const rows = S.party.filter(Boolean).map(id => { const m = L.memberById(id); return '<div class="rmrow"><span>' + esc(m.name) + '</span><small>' + L.CLASSES[m.cls].name + '</small><b>' + p(L.hazProt(S, id, h.id)) + ' protected</b></div>'; }).join('');
+    modal('<div class="center"><h2 class="hch" style="color:' + h.color + '">' + icon(h.icon) + h.name + '</h2><p>' + h.say(full) + '. It lasts until this floor is cleared.</p><p class="good">+' + p(L.HAZ_PAY) + ' gold and hero XP in here, and a chance at ' + h.ward + ' gear.</p></div>' +
+      '<div class="rmrows">' + rows + '</div>' +
+      '<p class="note small">' + (au ? 'Your party’s aura blocks ' + p(au) + '. ' : 'No aura in your party helps here. ') + 'A ' + L.CLASSES[h.aura].name + ' brings the ' + h.auraName + '. ' + h.ward + ' rings and armor add more for whoever wears them, up to ' + p(L.HAZ_CAP) + ' in all.</p>' +
+      '<div class="row" style="justify-content:center"><button class="btn" id="rm-x">Got it</button></div>', md => { md.querySelector('#rm-x').onclick = closeModal; });
+  }
+  $('roomchip').addEventListener('click', e => { e.stopPropagation(); openRoom(); });
+  function wardBlock(it) {
+    const h = L.HAZ_BY[it.wr]; if (!h) return '';
+    return '<div class="iaff iward" style="--rc:' + h.color + '">' + icon(h.icon) + '<span><b>' + h.ward + ': blocks ' + Math.round(L.wardVal(it) * 100) + '% of ' + h.what + '</b><small>For whoever wears it, in a ' + h.name + '. Each upgrade adds ' + Math.round(L.HAZ_UP * 100) + '%.</small></span></div>';
+  }
 
   // ---------- skill tree and Kindling ----------
   const SK_ICON = { hregen: 'leaf', abil: 'star', hp: 'shield', guard: 'shield', power: 'star', dps: 'sword', pdps: 'sword', cd: 'refresh', php: 'users', lantern: 'lantern', dur: 'flare', heal: 'cross', pheal: 'leaf', revive: 'cross', gold: 'coin', dodge: 'eye', loot: 'bag', chest: 'key', crit: 'flare', minion: 'skull' };
@@ -4514,7 +4544,7 @@
     }
     $('goalch').textContent = 'Chapter ' + L.chapterOf(S);
     { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } else if (S.maxFloorEver > L.STORY_END && !L.crystalOpen(S)) g = 'Open the Eternal Crystal in Skills > Rekindle'; else if (L.crystalOpen(S) && S.maxFloorEver > L.STORY_END) g = 'Climb the Eternal Crystal: best depth ' + ((S.crystal && S.crystal.best) || 0); if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
-    paintGoblinHunt();
+    paintGoblinHunt(); paintRoom();
     const f = S.foe;
     if (f) {
       $('foename').textContent = f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
@@ -8724,6 +8754,13 @@
         'A banner warns you <b>' + L.SHUFFLE_WARN + ' seconds</b> ahead. Then your heroes are mixed up for ' + L.SHUFFLE_TIME + ' seconds: your tank may end up at the back and your healer out of reach.',
         'The line <b>snaps back</b> on its own after that, or as soon as the guardian falls. It never stays shuffled in your save.',
         'Counter it: a <b>tank behind Shield Wall</b> when it lands holds the line and nothing moves. With auto-cast on, the tank saves Shield Wall for the shuffle. The <b>Lodestone Anchor</b> relic cuts the time by 20% per level (up to 80%).']],
+      ['Hazard rooms', 'i:flame', 'From floor ' + L.HAZ_FLOOR + ', about 1 floor in ' + Math.round(1 / L.HAZ_CHANCE) + ' is a room with a rule of its own.', [
+        'The rule lasts until you clear the floor, and gets stronger the deeper you are. Guardian floors never have one.',
+        L.HAZARDS.map(h => '<b>' + h.name + '</b>: ' + h.say(h.v).replace(/^./, x => x.toLowerCase()) + ' (at floor ' + L.ACT_ONE_END + ')').join('. ') + '.',
+        'Everything in the room pays <b>+' + Math.round(L.HAZ_PAY * 100) + '%</b> gold and hero XP. Travelling to a floor always finds it calm; rooms turn up as you walk on.',
+        '<b>Auras</b>: each class shields the whole party from ' + Math.round(L.HAZ_AURA * 100) + '% of one hazard while it is standing. ' + L.HAZARDS.map(h => L.CLASSES[h.aura].name + ': ' + h.name).join(', ') + '. A Paladin blocks ' + Math.round(L.HAZ_AURA_ALL * 100) + '% of any of them.',
+        '<b>Warded gear</b>: clearing a room has a ' + Math.round(L.HAZ_DROP * 100) + '% chance to give a ring or armor piece warded against it, up to ' + L.EV_DAY.ward + ' a day. A ring blocks ' + Math.round(L.HAZ_RING * 100) + '% and armor ' + Math.round(L.HAZ_ARMOR * 100) + '% for its wearer, plus ' + Math.round(L.HAZ_UP * 100) + '% per upgrade. Warded gear is bound to your Hold, and resets on a New Playthrough.',
+        'Auras and gear add up, to ' + Math.round(L.HAZ_CAP * 100) + '% at most. The furnace alone never takes anyone below ' + Math.round(L.HAZ_LOW * 100) + '% health, and Lantern Hymn heals in full in a Withering Room.']],
       ['Ambushes', 's:hound,bat,riftling', 'Sometimes 2 to 4 monsters team up and jump the party.', [
         'Shown as <b>Ambush ×2</b> to <b>×4</b>. More health, harder hits, rear first.',
         'Pays several times the gold, better gear odds and extra XP. Luck makes it bigger.']],
@@ -8941,7 +8978,7 @@
         'Open it from <b>Skills</b>, Rekindle & NP+. Tiers go from <b>NP+1</b> to <b>NP+10</b>, at most one a week.',
         'Each start pays <b>+' + L.NP_SIGILS + ' Sigils</b>, and each tier gives <b>+2%</b> damage, health and gold for good. Gear drops at <b>+10%</b> item level per tier.',
         'Monsters gain <b>+25%</b> health and damage per tier and get tougher the deeper you go. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
-        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (except Mythics), the Ember bonus, relics, companions, hires and the story.',
+        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics, companions, hires and the story.',
         '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets, forge recipes, parts and satchels, your profile, journal lore, feats, Ember Ring rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
         'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
         'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.']],
@@ -9144,6 +9181,13 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 188, date: 'December 2026', title: 'Hazard rooms', items: [
+      'Some floors are now hazard rooms: burning, weaker healing, slower mana and stamina, less damage, or harder hits until you clear them.',
+      'Hazard rooms pay 30% more gold and hero XP.',
+      'Every class has an aura that shields the party from one hazard. Paladins help a little with all of them.',
+      'New warded rings and armor from hazard rooms protect whoever wears them. Like most gear, they reset on a New Playthrough.',
+      'Tap the room’s name over the fight to see how protected each hero is.',
+    ] },
     { v: 187, date: 'December 2026', title: 'Mythics are for keeps', items: [
       'Mythic gear and its upgrades now come with you into a New Playthrough. Pieces start at a low item level, and the Armorer can temper them as you go deeper.',
       'Boss shards and Gilded shards are kept too.',
