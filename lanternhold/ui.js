@@ -1,4 +1,4 @@
-/* lh-build 202612271947 */
+/* lh-build 202612282201 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4102,7 +4102,7 @@
     const t = L.npTier(S) + 1;
     modal('<div class="center npconfirm"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-star"/></svg><h2>Start NP+' + t + '?</h2>' +
       '<p>This starts the whole story over from floor 1. It can not be undone.</p></div>' +
-      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold and Dust</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
+      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold and Dust</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack, Mythics too</li><li>Boss shards and Gilded shards</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
       '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Rift tokens</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
       '<p class="note">At NP+' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the NP+' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
       '<label class="field">Type NP+' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
@@ -8941,7 +8941,7 @@
         'Open it from <b>Skills</b>, Rekindle & NP+. Tiers go from <b>NP+1</b> to <b>NP+10</b>, at most one a week.',
         'Each start pays <b>+' + L.NP_SIGILS + ' Sigils</b>, and each tier gives <b>+2%</b> damage, health and gold for good. Gear drops at <b>+10%</b> item level per tier.',
         'Monsters gain <b>+25%</b> health and damage per tier and get tougher the deeper you go. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
-        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear, the Ember bonus, relics, companions, hires and the story.',
+        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (Mythics too), boss and Gilded shards, the Ember bonus, relics, companions, hires and the story.',
         '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets, forge recipes, parts and satchels, your profile, journal lore, feats, Ember Ring rating and Rift tokens.',
         'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
         'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.']],
@@ -10156,9 +10156,11 @@
     const wbEgg = L.eggBoss(S, Math.round((r.p || 0) / 0.12), Math.random, null, Date.now());
     save(); try { pushCloud(true); } catch (e) {} updateGear(true);
     const odds = Math.round((r.p || 0) * 1000) / 10, got = (r.sh ? shName(b, r.sh) : 'no shards') + (r.tok ? ' and ' + r.tok + ' Rift tokens (' + fmt(S.wbTok) + ' saved)' : '');
-    if (it) { sfx.boss && sfx.boss(); toast('crown', 'MYTHIC: ' + L.gearName(it), 'Your ' + odds + '% roll for ' + set.name + ' came up! Plus ' + got + '.', 'feat'); }
+    // The egg first and the loot last: on a phone only the newest pop-up stays while the game loads. The loot always shows
+    // (Kyvia, 28 Dec 2026: an egg used to replace the line that lists shards and tokens).
     if (wbEgg) toast('egg', 'World boss egg: ' + petRarN(wbEgg.r) + ' ' + L.petKind(wbEgg.k).egg, 'For fighting this weekend. Warm it at the Hatchery in the Hold.', 'feat');
-    else toast('relic', set.word + ' loot', 'No Mythic this time (your roll was ' + odds + '%). You got ' + got + '. ' + L.WB_TOKEN_COST + ' tokens buy a piece in the Market.', '');
+    if (it) { sfx.boss && sfx.boss(); toast('crown', 'MYTHIC: ' + L.gearName(it), 'Your ' + odds + '% roll for ' + set.name + ' came up! Plus ' + got + '.', 'feat'); }
+    else toast('relic', set.word + ' loot', 'No Mythic this time (your roll was ' + odds + '%). You got ' + got + '. ' + L.WB_TOKEN_COST + ' tokens buy a piece at the Rift Gate.', '');
   }
   $('wbbar').addEventListener('click', () => {
     const x = wbState();
