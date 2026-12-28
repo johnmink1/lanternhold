@@ -1,4 +1,4 @@
-/* lh-build 202612282201 */
+/* lh-build 202612282213 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4102,8 +4102,8 @@
     const t = L.npTier(S) + 1;
     modal('<div class="center npconfirm"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-star"/></svg><h2>Start NP+' + t + '?</h2>' +
       '<p>This starts the whole story over from floor 1. It can not be undone.</p></div>' +
-      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold and Dust</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack, Mythics too</li><li>Boss shards and Gilded shards</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
-      '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Rift tokens</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
+      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold and Dust</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack, except Mythics</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
+      '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Mythic gear and its upgrades, back at a low item level</li><li>Rift tokens, boss shards and Gilded shards</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
       '<p class="note">At NP+' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the NP+' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
       '<label class="field">Type NP+' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
       '<div class="row"><button class="btn" id="m-yes" disabled>Start NP+' + t + '</button><button class="btn ghost" id="m-no">Not yet</button></div>', m => {
@@ -8941,8 +8941,8 @@
         'Open it from <b>Skills</b>, Rekindle & NP+. Tiers go from <b>NP+1</b> to <b>NP+10</b>, at most one a week.',
         'Each start pays <b>+' + L.NP_SIGILS + ' Sigils</b>, and each tier gives <b>+2%</b> damage, health and gold for good. Gear drops at <b>+10%</b> item level per tier.',
         'Monsters gain <b>+25%</b> health and damage per tier and get tougher the deeper you go. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
-        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (Mythics too), boss and Gilded shards, the Ember bonus, relics, companions, hires and the story.',
-        '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets, forge recipes, parts and satchels, your profile, journal lore, feats, Ember Ring rating and Rift tokens.',
+        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (except Mythics), the Ember bonus, relics, companions, hires and the story.',
+        '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets, forge recipes, parts and satchels, your profile, journal lore, feats, Ember Ring rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
         'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
         'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.']],
       ['NP+: Pip, Gulp and gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
@@ -9144,6 +9144,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 187, date: 'December 2026', title: 'Mythics are for keeps', items: [
+      'Mythic gear and its upgrades now come with you into a New Playthrough. Pieces start at a low item level, and the Armorer can temper them as you go deeper.',
+      'Boss shards and Gilded shards are kept too.',
+      'The Armorer can temper Gilded rings.',
+    ] },
     { v: 186, date: 'December 2026', title: 'Safer Rekindle, fairer Forge', items: [
       'Choose your path: No path is now a card you pick, and Cancel takes you back without rekindling.',
       'Forge store prices start over with each New Playthrough.',
