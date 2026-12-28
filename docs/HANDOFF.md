@@ -6,10 +6,15 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v187 (draft, not live): Mythics and shards survive a New Playthrough (Kyvia, 28 Dec 2026; John picked "Keep both")
+
+- `startNP` now keeps `s.shards` (four bosses and Gilded) and every Mythic in the bag, Gilded rings included (`npMythics`). Upgrades and enchantments stay. Item level drops to floor 1 of the new tier and `t` becomes the new tier, so pieces can be worn, and `temper` raises them as the run gets deeper. Gilded rings can be tempered now. A Hardcore Lost Pack still goes. Shards and Mythics wiped before v187 are not given back.
+- Before: no Mythic or shard was kept. Party damage at NP+4 against the same hero in Rare gear: one +0 piece 1.3 to 1.4x, a full +10 set 3.5 to 6.6x (floors 1 and 50). Estimated time at 20 tokens a weekend: first piece 8 weekends, full set 59, one piece to +10 24. Check a few weeks after release: who carried Mythics, and how fast NP+ floors go. Client only. Test: tests/npmythic.test.js.
+
 ## Hotfix after v186: World Boss loot always lists its shards (Kyvia, 28 Dec 2026)
 
 - `lootBoss` showed the shards and tokens only when no World Boss egg dropped, and a Mythic win without an egg also said "No Mythic this time". The shards were always added. The egg pop-up now comes first and the loot last, because a phone keeps only the newest pop-up while the game loads. Test: tests/ui/bossloot.ui.js.
-- A New Playthrough resets boss shards, Gilded shards (`s.shards`, not in `NP_KEEP`) and Mythic gear, and keeps Rift tokens. The New Playthrough window, the Guide and the wiki now say so. Whether shards or Mythics should carry over is John's choice; nothing changed yet. Client only, no patch note, so no pop-up.
+- A New Playthrough resets boss shards, Gilded shards (`s.shards`, not in `NP_KEEP`) and Mythic gear, and keeps Rift tokens. The New Playthrough window, the Guide and the wiki now say so. (v187 changes this.) Client only, no patch note, so no pop-up.
 
 ## v186 (shipped 27 Dec 2026, PR #216): safer Rekindle window, Forge store prices (Kyvia, 26 and 27 Dec 2026)
 
