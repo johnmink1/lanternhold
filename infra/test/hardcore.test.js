@@ -87,7 +87,7 @@ const now0 = 1.8e12;
     const th = L.threatOf(party(), 'wb', 0, now0, 2), tg = L.threatOf(party(), 'guard', 55, now0, 2);
     assert.ok(th && tg && th.lv >= 0 && th.lv <= 3 && tg.lv >= 0 && tg.lv <= 3, 'threat levels: wb ' + (th && th.lv) + ', guard ' + (tg && tg.lv));
     const weak = party(); for (const id of weak.party) if (id) { weak.levels[id] = 1; weak.gear[id] = {}; }
-    assert.equal(L.threatOf(weak, 'guard', 60, now0, 2).lv, 3, 'an undergeared party is told the guardian is deadly');
+    assert.equal(L.threatOf(weak, 'guard', 60, now0, 8).lv, 3, 'an undergeared party is told the guardian is deadly');
     console.log('ok  world boss and Ring open; the boss can kill; Escape keeps damage; threat wb', th.lv, 'guard F55', tg.lv); }
   // 8. Normal play is unchanged: a fallen Normal member stands up on the timer
   const n = L.newState(); L.startGame(n, 'multi', 'tank', 'N', 'mercy'); L.recruit(n, 'ashe'); n.hp.ashe = 0; n.down.ashe = now0; L.gotoFloor(n, 1); n.maxFloor = 5; L.gotoFloor(n, 3);

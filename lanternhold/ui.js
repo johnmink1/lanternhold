@@ -1,4 +1,4 @@
-/* lh-build 202612282250 */
+/* lh-build 202612282306 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4193,11 +4193,11 @@
   }
   function openRoom() {
     const h = L.hazardOn(S); if (!h) return;
-    const p = v => Math.round(v * 100) + '%', full = L.hazFull(S, h), au = L.hazAura(S, h.id);
+    const p = v => Math.round(v * 100) + '%', full = L.hazFull(S, h), au = L.hazAura(S);
     const rows = S.party.filter(Boolean).map(id => { const m = L.memberById(id); return '<div class="rmrow"><span>' + esc(m.name) + '</span><small>' + L.CLASSES[m.cls].name + '</small><b>' + p(L.hazProt(S, id, h.id)) + ' protected</b></div>'; }).join('');
     modal('<div class="center"><h2 class="hch" style="color:' + h.color + '">' + icon(h.icon) + h.name + '</h2><p>' + h.say(full) + '. It lasts until this floor is cleared.</p><p class="good">+' + p(L.HAZ_PAY) + ' gold and hero XP in here, and a chance at ' + h.ward + ' gear.</p></div>' +
       '<div class="rmrows">' + rows + '</div>' +
-      '<p class="note small">' + (au ? 'Your party’s aura blocks ' + p(au) + '. ' : 'No aura in your party helps here. ') + 'A ' + L.CLASSES[h.aura].name + ' brings the ' + h.auraName + '. ' + h.ward + ' rings and armor add more for whoever wears them, up to ' + p(L.HAZ_CAP) + ' in all.</p>' +
+      '<p class="note small">' + h.ward + ' rings and armor protect whoever wears them. ' + (au ? 'Your Paladin’s aura blocks ' + p(au) + ' for the whole party. ' : 'A Paladin’s aura blocks ' + p(L.HAZ_AURA) + ' for the whole party. ') + 'At most ' + p(L.HAZ_CAP) + ' in all.</p>' +
       '<div class="row" style="justify-content:center"><button class="btn" id="rm-x">Got it</button></div>', md => { md.querySelector('#rm-x').onclick = closeModal; });
   }
   $('roomchip').addEventListener('click', e => { e.stopPropagation(); openRoom(); });
@@ -8758,9 +8758,9 @@
         'The rule lasts until you clear the floor, and gets stronger the deeper you are. Guardian floors never have one.',
         L.HAZARDS.map(h => '<b>' + h.name + '</b>: ' + h.say(h.v).replace(/^./, x => x.toLowerCase()) + ' (at floor ' + L.ACT_ONE_END + ')').join('. ') + '.',
         'Everything in the room pays <b>+' + Math.round(L.HAZ_PAY * 100) + '%</b> gold and hero XP. Travelling to a floor always finds it calm; rooms turn up as you walk on.',
-        '<b>Auras</b>: each class shields the whole party from ' + Math.round(L.HAZ_AURA * 100) + '% of one hazard while it is standing. ' + L.HAZARDS.map(h => L.CLASSES[h.aura].name + ': ' + h.name).join(', ') + '. A Paladin blocks ' + Math.round(L.HAZ_AURA_ALL * 100) + '% of any of them.',
+        '<b>Paladin’s aura</b>: while a Paladin is standing, the whole party is shielded from ' + Math.round(L.HAZ_AURA * 100) + '% of every hazard. No other class has one, so everyone else needs warded gear.',
         '<b>Warded gear</b>: clearing a room has a ' + Math.round(L.HAZ_DROP * 100) + '% chance to give a ring or armor piece warded against it, up to ' + L.EV_DAY.ward + ' a day. A ring blocks ' + Math.round(L.HAZ_RING * 100) + '% and armor ' + Math.round(L.HAZ_ARMOR * 100) + '% for its wearer, plus ' + Math.round(L.HAZ_UP * 100) + '% per upgrade. Warded gear is bound to your Hold, and resets on a New Playthrough.',
-        'Auras and gear add up, to ' + Math.round(L.HAZ_CAP * 100) + '% at most. The furnace alone never takes anyone below ' + Math.round(L.HAZ_LOW * 100) + '% health, and Lantern Hymn heals in full in a Withering Room.']],
+        'The aura and gear add up, to ' + Math.round(L.HAZ_CAP * 100) + '% at most. The furnace alone never takes anyone below ' + Math.round(L.HAZ_LOW * 100) + '% health, and Lantern Hymn heals in full in a Withering Room.']],
       ['Ambushes', 's:hound,bat,riftling', 'Sometimes 2 to 4 monsters team up and jump the party.', [
         'Shown as <b>Ambush ×2</b> to <b>×4</b>. More health, harder hits, rear first.',
         'Pays several times the gold, better gear odds and extra XP. Luck makes it bigger.']],
@@ -9181,10 +9181,13 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 189, date: 'December 2026', title: 'The Paladin’s aura', items: [
+      'Only Paladins have an aura in hazard rooms now. It shields the whole party from 25% of every hazard, up from 10%.',
+      'Every other class gets its protection from warded rings and armor.',
+    ] },
     { v: 188, date: 'December 2026', title: 'Hazard rooms', items: [
       'Some floors are now hazard rooms: burning, weaker healing, slower mana and stamina, less damage, or harder hits until you clear them.',
       'Hazard rooms pay 30% more gold and hero XP.',
-      'Every class has an aura that shields the party from one hazard. Paladins help a little with all of them.',
       'New warded rings and armor from hazard rooms protect whoever wears them. Like most gear, they reset on a New Playthrough.',
       'Tap the room’s name over the fight to see how protected each hero is.',
     ] },
