@@ -17,7 +17,7 @@ const piece = (s, ilvl, extra) => { const it = Object.assign(L.rollGear(s, 50, {
   s.maxFloor = 210; T.ok(L.canTemper(s, it) === (L.npIlvl(s, 210) - 240 >= L.TEMPER_GAP), 'deeper floors open another temper'); }
 { const s = mk(2, 200), it = piece(s, 237); T.ok(!L.canTemper(s, it), 'a gain under ' + L.TEMPER_GAP + ' item levels is refused'); }
 { const s = mk(0, 120), cu = piece(s, 50, { cu: 'x' }), gob = piece(s, 50, { gob: 1, rar: 'goblin' }), gg = piece(s, 50, { wb: L.GG });
-  T.ok(!L.canTemper(s, cu) && !L.canTemper(s, gob) && !L.canTemper(s, gg), 'curios, goblin sacks and Gilded rings are left out'); }
+  T.ok(!L.canTemper(s, cu) && !L.canTemper(s, gob) && L.canTemper(s, gg), 'curios and goblin sacks are left out; Gilded rings can be tempered (v187)'); }
 { const s = mk(2, 200), far = piece(s, 10), near = piece(s, 200);
   const cf = L.temperCost(s, far), cn = L.temperCost(s, near), hr = L.priceH(s, 1);
   T.ok(cf > cn, 'a longer climb costs more (' + cf + ' vs ' + cn + ')');

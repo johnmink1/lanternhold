@@ -1,5 +1,5 @@
 // node tests/ui/hazard.ui.js   (SHOTS=dir to save screenshots)
-// v187 hazard rooms: the chip and glow show without moving the fight, the details open, a warded ring says what it does,
+// v188 hazard rooms: the chip and glow show without moving the fight, the details open, a warded ring says what it does,
 // and the What's new window opens on an old save.
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');
@@ -29,7 +29,7 @@ const box = pg => pg.evaluate(() => { const r = document.getElementById('arena')
     const w = await pg.evaluate(() => { const m = document.getElementById('modal'); return m.hidden ? '' : m.innerText; }); T.ok(/Fireproof: blocks 23% of burn damage/.test(w) && /Bound to your Hold/.test(w), `${size}: a warded ring says what it blocks (${w.slice(0, 80)})`);
     if (D) await pg.screenshot({ path: `${D}/ring-${size}.png` });
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
-    const o = await boot(br, url, size, mk); await o.pg.evaluate(() => { const S = window.LHDebug.S; S.seenNotes = S.notesShown = 186; window.LHDebug.save(); }); await o.pg.reload(); await o.pg.waitForTimeout(6000);
+    const o = await boot(br, url, size, mk); await o.pg.evaluate(() => { const S = window.LHDebug.S; S.seenNotes = S.notesShown = 187; window.LHDebug.save(); }); await o.pg.reload(); await o.pg.waitForTimeout(6000);
     const n = await o.pg.evaluate(() => document.getElementById('modal').hidden ? '' : document.getElementById('modal').innerText); T.ok(/Hazard rooms/.test(n), `${size}: What's new opens on an old save`); if (D) await o.pg.screenshot({ path: `${D}/whats-new-${size}.png` }); await o.ctx.close();
   }));
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);

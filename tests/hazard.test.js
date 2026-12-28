@@ -1,5 +1,5 @@
 // node tests/hazard.test.js
-// v187 hazard rooms (John, 28 Dec 2026): a floor can carry a rule; class auras and warded gear soften it.
+// v188 hazard rooms (John, 28 Dec 2026): a floor can carry a rule; class auras and warded gear soften it.
 const { L, COMP, party, run, holdFoe, badNumbers, suite, rng } = require('./lib');
 const T = suite('hazard rooms');
 const near = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b));
@@ -36,9 +36,13 @@ const NOW = 1e12;
   T.ok(!L.mergeable(a, b) && L.mergeable(a, p), 'two different wards never merge, a plain copy does');
   s.autoScrap = { on: true, r: ['rare', 'epic'], up: true }; T.ok(L.packFind(s, a, [], { f: 151 }) === 'kept', 'auto-scrap leaves wards alone');
 }
+{ // a New Playthrough: warded gear resets, Mythics stay (v187)
+  const s = mk('burn'); s.maxFloor = s.maxFloorEver = 401; s.bag = [L.makeWard(s, 151, 'burn', () => 0.3), { uid: 'my', cls: 'mage', slot: 'main', rar: 'mythic', wb: 1, up: 2, ilvl: 300, en: '' }];
+  T.ok(L.startNP(s, 1, Date.now(), true) && s.bag.length === 1 && s.bag[0].uid === 'my' && !(s.room && s.room.k), 'a New Playthrough drops wards and the room, keeps Mythics');
+}
 { // pay, clearing and the daily cap
-  const pay = k => { const s = mk(k); s.hxp = 0; s.gold = 0; holdFoe(s, NOW, null); Object.assign(s.foe, { chest: false, elite: false, pack: 0, cid: null, boss: false, rescue: null }); s.room = { f: 151, k }; L.killFoe(s, NOW, () => 0.5, []); return [s.gold, s.hxp]; };
-  const [g0, x0] = pay(''), [g1, x1] = pay('drain'); T.ok(near(g1, g0 * 1.3) && near(x1, x0 * 1.3), 'rooms pay 30% more');
+  const pay = k => { const s = mk(k); s.hxp = 0; s.gold = 0; holdFoe(s, NOW, null); s.traits = {}; /* companions roll random gold traits */ Object.assign(s.foe, { chest: false, elite: false, pack: 0, cid: null, boss: false, rescue: null }); s.room = { f: 151, k }; L.killFoe(s, NOW, () => 0.5, []); return [s.gold, s.hxp]; };
+  const [g0, x0] = pay(''), [g1, x1] = pay('drain'); T.ok(near(g1, g0 * 1.3) && near(x1, x0 * 1.3), 'rooms pay 30% more (' + [g0, g1, x0, x1] + ')');
   const s = mk('burn'); let got = 0; for (let i = 0; i < 30; i++) { const ev = []; L.hazardClear(s, NOW, () => 0.05, ev); got = s.bag.filter(x => x.wr).length; } T.ok(got === L.EV_DAY.ward, 'at most ' + L.EV_DAY.ward + ' warded finds a day');
 }
 { // long run, no broken numbers, both modes of play
