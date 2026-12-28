@@ -1,5 +1,5 @@
 // node tests/hazard.test.js
-// v188 hazard rooms (John, 28 Dec 2026): a floor can carry a rule; class auras and warded gear soften it.
+// v188 hazard rooms (John, 28 Dec 2026): a floor can carry a rule; the Paladin's aura (v189) and warded gear soften it.
 const { L, COMP, party, run, holdFoe, badNumbers, suite, rng } = require('./lib');
 const T = suite('hazard rooms');
 const near = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b));
@@ -15,16 +15,18 @@ const NOW = 1e12;
 }
 { // direct ability strikes are cut too, not only the steady damage (Codex review)
   const bare = L.hazDepth(151), hit = k => { const q = mk(k, 'rogue'); q.res = { you: 1e9 }; q.abil = {}; q.traits = {}; const ev = []; if (!L.castAbility(q, 'you', NOW, ev)) return NaN; return ev.find(e => e.type === 'ability').dmg; };
-  const g = hit('gloom'), n = hit(''); T.ok(near(g, n * (1 - 0.2 * bare * 0.75)), 'smothering cuts a Rogue strike: ' + g / n);
+  const g = hit('gloom'), n = hit(''); T.ok(near(g, n * (1 - 0.2 * bare)), 'smothering cuts a Rogue strike: ' + g / n);
 }
 { // each effect, bare and protected
   const bare = L.hazDepth(151);
   let s = mk('gloom'), c = mk(''); T.ok(near(L.memberDps(s, 'you', NOW), L.memberDps(c, 'you', NOW) * (1 - 0.2 * bare)), 'smothering cuts damage');
-  s = mk('gloom', 'mage', [COMP.rogue]); c = mk('', 'mage', [COMP.rogue]); T.ok(near(L.memberDps(s, 'you', NOW), L.memberDps(c, 'you', NOW) * (1 - 0.2 * bare * 0.75)), 'a Rogue aura blocks a quarter');
-  s.down[COMP.rogue] = NOW + 1e4; T.ok(L.hazAura(s, 'gloom') === 0, 'the aura ends when its hero falls');
-  s = mk('wither', 'healer'); c = mk('', 'healer'); T.ok(near(L.healPerSec(s, 'you'), L.healPerSec(c, 'you') * (1 - 0.4 * bare * 0.75)), 'withering cuts healing, less with a Healer');
+  for (const h of L.HAZARDS) { // John, 28 Dec 2026: auras are the Paladin's only
+    s = mk(h.id, 'mage', [COMP.tank, COMP.healer, COMP.rogue, COMP.necro]); T.ok(L.hazAura(s) === 0 && s.party.every(id => !id || L.hazProt(s, id, h.id) === 0), h.id + ': no other class has an aura');
+    s = mk(h.id, 'paladin', [COMP.rogue]); T.ok(s.party.every(id => !id || near(L.hazProt(s, id, h.id), L.HAZ_AURA)), h.id + ': a Paladin shields the whole party');
+    s.down.you = NOW + 1e4; T.ok(L.hazAura(s) === 0, h.id + ': the aura ends when the Paladin falls');
+  }
+  s = mk('wither', 'healer'); c = mk('', 'healer'); T.ok(near(L.healPerSec(s, 'you'), L.healPerSec(c, 'you') * (1 - 0.4 * bare)), 'withering cuts healing');
   s = mk('drain'); c = mk(''); T.ok(near(L.resRegen(s, 'you'), L.resRegen(c, 'you') * (1 - 0.5 * bare)), 'draining slows mana');
-  T.ok(L.hazAura(mk('drain', 'paladin'), 'drain') === L.HAZ_AURA_ALL, 'a Paladin covers a little of everything');
   s = mk('crush'); T.ok(near(L.hazCut(s, 'you', 'crush'), 0.25 * bare) && L.hazCut(s, 'you', 'burn') === 0, 'crushing only crushes');
 }
 { // a furnace alone can't kill

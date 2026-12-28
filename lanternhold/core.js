@@ -1,4 +1,4 @@
-/* lh-build 202612282250 */
+/* lh-build 202612282306 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1655,18 +1655,18 @@
   // Now and then a floor is a hazard room: one rule holds for its eight fights. Only a floor you walk on to can be one
   // (travelling or falling back lands on a calm floor, so hopping floors can't fish for rooms), and never a guardian
   // floor, a world boss, the Christmas Road or away time. s.room = { f, k }, k '' for a calm floor.
-  // Protection is per hero and works on their own share of the hazard: a class aura (any living party member of that
-  // class covers the whole party, twice doesn't stack, a Paladin covers a little of everything) plus warded gear they wear.
-  // Each class guards against one hazard, so a new hazard needs a class in `aura`.
-  const HAZ_FLOOR = 12, HAZ_CHANCE = 0.2, HAZ_PAY = 0.3, HAZ_AURA = 0.25, HAZ_AURA_ALL = 0.1, HAZ_CAP = 0.8, HAZ_RING = 0.2, HAZ_ARMOR = 0.12, HAZ_UP = 0.01;
+  // Protection is per hero and works on their own share of the hazard: a Paladin's aura (while one stands in the
+  // party it covers everyone against every hazard, two don't stack) plus warded gear they wear. v189 (John, 28 Dec 2026):
+  // "the auras I want for the paladin only... everyone else has to get it from equipment".
+  const HAZ_FLOOR = 12, HAZ_CHANCE = 0.2, HAZ_PAY = 0.3, HAZ_AURA = 0.25, HAZ_CAP = 0.8, HAZ_RING = 0.2, HAZ_ARMOR = 0.12, HAZ_UP = 0.01;
   const HAZ_LOW = 0.15; // a furnace never burns anyone below this share of their health, so a room alone can't kill (Hardcore, idle play)
   const HAZ_DROP = 0.1, HAZ_DROP_RING = 0.6;
   const HAZARDS = [
-    { id: 'burn', name: 'Furnace Room', icon: 'flame', color: '#ff8a4c', v: 0.012, aura: 'mage', auraName: 'Frost Aura', ward: 'Fireproof', what: 'burn damage', say: v => 'Burns everyone for ' + (Math.round(v * 1000) / 10) + '% of their health a second' },
-    { id: 'wither', name: 'Withering Room', icon: 'leaf', color: '#b6d05c', v: 0.4, aura: 'healer', auraName: 'Aura of Grace', ward: 'Lifebound', what: 'healing loss', say: v => 'Healing, health regen and life steal are ' + Math.round(v * 100) + '% weaker' },
-    { id: 'drain', name: 'Draining Room', icon: 'flare', color: '#7fb4ff', v: 0.5, aura: 'necro', auraName: 'Soulwell Aura', ward: 'Wellspring', what: 'mana and stamina loss', say: v => 'Mana and stamina come back ' + Math.round(v * 100) + '% slower' },
-    { id: 'gloom', name: 'Smothering Room', icon: 'eye', color: '#b79cff', v: 0.2, aura: 'rogue', auraName: 'Night Eyes', ward: 'Lamplit', what: 'damage loss', say: v => 'The dark cuts damage by ' + Math.round(v * 100) + '%' },
-    { id: 'crush', name: 'Crushing Room', icon: 'shield', color: '#ff7a88', v: 0.25, aura: 'tank', auraName: 'Shieldbearer Aura', ward: 'Steadfast', what: 'extra damage taken', say: v => 'Monster hits land ' + Math.round(v * 100) + '% harder' },
+    { id: 'burn', name: 'Furnace Room', icon: 'flame', color: '#ff8a4c', v: 0.012, ward: 'Fireproof', what: 'burn damage', say: v => 'Burns everyone for ' + (Math.round(v * 1000) / 10) + '% of their health a second' },
+    { id: 'wither', name: 'Withering Room', icon: 'leaf', color: '#b6d05c', v: 0.4, ward: 'Lifebound', what: 'healing loss', say: v => 'Healing, health regen and life steal are ' + Math.round(v * 100) + '% weaker' },
+    { id: 'drain', name: 'Draining Room', icon: 'flare', color: '#7fb4ff', v: 0.5, ward: 'Wellspring', what: 'mana and stamina loss', say: v => 'Mana and stamina come back ' + Math.round(v * 100) + '% slower' },
+    { id: 'gloom', name: 'Smothering Room', icon: 'eye', color: '#b79cff', v: 0.2, ward: 'Lamplit', what: 'damage loss', say: v => 'The dark cuts damage by ' + Math.round(v * 100) + '%' },
+    { id: 'crush', name: 'Crushing Room', icon: 'shield', color: '#ff7a88', v: 0.25, ward: 'Steadfast', what: 'extra damage taken', say: v => 'Monster hits land ' + Math.round(v * 100) + '% harder' },
   ];
   const HAZ_BY = {}; for (const h of HAZARDS) HAZ_BY[h.id] = h;
   // Strength by depth: 60% where rooms start, full at the end of Act One, half as much again by the end of the story.
@@ -1674,13 +1674,9 @@
   // The hazard in force right now, or null.
   const hazardOn = s => (s.room && s.room.k && s.room.f === s.floor && !isBossFloor(s.floor) && !(s.foe && (s.foe.world || s.foe.xm)) && !(s.wb && s.wb.until > (s.clock || Date.now())) && !(s.xmas && s.xmas.on) && HAZ_BY[s.room.k]) || null;
   const hazFull = (s, h) => h.v * hazDepth(s.floor);
-  function hazAura(s, k) {
-    const c = HAZ_BY[k].aura, up = id => id && !s.down[id] && lvl(s, id) > 0;
-    if (s.party.some(id => up(id) && memberById(id).cls === c)) return HAZ_AURA;
-    return s.party.some(id => up(id) && memberById(id).cls === 'paladin') ? HAZ_AURA_ALL : 0;
-  }
+  const hazAura = s => (s.party.some(id => id && !s.down[id] && lvl(s, id) > 0 && memberById(id).cls === 'paladin') ? HAZ_AURA : 0);
   const wardVal = it => (it && HAZ_BY[it.wr] ? (it.slot === 'ring' ? HAZ_RING : HAZ_ARMOR) + HAZ_UP * (it.up || 0) : 0);
-  const hazProt = (s, id, k) => Math.min(HAZ_CAP, hazAura(s, k) + wearVal(s, id, 'wr_' + k));
+  const hazProt = (s, id, k) => Math.min(HAZ_CAP, hazAura(s) + wearVal(s, id, 'wr_' + k));
   // What is left of hazard k for one hero: 0 when that hazard isn't here.
   function hazCut(s, id, k) { const h = hazardOn(s); return h && h.id === k ? hazFull(s, h) * (1 - hazProt(s, id, k)) : 0; }
   // Called when the next foe is due: the first fight of a floor decides what kind of floor it is.
@@ -7367,7 +7363,7 @@
     WEEK_KIND, WEEK_MIN, WGOALS, weekNo, weekStart, weekState, weekText, weekGo, weekReward, claimWeek,
     questCtx, qEv, QDEFS, MKT_SEEN_MS, mktPeers, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
-    HAZARDS, HAZ_BY, HAZ_FLOOR, HAZ_CHANCE, HAZ_PAY, HAZ_AURA, HAZ_AURA_ALL, HAZ_CAP, HAZ_RING, HAZ_ARMOR, HAZ_UP, HAZ_LOW, HAZ_DROP, hazDepth, hazardOn, hazFull, hazAura, hazProt, hazCut, wardVal, rollRoom, hazardClear, makeWard,
+    HAZARDS, HAZ_BY, HAZ_FLOOR, HAZ_CHANCE, HAZ_PAY, HAZ_AURA, HAZ_CAP, HAZ_RING, HAZ_ARMOR, HAZ_UP, HAZ_LOW, HAZ_DROP, hazDepth, hazardOn, hazFull, hazAura, hazProt, hazCut, wardVal, rollRoom, hazardClear, makeWard,
     PATHS, pathById, pathOf, pathVal, goldBase, goldMult,
     HEAD_STEP, HEAD_FULL, headFull, headGoal, headCost, headKindling, headStarts,
     killFoe, damageFoe, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
