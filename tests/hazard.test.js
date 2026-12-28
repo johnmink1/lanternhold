@@ -13,6 +13,10 @@ const NOW = 1e12;
   const s = party('mage', [], { floor: 51 }); let n = 0; const r = rng(5); for (let i = 0; i < 20000; i++) { s.room = null; L.rollRoom(s, NOW, r, []); if (s.room.k) n++; } T.ok(Math.abs(n / 20000 - L.HAZ_CHANCE) < 0.01, 'about ' + L.HAZ_CHANCE * 100 + '% of floors');
   for (let i = 0; i < 40; i++) { const q = party('mage', [], { floor: 51 }); q.maxFloor = 60; q.floor = 51; q.retryAt = 1; q.retryF = 53; q.autoAdvance = false; run(q, 0.2, { seed: i + 1 }); if (q.floor === 53 && q.room.k) T.ok(false, 'travel fished a room'); }
 }
+{ // direct ability strikes are cut too, not only the steady damage (Codex review)
+  const bare = L.hazDepth(151), hit = k => { const q = mk(k, 'rogue'); q.res = { you: 1e9 }; q.abil = {}; q.traits = {}; const ev = []; if (!L.castAbility(q, 'you', NOW, ev)) return NaN; return ev.find(e => e.type === 'ability').dmg; };
+  const g = hit('gloom'), n = hit(''); T.ok(near(g, n * (1 - 0.2 * bare * 0.75)), 'smothering cuts a Rogue strike: ' + g / n);
+}
 { // each effect, bare and protected
   const bare = L.hazDepth(151);
   let s = mk('gloom'), c = mk(''); T.ok(near(L.memberDps(s, 'you', NOW), L.memberDps(c, 'you', NOW) * (1 - 0.2 * bare)), 'smothering cuts damage');

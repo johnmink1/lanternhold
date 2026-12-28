@@ -1,4 +1,4 @@
-/* lh-build 202612282242 */
+/* lh-build 202612282250 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3048,7 +3048,7 @@
     if (fx.cleanse) { s.poison = {}; s.dots = {}; s.cc = {}; }
     if (fx.strip && s.foe) s.foe.ward = 0;
     let d = 0;
-    if (fx.burst) { const c = CLASSES[heroCls(s)]; d = Math.max(c.dps, 1) * scale(s, 'you') * partyMult(s) * gearMult(s, 'you', 'dps') * (1 + sk(s, 'dps')) * fx.burst * wbMult(s, 'you'); }
+    if (fx.burst) { const c = CLASSES[heroCls(s)]; d = Math.max(c.dps, 1) * scale(s, 'you') * partyMult(s) * gearMult(s, 'you', 'dps') * (1 + sk(s, 'dps')) * fx.burst * (1 - hazCut(s, 'you', 'gloom')) * wbMult(s, 'you'); }
     events && events.push({ type: 'ability', id: 'you', cls: heroCls(s), name: ab.name, dmg: d || undefined });
     if (d) damageFoe(s, d, now, null, events, 'you');
     return true;
@@ -5635,7 +5635,7 @@
       const fallen = hcRaiseCost(s, id, s.party.filter(x => x && s.down[x]).slice(0, liftN(s, id)), events);
       liftAll(s, fallen, events);
     } else if (m.cls === 'rogue') {
-      let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 12 * pw * wbMult(s, id);
+      let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps') * 12 * pw * (1 - hazCut(s, id, 'gloom')) * wbMult(s, id);
       if (s.foe && s.foe.hp < s.foe.max * 0.5) d *= 1 + powVal(s, id, 'exec');
       { const th = powVal(s, id, 'third'); if (th && (st.n = ((st.n | 0) + 1) % 3) === 0) d *= 1 + th; }
       events && events.push({ type: 'ability', id, cls: m.cls, dmg: d });
@@ -5653,7 +5653,7 @@
       if (!cur || cur.until <= now || cur.v <= v) s.fx.shield = { v, until: st.until };
       const lift = powVal(s, id, 'raise'); if (lift) liftAll(s, hcRaiseCost(s, id, s.party.filter(x => x && s.down[x]).slice(0, lift), events), events);
     } else if (m.cls === 'mage') {
-      const b = powVal(s, id, 'burst'); if (b) damageFoe(s, steadyDps(s, id) * b, now, null, events, id);
+      const b = powVal(s, id, 'burst'); if (b) damageFoe(s, steadyDps(s, id) * b * (1 - hazCut(s, id, 'gloom')), now, null, events, id);
     }
     events && events.push({ type: 'ability', id, cls: m.cls });
     if (m.cls === 'healer' && s.foe && s.foe.wounded) mercyAided(s, now, events);
