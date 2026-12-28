@@ -1,4 +1,4 @@
-/* lh-build 202612282201 */
+/* lh-build 202612282226 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1567,7 +1567,7 @@
   function memberDps(s, id, now) {
     if (!id || s.down[id] || !lvl(s, id)) return 0;
     const bp = cardOf(s, id);
-    if (bp) { const cc = s.cc && ccOf(s, id, now); return bp.d * guestK(s, id, 'd') * (cc ? (cc.k === 'stun' ? 0 : CC.disarm.dmg) : 1) * (1 - ghostSap(s, 'dps', now)) * wbMult(s, id); }
+    if (bp) { const cc = s.cc && ccOf(s, id, now); return bp.d * guestK(s, id, 'd') * (cc ? (cc.k === 'stun' ? 0 : CC.disarm.dmg) : 1) * (1 - ghostSap(s, 'dps', now)) * (1 - hazCut(s, id, 'gloom')) * wbMult(s, id); }
     const m = memberById(id), c = CLASSES[m.cls];
     let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps');
     if (id === 'you') { d *= (HERO_DPS[m.cls] || 1) * Math.max(0.05, 1 + sk(s, 'dps')); const fu = fxOn(s, 'fury', now); if (fu) d *= fu; }
@@ -1577,7 +1577,7 @@
     else if (m.cls === 'necro') { const v = powVal(s, id, 'lead'); if (v) d *= 1 + v * s.minions.filter(x => x.by === id && x.until > now && x.hp > 0).length; }
     d *= (1 + wearVal(s, id, 'crit') + (m.cls === 'healer' ? 0 : wearVal(s, id, 'power'))) * (s.foe && (s.foe.boss || s.foe.world) ? 1 + wearVal(s, id, 'boss') : 1);
     const cc = s.cc && ccOf(s, id, now); if (cc) d *= cc.k === 'stun' ? 0 : CC.disarm.dmg;
-    return d * (1 - ghostSap(s, 'dps', now)) * wbMult(s, id);
+    return d * (1 - ghostSap(s, 'dps', now)) * (1 - hazCut(s, id, 'gloom')) * wbMult(s, id);
   }
   function minionDps(s, now) {
     const live = s.minions.filter(x => x.until > now && x.hp > 0);
@@ -1589,7 +1589,7 @@
     let d = 0; const mult = {};
     for (const x of s.minions) if (x.until > now && x.hp > 0) {
       const k = x.by || '';
-      if (!(k in mult)) mult[k] = npMarkCls(s, 'necro', x.by && memberById(x.by) ? pierceOf(s, x.by) : 0);
+      if (!(k in mult)) mult[k] = npMarkCls(s, 'necro', x.by && memberById(x.by) ? pierceOf(s, x.by) : 0) * (1 - hazCut(s, x.by, 'gloom'));
       d += x.dps * mult[k];
     }
     return d;
@@ -1650,8 +1650,63 @@
     foe.hp *= h; foe.max *= h; foe.atk *= 1 + ((foe.boss ? p.bossAtk : p.foeAtk) || 0);
     return foe;
   }
+  // ---------- Hazard rooms (v187, John, 28 Dec 2026: "random floors that bring an ability... more like rooms", "auras and
+  // such to protect the party, or add protections to gear", "rings that add protection as well") ----------
+  // Now and then a floor is a hazard room: one rule holds for its eight fights. Only a floor you walk on to can be one
+  // (travelling or falling back lands on a calm floor, so hopping floors can't fish for rooms), and never a guardian
+  // floor, a world boss, the Christmas Road or away time. s.room = { f, k }, k '' for a calm floor.
+  // Protection is per hero and works on their own share of the hazard: a class aura (any living party member of that
+  // class covers the whole party, twice doesn't stack, a Paladin covers a little of everything) plus warded gear they wear.
+  // Each class guards against one hazard, so a new hazard needs a class in `aura`.
+  const HAZ_FLOOR = 12, HAZ_CHANCE = 0.2, HAZ_PAY = 0.3, HAZ_AURA = 0.25, HAZ_AURA_ALL = 0.1, HAZ_CAP = 0.8, HAZ_RING = 0.2, HAZ_ARMOR = 0.12, HAZ_UP = 0.01;
+  const HAZ_LOW = 0.15; // a furnace never burns anyone below this share of their health, so a room alone can't kill (Hardcore, idle play)
+  const HAZ_DROP = 0.1, HAZ_DROP_RING = 0.6;
+  const HAZARDS = [
+    { id: 'burn', name: 'Furnace Room', icon: 'flame', color: '#ff8a4c', v: 0.012, aura: 'mage', auraName: 'Frost Aura', ward: 'Fireproof', what: 'burn damage', say: v => 'Burns everyone for ' + (Math.round(v * 1000) / 10) + '% of their health a second' },
+    { id: 'wither', name: 'Withering Room', icon: 'leaf', color: '#b6d05c', v: 0.4, aura: 'healer', auraName: 'Aura of Grace', ward: 'Lifebound', what: 'healing loss', say: v => 'Healing, health regen and life steal are ' + Math.round(v * 100) + '% weaker' },
+    { id: 'drain', name: 'Draining Room', icon: 'flare', color: '#7fb4ff', v: 0.5, aura: 'necro', auraName: 'Soulwell Aura', ward: 'Wellspring', what: 'mana and stamina loss', say: v => 'Mana and stamina come back ' + Math.round(v * 100) + '% slower' },
+    { id: 'gloom', name: 'Smothering Room', icon: 'eye', color: '#b79cff', v: 0.2, aura: 'rogue', auraName: 'Night Eyes', ward: 'Lamplit', what: 'damage loss', say: v => 'The dark cuts damage by ' + Math.round(v * 100) + '%' },
+    { id: 'crush', name: 'Crushing Room', icon: 'shield', color: '#ff7a88', v: 0.25, aura: 'tank', auraName: 'Shieldbearer Aura', ward: 'Steadfast', what: 'extra damage taken', say: v => 'Monster hits land ' + Math.round(v * 100) + '% harder' },
+  ];
+  const HAZ_BY = {}; for (const h of HAZARDS) HAZ_BY[h.id] = h;
+  // Strength by depth: 60% where rooms start, full at the end of Act One, half as much again by the end of the story.
+  const hazDepth = f => 0.6 + 0.4 * Math.max(0, Math.min(1, (f - HAZ_FLOOR) / (ACT_ONE_END - HAZ_FLOOR))) + 0.5 * Math.max(0, Math.min(1, (f - ACT_ONE_END) / (STORY_END - ACT_ONE_END)));
+  // The hazard in force right now, or null.
+  const hazardOn = s => (s.room && s.room.k && s.room.f === s.floor && !isBossFloor(s.floor) && !(s.foe && (s.foe.world || s.foe.xm)) && !(s.wb && s.wb.until > (s.clock || Date.now())) && !(s.xmas && s.xmas.on) && HAZ_BY[s.room.k]) || null;
+  const hazFull = (s, h) => h.v * hazDepth(s.floor);
+  function hazAura(s, k) {
+    const c = HAZ_BY[k].aura, up = id => id && !s.down[id] && lvl(s, id) > 0;
+    if (s.party.some(id => up(id) && memberById(id).cls === c)) return HAZ_AURA;
+    return s.party.some(id => up(id) && memberById(id).cls === 'paladin') ? HAZ_AURA_ALL : 0;
+  }
+  const wardVal = it => (it && HAZ_BY[it.wr] ? (it.slot === 'ring' ? HAZ_RING : HAZ_ARMOR) + HAZ_UP * (it.up || 0) : 0);
+  const hazProt = (s, id, k) => Math.min(HAZ_CAP, hazAura(s, k) + wearVal(s, id, 'wr_' + k));
+  // What is left of hazard k for one hero: 0 when that hazard isn't here.
+  function hazCut(s, id, k) { const h = hazardOn(s); return h && h.id === k ? hazFull(s, h) * (1 - hazProt(s, id, k)) : 0; }
+  // Called when the next foe is due: the first fight of a floor decides what kind of floor it is.
+  function rollRoom(s, now, rng, events) {
+    if (s.room && s.room.f === s.floor) return;
+    s.room = { f: s.floor, k: '' };
+    if (s.foeIdx || s.floor < HAZ_FLOOR || isBossFloor(s.floor) || (s.wb && s.wb.until > now) || (s.xmas && s.xmas.on)) return;
+    const r = rng || Math.random; if (r() >= HAZ_CHANCE) return;
+    const h = HAZARDS[Math.floor(r() * HAZARDS.length)]; s.room.k = h.id;
+    events && events.push({ type: 'room', k: h.id, first: !s.stats.roomsIn }); s.stats.roomsIn = (s.stats.roomsIn || 0) + 1;
+  }
+  // Clearing the room can turn up a warded piece: an extra find, so ordinary drops never become bound.
+  function hazardClear(s, now, rng, events) {
+    const h = hazardOn(s); if (!h) return;
+    const r = rng || Math.random; s.stats.rooms = (s.stats.rooms || 0) + 1;
+    events && events.push({ type: 'roomclear', k: h.id });
+    if (r() < HAZ_DROP && evOk(s, 'ward', now)) { evUse(s, 'ward', now); packFind(s, makeWard(s, s.floor, h.id, r), events, { f: s.floor }); }
+  }
+  function makeWard(s, f, k, rng) {
+    const r = rng || Math.random, cl = Array.from(new Set(s.party.filter(id => id && !isGuest(s, id)).map(id => memberById(id).cls))), cls = cl[Math.floor(r() * cl.length)] || 'tank';
+    const slot = r() < HAZ_DROP_RING ? 'ring' : ['head', 'chest', 'legs', 'feet'][Math.floor(r() * 4)];
+    const it = { uid: Date.now().toString(36) + (uidSeq++), cls, slot, rar: r() < 0.25 ? 'epic' : 'rare', ilvl: npIlvl(s, f), up: 0, t: npT(s), wr: k };
+    return normItem(rollEnch(it, r));
+  }
   const npHealCut = s => (s.foe && !s.foe.world && s.foe.mods && s.foe.mods.includes('plague') ? 1 - NP_PLAGUE : 1);
-  function healPerSec(s, id) { return healPerSec0(s, id) * npHealCut(s); }
+  function healPerSec(s, id) { return healPerSec0(s, id) * npHealCut(s) * (1 - hazCut(s, id, 'wither')); }
   function healPerSec0(s, id) {
     if (!id || s.down[id]) return 0;
     return steadyHeal(s, id) * (1 - ghostSap(s, 'heal')) * (s.cc && ccOf(s, id) ? (ccOf(s, id).k === 'stun' ? 0 : CC.disarm.heal) : 1);
@@ -1671,7 +1726,7 @@
   const RES_MAX = 100, RES_REGEN = { mana: 3.5, stamina: 5 }, AB_COST = 30, SPEC_COST = 25, HEAL_DRAIN = 4.5, RES_WAKE = 30;
   const resKind = id => { const m = memberById(id); return m ? RES_KIND[m.cls] : null; };
   function resOf(s, id) { s.res = s.res || {}; const v = s.res[id]; return v == null || !(v >= 0) ? RES_MAX : Math.min(RES_MAX, v); }
-  function resRegen(s, id) { const k = resKind(id); return k ? RES_REGEN[k] * (1 + wearVal(s, id, 'regen') + (id === 'you' ? Math.min(0.5, sk(s, 'cd')) : 0)) : 0; }
+  function resRegen(s, id) { const k = resKind(id); return k ? RES_REGEN[k] * (1 + wearVal(s, id, 'regen') + (id === 'you' ? Math.min(0.5, sk(s, 'cd')) : 0)) * (1 - hazCut(s, id, 'drain')) : 0; }
   function spendRes(s, id, n) { const v = resOf(s, id); if (v < n) return false; s.res[id] = v - n; return true; }
   const oom = (s, id) => !!(s.oom && s.oom[id]);
   function clickDamage(s, now) { return (1 + totalDps(s, now) * 0.05) * (1 + relicVal(s, 'whet')) * (1 + titleVal(s, 'tap')); }
@@ -1690,7 +1745,7 @@
   function chestChance(s) { return Math.min(CHEST_MAX, CHEST_BASE + Math.min(MOTH_MAX, relicVal(s, 'moth')) + sk(s, 'chest')); }
   // Daily caps on random events, per hero, reset at UTC midnight like the daily quests. Once a cap is hit that event
   // stops showing up until tomorrow (a normal foe takes its place). The Admin event spawner ignores the caps.
-  const EV_DAY = { chest: 40, pack: 60, lock: 20, goblin: 6, ghost: 12, merchant: 8, mercy: 6, relic: 5, egg: 3 };
+  const EV_DAY = { chest: 40, pack: 60, lock: 20, goblin: 6, ghost: 12, merchant: 8, mercy: 6, relic: 5, egg: 3, ward: 6 };
   function evDay(s, now) {
     const d = new Date(now || s.clock || Date.now()).toISOString().slice(0, 10);
     if (!s.evd || s.evd.d !== d) s.evd = { d, n: {} };
@@ -1702,10 +1757,10 @@
   // Today's limits (John, 27 Nov 2026: "is there a way I can see my allocation for that day so I'm not just grinding?").
   // What each daily cap has used so far, for the Quest book and the Dashboard. Every cap turns over at UTC midnight.
   const EV_NAME = { relic: ['Relics from repeat guardians', 'A first clear (the kill that opens the way down) rolls a 35% chance and never counts.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
-    pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'] };
+    pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'], ward: ['Warded gear found', 'From clearing hazard rooms.'] };
   function dayLimits(s, now) {
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
-    const out = Object.keys(EV_NAME).filter(k => k !== 'egg' || hatchOpen(s)).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
+    const out = Object.keys(EV_NAME).filter(k => k === 'egg' ? hatchOpen(s) : k !== 'ward' || (s.maxFloorEver || 1) >= HAZ_FLOOR).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
     if (npPlus(s)) out.push({ k: 'press', name: 'Dust Press', note: 'Dust pressed at the Enchanter.', used: PRESS_DAY - Math.max(0, pressLeft(s, t)), max: PRESS_DAY });
     return { list: out, reset: Date.parse(d + 'T00:00:00Z') + 864e5 };
   }
@@ -2813,7 +2868,7 @@
     // A guardian pays its big XP only on the first clear this run; re-killing one you already passed pays like a normal
     // foe (Chipplin, Discord 1 Dec 2026: farming beaten low-floor guardians was 10-35x normal hero XP; John: roll it out).
     const again = foe.boss && !foe.world && s.floor < (s.maxFloor || 1);
-    const base = (1 + s.floor / 25) * (foe.boss ? (again ? 1 : 15) : foe.chest ? 2 : foe.elite ? 4 : 1) * (foe.pack ? foe.pack * PACK_XP : 1);
+    const base = (1 + s.floor / 25) * (foe.boss ? (again ? 1 : 15) : foe.chest ? 2 : foe.elite ? 4 : 1) * (foe.pack ? foe.pack * PACK_XP : 1) * (hazardOn(s) ? 1 + HAZ_PAY : 1);
     const before = heroLevel(s).lv;
     const xp = base * (1 + sk(s, 'xp') + masteryXp(s) + beastBonus(s, foe) + renoVal(s, 'xp') + (fxOnW(s, 'hat') ? 0.15 : 0) + powParty(s, 'xp')) * keeperMult(s);
     s.hxp += xp;
@@ -3321,7 +3376,7 @@
     if (it.aset && ALLY_SETS[it.aset]) return ALLY_SETS[it.aset].word + ' ' + rsetPiece(it);
     if (it.jset) return JOB_SETS[it.jset].pieces[it.slot];
     if (it.set) return SETS.find(x => x.id === it.set).pieces[it.slot];
-    return RARITY.find(r => r.id === it.rar).prefix + baseName(it);
+    return (HAZ_BY[it.wr] ? HAZ_BY[it.wr].ward + ' ' : '') + RARITY.find(r => r.id === it.rar).prefix + baseName(it);
   }
   // A weapon whose type is not its class's usual one gets that type's own name (a tank's Morningstar, a rogue's Sword).
   const TY_BASE = { sword: { tank: 'Knight’s Longsword', rogue: 'Duelist’s Sabre', paladin: 'Oathsworn Blade' }, mace: { healer: 'Pilgrim’s Mace' }, morningstar: { tank: 'Iron Morningstar' }, staff: { mage: 'Ashwood Staff' }, wand: { necro: 'Bone Wand' }, scepter: { healer: 'Sunlit Scepter' } };
@@ -3385,7 +3440,7 @@
   const SET_RANK = RARITY.findIndex(r => r.id === 'set');
   // The first win over a guardian each descent: s.forge.g is the deepest one beaten since the last Rekindle.
   const forgeFirst = (s, foe, f) => f > (forgeOf(s).g || 0) && !foe.world;
-  const setLike = it => !!it.pw || it.rset != null || !!it.aset || !!it.jset || !!it.set || RARITY.findIndex(r => r.id === it.rar) >= SET_RANK;
+  const setLike = it => !!it.pw || !!it.wr || it.rset != null || !!it.aset || !!it.jset || !!it.set || RARITY.findIndex(r => r.id === it.rar) >= SET_RANK;
   function dropGear(s, foe, rng, events) {
     const r = rng || Math.random, f = s.floor, loot = 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + titleVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0) + powParty(s, 'loot');
     let it = null;
@@ -3513,7 +3568,7 @@
   }
   function autoScrapBase(s, it) {
     const a = s.autoScrap;
-    return !!(a && a.r && a.r.includes(it.rar) && !it.set && !it.jset && it.rset == null && it.rar !== 'set' && it.rar !== 'goblin');
+    return !!(a && a.r && a.r.includes(it.rar) && !it.wr && !it.set && !it.jset && it.rset == null && it.rar !== 'set' && it.rar !== 'goblin');
   }
   // Pack items the current auto-scrap rules would take: unworn, unlocked, and not in any party member's best kit.
   function autoScrapPack(s) {
@@ -3675,6 +3730,7 @@
     if (wearCache.v[id]) return wearCache.v[id];
     const v = {}, g = (s.gear && s.gear[id]) || {};
     for (const p in g) { const it = itemOf(s, g[p]); if (!it || (p === 'legs' && robeOn(s, id))) continue; for (const x of enchList(it)) { const d = ENCH[x.id]; if (!d.per) continue; v[d.k] = Math.min(d.cap, (v[d.k] || 0) + enchVal1(x)); }
+      if (it.wr) v['wr_' + it.wr] = Math.min(HAZ_CAP, (v['wr_' + it.wr] || 0) + wardVal(it));
       // the item type's own job (v117)
       const tf = (ITYPES[tyOf(it)] || {}).fx || {}; for (const k in tf) v[k] = Math.min(TY_CAP[k] || 1, (v[k] || 0) + tf[k]); }
     return (wearCache.v[id] = v);
@@ -3710,7 +3766,7 @@
   // item level and the better camp-job affix. Every merge can fail and destroy BOTH pieces. The risk climbs with the
   // level you are merging up to; your hero's Luck and Intelligence points shave it down (by up to half).
   const mergeKey = it => [it.cls, it.slot, tyOf(it), it.rar, it.set || '', it.jset || '', it.rset != null ? it.rset : '', it.pw || ''].join('|');
-  const mergeable = (a, b) => !!a && !!b && a !== b && a.wb == null && b.wb == null && mergeKey(a) === mergeKey(b) && Math.max(a.up, b.up) < UP_MAX;
+  const mergeable = (a, b) => !!a && !!b && a !== b && a.wb == null && b.wb == null && mergeKey(a) === mergeKey(b) && (!a.wr || !b.wr || a.wr === b.wr) && Math.max(a.up, b.up) < UP_MAX;
   function mergeRisk(s, a, b) {
     const to = Math.max(a.up, b.up) + 1, base = Math.min(0.9, 0.08 + 0.06 * (to - 1));
     const at = s.attr || {}, cut = Math.min(0.5, (at.lck || 0) * 0.006 + (at.int || 0) * 0.004);
@@ -3730,6 +3786,7 @@
     a.up = m.to; a.ilvl = Math.max(a.ilvl, b.ilvl);
     if (b.aff && (!a.aff || b.aff.v > a.aff.v)) a.aff = b.aff;
     a.en = enchStr(enchList(a).concat(enchList(b)).sort((x, y) => y.t - x.t).slice(0, sockets(a)));
+    if (b.wr && !a.wr) a.wr = b.wr; // a ward carries over
     drop(b); enchDirty();
     return { ok: true, risk: m.risk, item: a, xp };
   }
@@ -3737,7 +3794,7 @@
   // Only merges whose result is at most `cap` are planned. Each pair carries its own risk of losing both.
   function massMergePlan(s, cap) {
     const g = {};
-    for (const it of s.bag) if (!it.lk && !wornAt(s, it.uid) && it.up < UP_MAX) (g[mergeKey(it)] = g[mergeKey(it)] || []).push(it);
+    for (const it of s.bag) if (!it.lk && !it.wr && !wornAt(s, it.uid) && it.up < UP_MAX) (g[mergeKey(it)] = g[mergeKey(it)] || []).push(it);
     const out = [];
     for (const k in g) {
       const l = g[k].sort((a, b) => b.up - a.up || b.ilvl - a.ilvl);
@@ -5116,7 +5173,7 @@
   function killFoe(s, now, rng, events) {
     if (s.foe.xm) return xmKill(s, now, rng, events);
     const foe = s.foe, f = s.floor;
-    let g = foeGold(lootF(f), foe.boss) * goldMult(s) * npGold(s);
+    let g = foeGold(lootF(f), foe.boss) * goldMult(s) * npGold(s) * (hazardOn(s) ? 1 + HAZ_PAY : 1);
     if (foe.boss && !foe.world && f > RIFT_FROM && (rng || Math.random)() < 0.15) { s.rglass = (s.rglass || 0) + 1; events && events.push({ type: 'rglass', n: 1 }); }
     if (foe.chest) { g *= 10 * (1 + relicVal(s, 'tooth')); s.stats.chests++; }
     if (foe.elite) s.stats.elites = (s.stats.elites || 0) + 1;
@@ -5170,7 +5227,7 @@
       clearFloor(s, events, true);
     } else {
       s.foeIdx++;
-      if (s.foeIdx >= FOES_PER_FLOOR) clearFloor(s, events, false);
+      if (s.foeIdx >= FOES_PER_FLOOR) { hazardClear(s, now, rng, events); s.room = null; clearFloor(s, events, false); }
     }
   }
 
@@ -5214,6 +5271,7 @@
     f = Math.max(1, Math.min(s.maxFloor, f, floorCap(s)));
     if (s.foe && s.foe.cage) cageFled(s); // the caged foe gets away when the party leaves or falls
     s.floor = f; s.foeIdx = 0; s.foe = null; s.lantern = 0; s.foeSwing = 0; s.qdown = 0;
+    s.room = { f, k: '' }; // travelling or falling back lands on a calm floor (hazard rooms)
     if (s.xmas) s.xmas.on = 0; // travelling in the dive leaves the Christmas Road
     s.enchAt = 0; s.shopK = null; // travelling anywhere ends a shop visit (v104)
   }
@@ -5252,7 +5310,7 @@
     if (m.cls === 'tank' && abilityActive(s, t, now)) dmg *= wallK(s, t);
     dmg *= 1 - Math.min(0.5, sk(s, 'guard'));
     dmg *= 1 - fxOn(s, 'shield', now);
-    return dmg;
+    return dmg * (1 + hazCut(s, t, 'crush'));
   }
   function hurtHero(s, t, dmg, now, events) {
     s.hp[t] = (s.hp[t] == null ? maxHpOf(s, t) : s.hp[t]) - dmg;
@@ -5767,7 +5825,7 @@
     if (!alive(s).length) return; // nobody to fight
     if (nexusOn(s)) return; // the Nexus Guardian holds the floor: the foe behind it waits and nothing lands
     if ((s.foeGap || 0) > now) return; // the next foe is still on its way
-    if (!s.foe) { s.foe = (!xmOn(s, now) && (thistleFoe(s, now, rng) || mercyFoe(s, now, rng))) || makeFoe(s, rng); if (s.foe.cage) events && events.push({ type: 'cage', name: s.foe.name }); if (s.foe.wounded || s.foe.rescue) events && events.push({ type: 'mercy', kind: s.foe.wounded ? 'wounded' : 'rescue', who: s.foe.who || s.foe.rescue }); if (s.foe.pack) events && events.push({ type: 'pack', n: s.foe.pack, name: s.foe.name }); }
+    if (!s.foe) { rollRoom(s, now, rng, events); s.foe = (!xmOn(s, now) && (thistleFoe(s, now, rng) || mercyFoe(s, now, rng))) || makeFoe(s, rng); if (s.foe.cage) events && events.push({ type: 'cage', name: s.foe.name }); if (s.foe.wounded || s.foe.rescue) events && events.push({ type: 'mercy', kind: s.foe.wounded ? 'wounded' : 'rescue', who: s.foe.who || s.foe.rescue }); if (s.foe.pack) events && events.push({ type: 'pack', n: s.foe.pack, name: s.foe.name }); }
     if (s.retryAt && !s.autoAdvance && now >= s.retryAt && !xmOn(s, now)) {
       const f = s.retryF; s.retryAt = 0; s.retryF = 0;
       // v160: a party that was farming (Descend off) goes back to the floor it was farming and Descend stays off.
@@ -5829,10 +5887,12 @@
       if (used > 0 && resKind(hid) === 'mana') { s.res[hid] = Math.max(0, resOf(s, hid) - HEAL_DRAIN * used * dt); if (s.res[hid] <= 0) { s.oom[hid] = 1; events && events.push({ type: 'oom', id: hid }); } }
     }
     if (s.foe && s.foe.wounded && mercyAided(s, now, events)) return;
+    // A furnace burns a share of health a second, down to HAZ_LOW and never further.
+    { const hz = hazardOn(s); if (hz && hz.id === 'burn' && !s.foe.wounded) for (const id of s.party) { if (!id || s.down[id]) continue; const mx = maxHpOf(s, id), low = mx * HAZ_LOW; if (s.hp[id] > low) s.hp[id] = Math.max(low, s.hp[id] - mx * hazCut(s, id, 'burn') * dt); } }
     // v173 deep tree: party regen, a share of max health a second (capped at 2%), cut like healing on NP+.
-    { const rg = Math.min(0.02, sk(s, 'hregen')) * npHealCut(s) * pathHeal(s); if (rg > 0) for (const id of s.party) { if (!id || s.down[id]) continue; const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + mx * rg * dt); } }
+    { const rg = Math.min(0.02, sk(s, 'hregen')) * npHealCut(s) * pathHeal(s); if (rg > 0) for (const id of s.party) { if (!id || s.down[id]) continue; const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + mx * rg * (1 - hazCut(s, id, 'wither')) * dt); } }
     // life steal: a share of each hero's own damage heals that hero
-    for (const id of s.party) { if (!id || s.down[id]) continue; const ls = wearVal(s, id, 'leech') * npHealCut(s) * pathHeal(s); if (ls > 0) { const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + memberDps(s, id, now) * ls * dt); } }
+    for (const id of s.party) { if (!id || s.down[id]) continue; const ls = wearVal(s, id, 'leech') * npHealCut(s) * pathHeal(s); if (ls > 0) { const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + memberDps(s, id, now) * ls * (1 - hazCut(s, id, 'wither')) * dt); } }
     // abilities
     if (s.autoCast) for (const id of s.party) if (id && !s.down[id] && !ccOf(s, id, now) && (memberById(id).cls === 'healer' ? !oom(s, id) && resOf(s, id) > 0 : resOf(s, id) >= AB_COST)) { const st = s.abil[id]; if ((!st || st.readyAt <= now) && wantsCast(s, id, now)) castAbility(s, id, now, events); }
     if (s.autoCast && !s.down.you && !ccOf(s, 'you', now)) for (const ab of heroSpecs(s)) { if (resOf(s, 'you') < SPEC_COST) break; const st = s.abil['you:' + ab.id]; if ((!st || st.readyAt <= now) && wantsSpec(s, ab, now)) castSpec(s, ab.id, now, events); }
@@ -5951,7 +6011,7 @@
     const at = start > 1 && headStarts(s).includes(start) && headKindling(s) >= headCost(start) ? start : 1;
     s.kindling = headKindling(s) - headCost(at);
     s.embers += e; s.emberSpend = (s.emberSpend || 0) + e; s.stats.rekindles++; qEv(s, 'rekindle'); s.path = pathById(path) ? path : '';
-    s.gold = 0; s.floor = at; s.foeIdx = 0; s.maxFloor = at; s.headAt = at; s.foe = null; s.lantern = 0; s.campReturn = 0; s.campUntil = 0;
+    s.gold = 0; s.floor = at; s.room = null; s.foeIdx = 0; s.maxFloor = at; s.headAt = at; s.foe = null; s.lantern = 0; s.campReturn = 0; s.campUntil = 0;
     // v168 fix (Chipplin, 7 Dec 2026): unpaid wages are forgiven. Rekindle cuts wages to floor-1 levels (hundreds of
     // times lower) and empties the purse, so even a few minutes of deep-floor debt counted as hours unpaid and every
     // hire walked off at once.
@@ -7301,6 +7361,7 @@
     WEEK_KIND, WEEK_MIN, WGOALS, weekNo, weekStart, weekState, weekText, weekGo, weekReward, claimWeek,
     questCtx, qEv, QDEFS, MKT_SEEN_MS, mktPeers, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
+    HAZARDS, HAZ_BY, HAZ_FLOOR, HAZ_CHANCE, HAZ_PAY, HAZ_AURA, HAZ_AURA_ALL, HAZ_CAP, HAZ_RING, HAZ_ARMOR, HAZ_UP, HAZ_LOW, HAZ_DROP, hazDepth, hazardOn, hazFull, hazAura, hazProt, hazCut, wardVal, rollRoom, hazardClear, makeWard,
     PATHS, pathById, pathOf, pathVal, goldBase, goldMult,
     HEAD_STEP, HEAD_FULL, headFull, headGoal, headCost, headKindling, headStarts,
     killFoe, damageFoe, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
