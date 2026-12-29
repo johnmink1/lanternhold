@@ -6,6 +6,11 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix after v189: Rift-glass in the wallet (John, 29 Dec 2026: "rift glass isnt shows in wallet?")
+
+- `openWallet` was a fixed list without Rift-glass (`s.rglass`) or forge parts (`s.forge.p`); both have rows now. A new currency needs a row there. The New Playthrough window also says Rift-glass resets (it always did). The Riftsmith title goal reads "Raise 10 enchants to tier X with Rift-glass"; it said "Rift power", which nothing explains, and it counts enchants, not pieces.
+- Client only, no patch note, so no pop-up. Test: tests/ui/cleanup.ui.js.
+
 ## v189 (28 Dec 2026): auras are the Paladin's only (John, 28 Dec 2026: "the auras I want for the paladin only... everyone else has to get it from equipment")
 
 - `hazAura(s)`: 25% of every hazard for the whole party while a Paladin stands in it (was 10%), nothing from other classes. Claude picked 25% by giving the Paladin what the class auras had; John set only who has it. Ring, armor, drop chance and the 80% cap are unchanged.
