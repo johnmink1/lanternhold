@@ -39,6 +39,15 @@ const NOW = 1e12;
   s = pet('legend', G); T.ok(near(L.hazCut(s, 'you', 'burn'), 0.012 * L.hazDepth(151) * 0.88), 'the burn drops by the aura');
   const ps = pet('epic', G).pets, b = Object.assign(mk('burn', 'paladin'), { pets: ps }); T.ok(near(L.hazProt(b, 'you', 'burn'), 0.33), 'it adds to a Paladin');
 }
+{ // v192 (John, 29 Dec 2026): from NP+4 rooms come more often and hit harder, more with each tier
+  const at = (k, np) => { const s = mk(k); s.np = np; return s; }, B = {}; for (const h of L.HAZARDS) B[h.id] = L.hazFull(mk(h.id), h);
+  for (const n of [0, 1, 2, 3]) T.ok(L.hazChance(n) === L.HAZ_CHANCE && L.HAZARDS.every(h => near(L.hazFull(at(h.id, n), h), B[h.id])), 'NP+' + n + ' is unchanged');
+  T.ok(near(L.hazChance(4), 0.35) && near(L.hazHit(4), 1.5), 'NP+4: 35% of floors, 50% harder'); T.ok(near(L.hazChance(10), 0.65) && near(L.hazHit(10), 2.1), 'NP+10: 65% of floors, 110% harder');
+  for (let n = 4; n < 10; n++) T.ok(L.hazChance(n + 1) > L.hazChance(n) && L.hazHit(n + 1) > L.hazHit(n), 'NP+' + (n + 1) + ' is harder than NP+' + n);
+  { const s = at('', 4), r = rng(11); let n = 0; for (let i = 0; i < 20000; i++) { s.floor = 151; s.foeIdx = 0; s.room = null; L.rollRoom(s, NOW, r, []); if (s.room.k) n++; } T.ok(Math.abs(n / 20000 - 0.35) < 0.012, 'rolled at NP+4: ' + n / 20000); }
+  for (const h of L.HAZARDS) { const s = at(h.id, 10); s.floor = s.room.f = 401; const v = L.hazFull(s, h); T.ok(v > B[h.id] && (h.id === 'crush' || v <= L.HAZ_MAX), h.id + ' never shuts anything off at NP+10, floor 401 (' + v.toFixed(3) + ')'); }
+  { const s = at('burn', 10); s.floor = s.room.f = 401; s.maxFloor = s.maxFloorEver = 401; T.ok(L.healPerSec(at('wither', 10), 'you') >= 0 && L.memberDps(at('gloom', 10), 'you', NOW) > 0 && L.resRegen(at('drain', 10), 'you') > 0 && !badNumbers(s).length, 'no zero or negative numbers'); }
+}
 { // a furnace alone can't kill
   const s = mk('burn'); holdFoe(s, NOW, f => { f.atk = 0; f.mods = []; f.sp = null; }); s.room = { f: 151, k: 'burn' }; const mx = L.maxHpOf(s, 'you'); s.hp.you = mx; s.clock = NOW;
   run(s, 10); const a = s.hp.you; T.ok(a < mx && a > mx * 0.8, 'the furnace burns a mage ' + Math.round((1 - a / mx) * 100) + '% in 10 s');

@@ -1,10 +1,29 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) shipped 25 Dec 2026; v185 (the Ember Ring overhaul, PR #211) shipped 25 Dec 2026 with infra/deploy/v185/server.sh run first (keep branch `claude/project-thread-chh2ih`, the script pins a commit on it); v186 (safer Rekindle window, Forge store prices per playthrough, PR #216) shipped 27 Dec 2026; v187 (Mythics and boss shards survive a New Playthrough, PR #218) shipped 28 Dec 2026; v188 (hazard rooms, PR #219) shipped 28 Dec 2026; v189 (auras are the Paladin's only) followed the same day; v190 (a simpler Enchanter, PR #221) shipped 29 Dec 2026; v191 (fishing and pet auras) is built and waits for John's go; the next free number is v192. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) shipped 25 Dec 2026; v185 (the Ember Ring overhaul, PR #211) shipped 25 Dec 2026 with infra/deploy/v185/server.sh run first (keep branch `claude/project-thread-chh2ih`, the script pins a commit on it); v186 (safer Rekindle window, Forge store prices per playthrough, PR #216) shipped 27 Dec 2026; v187 (Mythics and boss shards survive a New Playthrough, PR #218) shipped 28 Dec 2026; v188 (hazard rooms, PR #219) shipped 28 Dec 2026; v189 (auras are the Paladin's only) followed the same day; v190 (a simpler Enchanter, PR #221) shipped 29 Dec 2026; v191 (fishing and pet auras) is built and waits for John's go; v192 (harder hazard rooms from NP+4) is built on top of it and waits for John's go; the next free number is v193. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
+
+## Design rule: every new mechanic also makes a later New Playthrough harder (John, 29 Dec 2026)
+
+John: "the higher a player does New playthrough the more difficult things should be... all new mechanics should be added to the next to increase difficulty." So a new mechanic ships with a harder version at an NP+ tier, growing with each tier after it, and with a way to prepare for it (gear, aura, pet, class). Ladder so far:
+
+| From | What gets harder | What helps |
+|---|---|---|
+| NP+1 | Monster health and damage, by tier and depth (`npFoeHp`, `npFoeAtk`) | Gear, stats, party build |
+| NP+2 | Monster marks (`NP_MODS`), more often each tier, two or three at once from NP+5 | Class mix, Piercing |
+| NP+4 | Hazard rooms (`hazChance`, `hazHit`) | Paladin's aura, Epic and Legendary pets, warded gear |
+
+Fishing and pets have no harder version yet. NP+3 has nothing new of its own.
+
+## v192 (built 29 Dec 2026, not shipped yet): harder hazard rooms from NP+4 (John, 29 Dec 2026: "NP +4 should have more occurances of the hazard levels and they should hit harder so players focus on auras")
+
+- From NP+4: 35% of floors (was 20%), +5 points a tier to 65% at NP+10; hazards 1.5x as strong, +0.1x a tier to 2.1x. John set the tier and direction, Claude the numbers. NP+0 to NP+3 are unchanged. It reads `npFoeTier`, like the marks.
+- A lost share (healing, mana, damage) stops at 90% (`HAZ_MAX`); the furnace still never takes anyone below 15% health. Pay (+30%), drops and the 80% protection cap are unchanged.
+- Measured at NP+4 with one hazard held (15 minutes, 4 seeds; small sample, falls are noisy). Floor 101, kills an hour: calm 193; unprotected Draining 166 to 131, Smothering 133 to 120; with five warded pieces 189 and 209. Floor 126, falls an hour: calm 101; unprotected Furnace 123 to 188, Crushing 136 to 159; warded 87 and 111. Withering barely moves either. A strong party's gold and depth over 20 minutes stay within noise. Script: project files hazard-rooms/np4-rooms.js.
+- Tests: tests/hazard.test.js, tests/ui/hazard.ui.js.
 
 ## v191 (built 29 Dec 2026, waiting for John's go): Fishing (John, 29 Dec 2026)
 
