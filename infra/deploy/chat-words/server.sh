@@ -4,7 +4,7 @@
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 F=lanternhold-chat; NEW=283af1ec5cfd568b62799b2a93459dbe; TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhchatw && cd ~/lhchatw && rm -rf live f.zip index.js
-curl -sf -o index.js https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/chat-words/dist/lanternhold-chat.js && [ "$(md5sum < index.js | cut -c1-32)" = "$NEW" ] || { echo "download failed or changed. Stopping; nothing changed."; exit 1; }
+curl -sf -o index.js https://raw.githubusercontent.com/johnmink1/lanternhold/eaef71e2fe6d840dba4ab29dc08a06eaf0093b4d/infra/deploy/chat-words/dist/lanternhold-chat.js && [ "$(md5sum < index.js | cut -c1-32)" = "$NEW" ] || { echo "download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o ~/lhbak/$F-$TS.zip "$(aws lambda get-function --function-name $F --query Code.Location --output text)"
 unzip -q -o ~/lhbak/$F-$TS.zip -d live; L=$(md5sum < live/index.js | cut -c1-32)
 if [ "$L" = "$NEW" ]; then echo "already done"; exit 0; fi
