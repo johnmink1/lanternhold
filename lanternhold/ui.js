@@ -1,4 +1,4 @@
-/* lh-build 202612290245 */
+/* lh-build 202612290258 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1903,7 +1903,7 @@
   function campBarHtml() {
     const n = (S.items && S.items.draught) || 0, left = L.campLeft(S, Date.now());
     const tent = (k, img, label, tip, extra) => '<button data-camp="' + k + '" data-tip="' + tip + '"' + (extra || '') + '>' + (img ? '<img src="' + SP.spriteURL(img, 2, 0) + '" alt="">' : '') + '<span>' + label + '</span></button>';
-    const row = draught => '<div class="cbseg">' + tent('ench', 'enchanter', 'Enchanter', 'Enchant and disenchant gear. You come back to this floor when you leave.') + tent('arm', 'armorer', 'Armorer', 'Upgrade, merge, temper, or melt gear for gold. You come back to this floor when you leave.') +
+    const row = draught => '<div class="cbseg">' + tent('ench', 'enchanter', 'Enchanter', 'Move enchants and scrap gear for Dust. You come back to this floor when you leave.') + tent('arm', 'armorer', 'Armorer', 'Upgrade, merge, temper, or melt gear for gold. You come back to this floor when you leave.') +
       tent('store', '', icon('coin') + 'Store', 'Draughts, lantern oil and tonics.') + tent('hold', '', icon('lamp') + 'Hold' + (hatchN() ? ' <span class="hxdot">' + hatchN() + '</span>' : ''), 'The Hold: Hatchery, Rift Gate, Hold works and every shop in one street.') + (draught ? tent('drink', '', icon('flame') + 'Draught · ' + n, n ? 'Change gear here for 60 seconds and keep your floor.' : 'No Draughts left. Buy more in the Store.', n ? '' : ' disabled') : '') + '</div>';
     if (S.floor <= L.CAMP_FLOOR) return '<div class="campbar on"><div class="cbtop"><span class="cb-ic">' + icon('flame') + '</span><div><b>Main camp</b><small>Everything can change here</small></div></div>' + (S.maxFloor > 1 || S.campReturn ? '<button class="btn cbmain" data-camp="down" data-tip="Head back down. You start at the top of the region you left.">' + downLabel() + '</button>' : '') + row(false) + '</div>';
     if (left > 0) return '<div class="campbar on"><div class="cbtop"><span class="cb-ic">' + icon('flame') + '</span><div><b>Field camp · ' + Math.ceil(left) + 's</b><small>Change gear, then carry on</small></div></div>' + row(false) + '</div>';
@@ -1938,7 +1938,9 @@
     const sh = L.shardsOf(S).reduce((a, b) => a + (b || 0), 0), sg = $('sigilct'), sgn = sg && !$('sigils').hidden ? sg.textContent : '';
     const rows = [
       ['coin', 'Gold', fmt(S.gold), 'Training, Market buys, NPC hires and wages, upgrades at the Armorer, the Store.', 'Every monster, chest and bounty.'],
-      ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting, disenchanting, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, bounties.'],
+      ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting, forging, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, bounties.'],
+      ['dust', 'Rift-glass', fmt(S.rglass || 0), 'Raising a tier IX enchant to tier X at the Enchanter (' + L.RIFT_COST + ' each, plus ' + L.RIFT_DUST + ' Dust). Resets with a New Playthrough.', 'Some guardians past floor ' + L.RIFT_FROM + ', and Hard or tougher expeditions once you have been that deep.'],
+      ['hammer', 'Forge parts', fmt(L.forgeOf(S).p) + ' / ' + fmt(L.satchelById(L.forgeOf(S).on).cap), 'Forging gear with powers at the Armorer. Your satchel sets how many you can carry.', 'Breaking down Common to Epic gear.'],
       ['flame', 'Embers (bonus)', fmt(S.embers), '+4% damage and gold each, for good. Resets with a New Playthrough.', 'Rekindling from floor ' + L.REKINDLE_FLOOR + ' or deeper.'],
       ['flame', 'Embers to spend', fmt(L.emberLeft(S)), 'Hold works and Pip’s Gilded Casket. Spending never lowers the bonus.', 'Every Ember a Rekindle pays, plus ' + L.QUEST_EMBERS + ' for finishing all three daily quests.'],
       ['star', 'Kindling', fmt(S.kindling || 0), 'Skill Web, bigger pack and extra gear slots (Skills tab).', 'Rekindling.'],
@@ -2928,7 +2930,7 @@
       tool('i-lk', 'lock', it.lk ? 'Unlock' : 'Lock', it.lk ? 'on' : '') +
       (S.bag.some(x => L.mergeable(it, x)) ? tool('i-merge', 'relic', 'Merge', it.lk ? 'off' : '') : '') +
       (L.sockets(it) && S.bag.some(x => x !== it && L.enchList(x).length && !x.lk && !L.wearer(S, x.uid)) ? tool('i-ench', 'star', 'Enchant') : '') +
-      (L.enchList(it).length ? tool('i-dis', 'flare', 'Disenchant', it.lk || w ? 'off' : '') : '') +
+      (L.enchList(it).length ? tool('i-dis', 'flare', 'Move enchant', it.lk || w ? 'off' : '') : '') +
       (CL ? (bound(it) ? '' : tool('i-mkt', 'coin', 'Sell', it.lk ? 'off' : '') + tool('i-send', 'users', 'Send', it.lk ? 'off' : '')) + tool('i-link', 'chat', 'Link') : '') +
       (L.canBreak(S, it) ? tool('i-break', 'hammer', 'Break down: ' + partNum(L.partsOf(S, it)) + ' parts', L.partsRoom(S) > 0 ? '' : 'off') : '') +
       tool('i-sell', 'flame', it.cu ? 'Discard' : 'Salvage ' + fmt(L.salvageValue(it)), 'danger' + (it.lk ? ' off' : '')) + '</div>' +
@@ -2938,7 +2940,7 @@
         md.querySelector('#i-lk').onclick = () => { const on = L.toggleLock(S, uid); sfx.buy(); save(); updateGear(true); itemModal(uid); toast('lock', on ? 'Item locked' : 'Item unlocked', on ? L.gearName(it) + ' is safe from mass scrap, auto-sell and the Loot Goblin' + (w ? ', and Equip best leaves it in its slot.' : '.') : L.gearName(it) + ' can be scrapped and sold again.', ''); };
         const gate = f => () => { if (it.lk) return locked(); if (!gateUse('sell')) return; if (!signedIn()) { closeModal(); toast('lock', 'Sign in to trade', 'The market and mail need a free account.', 'warn'); authForm('in'); return; } f(uid); };
         const en = md.querySelector('#i-ench'); if (en) en.onclick = () => atEnchanter('on', uid);
-        const ds = md.querySelector('#i-dis'); if (ds) ds.onclick = () => { if (it.lk) return toast('lock', 'This item is locked', 'Unlock it first to disenchant it.', 'warn'); if (w) return toast('flare', 'Take it off first', 'Worn gear cannot be disenchanted.', 'warn'); atEnchanter('dis', uid); };
+        const ds = md.querySelector('#i-dis'); if (ds) ds.onclick = () => { if (it.lk) return toast('lock', 'This item is locked', 'Unlock it first. Moving an enchant off it uses it up.', 'warn'); if (w) return toast('flare', 'Take it off first', 'Moving an enchant off an item uses the item up.', 'warn'); atEnchanter('dis', uid); };
         const mg = md.querySelector('#i-merge'); if (mg) mg.onclick = () => { if (it.lk) return toast('lock', 'This item is locked', 'Unlock it first to merge it.', 'warn'); mergePicker(uid); };
         const mk = md.querySelector('#i-mkt'); if (mk) mk.onclick = gate(sellItem);
         const sd = md.querySelector('#i-send'); if (sd) sd.onclick = gate(sendItem);
@@ -2964,12 +2966,13 @@
   // ---------- enchantments: sockets on each item, and moving an enchant from one item to another ----------
   const ROMAN9 = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   const enchName = x => L.ENCH[x.id].name + ' ' + ROMAN9[x.t];
+  const riftKnown = () => (S.maxFloorEver || 0) > L.RIFT_FROM || (S.rglass || 0) > 0;
   function enchBlock(it) {
     const n = L.sockets(it), l = L.enchList(it); if (!n) return '';
     let h = '';
-    const rift = (S.maxFloorEver || 0) > L.RIFT_FROM || (S.rglass || 0) > 0;
+    const rift = riftKnown();
     for (let i = 0; i < n; i++) h += l[i] ? '<div class="esock on' + (l[i].t >= 10 ? ' rift' : '') + '"><i></i><b>' + enchName(l[i]) + '</b><small>' + L.enchText(l[i]) + '</small>' + (rift && l[i].t === 9 ? '<button class="btn small ghost" data-rift="' + it.uid + ':' + i + '">Rift-glass to X</button>' : '') + '</div>' : '<div class="esock"><i></i><small>Empty socket</small></div>';
-    return '<div class="iench"><div class="ienh">Enchant sockets ' + tipI('Sockets come from rarity and item level (one more at floor 30 and at floor 80). Most enchants help the whole party while anyone in it wears the item. Flow, Leech, Bulwark and Plating help only the hero wearing it. Use Disenchant on another item to move one of its enchants here.') + '</div>' + h + '</div>';
+    return '<div class="iench"><div class="ienh">Enchant sockets ' + tipI('Sockets come from rarity and item level (one more at floor 30 and at floor 80). Most enchants help the whole party while anyone in it wears the item. Flow, Leech, Bulwark and Plating help only the hero wearing it. The Enchanter can move an enchant here from a spare item.') + '</div>' + h + '</div>';
   }
   // Rift-glass (v146): tier IX enchant to tier X at the Enchanter.
   document.addEventListener('click', e => {
@@ -2977,14 +2980,16 @@
     const [uid, k] = b.dataset.rift.split(':'), c = L.riftCost();
     modal('<div class="center"><h2>Rift-glass</h2><p>Fuse ' + c.glass + ' Rift-glass and ' + fmt(c.dust) + ' Dust into this enchant to raise it from tier IX to <b>tier X</b>. You have ' + (S.rglass || 0) + ' Rift-glass. Only at the Enchanter. The item becomes bound to your Hold (no Market or Mail).</p><div class="row"><button class="btn ghost" id="rg-no">Not now</button><button class="btn" id="rg-yes">Fuse it</button></div></div>', md => {
       md.querySelector('#rg-no').onclick = closeModal;
-      md.querySelector('#rg-yes').onclick = () => { const r = L.riftInfuse(S, uid, +k); closeModal(); if (!r.ok) { toast('lock', 'Could not fuse it', r.why + '.', 'warn'); return; } sfx.relic(); save(); toast('dust', 'Tier X enchant', 'The Rift-glass took. ' + (S.rglass || 0) + ' Rift-glass left.', 'feat'); updatePanel(true); };
+      md.querySelector('#rg-yes').onclick = () => { const r = L.riftInfuse(S, uid, +k); closeModal(); if (!r.ok) { toast('lock', 'Could not fuse it', r.why + '.', 'warn'); return; } sfx.relic(); save(); toast('dust', 'Tier X enchant', 'The Rift-glass took. ' + (S.rglass || 0) + ' Rift-glass left.', 'feat'); updatePanel(true); if (L.visiting(S)) { const it = L.itemOf(S, uid); EW.done = enchName(L.enchList(it)[+k]) + ' is now on ' + esc(L.gearName(it)) + '.'; shopBurst(); paintEnchPanel(true); } };
     });
   });
   // ---------- the Enchanter (John, 2026-11-24) ----------
   // Enchanting and disenchanting happen on a visit to the Enchanter, like stopping at the campfire: the dive pauses
   // while you are there, then you leave and carry on from the same floor. v99: everything is done in the counter panel
   // under the shop scene, one plain question at a time, with what you picked shown on the counter. No pop-ups.
-  // EW: mode 'on' (pick the item, then the enchant for it), 'dis' (pick a spare item, then where its enchant goes) or 'scrap'.
+  // EW: mode 'on' (pick the item, then the enchant for it), 'dis' (pick a spare item, then where its enchant goes), 'rift' or 'scrap'.
+  // v190 (Kyvia, Discord 28 Dec 2026: "Enchant an Item, and Disenchant do the same thing"): 'on' and 'dis' share one tab,
+  // Move an enchant, with a switch for which end you start from. 'rift' lists every tier IX enchant you own.
   const EW = { mode: 'on', dst: null, src: null, idx: null, slot: null, done: null };
   function ewReset(mode, keep) { Object.assign(EW, { mode: mode || EW.mode, dst: null, src: null, idx: null, slot: null, done: keep ? EW.done : null }); }
   const enchSpare = x => !x.lk && !x.cu && !L.wearer(S, x.uid);
@@ -3000,7 +3005,7 @@
   // Field enchanting (v116): the same counter steps in a window, at field results. Scrapping stays on the Gear tab.
   const fieldOn = () => !L.visiting(S) && !$('modal').hidden && !!$('fieldench');
   function fieldEnch() {
-    if (EW.mode === 'scrap') EW.mode = 'on';
+    if (EW.mode === 'scrap' || EW.mode === 'rift') EW.mode = 'on';
     modal('<div class="enchpanel picker fieldench" id="fieldench"></div>', md => { md.querySelector('#fieldench').addEventListener('click', shopClick); paintEnchPanel(true); });
   }
   function visitEnch(kind) {
@@ -3230,13 +3235,21 @@
     const field = !L.visiting(S), title = field ? 'Enchanting in the field' : 'The Enchanter’s counter';
     const perk = field ? '<p class="shopperk field">' + icon('flare') + '<span>In the field a moved enchant loses one tier and costs ' + Math.round((L.FIELD_FX.dust - 1) * 100) + '% more Dust. <button class="linkbtn" data-ewgo="visit">Go to the Enchanter</button> for full tier, normal Dust and a ' + Math.round(L.SHOP_FX.enchUp * 100) + '% chance of +1 tier.</span></p>'
       : '<p class="shopperk">' + icon('star') + '<span>Enchanter’s touch: enchants keep their tier, cost the normal Dust, and have a ' + Math.round(L.SHOP_FX.enchUp * 100) + '% chance to come out one tier stronger.</span></p>';
-    const tabs = '<div class="ewtabs" role="tablist">' + [['on', 'Enchant an item'], ['dis', 'Disenchant']].concat(field ? [] : [['scrap', 'Scrap for Dust']]).concat(!field && L.npPlus(S) ? [['press', 'Dust Press']] : []).map(([k, n]) => '<button role="tab" class="' + (EW.mode === k ? 'on' : '') + '" data-ewmode="' + k + '">' + n + '</button>').join('') + '</div>';
+    const tabs = '<div class="ewtabs" role="tablist">' + [['on', 'Move an enchant']].concat(!field && riftKnown() ? [['rift', 'Rift-glass']] : []).concat(field ? [] : [['scrap', 'Scrap for Dust']]).concat(!field && L.npPlus(S) ? [['press', 'Dust Press']] : []).map(([k, n]) => '<button role="tab" class="' + (EW.mode === k || (k === 'on' && EW.mode === 'dis') ? 'on' : '') + '" data-ewmode="' + k + '">' + n + '</button>').join('') + '</div>';
     let body = '', steps = [], cur = 0;
     const done = EW.done ? '<div class="ewdone">' + icon('star') + '<span>' + EW.done + '</span></div>' : '';
     if (EW.mode === 'press' && !field && L.npPlus(S)) {
       const left = L.pressLeft(S), one = L.pressCost(S, 1), opts = [10, 50, left].filter((n, i, a) => n > 0 && a.indexOf(n) === i);
       return '<div class="ephead"><b>' + title + '</b>' + dust + '</div>' + tabs + done + '<h3 class="ewq">Press gold into Dust?</h3><p class="ewhint">The Enchanter’s Dust Press turns gold into Dust at a poor rate: ' + fmt(one) + ' gold (' + Math.round(L.PRESS_H * 60) + ' minutes of your income) for each Dust, up to ' + L.PRESS_DAY + ' Dust a day. Scrapping gear is still the cheap way.</p>' +
         '<div class="ewsum"><p><b>' + left + '</b> Dust left to press today.</p><div class="row">' + (opts.length ? opts.map(n => '<button class="btn small" data-ewgo="press" data-n="' + n + '"' + (S.gold < L.pressCost(S, n) ? ' disabled' : '') + '>Press ' + n + ' Dust (' + fmt(L.pressCost(S, n)) + ' gold)</button>').join('') : '<p>The press is cooling down until tomorrow (UTC).</p>') + '</div></div>';
+    }
+    if (EW.mode === 'rift' && (field || !riftKnown())) EW.mode = 'on';
+    if (EW.mode === 'rift') {
+      const c = L.riftCost(), have = S.rglass || 0, short = have < c.glass || (S.dust || 0) < c.dust;
+      const nine = x => L.enchList(x).map((e, i) => ({ x, e, i })).filter(r => r.e.t === 9), items = S.bag.filter(x => nine(x).length).sort((a, b) => (!!L.wearer(S, b.uid) - !!L.wearer(S, a.uid)) || (L.itemScore(b) - L.itemScore(a)));
+      const few = items.length <= 12, rows = (few ? items : sfApply(items)).reduce((a, x) => a.concat(nine(x)), []).slice(0, 200).map(r => ewItemRow(r.x, 'data-rift="' + r.x.uid + ':' + r.i + '"' + (short ? ' disabled' : ''), '<span class="ewen">' + enchName(r.e) + '</span> ' + L.enchText(r.e) + ' &rarr; <span class="ewen">X</span> ' + L.enchText({ id: r.e.id, t: 10 }) + ewWorn(r.x), ''));
+      return '<div class="ephead"><b>' + title + '</b><span class="epdust" id="ew-rg">' + icon('dust') + '<b>' + fmt(have) + '</b> Rift-glass</span></div>' + tabs + done + '<h3 class="ewq">Which enchant should reach tier X?</h3><p class="ewhint">Each one costs <b>' + c.glass + ' Rift-glass</b> and <b>' + fmt(c.dust) + ' Dust</b>. ' +
+        (have < c.glass ? 'You need ' + (c.glass - have) + ' more Rift-glass.' : (S.dust || 0) < c.dust ? 'You have ' + fmt(S.dust || 0) + ' Dust. Scrap spare gear for more.' : 'The item can’t be sold or mailed afterward.') + '</p>' + (few ? ewList(rows, 'No tier IX enchants on your gear yet. They will show up here, worn gear first.') : sfList(items, rows, ''));
     }
     if (EW.mode === 'scrap') {
       const list = shopScrap(), gold = list.reduce((a, it) => a + L.salvageValue(it), 0), dd = list.reduce((a, it) => a + L.dustValue(it), 0);
@@ -3255,6 +3268,7 @@
     const mv = A && EW.idx != null ? la[EW.idx] : null;
     const lb = B ? L.enchList(B) : [], n = B ? L.sockets(B) : 0, full = B && lb.length >= n;
     if (B && !full) EW.slot = lb.length; else if (B && EW.slot != null && EW.slot >= n) EW.slot = null;
+    const startBy = (EW.mode === 'on' ? B : A) ? '' : '<div class="ewstart" role="group" aria-label="Start with"><span>Start with</span>' + [['on', 'Item to improve'], ['dis', 'Spare to use up']].map(([k, n]) => '<button class="ewchip' + (EW.mode === k ? ' sel' : '') + '" data-ewmode="' + k + '" aria-pressed="' + (EW.mode === k) + '"><b>' + n + '</b></button>').join('') + '</div>';
     let picked = '';
     if (EW.mode === 'on') {
       steps = ['Item', 'Enchant', 'Confirm'];
@@ -3279,7 +3293,7 @@
       if (!A) {
         cur = 0;
         body = '<h3 class="ewq">Which spare item do you want to break down?</h3><p class="ewhint">You keep one of its enchants and move it to another item. The spare item is used up.</p>' +
-          (l => sfList(l, ewByEnch(l).slice(0, SF.sort === 'ench' ? 400 : 60).map(x => ewItemRow(x, 'data-ewsrcitem="' + x.uid + '"', L.enchList(x).map(e => '<span class="ewen">' + enchName(e) + '</span>').join(', '), '')), 'Nothing to disenchant. Spare items with enchants show up here. Worn and locked items do not.', { ench: true }))(S.bag.filter(x => enchSpare(x) && L.enchList(x).length));
+          (l => sfList(l, ewByEnch(l).slice(0, SF.sort === 'ench' ? 400 : 60).map(x => ewItemRow(x, 'data-ewsrcitem="' + x.uid + '"', L.enchList(x).map(e => '<span class="ewen">' + enchName(e) + '</span>').join(', '), '')), 'Nothing to use up. Spare items with enchants show up here. Worn and locked items do not.', { ench: true }))(S.bag.filter(x => enchSpare(x) && L.enchList(x).length));
       } else if (!mv) {
         cur = 0;
         body = '<h3 class="ewq">Which enchant do you want to keep?</h3><div class="ewchips">' + la.map((e, i) => '<button class="ewchip" data-ewidx="' + i + '"><b>' + enchName(e) + '</b><small>' + L.enchText(e) + '</small>' + ewCost(e) + '</button>').join('') + '</div>';
@@ -3299,10 +3313,10 @@
       body += '<div class="ewsum"><p><b>' + enchName(mv) + '</b> goes onto <b>' + ewName(B) + '</b>' + (rep ? ', replacing ' + enchName(rep) : '') + '.</p>' +
         lands + '<p class="warn">' + ewName(A) + ' is used up' + (L.enchList(A).length > 1 ? ' with its other enchants' : '') + '.</p>' +
         '<p>Costs ' + icon('dust') + '<b>' + fmt(cost) + ' Dust</b>' + (have < cost ? '. You have ' + fmt(have) + '. Scrap spare gear for more.' : '.') + '</p>' +
-        '<button class="btn" data-ewgo="move"' + (ok ? '' : ' disabled') + '>' + (!ready ? 'Pick the enchant to replace' : have < cost ? 'Not enough Dust' : (EW.mode === 'dis' ? 'Move it for ' : 'Enchant for ') + fmt(cost) + ' Dust') + '</button></div>';
+        '<button class="btn" data-ewgo="move"' + (ok ? '' : ' disabled') + '>' + (!ready ? 'Pick the enchant to replace' : have < cost ? 'Not enough Dust' : 'Move it for ' + fmt(cost) + ' Dust') + '</button></div>';
     }
     const stepper = '<ol class="ewsteps">' + steps.map((s, i) => '<li class="' + (i < cur ? 'done' : i === cur ? 'cur' : '') + '"><i>' + (i < cur ? '&#10003;' : i + 1) + '</i>' + s + '</li>').join('') + '</ol>';
-    return '<div class="ephead"><b>' + title + '</b>' + dust + '</div>' + tabs + perk + done + stepper + (picked ? '<div class="ewpicked">' + picked + '</div>' : '') + body;
+    return '<div class="ephead"><b>' + title + '</b>' + dust + '</div>' + tabs + perk + done + (startBy || stepper) + (picked ? '<div class="ewpicked">' + picked + '</div>' : '') + body;
   }
   let panelHeld = false;
   function paintEnchPanel(force) {
@@ -4106,7 +4120,7 @@
     const t = L.npTier(S) + 1;
     modal('<div class="center npconfirm"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-star"/></svg><h2>Start NP+' + t + '?</h2>' +
       '<p>This starts the whole story over from floor 1. It can not be undone.</p></div>' +
-      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold and Dust</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack (warded gear too), except Mythics</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
+      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold, Dust and Rift-glass</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack (warded gear too), except Mythics</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
       '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Mythic gear and its upgrades, back at a low item level</li><li>Rift tokens, boss shards and Gilded shards</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
       '<p class="note">At NP+' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the NP+' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
       '<label class="field">Type NP+' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
@@ -8196,7 +8210,7 @@
   // ---------- the Hold (v102): tap the Hold on the map to see its tents and travel to one ----------
   const HOLD_TENTS = [
     ['camp', 'Campfire', 'lantern', '#e0702a', 'Rest, heal and change gear'],
-    ['ench', 'Enchanter', 'enchanter', '#7c4dea', 'Enchant and disenchant'],
+    ['ench', 'Enchanter', 'enchanter', '#7c4dea', 'Move enchants, scrap for Dust'],
     ['arm', 'Armorer', 'armorer', '#9aa3b2', 'Upgrade, merge, melt'],
     ['store', 'Store', 'healer', '#2f9e63', 'Tonics, oil, draughts'],
     ['portal', 'Rift Gate', 'riftkeeper', '#7c3aed', 'Rift tokens for Mythic gear'],
@@ -8827,7 +8841,7 @@
         '<b>For the whole party</b>: Might (damage), Vigor (health), Keen (crits), Fortune (gold), Finder (gear drops), Mending (healing), Warding (less damage taken) and Wick (lantern time).',
         '<b>For the wearer only</b>: Flow (mana or stamina regen), Leech (life steal), Bulwark (block chance) and Plating (defense).',
         'Tiers run I to IX, higher from deeper floors. Fine items have 1 socket, Rare 2, Epic 3 and sets 2, with one more from floor 30 and again from floor 80, up to 4.',
-        '<b>The Enchanter</b> in Town moves an enchant: <b>Disenchant</b> destroys an item and puts one of its enchants into a socket on another item of any class. A full socket can be overwritten, and worn gear works too.',
+        '<b>The Enchanter</b> in Town moves an enchant: a spare item is used up and one of its enchants goes into a socket on another item of any class. Start from the item you want to improve or from the spare. A full socket can be overwritten, and worn gear works too.',
         'It costs <b>Dust</b>: 5 for tier I, 20 for II, 45 for III and so on (5 &times; tier&sup2;). Every item you salvage or scrap gives Dust, more for rarer, deeper and upgraded pieces. Rekindling keeps it.',
         'Merging two items keeps the best enchants of both, as many as the result has sockets.']],
       ['Region sets', 's:chest', 'Every region of the Deep has its own four-piece armor set.', [
@@ -8848,7 +8862,7 @@
         'Lock a piece someone is wearing to hold it in that slot. Tap the slot and choose Lock. <b>Equip best</b> then skips that slot, and the slot shows a padlock.']],
       ['Rift-glass', 'i:dust', 'A crafting material from Act Three that opens a tenth enchant tier.', [
         'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
-        'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. Open the item and press <b>Rift-glass to X</b> on the enchant.',
+        'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. The <b>Rift-glass</b> tab there lists every tier IX enchant you own. Your wallet (tap your gold) shows how much you have.',
         'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
       ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
         '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
@@ -9186,6 +9200,11 @@
     { v: 191, date: 'December 2026', title: 'Pets with auras', items: [
       'Epic and Legendary pets now have an aura as well as their bonus. Grown, it blocks 8% or 12% of every hazard room for the whole party.',
       'It works while the pet walks with you, and adds to a Paladin’s aura and warded gear.',
+    ] },
+    { v: 190, date: 'December 2026', title: 'A simpler Enchanter', items: [
+      'The Enchanter has a Rift-glass tab: every tier IX enchant on your gear in one list, ready to raise to tier X.',
+      'Enchant an item and Disenchant did the same job, so they are one tab now: Move an enchant. Start from the item to improve or from the spare to use up.',
+      'Your wallet (tap your gold) shows Rift-glass and forge parts.',
     ] },
     { v: 189, date: 'December 2026', title: 'The Paladin’s aura', items: [
       'Only Paladins have an aura in hazard rooms now. It shields the whole party from 25% of every hazard, up from 10%.',
@@ -11305,7 +11324,7 @@
     const key = JSON.stringify([st, eggs, mail, L.hatchOpen(S), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
     const place = (id, n, sub, pic, dot) => '<button class="tplace" data-hold="' + id + '">' + (pic || '<span class="tth">' + icon(id === 'hatch' ? 'egg' : id === 'works' ? 'hammer' : id === 'map' ? 'map' : 'lamp') + '</span>') + '<span><b>' + esc(n) + (dot ? ' <i class="tdot">' + dot + '</i>' : '') + '</b><small>' + esc(sub) + '</small></span></button>';
-    const SHORT = { camp: 'Rest, heal, change gear', ench: 'Enchant, disenchant', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
+    const SHORT = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
     const tents = holdTents().map(([id, n, , , sub]) => { const nn = holdName(id, n); return place(id, n, nn !== n ? nn : SHORT[id] || sub, holdThumb(id, st)); });
     if (L.hatchOpen(S)) tents.push(place('hatch', 'Hatchery', 'Warm eggs, raise pets', '', eggs));
     if (L.npPlus(S) || L.holdOpen(S)) tents.push(place('workswin', 'Hold works', 'Build and repair', holdThumb('works', st) || '<span class="tth">' + icon('hammer') + '</span>'));

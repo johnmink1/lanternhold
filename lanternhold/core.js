@@ -1,4 +1,4 @@
-/* lh-build 202612290245 */
+/* lh-build 202612290258 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -6175,7 +6175,7 @@
         ['f3', 'Master of the Anvil', 4, 'loot', 'Forge 50 pieces of gear', s => forge(s).made || 0, 50], ['rc1', 'Recipe Hunter', 1, 'loot', 'Know 8 forge recipes', s => len(forge(s).k), 8],
         ['rc2', 'Keeper of Patterns', 3, 'loot', 'Know 25 forge recipes', s => len(forge(s).k), 25], ['sc', 'Well Packed', 2, 'loot', 'Own 3 satchels', s => len(forge(s).own), 3],
         ['tm', 'the Temperer', 2, 'pdps', 'Temper 5 pieces of gear at the Armorer', st('tempers'), 5], ['sm', 'Friend of the Furnace', 1, 'gold', 'Smelt 100 pieces of gear', st('smelted'), 100],
-        ['rf', 'Riftsmith', 3, 'crit', 'Infuse 10 pieces of gear with Rift power', st('riftInfused'), 10], ['cu', 'the Curator', 4, 'gold', 'Find every Curio', s => curioTitleN(s), 8],
+        ['rf', 'Riftsmith', 3, 'crit', 'Raise 10 enchants to tier X with Rift-glass', st('riftInfused'), 10], ['cu', 'the Curator', 4, 'gold', 'Find every Curio', s => curioTitleN(s), 8],
       ],
       purse: [
         ['g1', 'Coin Counter', 1, 'gold', 'Earn 1 million gold in total', st('goldEarned'), 1e6], ['g2', 'Merchant Prince', 2, 'gold', 'Earn 1 billion gold in total', st('goldEarned'), 1e9],
