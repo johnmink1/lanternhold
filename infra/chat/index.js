@@ -1,6 +1,9 @@
 const D = require('@aws-sdk/client-dynamodb'), crypto = require('crypto');
 const db = new D.DynamoDBClient({}), T = process.env.TABLE, H = process.env.HEROES;
 const BAD = /(fuck|shit|cunt|nigg|fag|rape|nazi|hitler|bitch|whore|dick|cock|puss|slut|porn|retard)/gi;
+// Everyday words that hold a blocked one ("scrape", "parapet"): starred only if the whole word is not one of these (Kyvia, 29 Dec 2026).
+const OKW = /^((sky)?scrape[drs]?s?|drape(s|d|r|rs|ry|ries)?|grape(s|fruits?|vines?|shot|seeds?)?|parapet(s|ed)?|trapezes?|therapeutic(s|ally)?|cockpits?|(pea|wood|shuttle|weather|hitch|han)cocks?|cockroach(es)?|cockatrices?|cockatoos?|cockatiels?|cocktails?|dickens|retardants?)$/i;
+const clean = t => t.replace(/[a-z]+/gi, w => OKW.test(w) ? w : w.replace(BAD, x => '*'.repeat(x.length)));
 const LINK = /(https?:|www\.|\.(com|net|org|gg|io|ly|xyz)\b|discord(app)?\s*\.\s*\w|discord\s*\/)/i; // v128: the plain word "discord" is fine; invite links are not
 const res = (c, b) => ({ statusCode: c, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 const pidOf = s => crypto.createHash('sha256').update('lh:' + s).digest('hex').slice(0, 16);
@@ -46,7 +49,7 @@ exports.handler = async (e) => {
     if (!/^[A-Za-z][A-Za-z '\-]{1,15}$/.test(name) || BAD.test(name.replace(/[^a-z]/gi, ''))) return res(400, { error: 'name' });
     BAD.lastIndex = 0;
     if (LINK.test(text)) return res(400, { error: 'links' });
-    text = text.replace(BAD, w => '*'.repeat(w.length));
+    text = clean(text);
     const now = Date.now();
     try { await db.send(new D.PutItemCommand({ TableName: T, Item: { pk: S('rate#' + me), sk: S('0'), t: N(now), ttl: N(Math.floor(now / 1000) + 3600) }, ConditionExpression: 'attribute_not_exists(t) OR t < :c', ExpressionAttributeValues: { ':c': N(now - 3000) } })); }
     catch (x) { if (x.name === 'ConditionalCheckFailedException') return res(429, { error: 'slow' }); throw x; }
