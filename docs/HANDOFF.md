@@ -6,6 +6,12 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix after v190: alliance Legendary sets drop and show their odds (Kyvia, 28 Dec 2026)
+
+- `dropGear` rolled the alliance piece (floors 311+), then let the guardian's ordinary gear roll replace it. A kept `it` now ends the rolls. Simulated, 60,000 guardians at floor 320: 1.14% before, 2.85% after with no gear-find bonus; 0.81% to 3.86% at +30%; 0% to 5.15% at +70% (past +67% the ordinary roll was certain, so a piece could never drop). Any gear per guardian is unchanged. Pieces lost before are not given back. Nexus expeditions (10%) always worked.
+- `regionLoot` (map > region > Possible loot) lists the set. `lootMult` is now the one gear-find total for drops and the map: the list had left out pets, titles, Hold works, the Gilded ring and forged gear, and counted the Lantern Keeper's +25% that drops never got. Drops now get it, as the Guide always said.
+- A found piece has its own pop-up and fight log line; the Guide gives the rates. Client only, no patch note. Tests: tests/allyset.test.js, tests/ui/allyset.ui.js.
+
 ## v190 (29 Dec 2026): a simpler Enchanter, Rift-glass in the wallet (Kyvia, 28 Dec 2026, passed on by John)
 
 - The Enchanter's "Enchant an item" and "Disenchant" both used up a spare to put its enchant on another item. They are one tab now, **Move an enchant**, with a "Start with" switch (item to improve, or spare to use up). In code `EW.mode` is still 'on' or 'dis'. An item's card says Move enchant instead of Disenchant.
