@@ -1,4 +1,4 @@
-/* lh-build 202612290351 */
+/* lh-build 202612290421 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1287,7 +1287,7 @@
       case 'newfloor': flog('fight', 'Reached a new depth: <b>floor ' + e.floor + '</b>'); break;
       case 'rset': flog('loot', 'Region set piece: <b class="r-set" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
       case 'goblinsack': flog('loot', '<b class="r-goblin" style="color:var(--rc)">The Loot Goblin dropped his Sack!</b>'); break;
-      case 'loot': flog('loot', 'Found <b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
+      case 'loot': flog('loot', (e.item.aset ? 'Alliance Legendary piece: ' : 'Found ') + '<b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
       case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + (e.parts ? partNum(e.parts) + ' parts' : fmt(e.gold) + ' gold, ' + e.dust + ' Dust')); break;
       case 'recipe': flog('loot', 'Found a recipe: <b class="r-' + L.RECIPE_BY[e.id].rar + '" style="color:var(--rc)">' + esc(L.RECIPE_BY[e.id].name) + '</b>'); break;
       case 'satchel': flog('loot', 'Found a satchel: <b class="r-' + L.satchelById(e.id).rar + '" style="color:var(--rc)">' + esc(L.satchelById(e.id).name) + '</b>'); break;
@@ -1450,7 +1450,8 @@
         if (f.boss) { sfx.boss(); if (e.first && !(S.maxFloor % 10 === 0 && L.regionNeed(S, S.maxFloor + 1))) toast('crown', f.name + ' defeated', 'The way down is open.', ''); }
       } else if (e.type === 'loot') {
         const it = e.item;
-        if (it.rar !== 'common') { toast('gear-trinket', L.gearName(it), L.RARITY.find(r => r.id === it.rar).name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' for a ' + L.CLASSES[it.cls].name, 'loot ' + it.rar); sfx.relic(); }
+        if (it.aset && L.ALLY_SETS[it.aset]) { toast('gear-trinket', L.gearName(it), 'A piece of ' + L.ALLY_SETS[it.aset].name + ', your alliance’s Legendary set, for a ' + L.CLASSES[it.cls].name + '.', 'loot set'); sfx.relic(); }
+        else if (it.rar !== 'common') { toast('gear-trinket', L.gearName(it), L.RARITY.find(r => r.id === it.rar).name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' for a ' + L.CLASSES[it.cls].name, 'loot ' + it.rar); sfx.relic(); }
         floatText(L.gearName(it), 'skill', FOE_X, 0.2);
       } else if (e.type === 'recipe') {
         const rc = L.RECIPE_BY[e.id]; sfx.relic(); floatText('Recipe found', 'skill', FOE_X, 0.2);
@@ -9055,7 +9056,8 @@
         'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
       ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
         '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
-        'Like region sets, they are bound to your Hold.']],
+        'Chance: <b>' + Math.round(L.ASET_BOSS * 100) + '%</b> per guardian before your gear-find bonuses, and <b>' + Math.round(L.ASET_EXP * 100) + '%</b> per successful Nexus expedition. The map lists your own odds under <b>Possible loot</b>.',
+        'They show as <b>Set</b> gear, so auto-scrap never takes them. Mass scrap can, if you tick Set. Like region sets, they are bound to your Hold.']],
     ] },
     { id: 'camp', name: 'Camp and the Hold', icon: 'flame', topics: [
       ['Main camp or a Draught', 'i:flame', 'Two ways to make changes in the Deep.', [
