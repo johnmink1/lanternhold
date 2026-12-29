@@ -6,10 +6,13 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## Hotfix after v189: Rift-glass in the wallet (John, 29 Dec 2026: "rift glass isnt shows in wallet?")
+## v190 (29 Dec 2026): a simpler Enchanter, Rift-glass in the wallet (Kyvia, 28 Dec 2026, passed on by John)
 
-- `openWallet` was a fixed list without Rift-glass (`s.rglass`) or forge parts (`s.forge.p`); both have rows now. A new currency needs a row there. The New Playthrough window also says Rift-glass resets (it always did). The Riftsmith title goal reads "Raise 10 enchants to tier X with Rift-glass"; it said "Rift power", which nothing explains, and it counts enchants, not pieces.
-- Client only, no patch note, so no pop-up. Test: tests/ui/cleanup.ui.js.
+- The Enchanter's "Enchant an item" and "Disenchant" both used up a spare to put its enchant on another item. They are one tab now, **Move an enchant**, with a "Start with" switch (item to improve, or spare to use up). In code `EW.mode` is still 'on' or 'dis'. An item's card says Move enchant instead of Disenchant.
+- New **Rift-glass** tab (`EW.mode` 'rift', shop only, hidden until `riftKnown()`): every tier IX enchant on your gear, worn first, with the tier X value. Filters show only above 12 items. Rules and costs did not change. Before, raising one meant opening the item (Gear tab, item, enchant, confirm); now it is tab, enchant, confirm.
+- `openWallet` was a fixed list without Rift-glass (`s.rglass`) or forge parts (`s.forge.p`); both have rows now (9 rows before, 11 after). A new currency needs a row there. The New Playthrough window also says Rift-glass resets (it always did).
+- The Riftsmith title goal reads "Raise 10 enchants to tier X with Rift-glass"; it said "Rift power", which nothing explains, and it counts enchants, not pieces.
+- Client only. Tests: tests/ui/enchanter.ui.js, tests/ui/cleanup.ui.js.
 
 ## v189 (28 Dec 2026): auras are the Paladin's only (John, 28 Dec 2026: "the auras I want for the paladin only... everyone else has to get it from equipment")
 

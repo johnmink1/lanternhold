@@ -1,4 +1,4 @@
-/* lh-build 202612290238 */
+/* lh-build 202612290243 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -2290,6 +2290,8 @@ body.atench #ghostlamp,body.atench #merchant,body.atench #spwarn,body.atench .fl
 .ewrow:hover,.ewrow:focus-visible{border-color:#8b5cf6;background:#151027}
 .ewrow .tile{width:40px;height:40px;flex:none}
 .ewen{color:#d8c8ff;font-weight:600}
+.ewrow[data-rift] small{white-space:normal}.ewrow[disabled]{opacity:.6;cursor:default}.ewrow[disabled]:hover{border-color:var(--line);background:#201913}
+.ewstart{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}.ewstart>span{color:var(--muted);font-size:12.5px;margin-right:2px}
 .ewdots{display:inline-flex;gap:3px;flex:none;vertical-align:middle}.ewdots i{width:8px;height:8px;border-radius:50%;border:1px solid #aa9069}.ewdots i.on{background:#b79cff;border-color:#b79cff;box-shadow:0 0 5px #8b5cf6}
 .ewcost{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:12.5px;font-weight:700;color:var(--gold)}.ewcost svg{width:12px;height:12px}.ewcost.short{color:#f87171}
 .ewchips,.ewrar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
