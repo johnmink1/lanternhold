@@ -1,6 +1,6 @@
 // node tests/ui/fishing.ui.js   (SHOTS=dir to save screenshots)
-// v192 Fishing: Town has a Fishing place, the window's four pages fit on desktop and phone, a cast by hand can be reeled in,
-// selling, cooking, buying, wearing and enchanting work by tapping, and the v192 What's new opens once.
+// v191 Fishing: Town has a Fishing place, the window's four pages fit on desktop and phone, a cast by hand can be reeled in,
+// selling, cooking, buying, wearing and enchanting work by tapping, and the v191 What's new opens once.
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');
 const T = suite('fishing ui');
@@ -38,7 +38,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     s = await S(() => ({ n: window.LHDebug.S.stats.fishBites, left: window.LH.castsLeft(window.LHDebug.S), c: !!document.querySelector('.fcatch') })); T.ok(s.n === n0 + 1 && s.left === 29 && s.c, size + ': a cast is reeled in once and shows its result ' + JSON.stringify(s)); await shot(pg, 'fish-caught-' + size);
     await pg.click('[data-f="cast"]'); await pg.waitForSelector('[data-f="reel"]', { timeout: 6000 }); await pg.waitForSelector('[data-f="cast"]', { timeout: 9000 }); T.ok(/Too slow/.test(await S(() => document.querySelector('.fcatch').textContent)), size + ': a bite left alone gets away');
     await S(() => { const S = window.LHDebug.S; S.notesShown = S.seenNotes = 190; window.LHDebug.save(); }); await pg.reload(); await pg.waitForFunction(() => window.LHDebug && window.LHDebug.S && window.LHDebug.S.hero, null, { timeout: 15000 }); await pg.waitForTimeout(6000);
-    const wn = await S(() => ({ open: !document.getElementById('modal').hidden, txt: document.getElementById('modal').textContent })); T.ok(wn.open && /Fishing/.test(wn.txt) && /Tidecaller/.test(wn.txt), size + ': the v192 What’s new opens'); await shot(pg, 'v192-whats-new-' + size);
+    const wn = await S(() => ({ open: !document.getElementById('modal').hidden, txt: document.getElementById('modal').textContent })); T.ok(wn.open && /Fishing/.test(wn.txt) && /Tidecaller/.test(wn.txt), size + ': the v191 What’s new opens'); await shot(pg, 'v191-whats-new-' + size);
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
   }
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);

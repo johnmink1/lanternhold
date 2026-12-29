@@ -1,5 +1,5 @@
 // node tests/fishing.test.js
-// v192 Fishing: the idle line and time away, the basket, casts a day, pools by floor and fishing level, land chance, Luck,
+// v191 Fishing: the idle line and time away, the basket, casts a day, pools by floor and fishing level, land chance, Luck,
 // the tackle shop, pole enchants, meals, the Mythic set, gear on the line, what Rekindle and NP+ keep, edited saves.
 const { L, rng, suite, badNumbers } = require('./lib');
 const T = suite('fishing'), t0 = Date.now(), H = 36e5;

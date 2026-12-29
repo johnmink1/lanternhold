@@ -1,4 +1,4 @@
-/* lh-build 202612290319 */
+/* lh-build 202612290321 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1676,7 +1676,7 @@
   const hazFull = (s, h) => h.v * hazDepth(s.floor);
   const hazAura = s => (s.party.some(id => id && !s.down[id] && lvl(s, id) > 0 && memberById(id).cls === 'paladin') ? HAZ_AURA : 0);
   const wardVal = it => (it && HAZ_BY[it.wr] ? (it.slot === 'ring' ? HAZ_RING : HAZ_ARMOR) + HAZ_UP * (it.up || 0) : 0);
-  const hazProt = (s, id, k) => Math.min(HAZ_CAP, hazAura(s) + wearVal(s, id, 'wr_' + k));
+  const hazProt = (s, id, k) => Math.min(HAZ_CAP, hazAura(s) + petAura(s) + wearVal(s, id, 'wr_' + k));
   // What is left of hazard k for one hero: 0 when that hazard isn't here.
   function hazCut(s, id, k) { const h = hazardOn(s); return h && h.id === k ? hazFull(s, h) * (1 - hazProt(s, id, k)) : 0; }
   // Called when the next foe is due: the first fight of a floor decides what kind of floor it is.
@@ -1786,6 +1786,7 @@
     { id: 'epic', n: 'Epic', h: 12, grow: 24 }, { id: 'legend', n: 'Legendary', h: 24, grow: 72 },
   ];
   const PET_STAGE = [{ n: 'Hatchling', at: 0, k: 0.4 }, { n: 'Young', at: 0.35, k: 0.7 }, { n: 'Grown', at: 1, k: 1 }];
+  const PET_AURA = { epic: 0.08, legend: 0.12 }; // share of every hazard blocked, Grown
   const PET_COLL = 0.003, PET_EGGS_MAX = 12, PET_TREAT_DAY = 6, PET_TREAT_S = 1800, PET_HLV = 10, PET_NEST2 = 151;
   const PET_CH = { boss: 0.02, chest: 0.01, exp: 0.10 };
   const petKind = id => PET_KINDS.find(k => k.id === id) || PET_LOOKS[id] || null;
@@ -1809,6 +1810,11 @@
     if (k === 'pdps') v += PET_COLL * petCollCount(s);
     return v;
   }
+  // v191 (John, 29 Dec 2026: "epic pets that have a stat and a aura that does a small protection"): the walking pet, from
+  // Epic up, also shields the whole party from a little of every hazard room, on top of the Paladin's aura and warded gear.
+  const petAuraOf = (pt, stage) => (PET_KINDS.some(x => x.id === pt.k) ? (PET_AURA[pt.r] || 0) * PET_STAGE[stage == null ? petStage(pt) : stage].k : 0);
+  function petAura(s) { const w = s.pets && !s.pets.off ? petWalker(s) : null; return w ? petAuraOf(w) : 0; }
+  const petAuraText = v => 'Aura: blocks ' + (Math.round(v * 1000) / 10) + '% of every hazard';
   const petCollCount = s => { const g = s.pets && s.pets.got; if (!g) return 0; let n = 0; for (const key in g) { const [k, r] = key.split('_'); if (PET_KINDS.some(x => x.id === k) && PET_RAR.some(x => x.id === r)) n++; } return Math.min(n, PET_KINDS.length * PET_RAR.length); };
   // Rarity odds by depth: deeper floors roll better eggs. Legendary only from floor 231 (and the world boss).
   function petRollRar(s, f, r, boost) {
@@ -1922,7 +1928,7 @@
     return out;
   }
   const petBonusText = (k, r, stage) => { const kd = PET_KINDS.find(x => x.id === k); if (!kd) return 'Looks only'; const v = kd.v[petRarI(r)] * (stage == null ? 1 : PET_STAGE[stage].k); return '+' + (kd.u === 's' ? (Math.round(v * 10) / 10) + 's ' : (Math.round(v * 1000) / 10) + '% ') + kd.what; };
-  // ---------- Fishing (v192, John 29 Dec 2026: "a thing that levels on its own... gear you equip for it... a tackle box...
+  // ---------- Fishing (v191, John 29 Dec 2026: "a thing that levels on its own... gear you equip for it... a tackle box...
   // lures... lots of different fish... fish have length and weight... different poles... ability to enchant poles... a lucky
   // fishing hat... fish rarity", and "leveling fishing allows you to fish in higher level pools in the dungeons... and it
   // increases your chance [to] catch") ----------
@@ -7560,6 +7566,7 @@
     add('hold', 'Hold works', 'helm', RENOS.filter(x => s.reno && s.reno[x.id]).map(x => st(x.k, x.v, x.name, cap(PERK_KEY[PERK_STAT[x.k] || x.k] || x.k))).concat(holdHas(s, 'forge') ? [st('php', 0.03, 'The Forge', 'Party health')] : []));
     { const w = petWalker(s), kd = w && PET_KINDS.find(x => x.id === w.k), cc = petCollCount(s), rows = [];
       if (w && !s.pets.off) rows.push(kd ? { n: w.name + ' the ' + kd.pet, d: PET_RAR[petRarI(w.r)].n + ' · ' + PET_STAGE[petStage(w)].n, k: kd.k, v: kd.v[petRarI(w.r)] * PET_STAGE[petStage(w)].k, u: kd.u === 's' ? 's' : '%' } : { n: w.name, t: 'Looks only' });
+      if (petAura(s)) rows.push({ n: w.name + '’s aura', t: 'Blocks ' + (Math.round(petAura(s) * 1000) / 10) + '% of every hazard' });
       if (cc) rows.push(st('pdps', PET_COLL * cc, 'Pet Log', cc + ' of ' + PET_KINDS.length * PET_RAR.length + ' grown'));
       add('pets', 'Hatchery pets', 'egg', rows); }
     { const m = fishMeal(s, now), n = fishKinds(s);
@@ -7585,7 +7592,7 @@
     return [['pdps', 'Party damage', mul('pdps')], ['php', 'Party health', mul('php')], ['gold', 'Gold', mul('gold')], ['xp', 'Hero XP', xpBonus(s).total - 1], ['crit', 'Critical chance', critChance(s), 1], ['loot', 'Gear finds', mul('loot')]];
   }
   const api = {
-    PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
+    PET_AURA, petAura, petAuraOf, petAuraText, PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
     FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_MEALS, FISH_MEAL_V, FISH_MEAL_MS, FISH_MEAL_MAX, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
     fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cookFish, fishMeal, fishKinds, fishVal,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,

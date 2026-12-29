@@ -47,10 +47,11 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     await pg.evaluate(() => { const id = window.LHDebug.S.pets.list.find(p => p.name === 'Hoot').id; document.querySelector('[data-petwalk="' + id + '"]').click(); }); await pg.waitForTimeout(300);
     const crit1 = await pg.evaluate(() => window.LH.critChance(window.LHDebug.S));
     T.ok(Math.abs(crit1 - crit0 - 0.02 * 0.4) < 1e-9, `${size}: an Epic Owlet Hatchling adds 0.8 crit points (${crit0} -> ${crit1})`);
+    const au = await pg.evaluate(() => [...document.querySelectorAll('.paura')].map(e => e.textContent)); T.ok(au.length === 1 && /blocks 3.2% of every hazard now, 8% grown/.test(au[0]), `${size}: only the Epic pet lists an aura (${au.join('|')})`);
     await pg.evaluate(() => { const id = window.LHDebug.S.pets.walk; document.querySelector('[data-pettreat="' + id + '"]').click(); }); await pg.waitForTimeout(300);
     const tr = await pg.evaluate(() => { const S = window.LHDebug.S; return { g: S.pets.list.find(p => p.id === S.pets.walk).g, dust: S.dust }; });
     T.ok(tr.g >= 1800 && tr.g < 1810 && tr.dust < 5000, `${size}: a treat grows the pet half an hour for Dust (${JSON.stringify(tr)})`);
-    if (process.env.SHOTS) { await pg.evaluate(() => document.querySelector('.petcard').scrollIntoView()); await pg.screenshot({ path: process.env.SHOTS + '/petcards-' + size + '.png' }); }
+    if (process.env.SHOTS) { await pg.evaluate(() => document.querySelector('.petcard.walking').scrollIntoView({ block: 'center' })); await pg.screenshot({ path: process.env.SHOTS + '/petcards-' + size + '.png' }); }
     // v164 release (John, 5 Dec 2026): Release asks once, pays the egg's scrap Dust, stops a walking pet, Pet Log keeps it
     const rl = await pg.evaluate(async () => { const S = window.LHDebug.S, id = S.pets.walk, pt = S.pets.list.find(p => p.id === id), d0 = S.dust;
       document.querySelector('[data-petfree="' + id + '"]').click(); await new Promise(r => setTimeout(r, 300));

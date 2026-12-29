@@ -1,5 +1,5 @@
-/* lh-build 202612290319 */
-/* Lanternhold fishing pictures (v192, John 29 Dec 2026). Every fish is drawn from its row in core.js (shape, two colors,
+/* lh-build 202612290321 */
+/* Lanternhold fishing pictures (v191, John 29 Dec 2026). Every fish is drawn from its row in core.js (shape, two colors,
    rarity), so a new fish needs no new drawing. LHFish.fish(sp), pole(id), lure(id), gear(id), box(n), pearl() and pond(hue) return
    SVG strings; ui.js turns them into images. */
 (function (root) {
