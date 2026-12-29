@@ -1,4 +1,4 @@
-/* lh-build 202612290421 */
+/* lh-build 202612290427 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4060,16 +4060,20 @@
   // ---------- New Playthrough (NP+, v122, John 25 Nov 2026) ----------
   // The server grants the tier and its Sigils (POST /np) and owns the tier number; the game then resets itself.
   let npSrv = null; // { np, npAt, next } from GET /np
-  // 'x2 health on floor 1, rising to x5 by floor 150 (damage x1.5 to x2.1)'
+  // 'have x4 health on floor 1, x22 by floor 150 and x52 by floor 400 (damage x2.5, x8.1 and x17.5)'. Foes keep growing to
+  // the end of the story (Kyvia, 29 Dec 2026: it stopped at floor 150). An early run (npEarly) is NP+ only up to floor 150.
   const npX = v => '\u00d7' + (Math.round(v * 10) / 10);
-  const npFoeText = t => npX(L.npFoeHp({ np: t }, 1)) + ' health on floor 1, rising to ' + npX(L.npFoeHp({ np: t }, L.ACT_ONE_END)) + ' by floor ' + L.ACT_ONE_END + ' (damage ' + npX(L.npFoeAtk({ np: t }, 1)) + ' to ' + npX(L.npFoeAtk({ np: t }, L.ACT_ONE_END)) + ')';
+  const npFoeText = (t, early) => {
+    const fl = early ? [1, L.ACT_ONE_END] : [1, L.ACT_ONE_END, L.STORY_END], and = a => a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+    return 'have ' + and(fl.map(f => npX(L.npFoeHp({ np: t }, f)) + (f === 1 ? ' health on floor 1' : ' by floor ' + f))) + ' (damage ' + and(fl.map(f => npX(L.npFoeAtk({ np: t }, f)))) + ')';
+  };
   const npMarkText = t => t >= L.NP_MARK_TIER ? 'Some monsters carry NP+ marks (Stoneskin, Spellproof, Plague Aura, Ironclad), so build your party and gear around them. ' : '';
   function paintNp() {
     const box = $('npbox'); if (!box) return;
     const t = L.npTier(S), ready = L.npReady(S), next = npSrv && npSrv.next > Date.now() ? npSrv.next : 0;
     const tb = $('nptier'); tb.hidden = !t; tb.textContent = 'NP+' + t;
     $('npgain').innerHTML = t >= L.NP_MAX ? 'You have reached the last tier, <b>NP+' + L.NP_MAX + '</b>' : 'Next: <b>NP+' + (t + 1) + '</b> and <b>+' + L.NP_SIGILS + '</b> Sigils';
-    const now = t ? 'Now on NP+' + t + ': monsters ' + npFoeText(t) + ', gear +' + Math.round(L.NP_ILVL * t * 100) + '% item level, you +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) : '';
+    const now = t ? 'Now on NP+' + t + ': monsters ' + npFoeText(t, L.npEarly(S)) + ', gear +' + Math.round(L.NP_ILVL * t * 100) + '% item level, you +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) : '';
     const late = L.actTwoOpen(), lead = $('nplead');
     if (lead) lead.textContent = late ? 'After the Nyx Heart falls on floor ' + L.STORY_END + ', start the whole story again' : 'After the Lampmother falls on floor ' + L.ACT_ONE_END + ', start the whole story again';
     const rj = $('btn-rejoin'); if (rj) rj.hidden = !L.canRejoin(S);
@@ -9195,7 +9199,7 @@
       ['New Playthrough (NP+)', 'i:star', 'Once the story ends on floor ' + L.STORY_END + ', start it again at a harder tier for Sigils, a badge and lasting power.', [
         'Open it from <b>Skills</b>, Rekindle & NP+. Tiers go from <b>NP+1</b> to <b>NP+10</b>, at most one a week.',
         'Each start pays <b>+' + L.NP_SIGILS + ' Sigils</b>, and each tier gives <b>+2%</b> damage, health and gold for good. Gear drops at <b>+10%</b> item level per tier.',
-        'Monsters gain <b>+25%</b> health and damage per tier and get tougher the deeper you go. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
+        'Monsters get tougher with each tier and the deeper you go. Compared with a first playthrough, NP+1 health is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 1 }, f)) + '</b> on floor ' + f).join(', ') + '; NP+3 is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 3 }, f)) + '</b>').join(', ') + '. Damage grows more slowly. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
         '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics, companions, hires and the story.',
         '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets, forge recipes, parts and satchels, your profile, journal lore, feats, Ember Ring rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
         'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',

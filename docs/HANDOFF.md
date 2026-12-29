@@ -30,6 +30,13 @@ John: "a thing that levels on its own... gear you equip for it... a tackle box..
 - The walking pet, Epic or Legendary, keeps its stat and also blocks part of every hazard for the whole party: `PET_AURA` 8% / 12% Grown, times the growth stage (40/70/100%). `petAura(s)` adds to the Paladin's aura and warded gear in `hazProt`, inside the 80% cap. Looks-only pets and lower rarities have none; `pets.off` (Ember Ring) turns it off. Old saves need nothing.
 - John set who has it; Claude picked the numbers, kept below a Paladin (25%), a ring (20%) and, for Epic, an armor piece (12%). Epic eggs roll from floor 151 or a world boss weekend, Legendary from floor 231 or a world boss.
 - Measured before and after with a grown Legendary pet walking (floor 146, 15 minutes, 32 seeds, three party types): kills an hour about +1%, gold within noise; same deepest floors at 100 and 150. Tests: tests/hazard.test.js, tests/ui/hazard.ui.js, tests/ui/hatchery.ui.js. The hazard test's 30% pay check now pays both rooms on copies of one save (random gold bonuses made it fail now and then).
+## Hotfix after v190: New Playthrough monster numbers, chat words (Kyvia, 29 Dec 2026)
+
+- `npFoeText` stopped at floor 150, so NP+3 said x22 health; monsters keep growing to x40 at floor 300 and x52 at 400 (damage x8.1, x13.8, x17.5). The Skills panel and the start window now give floors 1, 150 and 400; the Guide still said +25% per tier (the rule before v125) and now gives the real numbers; the wiki has a table for all ten tiers. Text only: the scaling itself did not change.
+- Why NP+3 felt like a wall: a tier started before 4 Dec (`npEarly`, Kyvia's NP+2) has no NP+ scaling past floor 150, so floor 300 went from x1 to x40 health while 15k to 25k Embers is about x1.7 damage.
+- Chat starred the "rape" inside "scrape". `OKW` in infra/chat/index.js lists everyday words to leave alone; add new ones there. Server only: John runs infra/deploy/chat-words/server.sh in CloudShell (NOT RUN yet). Mail notes (infra/lambda/mail.js) use the same rule and are not changed.
+- No patch note. Tests: tests/nptext.test.js, tests/ui/npkeep.ui.js, infra/test/chatwords.test.js.
+
 ## Hotfix after v190: alliance Legendary sets drop and show their odds (Kyvia, 28 Dec 2026)
 
 - `dropGear` rolled the alliance piece (floors 311+), then let the guardian's ordinary gear roll replace it. A kept `it` now ends the rolls. Simulated, 60,000 guardians at floor 320: 1.14% before, 2.85% after with no gear-find bonus; 0.81% to 3.86% at +30%; 0% to 5.15% at +70% (past +67% the ordinary roll was certain, so a piece could never drop). Any gear per guardian is unchanged. Pieces lost before are not given back. Nexus expeditions (10%) always worked.
