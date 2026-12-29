@@ -10,4 +10,5 @@ const early = { np: 2, npAt: L.ACT_TWO_AT - 1 }, now = { np: 3, npAt: L.ACT_TWO_
 T.ok(L.npFoeHp(early, 150) === 12 && L.npFoeHp(early, 300) === 1 && L.npFoeAtk(early, 300) === 1, 'an early run has no NP+ scaling past floor 150');
 T.ok(L.npFoeHp(now, 300) === 40 && L.npFoeHp(now, 400) === 52, 'a later run scales all the way down');
 T.ok(!/Monsters gain <b>\+25%/.test(ui), 'the Guide no longer gives the old +25% per tier');
+T.ok(!/monsters \+25%/.test(fs.readFileSync(path.join(__dirname, '../lanternhold/index.html'), 'utf8')), 'nor does the tip beside the New Playthrough panel');
 process.exit(T.done() ? 1 : 0);
