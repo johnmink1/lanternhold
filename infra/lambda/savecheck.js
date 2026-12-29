@@ -39,6 +39,16 @@ const R = {
 const ASC = [{ f: 100, e: 200 }, { f: 200, e: 800 }], HR = { epic: 1, legendary: 2 };
 const ascCost = (a, b) => ASC.slice(a, b).reduce((t, x) => t + x.e, 0);
 const EMBER_H = 10, HOLD_H = { barracks: 12, forge: 18, tower: 24, gate: 24, maproom: 36 }, CASKET_H = 12, COFFER_H = 3;
+// v193 building ranks (core.js HOLD_RANK_FX, s.hw.r): rank r opens at NP+r and costs 2^(r-1) times the building's own price in
+// Embers. The building itself is checked with the other works, so rankCost counts ranks II and up only.
+const HOLD_MAX = 5, rankCost = (id, r) => EMBER_H * HOLD_H[id] * (Math.pow(2, Math.max(1, r)) - 2);
+const rankSum = hk => Object.keys(hk).reduce((t, id) => t + rankCost(id, hk[id]), 0);
+// { building: rank } for built buildings above rank I, read the way the game reads it (core.js holdRank).
+function ranks(s) {
+  const r = (s.hw && typeof s.hw === 'object' && s.hw.r) || {}, o = {};
+  for (const id of keys(s.hold)) if (HOLD_H[id]) { const v = Math.min(HOLD_MAX, r[id] | 0); if (v > 1) o[id] = v; }
+  return o;
+}
 const PATH_EMBER = 1.15; // v177: the Path of Embers pays 15% more (core.js PATHS)
 // Most Embers one Rekindle can pay (core.js embersFor at floor 400, Ember Heart +5% a level).
 const emberMax = heart => Math.floor(Math.pow(400 - 60, 1.25) / 10 * (1 + 0.05 * Math.max(0, heart || 0)));
@@ -61,7 +71,7 @@ function point(s, at, dv) {
   return { at, dv: String(dv || '').slice(0, 12), g: num(s.gold), ge: num(t.goldEarned), x: num(s.hxp), f: num(s.maxFloorEver), pt: num(t.playTime),
     b: Array.isArray(s.bag) ? s.bag.length : 0, tk: num(s.wbTok), cr: num(s.created), np: num(s.np),
     rn: keys(s.reno), cu: keys(s.curios),
-    ...(s.emberSpend != null ? { e: num(s.embers), es: num(s.emberSpend), ex: num(s.emberSpent), rk: num(t.rekindles), hd: keys(s.hold), ht: num((s.relics || {}).heart), hr: HR[s.heroRar] || 0 } : {}) };
+    ...(s.emberSpend != null ? { e: num(s.embers), es: num(s.emberSpend), ex: num(s.emberSpent), rk: num(t.rekindles), hd: keys(s.hold), hk: ranks(s), ht: num((s.relics || {}).heart), hr: HR[s.heroRar] || 0 } : {}) };
 }
 const p90 = h => { if (!h.length) return 0; const a = h.slice().sort((p, q) => p - q); return a[Math.min(a.length - 1, Math.floor(a.length * 0.9))]; };
 const median = h => { if (!h.length) return 0; const a = h.slice().sort((p, q) => p - q); return a[a.length >> 1]; };
@@ -90,6 +100,12 @@ function check(ck, s, now, ctx) {
     if (!ref) { fresh = true; ref = { at: now - R.W * 1000, g: 0, ge: 0, x: 0, f: 1, pt: 0, b: 0, tk: 0, cr: cur.cr, np: cur.np, rn: null, cu: null }; }
   }
   if (cur.hr > 0 && cur.ex < ascCost(0, cur.hr)) bad('ascend', (cur.hr > 1 ? 'Legendary' : 'Epic') + ' hero with only ' + big(cur.ex) + ' Embers ever spent (Ascending costs ' + ascCost(0, cur.hr) + ').');
+  // v193: ranks can never cost more than all the Embers this hero ever spent, nor run ahead of the NP+ tier.
+  if (cur.hk) {
+    const c = rankSum(cur.hk), top = Math.max(0, ...Object.values(cur.hk));
+    if (c > cur.ex) bad('rank', 'Building ranks worth ' + big(c) + ' Embers, but only ' + big(cur.ex) + ' were ever spent.');
+    if (top > cur.np) bad('rank', 'A rank ' + top + ' building at NP+' + cur.np + ' (rank ' + top + ' opens at NP+' + top + ').');
+  }
   if (ctx.np != null && cur.np > ctx.np) bad('np', 'NP+' + cur.np + ' in the save, but the server granted NP+' + ctx.np + '.');
   if (ref) {
     const dt = Math.max(0, (now - ref.at) / 1000), newTier = cur.np !== ref.np;
@@ -131,8 +147,10 @@ function check(ck, s, now, ctx) {
       // New works must have been paid for in Embers. A new Curio came from a Gilded Casket (Embers) or a Coffer (gold).
       if (ref.rn && ref.hd) {
         const nrn = cur.rn.filter(k => !ref.rn.includes(k)), nhd = cur.hd.filter(k => !ref.hd.includes(k));
-        const need = EMBER_H * (nrn.reduce((a, k) => a + (RENO_H[k] || 24), 0) + nhd.reduce((a, k) => a + (HOLD_H[k] || 24), 0)), paid = cur.ex - ref.ex;
-        if (need > 0 && paid < need) bad('buy', 'New ' + nrn.concat(nhd).join(', ') + ' (' + big(need) + ' Embers) but only ' + big(Math.max(0, paid)) + ' Embers were spent.');
+        // v193: ranks gained since. A point kept before this check knew no ranks (no hk): only the total above applies then.
+        const up = ref.hk ? Object.keys(cur.hk).filter(k => cur.hk[k] > (ref.hk[k] || 1)) : [], rankUp = up.reduce((a, k) => a + rankCost(k, cur.hk[k]) - rankCost(k, ref.hk[k] || 1), 0);
+        const need = EMBER_H * (nrn.reduce((a, k) => a + (RENO_H[k] || 24), 0) + nhd.reduce((a, k) => a + (HOLD_H[k] || 24), 0)) + rankUp, paid = cur.ex - ref.ex;
+        if (need > 0 && paid < need) bad('buy', 'New ' + nrn.concat(nhd, up.map(k => k + ' rank ' + cur.hk[k])).join(', ') + ' (' + big(need) + ' Embers) but only ' + big(Math.max(0, paid)) + ' Embers were spent.');
         if (ref.cu) {
           const ncu = cur.cu.filter(k => !ref.cu.includes(k)), left = Math.max(0, paid - need);
           if (ncu.length && left < EMBER_H * CASKET_H * ncu.length) {
@@ -192,4 +210,4 @@ function seed(rows) {
   if (ck) { for (const p of ck.pts) p.rn = p.cu = null; if (ck.hw) ck.hw.rn = ck.hw.cu = null; }
   return ck;
 }
-module.exports = { R, emberMax, PATH_EMBER, check, trustedGold, seed, point, foeGold, heroLv, big, span };
+module.exports = { R, ranks, rankSum, emberMax, PATH_EMBER, check, trustedGold, seed, point, foeGold, heroLv, big, span };
