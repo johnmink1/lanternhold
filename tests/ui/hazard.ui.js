@@ -42,7 +42,7 @@ const box = pg => pg.evaluate(() => { const r = document.getElementById('arena')
     if (D) await pg.screenshot({ path: `${D}/ring-${size}.png` });
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
     const o = await boot(br, url, size, mk); await o.pg.evaluate(() => { const S = window.LHDebug.S; S.seenNotes = S.notesShown = 191; window.LHDebug.save(); }); await o.pg.reload(); await o.pg.waitForTimeout(6000);
-    const n = await o.pg.evaluate(() => document.getElementById('modal').hidden ? '' : document.getElementById('modal').innerText); T.ok(/Harder hazards in NP\+4/.test(n), `${size}: What's new opens on an old save`); if (D) await o.pg.screenshot({ path: `${D}/whats-new-${size}.png` }); await o.ctx.close();
+    const n = await o.pg.evaluate(() => document.getElementById('modal').hidden ? '' : document.getElementById('modal').innerText); T.ok(/Hazards and hunger in NP\+4/.test(n), `${size}: What's new opens on an old save`); if (D) await o.pg.screenshot({ path: `${D}/whats-new-${size}.png` }); await o.ctx.close();
   }));
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

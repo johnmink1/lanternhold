@@ -15,8 +15,9 @@ John: "the higher a player does New playthrough the more difficult things should
 | NP+1 | Monster health and damage, by tier and depth (`npFoeHp`, `npFoeAtk`) | Gear, stats, party build |
 | NP+2 | Monster marks (`NP_MODS`), more often each tier, two or three at once from NP+5 | Class mix, Piercing |
 | NP+4 | Hazard rooms (`hazChance`, `hazHit`) | Paladin's aura, Epic and Legendary pets, warded gear |
+| NP+4 | A party with no meal has less damage and health (`hunger`) | Fishing and cooking: any meal |
 
-Fishing and pets have no harder version yet. NP+3 has nothing new of its own.
+NP+3 has nothing new of its own.
 
 ## v192 (built 29 Dec 2026, not shipped yet): harder hazard rooms from NP+4 (John, 29 Dec 2026: "NP +4 should have more occurances of the hazard levels and they should hit harder so players focus on auras")
 
@@ -24,6 +25,13 @@ Fishing and pets have no harder version yet. NP+3 has nothing new of its own.
 - A lost share (healing, mana, damage) stops at 90% (`HAZ_MAX`); the furnace still never takes anyone below 15% health. Pay (+30%), drops and the 80% protection cap are unchanged.
 - Measured at NP+4 with one hazard held (15 minutes, 4 seeds; small sample, falls are noisy). Floor 101, kills an hour: calm 193; unprotected Draining 166 to 131, Smothering 133 to 120; with five warded pieces 189 and 209. Floor 126, falls an hour: calm 101; unprotected Furnace 123 to 188, Crushing 136 to 159; warded 87 and 111. Withering barely moves either. A strong party's gold and depth over 20 minutes stay within noise. Script: project files hazard-rooms/np4-rooms.js.
 - Tests: tests/hazard.test.js, tests/ui/hazard.ui.js.
+
+## v192 (same release): hungry parties from NP+4 (John, 29 Dec 2026, picked from a card and moved from NP+3: "do that at NP+4")
+
+- From NP+4 a party with no meal active has 10% less damage and health, 2 points more each tier (22% at NP+10). `hunger(s)` cuts `partyMult` and `maxHpOf`; any meal cancels it. It reads `npFoeTier`, like the marks and hazards. Fishing must be open (hero level 5). The Ember Ring is fought on the server and never sees it.
+- The Hungry chip over the fight (`coldchip`, `paintCold`) opens the reason and the kitchen. A meal lasts 2 hours at most, so long time away is spent hungry; John was told this.
+- Measured with a meal that has no fight bonus against none (10 minutes, 24 seeds, five heroes, calm floors): kills an hour NP+4 floor 51 -4%, floor 101 -5% for a strong party and -24% for one at its limit; NP+10 -13% to -17%. No falls either way.
+- Tests: tests/fishing.test.js, tests/ui/fishing.ui.js.
 
 ## v191 (built 29 Dec 2026, waiting for John's go): Fishing (John, 29 Dec 2026)
 

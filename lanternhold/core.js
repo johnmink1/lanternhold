@@ -1,4 +1,4 @@
-/* lh-build 202612290356 */
+/* lh-build 202612290404 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1545,7 +1545,7 @@
   function maxHpOf(s, id) {
     const bp = cardOf(s, id); if (bp) return Math.max(1, bp.h * guestK(s, id, 'h'));
     const m = memberById(id);
-    return Math.max(1, CLASSES[m.cls].hp * scale(s, id) * (1 + relicVal(s, 'ward')) * (1 + petVal(s, 'php') + fishVal(s, 'php')) * (1 + titleVal(s, 'php')) * (1 + masteryVal(s, 'hp')) * (1 + EMBER_HP * s.embers) * npBonus(s) * gearMult(s, id, 'hp') * sidePerk(s, 'hp') * (1 + campBonus(s, 'hp')) * (1 + sk(s, 'php') + (id === 'you' ? sk(s, 'hp') : 0)) * (1 + renoVal(s, 'hp') + (fxOnW(s, 'globe') ? 0.05 : 0) + (fxOnW(s, 'g2') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)));
+    return Math.max(1, CLASSES[m.cls].hp * scale(s, id) * (1 - hunger(s)) * (1 + relicVal(s, 'ward')) * (1 + petVal(s, 'php') + fishVal(s, 'php')) * (1 + titleVal(s, 'php')) * (1 + masteryVal(s, 'hp')) * (1 + EMBER_HP * s.embers) * npBonus(s) * gearMult(s, id, 'hp') * sidePerk(s, 'hp') * (1 + campBonus(s, 'hp')) * (1 + sk(s, 'php') + (id === 'you' ? sk(s, 'hp') : 0)) * (1 + renoVal(s, 'hp') + (fxOnW(s, 'globe') ? 0.05 : 0) + (fxOnW(s, 'g2') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)));
   }
   // The Lantern Keeper (John, 2026-11-24): while the store owner's verified account is online, every hero gets
   // +KEEPER to damage, healing, gold, hero XP and gear finds. The page learns it from the server (s.keeper.until).
@@ -1561,7 +1561,7 @@
     if (!s.party || !s.party.includes('you')) return 0;
     return (LEAD[heroCls(s)] || 0) * Math.max(0, Math.min(1, ((s.maxFloorEver || 1) - LEAD_FROM) / (LEAD_FULL - LEAD_FROM)));
   }
-  function partyMult(s) { return (1 + leadBonus(s)) * friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + petVal(s, 'pdps') + fishVal(s, 'pdps')) * (1 + titleVal(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)); }
+  function partyMult(s) { return (1 - hunger(s)) * (1 + leadBonus(s)) * friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + petVal(s, 'pdps') + fishVal(s, 'pdps')) * (1 + titleVal(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)); }
   // Your own hero hits harder as a tank or healer, so every class can carry a run at a similar pace.
   const HERO_DPS = { tank: 3, healer: 5, paladin: 2 };
   function memberDps(s, id, now) {
@@ -2228,6 +2228,10 @@
   // What each bonus of a recipe is worth: cooking level, then the Tidecaller set.
   const mealV = (s, r) => r.v * (1 + COOK_PER * (cookLv(s) - 1)) * (fishSetN(s) >= 5 ? 1 + FISH_SET.five : 1);
   const fishMeal = (s, now) => { const m = s.fish && s.fish.meal, r = m && by(DISHES, m.id); now = now || Date.now(); return r && m.until > now && m.until < now + FISH_MEAL_MAX + 6e4 ? { m: r, v: mealV(s, r), left: m.until - now } : null; };
+  // v192 (John, 29 Dec 2026: every new mechanic makes a later New Playthrough harder, this one "at NP+4"): from NP+4 the
+  // Deep is cold, and a party with no meal has less damage and health, more with every tier. Any meal keeps it away.
+  const HUNGER_NP = 4, HUNGER = 0.1, HUNGER_UP = 0.02, hungerAt = t => t >= HUNGER_NP ? HUNGER + HUNGER_UP * (t - HUNGER_NP) : 0;
+  const hunger = s => { const c = hungerAt(npFoeTier(s, s && s.floor)); return c && fishOpen(s) && !fishMeal(s) ? c : 0; };
   const fishKinds = s => { const l = s.fish && s.fish.log; if (!l) return 0; let n = 0; for (const x of FISH) if (l[x.id]) n++; return n; };
   // The bonus for stat k (Perks tab keys): the meal, plus the fish log's hero XP.
   function fishVal(s, k) { if (!s || !s.fish) return 0; const m = fishMeal(s); return (m && m.m.k.some(x => FISH_FIL[x].k === k) ? m.v : 0) + (k === 'xp' ? FISH_COLL * fishKinds(s) : 0); }
@@ -7658,7 +7662,7 @@
   const api = {
     PET_AURA, petAura, petAuraOf, petAuraText, PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
     FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, COOK_PAN, FISH_MEAL_MS, FISH_MEAL_MAX, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
-    fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, mealV, servings, fishMeal, fishKinds, fishVal,
+    fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, HUNGER_NP, HUNGER, HUNGER_UP, hungerAt, hunger, mealV, servings, fishMeal, fishKinds, fishVal,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,

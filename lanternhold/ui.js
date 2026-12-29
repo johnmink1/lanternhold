@@ -1,4 +1,4 @@
-/* lh-build 202612290356 */
+/* lh-build 202612290404 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4062,7 +4062,7 @@
   // 'x2 health on floor 1, rising to x5 by floor 150 (damage x1.5 to x2.1)'
   const npX = v => '\u00d7' + (Math.round(v * 10) / 10);
   const npFoeText = t => npX(L.npFoeHp({ np: t }, 1)) + ' health on floor 1, rising to ' + npX(L.npFoeHp({ np: t }, L.ACT_ONE_END)) + ' by floor ' + L.ACT_ONE_END + ' (damage ' + npX(L.npFoeAtk({ np: t }, 1)) + ' to ' + npX(L.npFoeAtk({ np: t }, L.ACT_ONE_END)) + ')';
-  const npMarkText = t => t >= L.NP_MARK_TIER ? 'Some monsters carry NP+ marks (Stoneskin, Spellproof, Plague Aura, Ironclad), so build your party and gear around them. ' + (t >= L.HAZ_NP ? 'Hazard rooms are ' + Math.round(L.hazChance(t) * 100) + '% of floors and hit ' + Math.round((L.hazHit(t) - 1) * 100) + '% harder, so bring a Paladin, a pet with an aura or warded gear. ' : '') : '';
+  const npMarkText = t => (t >= L.NP_MARK_TIER ? 'Some monsters carry NP+ marks (Stoneskin, Spellproof, Plague Aura, Ironclad), so build your party and gear around them. ' + (t >= L.HAZ_NP ? 'Hazard rooms are ' + Math.round(L.hazChance(t) * 100) + '% of floors and hit ' + Math.round((L.hazHit(t) - 1) * 100) + '% harder, so bring a Paladin, a pet with an aura or warded gear. ' : '') : '') + (L.hungerAt(t) ? 'Without a cooked meal your party has ' + Math.round(L.hungerAt(t) * 100) + '% less damage and health. ' : '');
   function paintNp() {
     const box = $('npbox'); if (!box) return;
     const t = L.npTier(S), ready = L.npReady(S), next = npSrv && npSrv.next > Date.now() ? npSrv.next : 0;
@@ -4212,6 +4212,18 @@
     c.style.setProperty('--rc', h.color); g.style.setProperty('--rc', h.color);
     c.setAttribute('aria-label', h.name + ', a hazard room. Details'); c.innerHTML = icon(h.icon) + '<b>' + h.name + '</b>';
   }
+  // From NP+4: the party has no meal and is weaker for it (core.js hunger). Tapping it leads to the kitchen.
+  const pct0 = v => Math.round(v * 100) + '%';
+  function paintCold() {
+    const c = $('coldchip'); if (!c) return;
+    const h = !L.resting(S, Date.now()) && !L.visiting(S) ? L.hunger(S) : 0, k = String(h); if (c.dataset.k === k) return;
+    c.dataset.k = k; c.hidden = !h; if (!h) return;
+    c.style.setProperty('--rc', '#8ac4ee'); c.setAttribute('aria-label', 'Your party is hungry. Details'); c.innerHTML = icon('flame') + '<b>Hungry</b>';
+  }
+  $('coldchip').addEventListener('click', e => {
+    e.stopPropagation(); const h = L.hunger(S); if (!h) return; const n = L.servings(S);
+    modal('<div class="center"><h2>Your party is hungry</h2><p>From NP+' + L.HUNGER_NP + ' the Deep is cold. Without a meal your party has <b>' + pct0(h) + ' less damage and health</b>.</p><p class="note">Any meal keeps the cold away while it lasts. ' + (n ? 'You have ' + n + (n === 1 ? ' serving' : ' servings') + ' in the pantry.' : 'Catch fish, clean them, and cook a dish.') + '</p></div><div class="row" style="justify-content:center"><button class="btn" id="cd-k">Open the kitchen</button><button class="btn ghost" id="cd-x">Close</button></div>', md => { md.querySelector('#cd-x').onclick = closeModal; md.querySelector('#cd-k').onclick = () => openFishing('cook'); });
+  });
   function openRoom() {
     const h = L.hazardOn(S); if (!h) return;
     const p = v => Math.round(v * 100) + '%', full = L.hazFull(S, h), au = L.hazAura(S);
@@ -4565,7 +4577,7 @@
     }
     $('goalch').textContent = 'Chapter ' + L.chapterOf(S);
     { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } else if (S.maxFloorEver > L.STORY_END && !L.crystalOpen(S)) g = 'Open the Eternal Crystal in Skills > Rekindle'; else if (L.crystalOpen(S) && S.maxFloorEver > L.STORY_END) g = 'Climb the Eternal Crystal: best depth ' + ((S.crystal && S.crystal.best) || 0); if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
-    paintGoblinHunt(); paintRoom();
+    paintGoblinHunt(); paintRoom(); paintCold();
     const f = S.foe;
     if (f) {
       $('foename').textContent = f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
@@ -8439,7 +8451,7 @@
     if (k) return '<div class="fpond fhearth"><img class="fbg" src="' + fImg('hearth', r0.k.length > 2 ? '#f0a040' : L.FISH_FIL[r0.k[0]].c) + '" alt=""><div class="fplace"><b>' + esc(r0.n) + '</b></div><div class="freel"><i class="fz1" style="left:' + (k.z - 14) + '%;right:' + (86 - k.z) + '%"></i><i class="fz2" style="left:' + (k.z - 4.5) + '%;right:' + (95.5 - k.z) + '%"></i><i class="fmk" id="fmk"></i></div></div><p class="fstat">Take it off the fire in the gold.</p><div class="row fcastrow"><button class="btn" data-f="off">Take it off!</button></div>';
     const need = r => Object.keys(r.need).map(x => { const have = L.filletsOf(S, x); return '<span class="' + (have >= r.need[x] ? '' : 'short') + '"><img src="' + fImg('fillet', L.FISH_FIL[x].c) + '" alt="">' + Math.min(have, r.need[x]) + '/' + r.need[x] + ' ' + L.FISH_FIL[x].n + '</span>'; }).join('');
     const known = L.DISHES.filter(r => r.lv <= lv.lv).sort((a, b) => b.r - a.r || a.lv - b.lv), next = L.DISHES.filter(r => r.lv > lv.lv).slice(0, 3), pan = L.DISHES.filter(r => f.pan[r.id] > 0);
-    return '<div class="fmeal">' + icon('flame') + '<div><b>' + (m ? esc(m.m.n) + ': ' + eff(m.m) : 'No meal right now') + '</b><small>' + (m ? '<span id="fmealt">' + fmtTime(m.left / 1000) + '</span> left' : 'Clean fish into fillets, cook a dish, then eat it for a party bonus.') + '</small></div></div>' +
+    return '<div class="fmeal">' + icon('flame') + '<div><b>' + (m ? esc(m.m.n) + ': ' + eff(m.m) : 'No meal right now') + '</b><small>' + (m ? '<span id="fmealt">' + fmtTime(m.left / 1000) + '</span> left' : L.hunger(S) ? 'Your party is hungry: ' + pct0(L.hunger(S)) + ' less damage and health until it eats.' : 'Clean fish into fillets, cook a dish, then eat it for a party bonus.') + '</small></div></div>' +
       '<div class="flv fcook"><b>Cooking level ' + lv.lv + '</b><div class="qbar"><i style="width:' + (lv.need ? lv.into / lv.need * 100 : 100).toFixed(1) + '%"></i></div><small>' + (lv.need ? fmt(lv.into) + ' / ' + fmt(lv.need) + ' XP' : 'Top level') + ' · every level makes meals 1% stronger</small></div>' +
       (o ? '<div class="fcatch r-' + FRAR[o.r.r] + '"><img src="' + dishPic(o.r) + '" alt=""><div><b>' + esc(o.r.n) + '</b><small>' + (o.q === 2 ? '<span class="good">Perfect!</span> ' : o.q === 0 ? 'A bit singed. ' : '') + o.n + (o.n === 1 ? ' serving' : ' servings') + ' · +' + o.xp + ' cooking XP</small></div></div>' : '') +
       '<div class="ffil">' + Object.keys(L.FISH_FIL).map(x => '<span><img src="' + fImg('fillet', L.FISH_FIL[x].c) + '" alt=""><b>' + L.filletsOf(S, x) + '</b><small>' + L.FISH_FIL[x].n + '</small></span>').join('') + '</div>' +
@@ -9100,6 +9112,7 @@
         'Your hero’s <b>Luck</b> stat brings rarer fish. Now and then the line pulls up ordinary gear too, up to ' + L.EV_DAY.fgear + ' pieces a day.',
         '<b>Marlow the fishmonger</b> buys whole fish for gold, up to ' + L.FISH_GOLD_DAY / 60 + ' minutes of your own income a day, and pays ' + L.FISH_WISH + ' times the price for the fish he wants that day. Or he cleans a fish into Scales and fillets. It is one or the other.',
         '<b>Cooking</b> has its own level, to ' + L.COOK_MAX + ', with ' + L.DISHES.length + ' recipes made from fillets. Take a dish off the fire in the gold for an extra serving. Dishes wait in your pantry until you eat them.',
+        'From <b>NP+' + L.HUNGER_NP + '</b> the Deep is cold: a party with no meal has ' + Math.round(L.HUNGER * 100) + '% less damage and health, and ' + Math.round(L.HUNGER_UP * 100) + '% less again with every tier after. Any meal keeps it away.',
         '<b>Meals</b> give damage, health, healing, hero XP or gear finds (some give more than one) for 30 minutes a serving, one meal at a time. Every cooking level makes them 1% stronger.',
         'The <b>Tidecaller</b> set is Mythic and made only from Deep Pearls (' + L.PEARL_COST + ' a piece, fishing level ' + L.PEARL_LV + '). Legendary fish, Epic trophies and finished pools give pearls. ' + L.FISH_SET.text.map(x => x[0] + ' pieces: ' + x[1]).join('. ') + '.',
         'Everything here stays through Rekindle and New Playthrough, and does nothing in the Ember Ring.']],
@@ -9399,9 +9412,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 192, date: 'December 2026', title: 'Harder hazards in NP+4', items: [
+    { v: 192, date: 'December 2026', title: 'Hazards and hunger in NP+4', items: [
       'From NP+4, hazard rooms come more often and hit harder: 35% of floors and 50% harder, growing with every tier.',
       'A Paladin’s aura, an Epic or Legendary pet and warded rings and armor all help. Protection still goes up to 80%.',
+      'From NP+4 a party with no meal has 10% less damage and health, and 2% less again with every tier. Any cooked meal keeps it away.',
     ] },
     { v: 191, date: 'December 2026', title: 'Fishing, cooking, and pets with auras', items: [
       'Fishing opens in Town at hero level 5. Your line fishes on its own, even while you are away, or cast by hand 30 times a day.',
