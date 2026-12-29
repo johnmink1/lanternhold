@@ -1,4 +1,4 @@
-/* lh-build 202612290341 */
+/* lh-build 202612290356 */
 /* Lanternhold fishing pictures (v191, John 29 Dec 2026). Every fish is drawn from its row in core.js (shape, two colors,
    rarity), so a new fish needs no new drawing. LHFish.fish(sp), pole(id), lure(id), gear(id), box(n), pearl() and pond(hue) return
    SVG strings; ui.js turns them into images. */
@@ -97,6 +97,35 @@
     if (n > 1) d += L('M12 18 V56 M52 18 V56', b, 3.4); if (n > 2) d += P('M10 41 h12 v9 h-12Z', b, ' stroke-width="1.5"') + P('M42 41 h12 v9 h-12Z', b, ' stroke-width="1.5"');
     return svg(64, 64, d);
   }
+  // A cooked dish: c the color of its food, r how grand it is (0 bowl, 2 pan, 3 platter, 4 the long table).
+  function dish(o) {
+    const c = o.c, lt = sh(c, 0.35), dk = sh(c, -0.35), steam = L('M24 16 q-5 -5 0 -10 M34 14 q-5 -5 0 -10 M44 16 q-5 -5 0 -10', '#fff', 2.4, ' opacity=".55"'); let d = o.r >= 3 ? C(32, 34, 30, lt, ' opacity=".25"') : '';
+    if (o.r === 0) d += P('M8 30 H56 C56 48 46 56 32 56 C18 56 8 48 8 30Z', '#8a5a34') + '<ellipse cx="32" cy="30" rx="24" ry="8" fill="' + c + '" stroke="' + INK + '" stroke-width="2"/>' + P('M20 29 q8 -8 18 0 l6 -4 v8 l-6 -3 q-10 6 -18 -1Z', lt, ' stroke-width="1.4"') + C(44, 31, 2, '#7ab04a') + C(17, 31, 1.8, '#7ab04a') + L('M14 40 C20 50 30 52 40 50', '#c08a54', 2);
+    else if (o.r === 2) d += L('M50 38 L62 30', INK, 7) + L('M50 38 L62 30', '#7a5030', 4) + '<ellipse cx="29" cy="40" rx="26" ry="15" fill="#3a3a42" stroke="' + INK + '" stroke-width="2"/><ellipse cx="29" cy="37" rx="21" ry="10" fill="' + dk + '"/>' + P('M13 37 q9 -11 22 -2 l8 -5 v13 l-8 -5 q-13 8 -22 -1Z', c, ' stroke-width="1.6"') + L('M20 34 l3 6 M26 33 l3 7', dk, 1.6) + C(40, 42, 2.4, '#e8503a') + C(15, 43, 2, '#7ab04a');
+    else { d += '<ellipse cx="32" cy="44" rx="29" ry="12" fill="' + (o.r === 4 ? '#f5c242' : '#c8d0d8') + '" stroke="' + INK + '" stroke-width="2"/><ellipse cx="32" cy="42" rx="23" ry="8" fill="' + (o.r === 4 ? '#fff2b8' : '#eef2f6') + '"/>' + P('M10 38 C18 22 36 22 46 34 L57 26 C54 34 54 40 57 47 L46 41 C36 50 18 50 10 38Z', c) + L('M26 28 q5 9 0 17 M34 28 q5 9 0 17', lt, 2.4) + C(17, 36, 2, INK) + C(27, 49, 3, '#f0d040', ' stroke="' + INK + '" stroke-width="1.2"') + C(38, 49, 3, '#e8503a', ' stroke="' + INK + '" stroke-width="1.2"') + L('M20 26 q3 -8 9 -8 M22 25 q8 -3 11 -9', '#6aa048', 2.4); if (o.r === 4) d += C(48, 48, 3, '#8aa8e8', ' stroke="' + INK + '" stroke-width="1.2"') + C(16, 48, 3, '#7ac0a0', ' stroke="' + INK + '" stroke-width="1.2"'); }
+    return svg(64, 64, d + steam);
+  }
+  const fillet = c => svg(64, 64, P('M6 38 C14 18 38 12 58 22 C54 40 34 52 14 48 C10 47 6 44 6 38Z', c) + P('M6 38 C14 18 38 12 58 22 C40 20 20 28 12 44 C8 43 6 41 6 38Z', sh(c, 0.45), ' stroke-width="1.4"') + L('M22 41 q8 -4 8 -14 M32 41 q9 -5 9 -16 M42 36 q7 -5 8 -12', sh(c, 0.5), 2));
+  // The kitchen fire, for a dish cooked by hand. 640 x 260.
+  function hearth(c) {
+    let d = '<defs><radialGradient id="hl"><stop offset="0" stop-color="#ffb347" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a20" stop-opacity="0"/></radialGradient></defs><rect width="640" height="260" fill="#1c120d"/>';
+    for (let y = 0; y < 6; y++) for (let x = -1; x < 9; x++) d += '<rect x="' + (x * 80 + (y % 2) * 40 + 2) + '" y="' + (y * 40 + 2) + '" width="76" height="36" rx="4" fill="' + ['#2c1f18', '#33251c', '#281b15'][(x + y * 2 + 3) % 3] + '"/>';
+    d += '<path d="M190 260 V120 C190 50 450 50 450 120 V260Z" fill="#0d0806" stroke="#6b4c26" stroke-width="8"/><circle cx="320" cy="210" r="190" fill="url(#hl)"/>';
+    d += '<path d="M240 232 C226 200 256 190 258 164 C282 184 276 200 288 208 C290 182 312 172 314 146 C344 172 334 198 346 206 C356 192 354 182 366 172 C382 200 412 204 398 232Z" fill="#ff8a2a"/><path d="M268 234 C262 214 282 206 286 192 C300 206 298 216 306 220 C312 204 322 198 324 184 C342 204 336 216 344 222 C352 214 354 208 360 204 C366 218 378 222 370 234Z" fill="#ffd860"/>';
+    d += '<path d="M226 238 L420 226 M224 226 L416 240" stroke="#1a0f0a" stroke-width="18" stroke-linecap="round"/><path d="M226 238 L420 226 M224 226 L416 240" stroke="#6a4426" stroke-width="12" stroke-linecap="round"/>';
+    d += '<path d="M236 60 V96 M404 60 V96 M236 98 C236 74 404 74 404 98" fill="none" stroke="#2a2a30" stroke-width="7"/><path d="M228 100 H412 C414 150 388 184 320 184 C252 184 226 150 228 100Z" fill="#34343c" stroke="#120c0a" stroke-width="5"/><ellipse cx="320" cy="101" rx="92" ry="17" fill="' + c + '" stroke="#120c0a" stroke-width="5"/><ellipse cx="290" cy="98" rx="14" ry="5" fill="' + sh(c, 0.4) + '"/><ellipse cx="346" cy="104" rx="18" ry="5" fill="' + sh(c, 0.4) + '"/><path d="M250 124 C254 150 270 164 292 170" fill="none" stroke="#6a6a76" stroke-width="6" stroke-linecap="round"/>';
+    d += '<path d="M40 150 H150 M490 150 H600" stroke="#6b4420" stroke-width="12"/><path d="M60 144 v-34 h26 v34Z M108 144 v-24 h20 v24Z M510 144 v-28 h24 v28Z M556 144 v-40 h22 v40Z" fill="#8a6a42" stroke="#140d0a" stroke-width="3"/>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" preserveAspectRatio="xMidYMid slice" width="1280" height="520">' + d + '</svg>';
+  }
+  // Marlow the fishmonger: oilskin hat, white beard, striped apron, a fish under one arm.
+  function monger() {
+    return svg(96, 96, '<circle cx="48" cy="48" r="46" fill="#22383f"/><circle cx="48" cy="40" r="34" fill="#ffc860" opacity=".16"/>' +
+      P('M12 94 C12 70 26 62 48 62 C70 62 84 70 84 94Z', '#3f6b78') + P('M32 66 L36 94 H62 L65 66 C54 72 42 72 32 66Z', '#efe6d2') + L('M40 70 V94 M48 71 V94 M57 70 V94', '#b04a3a', 3) +
+      P('M31 34 C30 54 36 62 48 62 C60 62 66 54 65 34Z', '#d8a07a') + P('M30 44 C30 66 40 74 48 74 C56 74 66 66 66 44 C62 52 56 51 48 51 C40 51 34 52 30 44Z', '#f2ede2') + L('M41 58 q7 5 14 0', '#8a4a3a', 2.4) + P('M44 42 q4 -4 8 0 q2 9 -4 9 q-6 0 -4 -9Z', '#c88a66', ' stroke-width="1.6"') +
+      C(40, 40, 2.4, INK) + C(56, 40, 2.4, INK) + L('M35 35 q5 -3 9 0 M52 35 q5 -3 9 0', '#f2ede2', 3) +
+      P('M18 34 C28 27 68 27 78 34 C74 40 22 40 18 34Z', '#d8a838') + P('M30 31 C30 12 40 8 48 8 C56 8 66 12 66 31 C56 34 40 34 30 31Z', '#e8bc4a') + L('M31 28 C42 31 54 31 65 28', '#7a5220', 3) +
+      '<g transform="translate(50 66) rotate(-14) scale(.36)">' + P(S.carp.t, '#a8c8d8', ' stroke-width="4"') + P(S.carp.b, '#7aa0b8', ' stroke-width="4"') + C(104, 37, 5, '#fff') + C(105, 37, 3, INK) + '</g>');
+  }
   // The pool behind the float: rock arch, water in the pool's own hue, lantern light. 640 x 260.
   function pond(hue) {
     const w = (s, l, a) => 'hsla(' + hue + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')'; let d = '<defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + w(45, 34) + '"/><stop offset="1" stop-color="' + w(55, 10) + '"/></linearGradient><linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0908"/><stop offset="1" stop-color="' + w(25, 17) + '"/></linearGradient><radialGradient id="pl"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb040" stop-opacity="0"/></radialGradient></defs>';
@@ -109,5 +138,5 @@
     d += '<path d="M560 260 c4 -50 -6 -70 -10 -90 M580 260 c0 -60 10 -80 8 -110 M604 260 c-2 -40 8 -60 16 -84" fill="none" stroke="' + w(35, 26) + '" stroke-width="6" stroke-linecap="round"/><ellipse cx="588" cy="146" rx="6" ry="18" fill="#5a3a22"/>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" preserveAspectRatio="xMidYMax slice" width="1280" height="520">' + d + '</svg>';
   }
-  root.LHFish = Object.freeze({ fish, pole, lure, gear, box, pond, pearl });
+  root.LHFish = Object.freeze({ fish, pole, lure, gear, box, pond, pearl, dish, fillet, hearth, monger });
 })(typeof window !== 'undefined' ? window : globalThis);

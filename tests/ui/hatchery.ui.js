@@ -52,6 +52,9 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     const tr = await pg.evaluate(() => { const S = window.LHDebug.S; return { g: S.pets.list.find(p => p.id === S.pets.walk).g, dust: S.dust }; });
     T.ok(tr.g >= 1800 && tr.g < 1810 && tr.dust < 5000, `${size}: a treat grows the pet half an hour for Dust (${JSON.stringify(tr)})`);
     if (process.env.SHOTS) { await pg.evaluate(() => document.querySelector('.petcard.walking').scrollIntoView({ block: 'center' })); await pg.screenshot({ path: process.env.SHOTS + '/petcards-' + size + '.png' }); }
+    // v191: a second visit must not count taps twice
+    { const tl = () => pg.evaluate(() => window.LH.petTreatsLeft(window.LHDebug.S, Date.now())); await pg.evaluate(() => { document.querySelector('#hx-x').click(); const S = window.LHDebug.S; S.dust += 1e5; const b = document.createElement('button'); b.dataset.hold = 'hatch'; document.getElementById('townbox').appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(300);
+      const l0 = await tl(); await pg.evaluate(() => document.querySelector('[data-pettreat="' + window.LHDebug.S.pets.walk + '"]').click()); await pg.waitForTimeout(200); T.ok(l0 - await tl() === 1, `${size}: reopened, one tap is one treat (${l0} left before)`); }
     // v164 release (John, 5 Dec 2026): Release asks once, pays the egg's scrap Dust, stops a walking pet, Pet Log keeps it
     const rl = await pg.evaluate(async () => { const S = window.LHDebug.S, id = S.pets.walk, pt = S.pets.list.find(p => p.id === id), d0 = S.dust;
       document.querySelector('[data-petfree="' + id + '"]').click(); await new Promise(r => setTimeout(r, 300));

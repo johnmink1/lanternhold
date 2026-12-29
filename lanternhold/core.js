@@ -1,4 +1,4 @@
-/* lh-build 202612290341 */
+/* lh-build 202612290356 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1764,6 +1764,7 @@
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
     const out = Object.keys(EV_NAME).filter(k => k === 'egg' ? hatchOpen(s) : k === 'fgear' ? fishOpen(s) : k !== 'ward' || (s.maxFloorEver || 1) >= HAZ_FLOOR).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
     if (npPlus(s)) out.push({ k: 'press', name: 'Dust Press', note: 'Dust pressed at the Enchanter.', used: PRESS_DAY - Math.max(0, pressLeft(s, t)), max: PRESS_DAY });
+    if (fishOpen(s)) out.push({ k: 'fgold', name: 'Fishmonger', note: 'Minutes of your income Marlow pays for whole fish.', used: Math.min(FISH_GOLD_DAY / 60, Math.round((FISH_GOLD_DAY - fishGoldLeft(s, t)) / 60)), max: FISH_GOLD_DAY / 60 });
     return { list: out, reset: Date.parse(d + 'T00:00:00Z') + 864e5 };
   }
   // ---------- The Hatchery (v162, John 3 Dec 2026: "a hatchery where they can collect animal eggs and raise them...
@@ -1941,8 +1942,8 @@
   // Pools sit in the dungeon's regions: each needs its floor reached once (f.deep, kept through a New Playthrough) and a
   // fishing level. A line in the water gets a bite every FISH_EVERY seconds, also while away (at most FISH_AWAY), until the
   // basket is full; a bite is landed by chance (fishChance). FISH_CASTS a day can be cast by hand for better odds, bigger
-  // fish and double fishing XP. Everything it needs is bought with Scales, its own money, so fishing never makes gold or
-  // Dust; pole enchants cost Dust. Fish are cooked into one meal at a time, and each kind caught adds FISH_COLL hero XP.
+  // fish and double fishing XP. Everything it needs is bought with Scales, its own money; pole enchants cost Dust. A fish is sold
+  // whole for gold (capped a day) or cleaned for Scales and fillets to cook. Each kind caught adds FISH_COLL hero XP.
   // "luck also helps fishing... pull gear from fishing... a Mythic set for fishing that you can only get by fishing": the
   // hero's Luck stat adds to rare fish luck, FISH_LOOT of landed fish bring up a piece of ordinary gear (EV_DAY.fgear a day),
   // and Deep Pearls (from Legendary fish, Epic trophies and finished pools) make the five Tidecaller pieces.
@@ -2023,17 +2024,33 @@
     { id: 'deep', n: 'Deep Water', k: 'size', v: 0.08 }, { id: 'lore', n: 'Old Stories', k: 'xp', v: 0.06 }, { id: 'twin', n: 'Twin Tail', k: 'twin', v: 0.02 }, { id: 'thrift', n: 'Thrifty Line', k: 'save', v: 0.08 },
   ];
   const FISH_TIERS = 5, FISH_ENCH_DUST = [3, 8, 20, 50, 120];
-  const FISH_MEALS = { d: { n: 'Ember Chowder', k: 'pdps', what: 'party damage' }, h: { n: 'Hearty Stew', k: 'php', what: 'party health' }, m: { n: 'Healing Broth', k: 'pheal', what: 'party healing' }, x: { n: 'Scholar’s Supper', k: 'xp', what: 'hero XP' }, l: { n: 'Finder’s Fry', k: 'loot', what: 'gear finds' } };
-  const FISH_MEAL_V = [0.02, 0.03, 0.04, 0.06, 0.08], FISH_MEAL_MS = 30 * 60e3, FISH_MEAL_MAX = 2 * 3600e3;
+  // Fillets, one kind per meal bonus (a fish's m), and what each bonus is. Cooking (John, 29 Dec 2026: "a new fisher in town?
+  // turn the fish for gold.. or clean/scale them so you can cook with them? then make a cooking mechanic"): a whole fish
+  // sells to Marlow the fishmonger for gold, or is cleaned into Scales and fillets, never both. His gold is counted in
+  // seconds of the player's own steady income (pipRate) and stops at FISH_GOLD_DAY seconds a UTC day.
+  const FISH_FIL = { d: { n: 'Fiery', k: 'pdps', what: 'party damage', c: '#e8683a' }, h: { n: 'Hearty', k: 'php', what: 'party health', c: '#b8885a' }, m: { n: 'Tender', k: 'pheal', what: 'party healing', c: '#7ac0a0' }, x: { n: 'Bright', k: 'xp', what: 'hero XP', c: '#8aa8e8' }, l: { n: 'Lucky', k: 'loot', what: 'gear finds', c: '#e0b840' } };
+  const FISH_FIL_N = [1, 2, 4, 9, 25], FISH_FIL_MAX = 999, FISH_GOLD_S = [10, 18, 40, 100, 400], FISH_GOLD_DAY = 1200, FISH_WISH = 3;
+  // Recipes: r look, lv cooking level, need fillets, k the bonuses, v each one's size before cooking level (+COOK_PER a level).
+  // One cooking makes 2 servings, 3 if it comes off the fire in the gold, 1 if singed. Cooking XP is the fillets used.
+  const COOK_MAX = 30, COOK_PER = 0.01, COOK_PAN = 30, FISH_MEAL_MS = 30 * 60e3, FISH_MEAL_MAX = 2 * 3600e3;
+  const DISHES = [
+    ['Ember Chowder', 'Hearty Stew', 'Healing Broth', 'Scholar’s Supper', 'Finder’s Fry'].map((n, i) => ({ n, r: 0, lv: [1, 1, 2, 3, 4][i], c: 4, v: 0.02 })),
+    ['Smoked Cinder Steaks', 'Miner’s Fish Pie', 'Willowbark Bisque', 'Candle-end Noodles', 'Magpie Skewers'].map((n, i) => ({ n, r: 2, lv: 8 + i, c: 10, v: 0.035 })),
+    ['Dragon Pepper Roast', 'Giant’s Platter', 'Moonwater Consomme', 'Archivist’s Feast', 'Golden Fin Banquet'].map((n, i) => ({ n, r: 3, lv: 20 + i, c: 24, v: 0.06 })),
+  ].flatMap(l => l.map((x, i) => { const m = 'dhmxl'[i]; return { id: m + x.r, n: x.n, r: x.r, lv: x.lv, need: { [m]: x.c }, k: [m], v: x.v }; })).concat([
+    { id: 'watch', n: 'Night Watch Supper', r: 2, lv: 14, need: { d: 8, h: 8 }, k: ['d', 'h'], v: 0.03 },
+    { id: 'road', n: 'Wanderer’s Hotpot', r: 2, lv: 17, need: { x: 8, l: 8 }, k: ['x', 'l'], v: 0.03 },
+    { id: 'long', n: 'The Long Table', r: 4, lv: 28, need: { d: 12, h: 12, m: 12, x: 12, l: 12 }, k: ['d', 'h', 'm', 'x', 'l'], v: 0.03 },
+  ]).sort((a, b) => a.lv - b.lv);
   const by = (list, id) => list.find(x => x.id === id) || null;
   const fishOpen = s => !!(s && s.hero) && (heroLv(s) >= FISH_HLV || !!(s.fish && +s.fish.at > 0));
   function fishOf(s) {
     const f = s.fish = s.fish && typeof s.fish === 'object' && !Array.isArray(s.fish) ? s.fish : {}, ob = k => { if (!f[k] || typeof f[k] !== 'object' || Array.isArray(f[k])) f[k] = {}; };
-    ob('poles'); ob('own'); ob('gear'); ob('lures'); ob('log'); if (!Array.isArray(f.bag)) f.bag = [];
+    ob('poles'); ob('own'); ob('gear'); ob('lures'); ob('log'); ob('fil'); ob('pan'); if (!Array.isArray(f.bag)) f.bag = [];
     if (!f.poles.willow) f.poles.willow = []; if (!by(FISH_POLES, f.pole) || !f.poles[f.pole]) f.pole = 'willow';
     if (!by(FISH_LURES, f.lure)) f.lure = 'bread'; if (!by(FISH_POOLS, f.pool)) f.pool = 'cis';
     f.x = +f.x > 0 ? +f.x : 0; f.sc = +f.sc > 0 ? +f.sc : 0; f.pr = Math.max(0, f.pr | 0); f.box = Math.max(0, Math.min(FISH_BOXES.length - 1, f.box | 0));
-    f.deep = Math.max(f.deep | 0, s.maxFloorEver || 1);
+    f.cx = +f.cx > 0 ? +f.cx : 0; f.deep = Math.max(f.deep | 0, s.maxFloorEver || 1);
     return f;
   }
   const fishNeed = lv => Math.round(38 * Math.pow(lv, 2) + 40);
@@ -2083,7 +2100,7 @@
       const c = { sp, len, w, g, isNew, best, sold: 0 };
       if (ri === 4 || ri === 3 && g === 3) out.pearls++;
       if (isNew && FISH.every(y => y.pool !== pool.id || f.log[y.id])) { out.pearls += PEARL_POOL; events && events.push({ type: 'fishpool', pool }); }
-      if (f.auto && !hand && ri === 0 && !isNew && g < 3 || f.bag.length >= fishBox(s).fish) { c.sold = fishPay(e); f.sc += c.sold; } else f.bag.push(e);
+      if (f.auto && !hand && ri === 0 && !isNew && g < 3 || f.bag.length >= fishBox(s).fish) c.sold = cutFish(f, e).sc; else f.bag.push(e);
       out.got.push(c);
       if (isNew || ri === 4 || g === 3) events && events.push({ type: 'fish', c, hand });
     }
@@ -2154,25 +2171,66 @@
     const c = poleEnchDust(s, t); if ((s.dust || 0) < c) return { ok: false, why: 'Not enough Dust' };
     s.dust -= c; l[slot] = [id, t]; return { ok: true, tier: t, cost: c };
   }
-  // Sells fish from the basket: sp a species id, 'common' for every Common, or 'all'. keep: leave this many of the biggest.
-  function sellFish(s, sp) {
-    const f = fishOf(s); let n = 0, pay = 0;
-    f.bag = f.bag.filter(e => { const x = FISH_BY[e[0]]; if (x && sp !== 'all' && !(sp === 'common' && x.r === 0) && e[0] !== sp) return true; n++; pay += fishPay(e); return false; });
-    f.sc += pay; if (n) f.full = 0; return { n, pay };
+  // Cleaning a fish: Scales, and fillets of its kind (more from rarer and bigger fish).
+  const fishFillets = e => { const sp = FISH_BY[e[0]]; return sp ? Math.round(FISH_FIL_N[sp.r] * [1, 1, 1.5, 2][fishGrade(sp, e[1])]) : 0; };
+  const filletsOf = (s, m) => Math.max(0, Math.min(FISH_FIL_MAX, fishOf(s).fil[m] | 0));
+  function cutFish(f, e) { const sp = FISH_BY[e[0]], sc = fishPay(e), n = fishFillets(e); f.sc += sc; if (sp) f.fil[sp.m] = Math.min(FISH_FIL_MAX, Math.max(0, f.fil[sp.m] | 0) + n); return { sc, n }; }
+  // Which fish a tap means: a species id, 'common' for every Common, or 'all'.
+  const fishPick = (e, sp) => { const x = FISH_BY[e[0]]; return !x || sp === 'all' || sp === 'common' && x.r === 0 || e[0] === sp; };
+  function cleanFish(s, sp) {
+    const f = fishOf(s), out = { n: 0, pay: 0, fil: 0 };
+    f.bag = f.bag.filter(e => { if (!fishPick(e, sp)) return true; const c = cutFish(f, e); out.n++; out.pay += c.sc; out.fil += c.n; return false; });
+    if (out.n) f.full = 0; return out;
   }
-  // Cooks the smallest fish of a species. One meal at a time; the same meal again adds time.
-  function cookFish(s, sp, now) {
-    const f = fishOf(s), x = FISH_BY[sp]; now = now || Date.now(); let bi = -1;
-    f.bag.forEach((e, i) => { if (e[0] === sp && (bi < 0 || e[1] < f.bag[bi][1])) bi = i; }); if (!x || bi < 0) return { ok: false, why: 'No such fish' };
-    const m = f.meal, same = m && m.until > now && m.m === x.m && m.r === x.r;
-    if (same && m.until - now + FISH_MEAL_MS > FISH_MEAL_MAX + 1000) return { ok: false, why: 'You are full. This meal can last ' + FISH_MEAL_MAX / 3600e3 + ' hours at most' };
-    f.bag.splice(bi, 1); f.full = 0; f.meal = { m: x.m, r: x.r, until: (same ? m.until : now) + FISH_MEAL_MS }; s.stats.meals = (s.stats.meals || 0) + 1;
-    return { ok: true, meal: FISH_MEALS[x.m], v: FISH_MEAL_V[x.r], until: f.meal.until };
+  // The fishmonger. Each day he asks for one kind from a pool you can fish and pays FISH_WISH times for it.
+  function fishWish(s, now) {
+    const d = fishDay(now), f = fishOf(s); if (f.wish && f.wish.d === d && FISH_BY[f.wish.id]) return FISH_BY[f.wish.id];
+    const l = FISH.filter(x => x.r < 3 && !poolWhy(s, by(FISH_POOLS, x.pool))).slice(-12); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) % 99991;
+    const x = l[h % l.length]; f.wish = { d, id: x.id }; return x;
   }
-  const fishMeal = (s, now) => { const m = s.fish && s.fish.meal; return m && FISH_MEALS[m.m] && m.until > (now || Date.now()) && m.until < (now || Date.now()) + FISH_MEAL_MAX + 6e4 ? { m: FISH_MEALS[m.m], r: Math.max(0, Math.min(4, m.r | 0)), v: FISH_MEAL_V[Math.max(0, Math.min(4, m.r | 0))] * (fishSetN(s) >= 5 ? 1 + FISH_SET.five : 1), left: m.until - (now || Date.now()) } : null; };
+  const fishSecs = (s, e, now) => { const sp = FISH_BY[e[0]]; if (!sp) return 0; const x = Math.max(0, Math.min(1, (e[1] - sp.a) / (sp.b - sp.a))); return FISH_GOLD_S[sp.r] * (0.7 + 0.6 * x) * (x >= 0.85 ? 2 : 1) * (fishWish(s, now) === sp ? FISH_WISH : 1); };
+  const fishRate = s => Math.max(0.2, pipRate(s)), fishGold = (s, e, now) => Math.max(1, Math.round(fishSecs(s, e, now) * fishRate(s)));
+  // Seconds of income he can still pay today.
+  const fishGoldLeft = (s, now) => { const g = fishOf(s).gd; return g && g.d === fishDay(now) ? Math.max(0, FISH_GOLD_DAY - Math.max(0, +g.s || 0)) : FISH_GOLD_DAY; };
+  // Sells whole fish for gold until his purse for the day is empty; what he can't pay for stays in the basket.
+  function sellFish(s, sp, now) {
+    const f = fishOf(s), d = fishDay(now); let left = fishGoldLeft(s, now), n = 0, gold = 0, kept = 0;
+    f.bag = f.bag.filter(e => { if (!fishPick(e, sp)) return true; const c = fishSecs(s, e, now); if (c > left) { kept++; return true; } if (c) { left -= c; gold += fishGold(s, e, now); n++; } return false; });
+    f.gd = { d, s: FISH_GOLD_DAY - left }; if (n) { f.full = 0; s.gold += gold; s.stats.goldEarned = (s.stats.goldEarned || 0) + gold; s.stats.fishSold = (s.stats.fishSold || 0) + n; }
+    return { n, gold, kept };
+  }
+  // Cooking. cookStart takes the fillets and puts the dish on; cookDone takes it off (q as for a cast, null = quick cook).
+  const cookNeed = lv => Math.round(3.3 * lv * lv + 8);
+  function cookLevel(s) { let x = (s.fish && +s.fish.cx) || 0, lv = 1; while (lv < COOK_MAX && x >= cookNeed(lv)) { x -= cookNeed(lv); lv++; } return { lv, into: lv >= COOK_MAX ? 0 : x, need: lv >= COOK_MAX ? 0 : cookNeed(lv) }; }
+  const cookLv = s => cookLevel(s).lv, servings = s => { const p = fishOf(s).pan; return DISHES.reduce((a, r) => a + Math.max(0, p[r.id] | 0), 0); };
+  function cookWhy(s, id) {
+    const r = by(DISHES, id); if (!r) return 'No such recipe'; if (cookLv(s) < r.lv) return 'Needs cooking level ' + r.lv;
+    for (const m in r.need) if (filletsOf(s, m) < r.need[m]) return 'Not enough ' + FISH_FIL[m].n + ' fillets';
+    return servings(s) >= COOK_PAN ? 'Your pantry is full' : '';
+  }
+  function cookStart(s, id) {
+    const f = fishOf(s); if (f.stove) cookDone(s, 0); const why = cookWhy(s, id), r = by(DISHES, id); if (why) return { ok: false, why };
+    for (const m in r.need) f.fil[m] = filletsOf(s, m) - r.need[m]; f.stove = id; return { ok: true, r };
+  }
+  function cookDone(s, q) {
+    const f = fishOf(s), r = by(DISHES, f.stove), lv0 = cookLv(s); f.stove = null; if (!r) return null;
+    const n = q === 2 ? 3 : q === 0 ? 1 : 2; let xp = 0; for (const m in r.need) xp += r.need[m]; xp = Math.round(xp * (q === 2 ? 1.5 : q === 0 ? 0.5 : 1));
+    f.pan[r.id] = Math.max(0, f.pan[r.id] | 0) + n; f.cx += xp; s.stats.meals = (s.stats.meals || 0) + n;
+    return { r, n, xp, q, lv: cookLv(s) > lv0 ? cookLv(s) : 0 };
+  }
+  // Eats a serving: one meal at a time, and another serving of the same one adds time.
+  function eatMeal(s, id, now) {
+    const f = fishOf(s), r = by(DISHES, id); now = now || Date.now(); if (!r || !(f.pan[id] > 0)) return { ok: false, why: 'None in the pantry' };
+    const m = f.meal, same = m && m.id === id && m.until > now;
+    if (same && m.until - now + FISH_MEAL_MS > FISH_MEAL_MAX + 1000) return { ok: false, why: 'You are full. A meal can last ' + FISH_MEAL_MAX / 3600e3 + ' hours at most' };
+    if (!--f.pan[id]) delete f.pan[id]; f.meal = { id, until: (same ? m.until : now) + FISH_MEAL_MS }; return { ok: true, r, v: mealV(s, r) };
+  }
+  // What each bonus of a recipe is worth: cooking level, then the Tidecaller set.
+  const mealV = (s, r) => r.v * (1 + COOK_PER * (cookLv(s) - 1)) * (fishSetN(s) >= 5 ? 1 + FISH_SET.five : 1);
+  const fishMeal = (s, now) => { const m = s.fish && s.fish.meal, r = m && by(DISHES, m.id); now = now || Date.now(); return r && m.until > now && m.until < now + FISH_MEAL_MAX + 6e4 ? { m: r, v: mealV(s, r), left: m.until - now } : null; };
   const fishKinds = s => { const l = s.fish && s.fish.log; if (!l) return 0; let n = 0; for (const x of FISH) if (l[x.id]) n++; return n; };
   // The bonus for stat k (Perks tab keys): the meal, plus the fish log's hero XP.
-  function fishVal(s, k) { if (!s || !s.fish) return 0; const m = fishMeal(s); return (m && m.m.k === k ? m.v : 0) + (k === 'xp' ? FISH_COLL * fishKinds(s) : 0); }
+  function fishVal(s, k) { if (!s || !s.fish) return 0; const m = fishMeal(s); return (m && m.m.k.some(x => FISH_FIL[x].k === k) ? m.v : 0) + (k === 'xp' ? FISH_COLL * fishKinds(s) : 0); }
 
   function abilityDuration(s, ab) { return ab.dur * (1 + relicVal(s, 'hourglass')); }
 
@@ -7576,7 +7634,7 @@
       if (cc) rows.push(st('pdps', PET_COLL * cc, 'Pet Log', cc + ' of ' + PET_KINDS.length * PET_RAR.length + ' grown'));
       add('pets', 'Hatchery pets', 'egg', rows); }
     { const m = fishMeal(s, now), n = fishKinds(s);
-      add('fish', 'Fishing', 'fish', [m ? st(m.m.k, m.v, m.m.n, 'Meal, ends in ' + Math.ceil(m.left / 60000) + ' min') : null, n ? st('xp', FISH_COLL * n, 'Fish Log', n + ' of ' + FISH.length + ' kinds caught') : null]); }
+      add('fish', 'Fishing', 'fish', (m ? m.m.k : []).map(k => st(FISH_FIL[k].k, m.v, m.m.n, 'Meal, ends in ' + Math.ceil(m.left / 60000) + ' min')).concat(n ? st('xp', FISH_COLL * n, 'Fish Log', n + ' of ' + FISH.length + ' kinds caught') : []).filter(Boolean)); }
     add('traits', 'Companion traits', 'users', keys.map(k => st(k, traitVal(s, k))));
     const en = s.gear && s.bag ? enchTotals(s) : {};
     add('ench', 'Enchants on worn gear', 'dust', Object.keys(en).filter(k => PERK_KEY[k]).map(k => st(k, en[k])));
@@ -7599,8 +7657,8 @@
   }
   const api = {
     PET_AURA, petAura, petAuraOf, petAuraText, PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
-    FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_MEALS, FISH_MEAL_V, FISH_MEAL_MS, FISH_MEAL_MAX, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
-    fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cookFish, fishMeal, fishKinds, fishVal,
+    FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, COOK_PAN, FISH_MEAL_MS, FISH_MEAL_MAX, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
+    fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, mealV, servings, fishMeal, fishKinds, fishVal,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
