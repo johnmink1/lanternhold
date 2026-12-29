@@ -1,4 +1,4 @@
-/* lh-build 202612290243 */
+/* lh-build 202612290319 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1547,6 +1547,8 @@
       } else if (e.type === 'egg') {
         sfx.relic(); const kd = L.petKind(e.egg.k);
         toast('egg', e.egg.src === 'first' ? 'The Hatchery is open!' : e.egg.src === 'gift' ? 'Festival gift: ' + kd.egg : 'Egg found: ' + petRarN(e.egg.r) + ' ' + kd.egg, e.egg.src === 'first' ? 'A warm Ember egg waits for you in the Hold. Open Town and tap Hatchery to warm it in a nest.' : 'It hatches into a ' + kd.pet + '. Warm it in a nest at the Hatchery in the Hold.', 'feat');
+      } else if (isFishEv(e)) {
+        fishEvents([e], false);
       } else if (e.type === 'eggfull') {
         toast('egg', 'Egg basket full', 'An egg was left behind. Hatch or scrap eggs at the Hatchery to make room.', 'warn');
       } else if (e.type === 'petgrow') {
@@ -1591,7 +1593,7 @@
     ['level', 'Hero level-ups', 'New hero levels and unlocks'], ['combat', 'Fights and tips', 'Ambushes, stuns, falls and first-time tips'],
     ['events', 'Mercy Corps and Loot Goblin', 'Wounded companions, rescues, the goblin'], ['hires', 'Hires and wages', 'Contracts ending, unpaid hires'],
     ['chat', 'Chat', 'Mentions and whispers']];
-  const EV_KIND = { loot: 'loot', rset: 'loot', goblinsack: 'loot', sigil: 'daily', relic: 'daily', daycap: 'daily', egg: 'daily', eggfull: 'daily', petgrow: 'daily', recipe: 'recipe', satchel: 'recipe', kill: 'progress', trial: 'progress', regionlock: 'progress', mastery: 'progress', beast: 'progress', lore: 'progress', sealed: 'progress',
+  const EV_KIND = { loot: 'loot', rset: 'loot', goblinsack: 'loot', sigil: 'daily', relic: 'daily', daycap: 'daily', egg: 'daily', eggfull: 'daily', petgrow: 'daily', fish: 'daily', fishgear: 'daily', fishpool: 'daily', fishfull: 'daily', fishlv: 'progress', recipe: 'recipe', satchel: 'recipe', kill: 'progress', trial: 'progress', regionlock: 'progress', mastery: 'progress', beast: 'progress', lore: 'progress', sealed: 'progress',
     herolevel: 'level', lock: 'combat', nexus: 'combat', nexusleave: 'combat', ambush: 'combat', cc: 'combat', oom: 'combat', special: 'combat', shuffle: 'combat', shieldup: 'combat', pack: 'combat', wipe: 'combat', bossfail: 'combat', retry: 'combat',
     goblinflee: 'events', goblinkill: 'events', mercy: 'events', rescued: 'events', aided: 'events', mercyleft: 'events', npcleft: 'hires', npcout: 'hires', npcback: 'hires' };
   let toastKind = null;
@@ -1938,9 +1940,11 @@
     const sh = L.shardsOf(S).reduce((a, b) => a + (b || 0), 0), sg = $('sigilct'), sgn = sg && !$('sigils').hidden ? sg.textContent : '';
     const rows = [
       ['coin', 'Gold', fmt(S.gold), 'Training, Market buys, NPC hires and wages, upgrades at the Armorer, the Store.', 'Every monster, chest and bounty.'],
-      ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting, forging, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, bounties.'],
+      ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting (gear and fishing poles), forging, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, bounties.'],
       ['dust', 'Rift-glass', fmt(S.rglass || 0), 'Raising a tier IX enchant to tier X at the Enchanter (' + L.RIFT_COST + ' each, plus ' + L.RIFT_DUST + ' Dust). Resets with a New Playthrough.', 'Some guardians past floor ' + L.RIFT_FROM + ', and Hard or tougher expeditions once you have been that deep.'],
       ['hammer', 'Forge parts', fmt(L.forgeOf(S).p) + ' / ' + fmt(L.satchelById(L.forgeOf(S).on).cap), 'Forging gear with powers at the Armorer. Your satchel sets how many you can carry.', 'Breaking down Common to Epic gear.'],
+      ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes and fishing gear.', 'Selling fish (Town, Fishing).'],
+      ['fish', 'Deep Pearls', fmt(L.fishOf(S).pr), 'The Mythic Tidecaller fishing set (' + L.PEARL_COST + ' a piece).', 'Legendary fish, Epic trophies and finished pools.'],
       ['flame', 'Embers (bonus)', fmt(S.embers), '+4% damage and gold each, for good. Resets with a New Playthrough.', 'Rekindling from floor ' + L.REKINDLE_FLOOR + ' or deeper.'],
       ['flame', 'Embers to spend', fmt(L.emberLeft(S)), 'Hold works and Pip’s Gilded Casket. Spending never lowers the bonus.', 'Every Ember a Rekindle pays, plus ' + L.QUEST_EMBERS + ' for finishing all three daily quests.'],
       ['star', 'Kindling', fmt(S.kindling || 0), 'Skill Web, bigger pack and extra gear slots (Skills tab).', 'Rekindling.'],
@@ -6721,7 +6725,7 @@
   const QGO = { ring: ['To the Ring', () => document.querySelector('.tabs [data-tab="ring"]').click()], guild: ['To the Guild', () => document.querySelector('.tabs [data-tab="guild"]').click()],
     market: ['To the Market', () => document.querySelector('.tabs [data-tab="market"]').click()], armor: ['Armorer', () => visitEnch('arm')], ench: ['Enchanter', () => visitEnch('ench')],
     store: ['Store', () => openStore()], pip: ['Pip\u2019s wagon', () => visitEnch('dicer')], gulp: ['Gulp', () => visitEnch('gulp')], rift: ['Rift Gate', () => visitEnch('portal')],
-    works: ['Hold works', () => openWorks()], dummy: ['Damage test', () => openTraining()], hatch: ['Hatchery', () => openHatchery()] };
+    works: ['Hold works', () => openWorks()], dummy: ['Damage test', () => openTraining()], hatch: ['Hatchery', () => openHatchery()], fish: ['Fishing', () => openFishing()] };
   const qgoBtn = k => QGO[k] ? '<button class="btn small ghost" data-qgo="' + k + '">' + QGO[k][0] + '</button>' : '';
   const qCtx = () => { try { L.questCtx({ on: !!(CL && signedIn()), gob: !!(typeof gp !== 'undefined' && gp.st && gp.st.gob && Date.now() < gp.st.gob.until) }); } catch (e) {} };
   const bountyReady = () => { try { return L.bountyState(S, Date.now()).list.filter(b => b.have >= b.n && !b.got).length; } catch (e) { return 0; } };
@@ -8245,7 +8249,7 @@
   // v178: the Hold is the top of the Town page, not a window.
   function openHold() { closeModal(); switchTab('town'); const p = document.querySelector('.panel .tabbody:not([hidden])'); if (p) p.scrollTop = 0; }
   function holdGo(k) {
-    if (k === 'hatch') { openHatchery(); return; } if (k === 'workswin') { openWorks(); return; } if (k === 'map') { openMap(); return; }
+    if (k === 'hatch') { openHatchery(); return; } if (k === 'fish') { openFishing(); return; } if (k === 'workswin') { openWorks(); return; } if (k === 'map') { openMap(); return; }
     if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); else switchTab('camp'); } else if (k === 'works') { if (L.holdHas(S, 'maproom')) { guildV = 'exp'; document.querySelector('.tabs [data-tab="guild"]').click(); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 120); } else openWorks(); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
   }
   // ---------- The Hatchery (v162) ----------
@@ -8365,6 +8369,159 @@
       el.classList.remove('pethop'); void el.offsetWidth; el.classList.add('pethop'); tone(880, 0.06, 'triangle', 0.03); setTimeout(() => tone(1175, 0.08, 'triangle', 0.03), 70);
       clearTimeout(hopT); hopT = setTimeout(() => { el.classList.remove('pethop'); openHatchery(); }, 380); };
     el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); }); })();
+  // ---------- Fishing (v192) ----------
+  // One window with four pages: the water (pools, casting by hand), the basket (sell, cook), tackle (shop, gear, pole
+  // enchants, the Tidecaller set) and the Fish Log. Rules are in core.js "Fishing", pictures in fishart.js.
+  const FA = window.LHFish, fishPic = {}, FRAR = ['common', 'fine', 'rare', 'epic', 'legend', 'mythic'], FRARN = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'];
+  const fImg = (k, a) => { const key = k + ':' + (a && a.id || a); if (!fishPic[key]) fishPic[key] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(FA[k](a)); return fishPic[key]; };
+  const fLen = x => (Math.round(x * 10) / 10) + ' in', fWt = w => w < 1 ? (Math.round(w * 160) / 10 || 0.1) + ' oz' : (w < 100 ? Math.round(w * 10) / 10 : Math.round(w)) + ' lb';
+  const fPct = v => (Math.round(v * 1000) / 10) + '%';
+  const fStatText = o => Object.keys(o).map(k => '+' + fPct(o[k]) + ' ' + L.FISH_STATS[k]).join(', ');
+  const roman = n => ['', 'I', 'II', 'III', 'IV', 'V'][n] || '', isFishEv = e => e.type.slice(0, 4) === 'fish';
+  const FX = { v: 'water', msg: '', cast: null, last: null, t: 0, raf: 0, wait: 0, sell: 0, sp: null, open: {} };
+  const fishFull = () => { try { return !!S.fish && L.fishOpen(S) && L.fishOf(S).bag.length >= L.fishBox(S).fish; } catch (e) { return false; } };
+  const fMoney = () => '<span class="fmoney"><b>' + fmt(L.fishOf(S).sc) + '</b> Scales</span><span class="fmoney pearl"><img src="' + fImg('pearl', 0) + '" alt=""><b>' + fmt(L.fishOf(S).pr) + '</b> Deep Pearls</span>';
+  function fishHead() {
+    const v = L.fishLevel(S);
+    return '<div class="fhead"><div class="flv"><b>Fishing level ' + v.lv + '</b><div class="qbar"><i style="width:' + (v.need ? v.into / v.need * 100 : 100).toFixed(1) + '%"></i></div><small>' + (v.need ? fmt(v.into) + ' / ' + fmt(v.need) + ' XP' : 'Top level') + '</small></div><div>' + fMoney() + '</div></div>';
+  }
+  function fishCatch(o) {
+    const c = o.got[0], bits = [];
+    if (o.got[1]) bits.push('and a second fish: ' + esc(o.got[1].sp.n)); if (o.loot) bits.push('gear on the line: ' + esc(L.gearName(o.loot))); if (o.pearls) bits.push('+' + o.pearls + (o.pearls === 1 ? ' Deep Pearl' : ' Deep Pearls')); if (o.find) bits.push('and in the weeds: ' + esc(o.find.n) + '!');
+    if (!c) return '<div class="fcatch"><div><b>' + (o.late ? 'Too slow' : 'It got away') + '</b><small>' + (o.lost ? 'That felt like a ' + FRARN[o.lost.r] + ' fish. ' : '') + '+' + fmt(o.xp) + ' fishing XP' + (bits.length ? ' · ' + bits.join(' · ') : '') + '</small></div></div>';
+    return '<div class="fcatch r-' + FRAR[c.sp.r] + '"><img src="' + fImg('fish', c.sp) + '" alt=""><div><b>' + esc(c.sp.n) + '</b><small>' + FRARN[c.sp.r] + ' · ' + L.FISH_GRADE[c.g] + ' · ' + fLen(c.len) + ', ' + fWt(c.w) + (c.isNew ? ' · <span class="good">New to your log</span>' : c.best ? ' · <span class="good">Your best yet</span>' : '') + '</small><small>+' + fmt(o.xp) + ' fishing XP' + (bits.length ? ' · ' + bits.join(' · ') : '') + '</small></div></div>';
+  }
+  const fishSoon = () => { const f = L.fishOf(S); return fishFull() ? 'Basket full. The line waits until you make room.' : 'Line in the water. Next bite in ' + fmtTime(Math.max(0, (f.at + L.fishEvery(S) * 1000 - Date.now()) / 1000)) + '.'; };
+  function fishWater() {
+    const f = L.fishOf(S), pool = L.FISH_POOLS.find(p => p.id === f.pool), left = L.castsLeft(S), lu = L.fishLure(S), full = fishFull(), c = FX.cast;
+    const tip = { wait: 'Wait for the bite...', bite: 'A bite! Tap in the gold.' }[c && c.st] || '';
+    return '<div class="fpond' + (c ? ' ' + c.st : '') + '"><img class="fbg" src="' + fImg('pond', pool.hue) + '" alt=""><div class="fline"><i class="ffloat"></i></div><img class="frod" src="' + fImg('pole', f.pole) + '" alt=""><div class="fplace"><b>' + esc(pool.n) + '</b><small>' + esc(L.biomeOf(pool.f).name) + ', floor ' + pool.f + '</small></div>' +
+      (c && c.st === 'bite' ? '<div class="freel"><i class="fz1"></i><i class="fz2"></i><i class="fmk" id="fmk"></i></div>' : '') + '</div>' +
+      '<p class="fstat" id="fstat">' + (tip || esc(fishSoon())) + '</p>' +
+      '<div class="row fcastrow">' + (c && c.st === 'bite' ? '<button class="btn" data-f="reel">Reel in!</button>' : '<button class="btn" data-f="cast"' + (c || left <= 0 || full ? ' disabled' : '') + '>' + (left <= 0 ? 'No casts left today' : 'Cast by hand · ' + left + ' left today') + '</button>') + '</div>' +
+      (FX.last && !c ? fishCatch(FX.last) : '') +
+      '<div class="ffacts"><span>Lure <b>' + esc(lu.n) + (lu.cost ? ' × ' + f.lures[lu.id] : '') + '</b></span><span>Common fish land <b>' + Math.round(L.fishChance(S, f.pool, 0) * 100) + '%</b></span><span>Legendary land <b>' + Math.round(L.fishChance(S, f.pool, 4) * 100) + '%</b></span><span>Basket <b>' + f.bag.length + ' / ' + L.fishBox(S).fish + '</b></span></div>' +
+      '<h3 class="sub">Pools</h3><div class="fpools">' + fishPools() + '</div>' +
+      '<p class="note small">Your line fishes on its own, even while you are away (up to a day). Casting by hand lands more, bigger fish and pays double fishing XP. Every fishing level past a pool’s own makes its fish easier to land.</p>';
+  }
+  function fishPools() {
+    const f = L.fishOf(S), next = L.FISH_POOLS.findIndex(p => L.poolWhy(S, p) === 'floor');
+    return L.FISH_POOLS.filter((p, i) => next < 0 || i <= next).map(p => {
+      const w = L.poolWhy(S, p), got = L.FISH.filter(x => x.pool === p.id && f.log[x.id]).length;
+      return '<button class="fpool' + (f.pool === p.id ? ' on' : '') + '" data-fpool="' + p.id + '"' + (w ? ' disabled' : '') + ' style="--ph:' + p.hue + '"><b>' + (w === 'floor' ? 'A deeper pool' : esc(p.n)) + '</b><small>' + (w === 'floor' ? 'Reach floor ' + p.f + (L.fishLv(S) < p.lv ? ' and fishing level ' + p.lv : '') : w === 'lv' ? 'Needs fishing level ' + p.lv : 'Floor ' + p.f + ' · ' + got + ' of 8 kinds') + '</small></button>';
+    }).join('');
+  }
+  function fishBasket() {
+    const f = L.fishOf(S), m = L.fishMeal(S), g = {};
+    for (const e of f.bag) if (L.FISH_BY[e[0]]) (g[e[0]] = g[e[0]] || []).push(e);
+    const rows = Object.keys(g).map(id => L.FISH_BY[id]).sort((a, b) => b.r - a.r || (a.id < b.id ? -1 : 1)).map(sp => {
+      const l = g[sp.id], big = l.reduce((a, b) => b[1] > a[1] ? b : a), pay = l.reduce((a, b) => a + L.fishPay(b), 0), ml = L.FISH_MEALS[sp.m];
+      return '<div class="frow r-' + FRAR[sp.r] + '"><img src="' + fImg('fish', sp) + '" alt=""><div class="finfo"><b>' + esc(sp.n) + (l.length > 1 ? ' × ' + l.length : '') + '</b><small>' + FRARN[sp.r] + ' · biggest ' + fLen(big[1]) + ', ' + fWt(big[2]) + '</small><small>Cooks into ' + esc(ml.n) + ': +' + fPct(L.FISH_MEAL_V[sp.r] * (L.fishSetN(S) >= 5 ? 1 + L.FISH_SET.five : 1)) + ' ' + ml.what + '</small></div>' +
+        '<div class="fact"><button class="btn small" data-fcook="' + sp.id + '">Cook 1</button><button class="btn small ghost" data-fsell="' + sp.id + '">Sell ' + (l.length > 1 ? 'all ' : '') + '· ' + fmt(pay) + '</button></div></div>';
+    }).join('');
+    return '<div class="fmeal">' + icon('flame') + '<div><b>' + (m ? esc(m.m.n) + ': +' + fPct(m.v) + ' ' + m.m.what : 'No meal right now') + '</b><small>' + (m ? '<span id="fmealt">' + fmtTime(m.left / 1000) + '</span> left' : 'Cook a fish for a small party bonus. Rarer fish make better meals.') + '</small></div></div>' +
+      '<h3 class="sub">Basket <small>' + f.bag.length + ' / ' + L.fishBox(S).fish + '</small></h3>' +
+      '<div class="row"><button class="btn small ghost" data-fsell="common"' + (f.bag.some(e => (L.FISH_BY[e[0]] || {}).r === 0) ? '' : ' disabled') + '>Sell all Commons</button><button class="btn small ghost" data-fsell="all"' + (f.bag.length ? '' : ' disabled') + '>' + (FX.sell ? 'Tap again to sell everything' : 'Sell everything') + '</button></div>' +
+      '<label class="fauto"><input type="checkbox" data-fauto' + (f.auto ? ' checked' : '') + '> Sell Commons as the line lands them (never a new kind or a trophy)</label>' +
+      (rows || '<p class="note">Nothing in the basket yet.</p>') +
+      '<p class="note small">Selling pays Scales, which buy tackle. A meal lasts 30 minutes, one at a time; the same meal again adds time, up to 2 hours. Cook 1 always uses the smallest.</p>';
+  }
+  function fishTackle() {
+    const f = L.fishOf(S), lv = L.fishLv(S), st = L.fishStats(S), set = L.fishSetN(S), box = L.fishBox(S), nb = L.FISH_BOXES[f.box + 1], lk = L.statVal(S, 'fish');
+    const price = x => x.pearls ? x.pearls + ' Pearls' : fmt(x.cost) + ' Scales', can = x => lv >= x.lv && (x.pearls ? f.pr >= x.pearls : f.sc >= x.cost);
+    const item = (k, x, own, on) => '<div class="frow r-' + FRAR[x.r] + (on ? ' on' : '') + '"><img src="' + fImg(k, x.id) + '" alt=""><div class="finfo"><b>' + esc(x.n) + '</b><small>' + FRARN[x.r] + ' · ' + (fStatText(x.s) || 'No bonus') + '</small>' + (x.d ? '<small class="fd">' + esc(x.d) + '</small>' : '') + '</div><div class="fact">' +
+      (own ? '<button class="btn small' + (on ? ' ghost' : '') + '" data-fwear="' + k + ':' + x.id + '"' + (on && k === 'pole' ? ' disabled' : '') + '>' + (on ? (k === 'pole' ? 'In hand' : 'Take off') : (k === 'pole' ? 'Use' : 'Wear')) + '</button>' : x.find ? '<small>Turns up on the line</small>' : '<button class="btn small" data-fbuy="' + k + ':' + x.id + '"' + (can(x) ? '' : ' disabled') + '>' + (lv < x.lv ? 'Fishing level ' + x.lv : price(x)) + '</button>') + '</div></div>';
+    const fold = (id, n, sub, html) => '<details class="fold" data-ffold="' + id + '"' + (FX.open[id] ? ' open' : '') + '><summary>' + n + (sub ? ' <small>' + sub + '</small>' : '') + '</summary>' + html + '</details>';
+    const wornT = (img, lbl, x) => '<div class="fslot' + (x ? ' r-' + FRAR[x.r] : ' none') + '">' + (x ? '<img src="' + img + '" alt="">' : '<i></i>') + '<small>' + esc(x ? x.n : 'No ' + lbl.toLowerCase()) + '</small></div>';
+    const pole = L.FISH_POLES.find(p => p.id === f.pole), sl = L.fishSlots(pole), en = f.poles[f.pole] || [];
+    const lures = L.FISH_LURES.map(x => { const n = f.lures[x.id] || 0, on = L.fishLure(S).id === x.id, room = box.lures - L.luresHeld(S);
+      return '<div class="frow r-' + FRAR[x.r] + (on ? ' on' : '') + '"><img src="' + fImg('lure', x.id) + '" alt=""><div class="finfo"><b>' + esc(x.n) + (x.cost ? ' × ' + n : '') + '</b><small>' + (fStatText(x.s) || 'Free, and never runs out') + '</small></div><div class="fact">' + (on ? '<small class="good">On the hook</small>' : x.cost && !n ? '' : '<button class="btn small ghost" data-flure="' + x.id + '">Use</button>') +
+        (x.cost ? '<button class="btn small" data-fbuy="lure:' + x.id + '"' + (lv >= x.lv && f.sc >= x.cost && room > 0 ? '' : ' disabled') + '>' + (lv < x.lv ? 'Fishing level ' + x.lv : room <= 0 ? 'Box full' : 'Buy ' + Math.min(10, room) + ' · ' + fmt(x.cost * Math.min(10, room))) + '</button>' : '') + '</div></div>'; }).join('');
+    let ench = '';
+    for (let i = 0; i < sl; i++) {
+      const cur = en[i], x = cur && L.FISH_ENCH.find(e => e.id === cur[0]);
+      ench += '<p class="fench"><b>' + (sl > 1 ? 'Slot ' + (i + 1) + ': ' : '') + (x ? esc(x.n) + ' ' + roman(cur[1]) : 'Empty') + '</b>' + (x ? ' +' + fPct(x.v * cur[1]) + ' ' + L.FISH_STATS[x.k] : '') + '</p><div class="fenchs">' + L.FISH_ENCH.map(e => {
+        const same = cur && cur[0] === e.id, t = same ? cur[1] + 1 : 1, c = L.poleEnchDust(S, t), other = en.some((q, j) => j !== i && q && q[0] === e.id), max = t > L.FISH_TIERS;
+        return '<button class="btn small ghost' + (same ? ' on' : '') + '" data-fench="' + i + ':' + e.id + '"' + (other || max || i > en.length || (S.dust || 0) < c ? ' disabled' : '') + '><b>' + esc(e.n) + ' ' + roman(Math.min(t, L.FISH_TIERS)) + '</b><small>+' + fPct(e.v * Math.min(t, L.FISH_TIERS)) + ' ' + L.FISH_STATS[e.k] + '</small><small>' + (max ? 'Top tier' : other ? 'On this pole' : fmt(c) + ' Dust') + '</small></button>'; }).join('') + '</div>';
+    }
+    const myth = L.FISH_POLES.filter(x => x.pearls).map(x => item('pole', x, !!f.poles[x.id], f.pole === x.id)).concat(L.FISH_GEAR.filter(x => x.pearls).map(x => item('gear', x, !!f.own[x.id], f.gear[x.sl] === x.id))).join('');
+    return '<div class="fdoll">' + wornT(fImg('pole', pole.id), 'Pole', pole) + Object.keys(L.FISH_SLOTS).map(k => { const x = L.FISH_GEAR.find(g => g.id === f.gear[k] && f.own[g.id]); return wornT(x && fImg('gear', x.id), L.FISH_SLOTS[k], x); }).join('') + wornT(fImg('box', f.box), 'Box', box) + '</div>' +
+      '<p class="note small">' + (Object.keys(st).filter(k => st[k] > 0).map(k => '+' + fPct(st[k]) + ' ' + L.FISH_STATS[k]).join(' · ') || 'No bonuses yet.') + (lk > 0 ? ' (your hero’s Luck gives ' + fPct(lk) + ' of the rare fish luck)' : '') + '</p>' +
+      fold('lure', 'Lures', L.luresHeld(S) + ' / ' + box.lures, lures) +
+      fold('pole', 'Poles', '', L.FISH_POLES.filter(x => !x.pearls).map(x => item('pole', x, !!f.poles[x.id], f.pole === x.id)).join('')) +
+      fold('ench', 'Enchant your pole', esc(pole.n), ench + '<p class="note small">Costs Dust. Tap the same enchant to raise it; a different one replaces it from tier I. Epic and better poles hold two.</p>') +
+      fold('gear', 'Hats, vests, boots and nets', '', Object.keys(L.FISH_SLOTS).map(k => '<div class="ltitle">' + L.FISH_SLOTS[k] + '</div>' + L.FISH_GEAR.filter(x => x.sl === k && !x.pearls).map(x => item('gear', x, !!f.own[x.id], f.gear[k] === x.id)).join('')).join('')) +
+      fold('box', 'Tackle box', esc(box.n), '<div class="frow r-' + FRAR[box.r] + ' on"><img src="' + fImg('box', f.box) + '" alt=""><div class="finfo"><b>' + esc(box.n) + '</b><small>Holds ' + box.lures + ' lures and ' + box.fish + ' fish</small></div></div>' + (nb ? '<div class="frow r-' + FRAR[nb.r] + '"><img src="' + fImg('box', f.box + 1) + '" alt=""><div class="finfo"><b>' + esc(nb.n) + '</b><small>Holds ' + nb.lures + ' lures and ' + nb.fish + ' fish</small></div><div class="fact"><button class="btn small" data-fbuy="box:1"' + (can(nb) ? '' : ' disabled') + '>' + (lv < nb.lv ? 'Fishing level ' + nb.lv : price(nb)) + '</button></div></div>' : '')) +
+      fold('myth', 'Tidecaller set', 'Mythic · ' + set + ' of 5 worn', '<p class="note small">Made only from Deep Pearls. Every Legendary fish holds one, so does every Epic trophy, and catching all 8 kinds in a pool gives ' + L.PEARL_POOL + '.</p><ul class="fset">' + L.FISH_SET.text.map(([n, t]) => '<li class="' + (set >= n ? 'good' : '') + '"><b>' + n + ' pieces</b> ' + t + '</li>').join('') + '</ul>' + myth);
+  }
+  function fishLogHtml() {
+    const f = L.fishOf(S), n = L.fishKinds(S), sp = FX.sp && L.FISH_BY[FX.sp], e = sp && f.log[sp.id], next = L.FISH_POOLS.findIndex(p => L.poolWhy(S, p) === 'floor');
+    return '<p class="note"><b>' + n + ' of ' + L.FISH.length + '</b> kinds caught: +' + fPct(n * L.FISH_COLL) + ' hero XP. ' + fmt(S.stats.fish || 0) + ' fish landed, ' + fmt(S.stats.fishTrophy || 0) + ' trophies.</p>' +
+      L.FISH_POOLS.filter((p, i) => next < 0 || i <= next).map(p => { const hid = L.poolWhy(S, p) === 'floor', l = L.FISH.filter(x => x.pool === p.id);
+        return '<div class="ltitle">' + (hid ? 'A deeper pool (floor ' + p.f + ')' : esc(p.n) + ' <small>' + l.filter(x => f.log[x.id]).length + ' of 8</small>') + '</div>' + (hid ? '' : '<div class="flog">' + l.map(x => { const g = f.log[x.id]; return '<button class="ftile r-' + FRAR[x.r] + (g ? '' : ' unk') + (FX.sp === x.id ? ' on' : '') + '" data-fsp="' + x.id + '" aria-label="' + esc(g ? x.n : 'Not caught yet') + '"><img src="' + fImg('fish', x) + '" alt=""><small>' + (g ? esc(x.n) : '???') + '</small></button>'; }).join('') + '</div>' +
+          (sp && sp.pool === p.id ? '<div class="fcatch r-' + FRAR[sp.r] + '"><div><b>' + (e ? esc(sp.n) : 'Not caught yet') + '</b><small>' + FRARN[sp.r] + (e ? ' · ' + fmt(e[0]) + ' caught · longest ' + fLen(e[1]) + ' · heaviest ' + fWt(e[2]) + ' · grows to ' + fLen(sp.b) : '') + '</small></div></div>' : '')); }).join('');
+  }
+  const FISH_VIEWS = [['water', 'Fish'], ['bag', 'Basket'], ['tackle', 'Tackle'], ['log', 'Log']];
+  function fishHtml() {
+    return fishHead() + '<div class="subseg">' + FISH_VIEWS.map(([k, n]) => '<button data-fv="' + k + '" class="' + (FX.v === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' + (FX.msg ? '<div class="ewdone">' + icon('fish') + '<span>' + FX.msg + '</span></div>' : '') +
+      (FX.v === 'bag' ? fishBasket() : FX.v === 'tackle' ? fishTackle() : FX.v === 'log' ? fishLogHtml() : fishWater());
+  }
+  function openFishing(view) {
+    if (!L.fishOpen(S)) { toast('fish', 'Fishing', 'Fishing opens at hero level ' + L.FISH_HLV + '.'); return; }
+    Object.assign(FX, { v: view || 'water', msg: '', cast: null, last: null, sell: 0, sp: null });
+    const live = () => !$('modal').hidden && $('fishbody'), stop = () => { clearInterval(FX.t); clearTimeout(FX.wait); cancelAnimationFrame(FX.raf); FX.cast = null; };
+    const paint = top => { const b = $('fishbody'), m = $('modalbody'); if (!b) return; const y = m.scrollTop; b.innerHTML = fishHtml(); m.scrollTop = top ? 0 : y; key = sig(); };
+    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr].join(); }; let key = '';
+    const reel = q => { const c = FX.cast; if (!c || c.st !== 'bite') return; cancelAnimationFrame(FX.raf); clearTimeout(FX.wait); const ev = [], o = L.fishReel(S, q, Date.now(), Math.random, ev); FX.last = o; if (o && o.got.length) { o.got[0].sp.r >= 2 || o.got[0].isNew ? sfx.relic() : sfx.coin(); } else sfx.fail();
+      if (o && !o.got.length && c.late) o.late = 1; FX.cast = null; fishEvents(ev.filter(isFishEv), true); ev.filter(e => !isFishEv(e)).forEach(e => events.push(e)); save(); paint(); };
+    const mark = () => { const c = FX.cast; return c ? (1 - Math.cos((performance.now() - c.t0) / c.per * Math.PI * 2)) / 2 : 0; };
+    const run = () => { const m = $('fmk'); if (!m || !FX.cast) return; m.style.left = (mark() * 100).toFixed(2) + '%'; FX.raf = requestAnimationFrame(run); };
+    const cast = () => {
+      const r = L.fishCast(S, Date.now()); if (!r.ok) { FX.msg = r.why + '.'; paint(); return; }
+      save(); FX.msg = ''; FX.last = null; FX.cast = { st: 'wait' }; sfx.thud(); paint(true); clearTimeout(FX.wait);
+      FX.wait = setTimeout(() => { if (!live() || !FX.cast) return; FX.cast = { st: 'bite', t0: performance.now(), per: 1500 + Math.random() * 500 }; tone(880, 0.08, 'triangle', 0.05); paint(); const b = document.querySelector('[data-f="reel"]'); if (b) b.focus({ preventScroll: true }); run();
+        FX.wait = setTimeout(() => { if (FX.cast) { FX.cast.late = true; reel(0); } }, 6000); }, 1200 + Math.random() * 2200);
+    };
+    modal('<div class="maphead"><div><h2>Fishing' + helpQ('camp', 'Fishing') + '</h2><small>Dark water, patient people, very strange fish.</small></div><button class="iconbtn" id="fi-x" aria-label="Close">&times;</button></div><div class="fishing" id="fishbody">' + fishHtml() + '</div>', md => {
+      md.classList.add('fishsheet'); md.querySelector('#fi-x').onclick = () => { stop(); closeModal(); }; stop(); key = sig();
+      FX.t = setInterval(() => { if (!live()) { stop(); return; } const s = $('fstat'); if (s && !FX.cast) s.textContent = fishSoon(); const m = L.fishMeal(S), mt = $('fmealt'); if (mt) mt.textContent = m ? fmtTime(m.left / 1000) : '0s'; if (!FX.cast && sig() !== key) paint(); }, 1000);
+      md.addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('[data-ffold]'); if (d) FX.open[d.dataset.ffold] = d.open; }, true);
+      md.addEventListener('change', e => { if (e.target.matches('[data-fauto]')) { L.fishOf(S).auto = e.target.checked ? 1 : 0; save(); } });
+      const act = e => {
+        const t = e.target.closest('[data-f],[data-fv],[data-fpool],[data-fcook],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
+        if (d.f === 'reel') { const x = Math.abs(mark() - 0.5); reel(x <= 0.09 ? 2 : x <= 0.27 ? 1 : 0); return; } if (d.f === 'cast') { cast(); return; }
+        if (FX.cast) return; const sell = FX.sell; FX.msg = ''; FX.sell = 0;
+        if (d.fv) { FX.v = d.fv; paint(true); return; }
+        if (d.fsp) { FX.sp = FX.sp === d.fsp ? null : d.fsp; paint(); return; }
+        if (d.fpool) { if (L.setPool(S, d.fpool, Date.now())) { sfx.thud(); FX.last = null; } }
+        else if (d.fcook) { const r = L.cookFish(S, d.fcook, Date.now()); FX.msg = r.ok ? esc(r.meal.n) + ' is ready: +' + fPct(L.fishMeal(S).v) + ' ' + r.meal.what + '.' : r.why + '.'; if (r.ok) sfx.buy(); }
+        else if (d.fsell) { if (d.fsell === 'all' && !sell) { FX.sell = 1; paint(); return; } const r = L.sellFish(S, d.fsell); if (r.n) { sfx.coin(); FX.msg = 'Sold ' + r.n + ' fish for ' + fmt(r.pay) + ' Scales.'; } }
+        else if (d.fwear) { const [k, id] = d.fwear.split(':'); L.fishWear(S, k, id); sfx.thud(); }
+        else if (d.flure) { L.setLure(S, d.flure); sfx.thud(); }
+        else if (d.fbuy) { const [k, id] = d.fbuy.split(':'), r = L.fishBuy(S, k, id, 10); if (r.ok) sfx.buy(); FX.msg = r.ok ? (k === 'lure' ? 'Bought ' + r.n + '.' : esc(r.x.n) + ' is yours.') : r.why + '.'; }
+        else if (d.fench) { const [i, id] = d.fench.split(':'), cur = (L.fishOf(S).poles[L.fishOf(S).pole] || [])[+i];
+          if (cur && cur[0] !== id && FX.swap !== d.fench) { FX.swap = d.fench; FX.msg = 'This replaces ' + esc(L.FISH_ENCH.find(x => x.id === cur[0]).n) + ' ' + roman(cur[1]) + '. Tap it again to go ahead.'; paint(); return; }
+          FX.swap = ''; const r = L.enchPole(S, L.fishOf(S).pole, +i, id); if (r.ok) sfx.relic(); FX.msg = r.ok ? esc(L.FISH_ENCH.find(x => x.id === id).n) + ' ' + roman(r.tier) + ' is on your pole.' : r.why + '.'; }
+        save(); updatePanel && updatePanel(true); paint();
+      };
+      // The buttons are redrawn under the finger, so reeling acts on press and everything else on click.
+      md.addEventListener('pointerdown', e => { const t = e.target.closest('[data-f="reel"]'); if (t) { e.preventDefault(); act(e); } });
+      md.addEventListener('click', act);
+    });
+  }
+  // Pop-ups for fishing: from the idle line (tick) and from casts by hand (quiet: the window already shows the fish).
+  function fishEvents(ev, hand) {
+    for (const e of ev) {
+      if (e.type === 'fish') { flog('loot', (e.c.g === 3 ? 'Trophy catch: ' : 'Caught ') + '<b class="r-' + FRAR[e.c.sp.r] + '" style="color:var(--rc)">' + esc(e.c.sp.n) + '</b>, ' + fLen(e.c.len) + ', ' + fWt(e.c.w) + (e.c.isNew ? ' (new to your Fish Log)' : '')); if (e.c.sp.r === 4 && !hand) toast('fish', 'Legendary catch: ' + e.c.sp.n, fLen(e.c.len) + ', ' + fWt(e.c.w) + '. It held a Deep Pearl.', 'feat'); }
+      else if (e.type === 'fishloot') flog('loot', 'Pulled up while fishing: <b>' + esc(L.gearName(e.item)) + '</b>');
+      else if (e.type === 'fishgear') toast('fish', 'Found on the line: ' + e.gear.n, fStatText(e.gear.s) + '. Legendary fishing gear, under Tackle.', 'feat');
+      else if (e.type === 'fishpool') toast('fish', e.pool.n + ' is complete', 'You have caught all 8 kinds. +' + L.PEARL_POOL + ' Deep Pearls.', 'feat');
+      else if (e.type === 'fishlv') { if (e.pools.length || e.lv === L.FISH_MAX || hand) toast('fish', 'Fishing level ' + e.lv, e.pools.length ? 'You can fish ' + e.pools.map(p => p.n).join(' and ') + ' now.' : 'Fish are a little easier to land.', 'feat'); }
+      else if (e.type === 'fishopen') toast('fish', 'Fishing is open!', 'Your line is in the water already. Open Town and tap Fishing.', 'feat');
+      else if (e.type === 'fishfull') toast('fish', 'Your fish basket is full', 'Sell or cook some fish and the line goes back in.');
+      else if (e.type === 'fishlure') flog('loot', 'Out of ' + esc(e.lure.n) + 's. Back to bread.');
+    }
+  }
   function openMap() {
     const cyc = L.depthCycle(S.floor), base = 0; // the Crystal (floors past the story) has no map of its own
     const reached = S.maxFloor, cur = S.floor, n = L.BIOMES.length;
@@ -8449,7 +8606,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -8900,6 +9057,15 @@
         'The <b>Pet Log</b> adds +0.3% party damage for every different pet you raise to Grown, up to +9%.',
         '<b>Release</b> a pet you don’t need for Dust. The Pet Log keeps the record and any Grown bonus.',
         'Pets stay through Rekindle and New Playthrough. They can’t be traded and do nothing in the Ember Ring.']],
+      ['Fishing', 'i:fish', 'Fish the dungeon’s pools for strange fish, meals and tackle (Town, hero level ' + L.FISH_HLV + ').', [
+        'Your line fishes on its own, about every 10 minutes, even while you are away (up to a day) and until your basket is full. You can also cast by hand ' + L.FISH_CASTS + ' times a day: reel in while the marker is in the gold. Those casts land more, bigger fish and pay double fishing XP.',
+        '<b>Fishing level</b> goes up on its own, to ' + L.FISH_MAX + '. It opens pools deeper in the dungeon (each also needs its floor reached once) and raises your chance to land a fish.',
+        'There are ' + L.FISH.length + ' kinds in ' + L.FISH_POOLS.length + ' pools, from Common to Legendary, each with its own length and weight. Your <b>Fish Log</b> keeps your records, and every kind adds +0.1% hero XP.',
+        '<b>Tackle</b>: poles, lures, hats, vests, boots, nets and tackle boxes cost <b>Scales</b>, which you get for selling fish. A few Legendary pieces only turn up on the line. Poles can be enchanted for Dust.',
+        'Your hero’s <b>Luck</b> stat brings rarer fish. Now and then the line pulls up ordinary gear too, up to ' + L.EV_DAY.fgear + ' pieces a day.',
+        '<b>Meals</b>: cook a fish for +2% to +8% damage, health, healing, hero XP or gear finds for 30 minutes. One meal at a time.',
+        'The <b>Tidecaller</b> set is Mythic and made only from Deep Pearls (' + L.PEARL_COST + ' a piece, fishing level ' + L.PEARL_LV + '). Legendary fish, Epic trophies and finished pools give pearls. ' + L.FISH_SET.text.map(x => x[0] + ' pieces: ' + x[1]).join('. ') + '.',
+        'Everything here stays through Rekindle and New Playthrough, and does nothing in the Ember Ring.']],
       ['Hold works', 'i:hammer', 'From Act Two, the Hold’s tents become buildings. Open Town and tap Hold works.', [
         '<b>The Barracks</b> (Campfire): 2 more spots at the fire. <b>The Forge</b> (Armorer): +3% party health. <b>The Enchanter’s Tower</b>: 20% less Dust to enchant at the Enchanter.',
         '<b>The Expedition Gate</b>: one more expedition out at once. <b>The Map Room</b>: +5% expedition odds.',
@@ -9195,6 +9361,15 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 192, date: 'December 2026', title: 'Fishing', items: [
+      'Fishing opens in Town at hero level 5. Your line fishes on its own, even while you are away, or cast by hand 30 times a day.',
+      '80 fish in 10 dungeon pools, each with a rarity, a length and a weight. Your Fish Log keeps your records.',
+      'Fishing has its own level, up to 60: it opens deeper pools and lands more fish.',
+      'Poles, lures, tackle boxes, hats, vests, boots and nets. Poles can be enchanted for Dust.',
+      'Cook your catch into meals for a small party bonus, or sell it for Scales to buy tackle.',
+      'The Luck stat brings rarer fish, and the line sometimes pulls up gear.',
+      'A Mythic set, Tidecaller, comes only from fishing.',
+    ] },
     { v: 190, date: 'December 2026', title: 'A simpler Enchanter', items: [
       'The Enchanter has a Rift-glass tab: every tier IX enchant on your gear in one list, ready to raise to tier X.',
       'Enchant an item and Disenchant did the same job, so they are one tab now: Move an enchant. Start from the item to improve or from the spare to use up.',
@@ -11256,6 +11431,7 @@
     if (hp > 0) add(1, hp + ' stat point' + (hp === 1 ? '' : 's'), 'Make your hero stronger', 'Spend', () => view('stats'), 1, 'stats');
     if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1, 'kindling');
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
+    if (fishFull()) add(1, 'Your fish basket is full', 'The line waits until you make room', 'Fish', () => openFishing('bag'), 1, 'fish');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
     if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
     if (S.enchAt == null || !S.enchAt) { const rc = L.RECIPES.find(x => !L.forgeWhy(S, x.id) && !S.bag.some(it => it.pw === x.id)); if (rc) add(1, 'Ready to forge', rc.name + ', at the Armorer', 'Forge', () => { visitEnch('arm'); awReset('fg'); paintEnchPanel(true); }, 1, 'forge'); }
@@ -11315,12 +11491,13 @@
     const box = $('townbox'); if (!box || tab !== 'town') return;
     const st = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
     const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '';
-    const key = JSON.stringify([st, eggs, mail, L.hatchOpen(S), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const key = JSON.stringify([st, eggs, mail, L.hatchOpen(S), L.fishOpen(S), fishFull(), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
     const place = (id, n, sub, pic, dot) => '<button class="tplace" data-hold="' + id + '">' + (pic || '<span class="tth">' + icon(id === 'hatch' ? 'egg' : id === 'works' ? 'hammer' : id === 'map' ? 'map' : 'lamp') + '</span>') + '<span><b>' + esc(n) + (dot ? ' <i class="tdot">' + dot + '</i>' : '') + '</b><small>' + esc(sub) + '</small></span></button>';
     const SHORT = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
     const tents = holdTents().map(([id, n, , , sub]) => { const nn = holdName(id, n); return place(id, n, nn !== n ? nn : SHORT[id] || sub, holdThumb(id, st)); });
     if (L.hatchOpen(S)) tents.push(place('hatch', 'Hatchery', 'Warm eggs, raise pets', '', eggs));
+    if (L.fishOpen(S)) tents.push(place('fish', 'Fishing', 'Dungeon pools and tackle', '<span class="tth"><img src="' + fImg('fish', L.FISH_BY.cis6) + '" alt=""></span>', fishFull() ? '!' : 0));
     if (L.npPlus(S) || L.holdOpen(S)) tents.push(place('workswin', 'Hold works', 'Build and repair', holdThumb('works', st) || '<span class="tth">' + icon('hammer') + '</span>'));
     tents.push(place('map', 'Map', 'Floors you have reached'));
     const old = box.querySelector('.hstreet'), sx = old ? old.scrollLeft : 0;

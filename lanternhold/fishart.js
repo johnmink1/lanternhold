@@ -1,0 +1,113 @@
+/* lh-build 202612290319 */
+/* Lanternhold fishing pictures (v192, John 29 Dec 2026). Every fish is drawn from its row in core.js (shape, two colors,
+   rarity), so a new fish needs no new drawing. LHFish.fish(sp), pole(id), lure(id), gear(id), box(n), pearl() and pond(hue) return
+   SVG strings; ui.js turns them into images. */
+(function (root) {
+  'use strict';
+  let gid = 0;
+  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const sh = (h, f) => '#' + hx(h).map(v => Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))))).map(v => v.toString(16).padStart(2, '0')).join('');
+  const INK = '#140d0a';
+  const svg = (w, h, body) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w * 2 + '" height="' + h * 2 + '" stroke-linejoin="round" stroke-linecap="round">' + body + '</svg>';
+  const P = (d, fill, x) => '<path d="' + d + '" fill="' + fill + '" stroke="' + INK + '"' + (/stroke-width/.test(x || '') ? '' : ' stroke-width="2"') + (x || '') + '/>';
+  const L = (d, c, w, x) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + (w || 1.5) + '"' + (x || '') + '/>';
+  const C = (x, y, r, f, e) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '"' + (e || '') + '/>';
+  // body: outline facing right in a 140 x 80 box; back and belly fins, tail, side fin; eye [x, y, r]; gill x
+  const S = {
+    dace: { b: 'M30 40 C48 22 88 20 118 38 C120 40 120 42 118 43 C92 58 50 56 30 40Z', t: 'M34 40 C24 34 18 24 10 20 C14 32 14 48 10 60 C18 56 26 46 34 40Z', f: ['M62 27 C66 14 78 12 86 15 C84 20 84 24 86 26Z', 'M66 53 C70 62 78 64 84 62 C82 58 82 54 82 52Z'], s: 'M84 42 C76 44 70 50 70 54 C78 54 86 50 88 46Z', e: [106, 37, 4], g: 94 },
+    carp: { b: 'M28 42 C40 16 84 10 118 40 C122 44 120 47 116 49 C90 70 44 66 28 42Z', t: 'M34 42 C24 32 14 24 6 24 C14 36 14 50 6 62 C18 60 28 52 34 42Z', f: ['M48 24 C50 10 66 6 90 12 C88 18 88 20 92 23Z', 'M56 61 C58 72 70 74 76 70 C74 66 76 64 76 63Z'], s: 'M82 48 C72 48 64 56 64 62 C74 62 84 58 88 52Z', e: [104, 37, 4.2], g: 90 },
+    pike: { b: 'M22 40 C40 26 84 26 106 32 C118 34 130 38 132 42 C126 46 114 50 104 51 C80 56 42 54 22 40Z', t: 'M28 40 C20 32 12 24 4 22 C10 34 10 46 4 60 C14 56 22 48 28 40Z', f: ['M38 32 C38 18 50 14 60 18 C58 24 60 28 62 29Z', 'M42 51 C42 62 54 66 62 62 C60 58 62 54 64 53Z'], s: 'M88 44 C80 46 74 50 74 56 C82 56 90 52 92 48Z', e: [108, 37, 3.8], g: 94, m: 'M132 42 C124 43 118 44 112 43' },
+    eel: { b: 'M8 54 C20 34 34 34 46 46 C56 56 66 56 76 42 C86 28 104 22 120 30 C128 33 132 38 128 42 C122 46 112 42 104 42 C94 42 90 52 82 60 C68 74 48 72 36 58 C28 50 20 50 8 54Z', t: '', f: ['M34 37 C46 26 58 42 64 47 C58 50 52 50 46 46Z', 'M84 33 C92 18 108 16 114 27 C102 24 92 26 84 33Z'], s: 'M100 40 C94 42 92 46 94 50 C100 48 104 45 104 42Z', e: [115, 33, 3.4], g: 105 },
+    sun: { b: 'M36 40 C44 14 90 6 114 38 C118 42 116 45 112 48 C90 74 44 66 36 40Z', t: 'M42 40 C34 32 26 24 16 22 C22 34 22 48 16 60 C28 58 36 50 42 40Z', f: ['M52 20 C56 4 78 0 96 10 C92 14 92 16 94 19Z', 'M54 60 C60 76 80 78 94 68 C90 66 90 64 92 62Z'], s: 'M82 44 C74 44 68 50 68 56 C76 56 84 52 86 48Z', e: [102, 35, 4.6], g: 88 },
+    cat: { b: 'M22 44 C40 30 74 24 100 26 C118 28 128 38 126 46 C124 54 108 58 92 58 C64 58 40 54 22 44Z', t: 'M28 44 C18 38 12 28 4 28 C10 38 10 50 4 62 C14 60 22 52 28 44Z', f: ['M70 28 C70 14 80 10 88 14 C86 20 86 24 90 26Z', 'M44 52 C48 62 58 64 66 61 C64 58 64 57 66 56Z'], s: 'M90 52 C80 54 74 60 76 66 C84 66 92 60 94 56Z', e: [110, 36, 3.6], g: 96, w: 1, m: 'M126 47 C120 50 114 50 110 48' },
+    puff: { b: 'M36 42 C36 16 62 8 84 12 C106 14 118 30 118 42 C118 60 100 72 78 70 C54 70 36 62 36 42Z', t: 'M40 42 C32 36 26 30 18 32 C22 38 22 46 18 54 C26 54 34 48 40 42Z', f: ['M58 16 C56 6 66 2 74 6 C72 10 74 11 76 12Z', 'M60 68 C60 76 68 78 74 74 C72 72 74 71 74 70Z'], s: 'M84 44 C74 42 68 48 70 54 C78 56 86 52 88 48Z', e: [102, 32, 5.4], g: 0, k: 1, m: 'M118 45 C113 48 110 47 108 45' },
+    ray: { b: 'M124 42 C112 34 104 30 96 22 C86 10 72 6 60 10 C60 20 52 32 38 40 C52 48 60 60 60 70 C72 74 86 70 96 60 C104 52 112 50 124 42Z', t: 'M42 40 C30 36 18 44 4 38 C16 52 32 48 42 44Z', f: [], s: '', e: [106, 36, 3.2], g: 0, r: 1 },
+    angler: { b: 'M34 46 C40 22 70 12 96 22 C112 28 122 36 122 42 L104 48 L122 54 C112 68 88 72 66 68 C48 66 36 58 34 46Z', t: 'M40 46 C30 40 24 30 14 30 C20 40 20 52 14 64 C24 62 34 54 40 46Z', f: ['M46 28 C44 14 54 10 62 14 C60 18 62 20 64 21Z', 'M52 64 C52 74 62 78 70 72 C68 70 68 69 70 68Z'], s: 'M76 48 C66 48 60 54 60 60 C70 60 78 58 80 52Z', e: [98, 32, 4.6], g: 0, a: 1 },
+    sail: { b: 'M26 48 C44 34 82 32 106 40 C116 42 126 44 136 45 C126 49 116 52 106 54 C80 62 46 60 26 48Z', t: 'M32 48 C24 40 20 28 10 20 C16 36 16 56 10 72 C20 66 26 56 32 48Z', f: ['M44 40 C40 18 56 4 92 6 C92 18 94 30 98 38Z', 'M52 58 C52 68 62 72 70 68 C68 64 70 62 72 60Z'], s: 'M88 50 C80 52 74 58 76 64 C84 62 90 58 92 54Z', e: [104, 45, 3.6], g: 92 },
+  };
+  function fish(sp) {
+    const s = S[sp.sh] || S.dace, id = 'f' + (++gid), no = +sp.id.slice(3), c = sp.c, c2 = sp.c2, fin = sh(c2, -0.12), big = sp.r >= 3;
+    let d = '<defs><linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset=".12" stop-color="' + sh(c, -0.25) + '"/><stop offset=".45" stop-color="' + c + '"/><stop offset=".85" stop-color="' + sh(c2, 0.1) + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + sh(c2, 0.15) + '"/><stop offset="1" stop-color="' + sh(c, -0.1) + '"/></linearGradient><clipPath id="' + id + 'c"><path d="' + s.b + '"/></clipPath>' +
+      (big ? '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="' + sh(c2, 0.2) + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c2 + '" stop-opacity="0"/></radialGradient>' : '') + '</defs>';
+    if (big) d += '<ellipse cx="70" cy="42" rx="70" ry="38" fill="url(#' + id + 'g)"/>';
+    const ff = 'url(#' + id + 'f)';
+    if (s.t) d += P(s.t, ff) + L('M' + (sp.sh === 'ray' ? '34 42 L18 43' : '30 42 L16 34 M30 42 L15 48'), sh(c, -0.35), 1.2, ' opacity=".6"');
+    for (const f of s.f) d += P(f, ff);
+    if (sp.sh === 'sail') d += L('M54 38 C52 26 56 16 62 10 M66 36 C64 24 68 14 74 7 M78 36 C78 24 80 14 84 7', sh(c, -0.35), 1.2, ' opacity=".6"');
+    if (s.k) for (let i = 0; i < 9; i++) { const a = Math.PI * (0.62 + i * 0.16), x = 77 + 40 * Math.cos(a), y = 41 + 30 * Math.sin(a); d += P('M' + (x - 3).toFixed(1) + ' ' + y.toFixed(1) + ' L' + (77 + 49 * Math.cos(a)).toFixed(1) + ' ' + (41 + 38 * Math.sin(a)).toFixed(1) + ' L' + (x + 3).toFixed(1) + ' ' + (y + 1).toFixed(1) + 'Z', fin); }
+    d += P(s.b, 'url(#' + id + 'b)');
+    // pattern, by place in the pool: bands, spots, scales, a side line, patches
+    let p = ''; const dk = sh(c, -0.4), lt = sh(c2, 0.25), k = (no * 3 + sp.sh.length + hx(c)[0]) % 5;
+    if (k === 0) for (let x = 44; x < 96; x += 13) p += L('M' + x + ' 6 C' + (x + 7) + ' 28 ' + (x + 7) + ' 50 ' + x + ' 76', dk, 5, ' opacity=".5"');
+    else if (k === 1) for (let i = 0; i < 16; i++) p += C(42 + (i * 23) % 56, 20 + (i * 17) % 40, 1.8 + i % 3 * 0.8, i % 2 ? lt : dk, ' opacity=".65"');
+    else if (k === 2) for (let y = 18; y < 66; y += 8) for (let x = 38 + (y % 16 ? 5 : 0); x < 90; x += 10) p += L('M' + x + ' ' + y + ' q5 4 0 8', dk, 1.3, ' opacity=".45"');
+    else if (k === 3) p += L('M20 44 C50 34 80 34 122 42', lt, 4, ' opacity=".8"') + L('M20 50 C50 41 80 41 122 47', dk, 1.6, ' opacity=".5"');
+    else for (let i = 0; i < 5; i++) p += '<ellipse cx="' + (46 + i * 13) + '" cy="' + (26 + i % 2 * 14) + '" rx="' + (6 + i % 3 * 2) + '" ry="5" fill="' + (i % 2 ? dk : lt) + '" opacity=".5"/>';
+    d += '<g clip-path="url(#' + id + 'c)">' + p + '<path d="M20 26 C50 10 96 12 126 34 L126 6 L20 6Z" fill="#fff" opacity=".13"/></g>' + L(s.b, INK, 2);
+    if (s.r) d += L('M58 40 C74 36 92 38 108 41', dk, 1.4, ' opacity=".6"') + C(106, 48, 3.2, '#fff', ' stroke="' + INK + '" stroke-width="1.4"') + C(107, 48, 1.7, INK);
+    if (s.g) d += L('M' + s.g + ' ' + (s.e[1] - 8) + ' q-7 10 0 19', dk, 1.8, ' opacity=".75"');
+    if (s.s) d += P(s.s, ff, ' stroke-width="1.6"');
+    if (s.w) d += L('M124 44 C132 40 136 34 138 28 M123 50 C130 54 134 60 134 66 M116 54 C118 62 116 68 112 72', INK, 1.8);
+    if (s.m) d += L(s.m, INK, 1.6);
+    if (s.a) d += L('M92 21 C94 6 112 2 122 12', INK, 2) + C(124, 16, 8, sh(c2, 0.2), ' opacity=".35"') + C(124, 16, 4.2, sh(c2, 0.4), ' stroke="' + INK + '" stroke-width="1.4"') + '<path d="M121 43 l-3 5 l-3 -4 l-3 4.5 l-3 -3.5 M121 53.5 l-3 -5 l-3 4 l-3 -4.5 l-3 3" fill="#fff8e0" stroke="' + INK + '" stroke-width="1"/>';
+    const [ex, ey, er] = s.e; d += C(ex, ey, er, sp.r === 4 ? '#ffe07a' : '#fdf8ea', ' stroke="' + INK + '" stroke-width="1.5"') + C(ex + er * 0.2, ey, er * 0.55, INK) + C(ex + er * 0.42, ey - er * 0.35, er * 0.22, '#fff');
+    if (sp.r === 4) d += P('M88 14 l-2 -10 l6 5 l4 -8 l4 8 l6 -5 l-2 10Z', '#f5c242', ' stroke-width="1.5" transform="translate(' + (ex - 98) + ' ' + (ey - er - (sp.sh === 'carp' ? 20 : sp.sh === 'ray' ? 19 : 16)) + ') rotate(' + (sp.sh === 'ray' ? 24 : 12) + ' 98 12) scale(.95)"');
+    return svg(140, 80, d);
+  }
+  const G = (id, a, b) => '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient>';
+  const POLES = { willow: ['#8a6a42', '#c9b48a', ''], ash: ['#b8986a', '#e8dcc0', ''], cane: ['#d8b050', '#8a5a2a', 'ring'], iron: ['#4a3a34', '#8a8a92', 'ring'], glow: ['#4a6a68', '#7af0d8', 'orb'], ember: ['#7a2a1a', '#ff9a3a', 'orb'], storm: ['#3a3a78', '#a0e0ff', 'orb'], lamp: ['#6a4a1a', '#ffe07a', 'lamp'], tide: ['#b02a5a', '#ffd0e4', 'pearl'] };
+  function pole(id) {
+    const [a, b, x] = POLES[id] || POLES.willow; let d = '<defs>' + G('pa' + (++gid), sh(a, 0.25), sh(a, -0.25)) + '</defs>'; const f = 'url(#pa' + gid + ')';
+    d += L('M72 8 C76 26 76 40 74 52', '#d8e0e8', 1.2) + L('M74 52 c0 6 -7 6 -7 1', '#c0c8d0', 1.8);
+    d += P('M10 72 L68 6 L73 8 L18 77Z', f) + P('M9 73 L25 55 L31 60 L17 78Z', sh(a, -0.35)) + L('M14 70 l5 5 M18 65 l5 5 M22 61 l5 5', b, 1.6);
+    d += C(36, 56, 7.5, sh(b, -0.1), ' stroke="' + INK + '" stroke-width="2"') + C(36, 56, 3, sh(a, -0.3)) + L('M36 56 L45 60', INK, 2);
+    for (const [x0, y0] of [[44, 34], [56, 21], [67, 9]]) d += C(x0 + 2, y0 + 2, 2.6, 'none', ' stroke="' + sh(b, 0.1) + '" stroke-width="1.8"');
+    if (x === 'ring') d += L('M38 41 l5 5 M51 26 l5 5', b, 3);
+    if (x === 'orb') d += C(71, 8, 10, b, ' opacity=".3"') + C(71, 8, 4.5, sh(b, 0.3), ' stroke="' + INK + '" stroke-width="1.5"');
+    if (x === 'pearl') d += L('M30 49 l6 5 M42 36 l6 5 M54 23 l5 5', '#f5c242', 3.2) + C(71, 9, 13, b, ' opacity=".35"') + C(71, 9, 6, '#fff4fa', ' stroke="' + INK + '" stroke-width="1.6"') + C(69, 7, 2, '#fff');
+    if (x === 'lamp') d += C(62, 22, 14, b, ' opacity=".3"') + L('M56 21 L62 15', INK, 1.6) + P('M56 18 h12 l2 12 h-16Z', '#ffd24a') + P('M56 18 l6 -5 l6 5Z', '#8a5a2a') + P('M53 30 h18 v3 h-18Z', '#8a5a2a');
+    return svg(84, 84, d);
+  }
+  const LURES = {
+    bread: () => C(32, 34, 17, '#e0b878', ' stroke="' + INK + '" stroke-width="2"') + C(27, 28, 5, '#f4dcae') + C(38, 40, 2, '#a8783a') + C(28, 42, 1.6, '#a8783a') + C(40, 30, 1.6, '#a8783a'),
+    grub: () => C(32, 34, 24, '#a0ffd0', ' opacity=".22"') + P('M14 40 C12 28 24 22 32 26 C42 20 54 28 50 40 C46 50 40 44 32 44 C26 50 16 50 14 40Z', '#8fe8b0') + L('M24 26 q-3 10 1 20 M34 26 q-3 9 0 18 M43 25 q-2 10 0 20', '#3f8a5a', 1.6) + C(47, 33, 2, INK),
+    spin: () => P('M32 8 C44 12 46 28 32 36 C18 28 20 12 32 8Z', '#e0b040') + L('M27 14 C23 20 24 26 29 30', '#fff2b0', 2.5) + C(32, 40, 4, '#c03a2a', ' stroke="' + INK + '" stroke-width="1.6"') + L('M32 44 V50 M32 50 c0 8 -9 8 -9 1 M32 50 c0 8 9 8 9 1', '#c8d0d8', 2.2),
+    jig: () => C(32, 20, 11, '#7a8490', ' stroke="' + INK + '" stroke-width="2"') + C(28, 17, 3, '#c0c8d0') + C(36, 19, 2.2, INK) + P('M24 29 L18 48 L26 42 L30 52 L34 42 L40 50 L46 44 L40 29Z', '#b04a5a') + L('M44 40 c8 4 4 16 -4 13', '#c8d0d8', 2.2),
+    fly: () => P('M30 30 C12 22 10 10 14 6 C26 8 34 18 34 28Z', '#e8e0cc') + P('M34 30 C40 12 50 8 56 10 C56 22 46 30 36 32Z', '#7ab0c8') + P('M26 30 h16 v7 h-16Z', '#5a3a2a') + L('M30 30 v7 M35 30 v7', '#e0b040', 2) + L('M42 34 c14 4 8 22 -4 16', '#c8d0d8', 2.2),
+    efly: () => C(32, 30, 25, '#ff9a3a', ' opacity=".25"') + P('M30 30 C12 22 10 10 14 6 C26 8 34 18 34 28Z', '#ff7a2a') + P('M34 30 C40 12 50 8 56 10 C56 22 46 30 36 32Z', '#ffd060') + P('M26 30 h16 v7 h-16Z', '#6a1f14') + L('M30 30 v7 M35 30 v7', '#ffe08a', 2) + L('M42 34 c14 4 8 22 -4 16', '#c8d0d8', 2.2),
+    moon: () => C(32, 32, 24, '#c0d8ff', ' opacity=".2"') + P('M12 32 C22 18 42 18 54 31 C42 44 22 44 12 32Z', '#c8d4ec') + P('M16 32 L6 22 L8 42Z', '#90a0c8') + L('M18 30 C28 24 38 24 48 29', '#fff', 2.4) + C(45, 30, 2.6, INK) + L('M32 41 c0 10 -9 9 -9 3', '#c8d0d8', 2.2),
+    spoon: () => C(32, 28, 25, '#ffe07a', ' opacity=".28"') + P('M32 4 C46 10 46 34 32 42 C18 34 18 10 32 4Z', '#f5c242') + L('M27 11 C22 20 23 28 28 34', '#fff6c8', 3) + C(32, 9, 2, INK) + L('M32 42 V48 M32 48 c0 9 -9 9 -9 2 M32 48 c0 9 9 9 9 2', '#e8d8a0', 2.2),
+  };
+  const lure = id => svg(64, 64, (LURES[id] || LURES.bread)());
+  const GC = [['#c9a868', '#8a6a3a'], ['#6f8a5a', '#3f5236'], ['#5a78a8', '#e8c060'], ['#b8483a', '#f5c242'], ['#b02a5a', '#ffe0ee']];
+  function gear(id) {
+    const n = Math.max(0, Math.min(4, +id.slice(-1) - 1)), k = id.slice(0, -1), [a, b] = GC[n], lk = n === 3, my = n === 4; let d = lk || my ? C(32, 32, 30, my ? '#ff6aa8' : '#ffd86a', ' opacity=".2"') : '';
+    if (k === 'hat') d += P('M4 42 C14 34 50 34 60 42 C56 52 8 52 4 42Z', a) + P('M16 40 C16 16 24 12 32 14 C42 12 48 18 48 40 C38 44 26 44 16 40Z', sh(a, 0.12)) + P('M16 34 C26 38 38 38 48 34 L48 40 C38 44 26 44 16 40Z', b) + (n === 2 ? C(32, 28, 5, '#ffe07a', ' stroke="' + INK + '" stroke-width="1.6"') : '') + (lk ? L('M40 34 c8 -2 10 8 3 8 M24 35 c-8 -2 -9 7 -3 8', '#d8e0e8', 2) + P('M44 22 C52 12 58 14 58 18 C54 22 50 25 46 27Z', '#7ad0c0', ' stroke-width="1.5"') : '');
+    else if (k === 'vest') d += P('M14 12 L26 6 L32 20 L38 6 L50 12 L48 56 L34 58 L32 24 L30 58 L16 56Z', a) + P('M19 32 h9 v9 h-9Z', sh(a, -0.25), ' stroke-width="1.5"') + P('M37 32 h8 v9 h-8Z', sh(a, -0.25), ' stroke-width="1.5"') + P('M19 45 h9 v8 h-9Z', b, ' stroke-width="1.5"') + P('M37 45 h8 v8 h-8Z', b, ' stroke-width="1.5"') + (n > 1 ? L('M18 18 l7 -4 M46 18 l-7 -4', b, 3) : '') + (lk ? C(41, 24, 3, '#7ad0c0', ' stroke="' + INK + '" stroke-width="1.3"') + L('M22 24 l4 3', '#d8e0e8', 2) : '');
+    else if (k === 'boots') d += P('M10 8 h16 v30 c8 4 10 8 10 14 h-26Z', sh(a, -0.12)) + P('M30 10 h16 v28 c8 4 12 9 12 16 h-28Z', a) + P('M29 52 h30 v5 h-30Z', b) + P('M30 10 h16 v6 h-16Z', b) + P('M10 8 h16 v6 h-16Z', b) + (lk ? L('M35 26 q4 -5 7 0 q-3 7 -7 0', '#fff2b0', 1.8) : '');
+    else d += L('M8 58 L30 34', INK, 7) + L('M8 58 L30 34', sh(b, 0.1), 4) + P('M28 32 C20 12 52 2 58 20 C60 36 38 44 28 32Z', 'rgba(255,255,255,.08)', ' stroke-width="6"') + L('M28 32 C20 12 52 2 58 20 C60 36 38 44 28 32Z', a, 3.4) + L('M30 34 C30 52 48 56 56 28 M36 36 C40 46 48 44 52 32 M30 22 L48 48 M40 12 L55 38 M56 18 L36 46 M46 9 L30 40', lk ? '#ffe9a0' : '#e8e0d0', 1.3, ' opacity=".85"');
+    if (my) { const [x, y] = { hat: [32, 27], vest: [32, 26], boots: [38, 28], net: [28, 35] }[k]; d += C(x, y, 5, '#fff4fa', ' stroke="' + INK + '" stroke-width="1.6"') + C(x - 1.5, y - 1.5, 1.5, '#fff') + (k === 'hat' ? P('M20 18 L18 6 L26 13 L32 3 L38 13 L46 6 L44 18Z', '#f5c242', ' stroke-width="1.6"') : ''); }
+    return svg(64, 64, d);
+  }
+  function pearl() { return svg(64, 64, C(32, 32, 28, '#ff9ac4', ' opacity=".22"') + C(32, 32, 18, '#f4dce8', ' stroke="' + INK + '" stroke-width="2.4"') + '<path d="M20 40 C28 50 44 46 47 32 C48 44 40 50 32 50 C26 50 22 46 20 40Z" fill="#d08ab0" opacity=".6"/>' + C(26, 26, 5, '#fff')); }
+  function box(n) {
+    const [a, b] = [['#8a949c', '#5a646c'], ['#a8743e', '#5a3a1e'], ['#d8a848', '#7a5220'], ['#5a7a9a', '#d8c080'], ['#7a3a5a', '#f5c242']][Math.max(0, Math.min(4, n | 0))];
+    let d = L('M22 18 C22 6 42 6 42 18', INK, 6) + L('M22 18 C22 6 42 6 42 18', b, 3) + P('M6 18 h52 v14 h-52Z', sh(a, 0.15)) + P('M6 32 h52 v24 h-52Z', a) + P('M27 28 h10 v10 h-10Z', b) + C(32, 33, 1.6, INK);
+    if (n > 1) d += L('M12 18 V56 M52 18 V56', b, 3.4); if (n > 2) d += P('M10 41 h12 v9 h-12Z', b, ' stroke-width="1.5"') + P('M42 41 h12 v9 h-12Z', b, ' stroke-width="1.5"');
+    return svg(64, 64, d);
+  }
+  // The pool behind the float: rock arch, water in the pool's own hue, lantern light. 640 x 260.
+  function pond(hue) {
+    const w = (s, l, a) => 'hsla(' + hue + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')'; let d = '<defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + w(45, 34) + '"/><stop offset="1" stop-color="' + w(55, 10) + '"/></linearGradient><linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0908"/><stop offset="1" stop-color="' + w(25, 17) + '"/></linearGradient><radialGradient id="pl"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb040" stop-opacity="0"/></radialGradient></defs>';
+    d += '<rect width="640" height="260" fill="url(#pk)"/>';
+    d += '<path d="M0 0 H640 V120 C610 70 560 96 540 40 C500 20 470 46 420 26 C360 4 300 40 240 22 C190 8 150 50 100 38 C80 90 30 70 0 126Z" fill="#17100d"/><path d="M150 30 l8 34 l9 -36Z M300 30 l6 26 l8 -28Z M470 34 l8 40 l10 -40Z M380 18 l6 22 l7 -20Z" fill="#17100d"/>';
+    d += '<rect y="118" width="640" height="142" fill="url(#pw)"/><path d="M0 118 C80 112 120 122 200 118 C300 113 380 123 460 118 C540 113 600 121 640 118" fill="none" stroke="' + w(60, 62, 0.5) + '" stroke-width="2"/>';
+    for (let i = 0; i < 26; i++) { const x = (i * 97) % 620, y = 128 + (i * 41) % 122, l = 20 + (i * 13) % 50; d += '<path d="M' + x + ' ' + y + ' q' + l / 2 + ' -4 ' + l + ' 0" fill="none" stroke="' + w(60, 66, 0.22) + '" stroke-width="2"/>'; }
+    d += '<path d="M0 260 V150 C30 140 70 152 96 176 C120 200 118 236 134 260Z" fill="#231812"/><path d="M0 150 C30 140 70 152 96 176" fill="none" stroke="#6b4c26" stroke-width="3"/>';
+    d += '<circle cx="70" cy="104" r="120" fill="url(#pl)"/><path d="M46 156 V84 q0 -14 24 -10" fill="none" stroke="#4a3420" stroke-width="6"/><path d="M58 84 h24 l4 28 h-32Z" fill="#ffd66a" stroke="#1a100a" stroke-width="3"/><path d="M56 84 l14 -10 l14 10Z M52 112 h36 v6 h-36Z" fill="#6b4420" stroke="#1a100a" stroke-width="3"/>';
+    d += '<path d="M560 260 c4 -50 -6 -70 -10 -90 M580 260 c0 -60 10 -80 8 -110 M604 260 c-2 -40 8 -60 16 -84" fill="none" stroke="' + w(35, 26) + '" stroke-width="6" stroke-linecap="round"/><ellipse cx="588" cy="146" rx="6" ry="18" fill="#5a3a22"/>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" preserveAspectRatio="xMidYMax slice" width="1280" height="520">' + d + '</svg>';
+  }
+  root.LHFish = Object.freeze({ fish, pole, lure, gear, box, pond, pearl });
+})(typeof window !== 'undefined' ? window : globalThis);

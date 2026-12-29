@@ -6,6 +6,21 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v192 (built 29 Dec 2026, waiting for John's go): Fishing (John, 29 Dec 2026)
+
+John: "a thing that levels on its own... gear you equip for it... a tackle box... lures... lots of different fish... length and weight... different poles... ability to enchant poles... a lucky fishing hat... fish rarity"; "leveling fishing allows you to fish in higher level pools in the dungeons... and it increases your chance catch"; "luck also helps fishing... pull gear from fishing... a Mythic set for fishing that you can only get by fishing related things". v191 is the pet aura (PR #222).
+
+- Rules: core.js "Fishing". State `s.fish` {x fishing XP, sc Scales, pr Deep Pearls, pool, pole, poles, own, gear, box, lure, lures, bag, log, deep, at, hand, meal, auto}, normalized by `fishOf`, kept by Rekindle and in `NP_KEEP`. Hardcore has its own.
+- `fishTick` (from `tick`) runs the idle line: a bite every 10 minutes before speed bonuses, a day of away time at most, stops at a full basket. 30 casts by hand a day (`fishCast`, `fishReel`). `fishBite` resolves both.
+- Pools (`FISH_POOLS`) need a floor reached once (`f.deep`, so a New Playthrough doesn't close them) and a fishing level (60 is the top). Land chance is `fishChance`: 60%, +1.2 points per fishing level past the pool's own, -5 per rarity step, plus gear.
+- Scales are fishing's own money: fish never sell for gold or Dust. Pole enchants (`FISH_ENCH`) cost Dust. The hero's Luck stat feeds rare fish luck (`fx.fish` in `STATS`). Ordinary gear on the line: 1 in 40 landed, `EV_DAY.fgear` 6 a day, item level of this run's deepest floor.
+- Party bonus (`fishVal`): one meal at a time, +2 to +8% (12% with 5 Tidecaller pieces), and +0.1% hero XP per kind caught (80 at most). Nothing in the Ember Ring.
+- Tidecaller, the Mythic fishing set: 40 Deep Pearls a piece, fishing level 30. It is fishing gear, not hero gear.
+- Pace (sim, a player with every pool's floor reached): 30 casts a day and 4 visits: fishing level 14 after a week, 26 after a month, 60 in about 4 months, full Tidecaller in 2 to 3 months. Idle line only: 10, 22 and about 6 months.
+- Power (tick sim, 2 hours, floor 51, 24 seeds, before to after): gold an hour +2% with an Uncommon damage meal and 30 kinds, +4% with an Epic one and all 80; kills -1% and +3%. Runs differ by about 2%, so the first is noise.
+- Pictures: `fishart.js` draws every fish from its table row (shape and two colors). A new file must be in `index.html`, `stamp.py` (two lists) and the build check list in ui.js. To add a pool, add a row to `FISH_POOLS` and eight to `FISH`.
+- Client only, no AWS. Tests: tests/fishing.test.js, tests/ui/fishing.ui.js. Not built: a fishing leaderboard, fish trading, fishing titles, quests, a server check on fishing data.
+
 ## v190 (29 Dec 2026): a simpler Enchanter, Rift-glass in the wallet (Kyvia, 28 Dec 2026, passed on by John)
 
 - The Enchanter's "Enchant an item" and "Disenchant" both used up a spare to put its enchant on another item. They are one tab now, **Move an enchant**, with a "Start with" switch (item to improve, or spare to use up). In code `EW.mode` is still 'on' or 'dis'. An item's card says Move enchant instead of Disenchant.
