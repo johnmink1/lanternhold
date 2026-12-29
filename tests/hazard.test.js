@@ -29,6 +29,16 @@ const NOW = 1e12;
   s = mk('drain'); c = mk(''); T.ok(near(L.resRegen(s, 'you'), L.resRegen(c, 'you') * (1 - 0.5 * bare)), 'draining slows mana');
   s = mk('crush'); T.ok(near(L.hazCut(s, 'you', 'crush'), 0.25 * bare) && L.hazCut(s, 'you', 'burn') === 0, 'crushing only crushes');
 }
+{ // v191 pet auras (John, 29 Dec 2026): Epic pets up, small, for the whole party
+  const pet = (r, g, k = 'ember') => { const s = mk('burn', 'mage', [COMP.rogue]); s.pets = { first: 1, eggs: [], nest: [], got: {}, n: 1, walk: 'p1', list: [{ id: 'p1', k, r, name: 'P', g }] }; return s; }, G = 1e7;
+  for (const r of ['common', 'fine', 'rare']) T.ok(L.petAura(pet(r, G)) === 0, r + ' pets have no aura');
+  for (const k of L.PET_KINDS) for (const [r, v] of [['epic', 0.08], ['legend', 0.12]]) { const s = pet(r, G, k.id); T.ok(near(L.petAura(s), v) && L.HAZARDS.every(h => s.party.every(id => !id || near(L.hazProt(s, id, h.id), v))), r + ' ' + k.pet + ' shields the whole party from every hazard'); }
+  T.ok(near(L.petAura(pet('epic', 0)), 0.032) && near(L.petAura(pet('epic', 24 * 3600 * 0.5)), 0.056), 'it grows with the pet');
+  let s = pet('legend', G); s.pets.walk = null; T.ok(L.petAura(s) === 0, 'a resting pet shields no one'); s = pet('legend', G); s.pets.off = 1; T.ok(L.petAura(s) === 0, 'off in the Ember Ring');
+  T.ok(L.petAura(pet('epic', G, 'deer')) === 0, 'looks-only pets have none'); T.ok(L.petAura(mk('burn')) === 0, 'no pets, no error');
+  s = pet('legend', G); T.ok(near(L.hazCut(s, 'you', 'burn'), 0.012 * L.hazDepth(151) * 0.88), 'the burn drops by the aura');
+  const ps = pet('epic', G).pets, b = Object.assign(mk('burn', 'paladin'), { pets: ps }); T.ok(near(L.hazProt(b, 'you', 'burn'), 0.33), 'it adds to a Paladin');
+}
 { // a furnace alone can't kill
   const s = mk('burn'); holdFoe(s, NOW, f => { f.atk = 0; f.mods = []; f.sp = null; }); s.room = { f: 151, k: 'burn' }; const mx = L.maxHpOf(s, 'you'); s.hp.you = mx; s.clock = NOW;
   run(s, 10); const a = s.hp.you; T.ok(a < mx && a > mx * 0.8, 'the furnace burns a mage ' + Math.round((1 - a / mx) * 100) + '% in 10 s');
@@ -47,7 +57,9 @@ const NOW = 1e12;
   T.ok(L.startNP(s, 1, Date.now(), true) && s.bag.length === 1 && s.bag[0].uid === 'my' && !(s.room && s.room.k), 'a New Playthrough drops wards and the room, keeps Mythics');
 }
 { // pay, clearing and the daily cap
-  const pay = k => { const s = mk(k); s.hxp = 0; s.gold = 0; holdFoe(s, NOW, null); s.traits = {}; /* companions roll random gold traits */ Object.assign(s.foe, { chest: false, elite: false, pack: 0, cid: null, boss: false, rescue: null }); s.room = { f: 151, k }; L.killFoe(s, NOW, () => 0.5, []); return [s.gold, s.hxp]; };
+  // both rooms are paid on copies of one save, since a new hero and companions roll random gold bonuses
+  const base = mk(''); base.hxp = 0; base.gold = 0; holdFoe(base, NOW, null); Object.assign(base.foe, { chest: false, elite: false, pack: 0, cid: null, boss: false, rescue: null }); const js = JSON.stringify(base);
+  const pay = k => { const s = JSON.parse(js); s.room = { f: 151, k }; const g = s.gold, x = s.hxp; L.killFoe(s, NOW, () => 0.5, []); return [s.gold - g, s.hxp - x]; };
   const [g0, x0] = pay(''), [g1, x1] = pay('drain'); T.ok(near(g1, g0 * 1.3) && near(x1, x0 * 1.3), 'rooms pay 30% more (' + [g0, g1, x0, x1] + ')');
   const s = mk('burn'); let got = 0; for (let i = 0; i < 30; i++) { const ev = []; L.hazardClear(s, NOW, () => 0.05, ev); got = s.bag.filter(x => x.wr).length; } T.ok(got === L.EV_DAY.ward, 'at most ' + L.EV_DAY.ward + ' warded finds a day');
 }

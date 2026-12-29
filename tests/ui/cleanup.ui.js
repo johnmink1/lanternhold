@@ -43,7 +43,7 @@ const shot = async (pg, n, size) => { if (process.env.SHOTS) { await pg.waitForT
     // wallet
     await pg.evaluate(() => document.querySelector('.purse .stat.gold').click()); await pg.waitForTimeout(400);
     const wl = await pg.evaluate(() => { const m = document.getElementById('modal'); return { open: !m.hidden && /Your wallet/.test(m.textContent), rows: m.querySelectorAll('.wrow').length, txt: m.textContent, wide: m.querySelector('.sheet') ? 0 : 0 }; });
-    T.ok(wl.open && wl.rows === 11 && /900/.test(wl.txt) && !/NaN|undefined/.test(wl.txt), `${size}: wallet lists 11 currencies (${wl.rows})`);
+    T.ok(wl.open && wl.rows === 13 && /900/.test(wl.txt) && !/NaN|undefined/.test(wl.txt), `${size}: wallet lists 13 currencies (${wl.rows})`);
     T.ok(/Rift-glass13/.test(wl.txt) && /Forge parts37 \/ 50/.test(wl.txt), `${size}: wallet shows the Rift-glass and forge parts held`);
     T.ok(!/\bLevel\b/.test(wl.txt), `${size}: wallet has no bare "Level"`);
     await shot(pg, 'wallet', size); await clear(pg);
