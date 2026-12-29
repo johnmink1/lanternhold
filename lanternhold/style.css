@@ -1,4 +1,4 @@
-/* lh-build 202612282306 */
+/* lh-build 202612290245 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3277,7 +3277,7 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 .petcard .pimg{flex:none;width:84px;height:84px;display:grid;place-items:end center;border-radius:10px;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--rc) 22%,transparent),transparent 70%)}
 .petcard .pimg img{height:auto}
 .petcard .pbody{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
-.petcard b{color:var(--rc);font-size:15px}.petcard small{color:var(--muted);font-size:12.5px}.petcard .pfx{color:var(--text)}
+.petcard b{color:var(--rc);font-size:15px}.petcard small{color:var(--muted);font-size:12.5px}.petcard .pfx{color:var(--text)}.petcard .paura{display:flex;align-items:center;gap:5px}.petcard .paura svg{flex:none;width:14px;height:14px;color:var(--rc)}
 .petcard .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .petlog{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .plrow{display:flex;align-items:center;gap:6px}.plk{width:96px;font-size:13px;color:var(--muted);flex:none}

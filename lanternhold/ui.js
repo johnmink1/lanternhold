@@ -1,4 +1,4 @@
-/* lh-build 202612282306 */
+/* lh-build 202612290245 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1550,7 +1550,7 @@
       } else if (e.type === 'eggfull') {
         toast('egg', 'Egg basket full', 'An egg was left behind. Hatch or scrap eggs at the Hatchery to make room.', 'warn');
       } else if (e.type === 'petgrow') {
-        sfx.relic(); toast('egg', esc(e.pet.name) + ' is ' + L.PET_STAGE[e.stage].n + ' now', L.petBonusText(e.pet.k, e.pet.r, e.stage) + (e.stage === 2 ? '. It counts in your Pet Log too.' : '.'), 'feat'); paintPetWalk(true);
+        sfx.relic(); toast('egg', esc(e.pet.name) + ' is ' + L.PET_STAGE[e.stage].n + ' now', L.petBonusText(e.pet.k, e.pet.r, e.stage) + (L.petAuraOf(e.pet) ? '. ' + L.petAuraText(L.petAuraOf(e.pet)) : '') + (e.stage === 2 ? '. It counts in your Pet Log too.' : '.'), 'feat'); paintPetWalk(true);
       } else if (e.type === 'daycap') {
         toast('relic', 'Daily relic limit reached', 'Repeat guardian kills give no more relics today. First clears still can. Quest book > Today\u2019s limits shows every daily limit.', 'relic');
       } else if (e.type === 'retry') {
@@ -4197,7 +4197,7 @@
     const rows = S.party.filter(Boolean).map(id => { const m = L.memberById(id); return '<div class="rmrow"><span>' + esc(m.name) + '</span><small>' + L.CLASSES[m.cls].name + '</small><b>' + p(L.hazProt(S, id, h.id)) + ' protected</b></div>'; }).join('');
     modal('<div class="center"><h2 class="hch" style="color:' + h.color + '">' + icon(h.icon) + h.name + '</h2><p>' + h.say(full) + '. It lasts until this floor is cleared.</p><p class="good">+' + p(L.HAZ_PAY) + ' gold and hero XP in here, and a chance at ' + h.ward + ' gear.</p></div>' +
       '<div class="rmrows">' + rows + '</div>' +
-      '<p class="note small">' + h.ward + ' rings and armor protect whoever wears them. ' + (au ? 'Your Paladin’s aura blocks ' + p(au) + ' for the whole party. ' : 'A Paladin’s aura blocks ' + p(L.HAZ_AURA) + ' for the whole party. ') + 'At most ' + p(L.HAZ_CAP) + ' in all.</p>' +
+      '<p class="note small">' + h.ward + ' rings and armor protect whoever wears them. ' + (au ? 'Your Paladin’s aura blocks ' + p(au) + ' for the whole party. ' : 'A Paladin’s aura blocks ' + p(L.HAZ_AURA) + ' for the whole party. ') + (L.petAura(S) ? esc(L.petWalker(S).name) + '’s aura blocks ' + (Math.round(L.petAura(S) * 1000) / 10) + '%. ' : 'Epic and Legendary pets have a small aura too. ') + 'At most ' + p(L.HAZ_CAP) + ' in all.</p>' +
       '<div class="row" style="justify-content:center"><button class="btn" id="rm-x">Got it</button></div>', md => { md.querySelector('#rm-x').onclick = closeModal; });
   }
   $('roomchip').addEventListener('click', e => { e.stopPropagation(); openRoom(); });
@@ -8271,7 +8271,7 @@
       const needH = L.PET_RAR[L.petRarI(pt.r)].grow, leftH = needH * (1 - g);
       return '<div class="petcard r-' + pt.r + (walk ? ' walking' : '') + '"><div class="pimg"><img src="' + petImg(sp, hue) + '" style="width:' + Math.round(PET_SIZE[st] * 100) + '%" alt=""></div><div class="pbody">' +
         '<b>' + petFull(pt) + '</b><small>' + petRarN(pt.r) + ' · ' + (look ? 'Festival pet' : L.PET_STAGE[st].n) + (walk ? ' · <span class="good">Walking with you</span>' : '') + '</small>' +
-        '<small class="pfx">' + (look ? 'Looks only' : L.petBonusText(pt.k, pt.r, st) + (st < 2 ? ' now, ' + L.petBonusText(pt.k, pt.r, 2) + ' grown' : '')) + '</small>' +
+        '<small class="pfx">' + (look ? 'Looks only' : L.petBonusText(pt.k, pt.r, st) + (st < 2 ? ' now, ' + L.petBonusText(pt.k, pt.r, 2) + ' grown' : '')) + '</small>' + (L.petAuraOf(pt, 2) ? '<small class="pfx paura">' + icon('shield') + '<span>' + L.petAuraText(L.petAuraOf(pt, st)) + (st < 2 ? ' now, ' + Math.round(L.petAuraOf(pt, 2) * 100) + '% grown' : '') + '</span></small>' : '') +
         (look || g >= 1 ? '' : '<div class="qbar"><i style="width:' + (g * 100).toFixed(1) + '%"></i></div><small>' + (g >= 1 ? 'Grown' : 'About ' + fmtTime(leftH * 3600) + ' of fighting to grow up' + (walk ? '' : ' (only while walking)')) + '</small>') +
         '<div class="row">' + (walk ? '<button class="btn small ghost" data-petwalk="">Rest at the Hatchery</button>' : '<button class="btn small" data-petwalk="' + pt.id + '">Walk with me</button>') +
         (look || g >= 1 ? '' : '<button class="btn small ghost" data-pettreat="' + pt.id + '"' + (tl <= 0 || (S.dust || 0) < tc ? ' disabled' : '') + '>' + icon('dust') + 'Treat · ' + fmt(tc) + ' Dust</button>') +
@@ -8284,7 +8284,7 @@
       '<h3 class="sub">Nests</h3><div class="nests">' + nh + '</div>' +
       '<h3 class="sub">Eggs <small>' + p.eggs.length + ' / ' + L.PET_EGGS_MAX + '</small></h3>' + eggs +
       '<h3 class="sub">Your pets</h3>' + (pets ? '<div class="pets">' + pets + '</div>' : '<p class="note small">Hatch an egg to raise your first pet.</p>') +
-      '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown. It grows while it fights beside you. Treats grow it half an hour each, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and New Playthrough, and do nothing in the Ember Ring.</p>' +
+      '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown. Epic and Legendary pets also have an aura that blocks part of every hazard room for the whole party. It grows while it fights beside you. Treats grow it half an hour each, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and New Playthrough, and do nothing in the Ember Ring.</p>' +
       '<details class="fold"><summary>Pet Log · ' + cc + ' of ' + (L.PET_KINDS.length * L.PET_RAR.length) + ' grown · +' + (Math.round(cc * L.PET_COLL * 1000) / 10) + '% party damage</summary><p class="note small">Every different pet you raise to Grown (kind and rarity) adds +' + (L.PET_COLL * 100) + '% party damage, whichever pet walks with you.</p>' + logHtml + '</details>' +
       '<details class="fold"><summary>Egg kinds</summary><ul class="eggkinds">' + L.PET_KINDS.map(k => '<li><img src="' + petImg('pet_' + k.id) + '" alt=""><div><b>' + esc(k.egg) + ' · ' + esc(k.pet) + '</b><small>' + L.PET_RAR.map(r => r.n + ' ' + L.petBonusText(k.id, r.id).replace(' ' + k.what, '')).join(' · ') + ' ' + esc(k.what) + '. Hatches in ' + L.PET_RAR.map(r => r.h + 'h').join('/') + '.</small></div></li>').join('') + '</ul></details>';
   }
@@ -8300,7 +8300,7 @@
         const d = t.dataset; HX.msg = '';
         if (d.egg) {
           const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), full = L.petsOf(S).nest.length >= L.petNests(S);
-          $('hatchbody').innerHTML = '<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + '.' : 'A festival pet: looks only.') + '</small></div></div>' +
+          $('hatchbody').innerHTML = '<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + (L.PET_AURA[eg.r] ? ' and an aura that blocks ' + Math.round(L.PET_AURA[eg.r] * 100) + '% of every hazard' : '') + '.' : 'A festival pet: looks only.') + '</small></div></div>' +
             '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? 'Every nest is busy' : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>';
           return;
         }
@@ -8759,8 +8759,9 @@
         L.HAZARDS.map(h => '<b>' + h.name + '</b>: ' + h.say(h.v).replace(/^./, x => x.toLowerCase()) + ' (at floor ' + L.ACT_ONE_END + ')').join('. ') + '.',
         'Everything in the room pays <b>+' + Math.round(L.HAZ_PAY * 100) + '%</b> gold and hero XP. Travelling to a floor always finds it calm; rooms turn up as you walk on.',
         '<b>Paladin’s aura</b>: while a Paladin is standing, the whole party is shielded from ' + Math.round(L.HAZ_AURA * 100) + '% of every hazard. No other class has one, so everyone else needs warded gear.',
+        '<b>Pet aura</b>: a grown Epic pet walking with you blocks ' + Math.round(L.PET_AURA.epic * 100) + '% of every hazard for the whole party, and a Legendary ' + Math.round(L.PET_AURA.legend * 100) + '%.',
         '<b>Warded gear</b>: clearing a room has a ' + Math.round(L.HAZ_DROP * 100) + '% chance to give a ring or armor piece warded against it, up to ' + L.EV_DAY.ward + ' a day. A ring blocks ' + Math.round(L.HAZ_RING * 100) + '% and armor ' + Math.round(L.HAZ_ARMOR * 100) + '% for its wearer, plus ' + Math.round(L.HAZ_UP * 100) + '% per upgrade. Warded gear is bound to your Hold, and resets on a New Playthrough.',
-        'The aura and gear add up, to ' + Math.round(L.HAZ_CAP * 100) + '% at most. The furnace alone never takes anyone below ' + Math.round(L.HAZ_LOW * 100) + '% health, and Lantern Hymn heals in full in a Withering Room.']],
+        'Auras and gear add up, to ' + Math.round(L.HAZ_CAP * 100) + '% at most. The furnace alone never takes anyone below ' + Math.round(L.HAZ_LOW * 100) + '% health, and Lantern Hymn heals in full in a Withering Room.']],
       ['Ambushes', 's:hound,bat,riftling', 'Sometimes 2 to 4 monsters team up and jump the party.', [
         'Shown as <b>Ambush ×2</b> to <b>×4</b>. More health, harder hits, rear first.',
         'Pays several times the gold, better gear odds and extra XP. Luck makes it bigger.']],
@@ -8883,6 +8884,7 @@
         'An egg in a nest hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151.',
         '<b>Drakeling</b> party damage · <b>Shellback</b> party health · <b>Lantern-moth</b> healing · <b>Owlet</b> critical chance · <b>Magpie</b> gear finds · <b>Glow-newt</b> lantern time on guardians.',
         'One pet walks with your party. It gives 40% of its bonus as a Hatchling, 70% when Young and all of it when Grown. It grows as it fights, and Dust treats add half an hour each, 6 a day.',
+        '<b>Epic</b> and <b>Legendary</b> pets also have an aura: grown, it blocks ' + Math.round(L.PET_AURA.epic * 100) + '% or ' + Math.round(L.PET_AURA.legend * 100) + '% of every hazard room for the whole party. Epic eggs turn up from floor 151 and in world boss weekends.',
         'The <b>Pet Log</b> adds +0.3% party damage for every different pet you raise to Grown, up to +9%.',
         '<b>Release</b> a pet you don’t need for Dust. The Pet Log keeps the record and any Grown bonus.',
         'Pets stay through Rekindle and New Playthrough. They can’t be traded and do nothing in the Ember Ring.']],
@@ -9181,6 +9183,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 191, date: 'December 2026', title: 'Pets with auras', items: [
+      'Epic and Legendary pets now have an aura as well as their bonus. Grown, it blocks 8% or 12% of every hazard room for the whole party.',
+      'It works while the pet walks with you, and adds to a Paladin’s aura and warded gear.',
+    ] },
     { v: 189, date: 'December 2026', title: 'The Paladin’s aura', items: [
       'Only Paladins have an aura in hazard rooms now. It shields the whole party from 25% of every hazard, up from 10%.',
       'Every other class gets its protection from warded rings and armor.',
