@@ -1,4 +1,4 @@
-/* lh-build 202612290404 */
+/* lh-build 202612290430 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3751,13 +3751,17 @@
   // The first win over a guardian each descent: s.forge.g is the deepest one beaten since the last Rekindle.
   const forgeFirst = (s, foe, f) => f > (forgeOf(s).g || 0) && !foe.world;
   const setLike = it => !!it.pw || !!it.wr || it.rset != null || !!it.aset || !!it.jset || !!it.set || RARITY.findIndex(r => r.id === it.rar) >= SET_RANK;
+  // Everything that raises gear finds. Drops and the map's odds both use it, so they can't drift apart (29 Dec 2026).
+  const lootMult = s => 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + fishVal(s, 'loot') + titleVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0) + powParty(s, 'loot') + (keeperOn(s) ? KEEPER : 0);
   function dropGear(s, foe, rng, events) {
-    const r = rng || Math.random, f = s.floor, loot = 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + fishVal(s, 'loot') + titleVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0) + powParty(s, 'loot');
+    const r = rng || Math.random, f = s.floor, loot = lootMult(s);
     let it = null;
     const rk = foe.boss ? 'boss' : foe.chest ? 'chest' : foe.elite ? 'elite' : foe.pack ? 'pack' : 'foe';
     if (!foe.goblin && r() < RSET_DROP[rk] * loot) it = rollRegionSet(s, f, r);
     if (!it && foe.boss && !foe.world && f >= ASET_FROM && r() < ASET_BOSS * loot) it = rollAllySet(s, f, r);
-    if (it && it.rset != null) { /* lore and mastery are marked below, only once the piece is really kept */ }
+    // A region or alliance piece is the drop: nothing below may roll over it (Kyvia, 29 Dec 2026: alliance pieces were
+    // replaced by the guardian's ordinary gear, always once gear finds passed +67%). Lore and mastery: packFind.
+    if (it) { /* keep it */ }
     else if (f >= 20 && canUse(s, 'jset') && (foe.boss ? r() < JSET_BOSS * loot : foe.chest ? r() < JSET_CHEST * loot : false)) it = rollJobSet(s, f, r);
     else if (foe.boss) {
       if (f >= 15 && r() < CSET_BOSS * loot) it = rollGear(s, f, { set: true }, r);
@@ -3809,8 +3813,8 @@
       ['Class skills', skBase(s, 'loot') - st - au], ['Luck', st], ['War aura', au], ['Seeker’s Charm', tonicVal(s, 'loot')],
       ['Companion traits', traitVal(s, 'loot')], ['Enchants', enchVal(s, 'loot')], ['Forager at camp', campBonus(s, 'loot')],
     ].filter(x => x[1] > 1e-9);
-    if (keeperOn(s)) parts.push(['Lantern Keeper', KEEPER]);
-    return { parts, total: 1 + parts.reduce((a, x) => a + x[1], 0) };
+    for (const x of [['Pet', petVal(s, 'loot')], ['Title', titleVal(s, 'loot')], ['Hold works', renoVal(s, 'loot')], ['Gilded ring', fxOnW(s, 'g3') ? 0.1 : 0], ['Forged gear', powParty(s, 'loot')], ['Lantern Keeper', keeperOn(s) ? KEEPER : 0]]) if (x[1] > 1e-9) parts.push(x);
+    return { parts, total: lootMult(s) };
   }
   // Every source of hero XP for the character sheet's XP bar: additive bonuses, then the Lantern Keeper multiplier (John, 2026-11-24).
   function xpBonus(s) {
@@ -3834,10 +3838,12 @@
     const ri = regionSetAt(first), rs = {};
     for (const k in RSET_DROP) rs[k] = ri < 0 ? 0 : c(RSET_DROP[k] * m);
     const jsOn = canUse(s, 'jset'), jsB = jsOn && top >= 20 ? c(JSET_BOSS * m) : 0, jsC = jsOn && mid >= 20 ? c(JSET_CHEST * m) : 0;
-    const csB = top >= 15 ? (1 - rs.boss) * (1 - jsB) * c(CSET_BOSS * m) : 0;
+    // Alliance piece: rolled after the region set, before everything else a guardian can drop.
+    const side = ALLY_SETS[sideOf(s)] ? sideOf(s) : null, asR = side && top >= ASET_FROM ? c(ASET_BOSS * m) : 0, noB = (1 - rs.boss) * (1 - asR);
+    const csB = top >= 15 ? noB * (1 - jsB) * c(CSET_BOSS * m) : 0;
     // Plain gear per kind of kill: what is left after the rarer rolls above, times the gear roll and the rarity split.
     const gear = {
-      boss: [(1 - rs.boss) * (1 - jsB) * (1 - (top >= 15 ? c(CSET_BOSS * m) : 0)) * c(0.6 * m), rarOdds(top, 1)],
+      boss: [noB * (1 - jsB) * (1 - (top >= 15 ? c(CSET_BOSS * m) : 0)) * c(0.6 * m), rarOdds(top, 1)],
       chest: [(1 - rs.chest) * (1 - jsC) * c(0.4 * m), rarOdds(mid, 0.5)],
       elite: [(1 - rs.elite) * c(0.15 * m), rarOdds(mid, 0.5)],
       pack: [(1 - rs.pack) * c(0.25 * m), rarOdds(mid, 0.5)],
@@ -3850,8 +3856,12 @@
       const own = s.bag.filter(it => it.rset === ri).map(it => it.slot);
       rows.push({ id: 'rset', rar: 'set', name: REGION_SETS[ri].name, note: 'Region set · 4 pieces' + (own.length ? ' · ' + new Set(own).size + ' found' : ''), src: srcOf(rs) });
     }
+    if (asR) {
+      const own = new Set(s.bag.filter(it => it.aset === side).map(it => it.slot)).size;
+      rows.push({ id: 'aset', rar: 'set', name: ALLY_SETS[side].name, note: 'Alliance Legendary set · 4 pieces' + (own ? ' · ' + own + ' found' : '') + ' · Nexus expeditions ' + Math.round(ASET_EXP * 100) + '%', src: [['Boss', (1 - rs.boss) * asR]] });
+    }
     if (csB) rows.push({ id: 'cset', rar: 'set', name: 'Class set piece', note: 'For a class in your party', src: [['Boss', csB]] });
-    if (jsB || jsC) rows.push({ id: 'jset', rar: 'set', name: 'Job set piece', note: 'Camp job gear', src: srcOf({ boss: (1 - rs.boss) * jsB, chest: (1 - rs.chest) * jsC }) });
+    if (jsB || jsC) rows.push({ id: 'jset', rar: 'set', name: 'Job set piece', note: 'Camp job gear', src: srcOf({ boss: noB * jsB, chest: (1 - rs.chest) * jsC }) });
     for (const r of ['epic', 'rare', 'fine', 'common']) {
       const o = {}; for (const k in gear) o[k] = gear[k][0] * gear[k][1][r];
       rows.push({ id: r, rar: r, name: RARITY.find(x => x.id === r).name + ' gear', note: r === 'common' ? 'Any slot' : 'Any slot' + (AFFIX_CHANCE[r] ? ' · ' + Math.round(AFFIX_CHANCE[r] * 100) + '% carry a job affix' : ''), src: srcOf(o) });
@@ -4180,7 +4190,7 @@
   // One four-piece set per alliance. From floor ASET_FROM, guardians (and Nexus expeditions) can drop a piece of your
   // own alliance's set. 2 pieces: the alliance's own strength (health, damage, gold or healing; all three a little for
   // the Unsworn). 4 pieces: +60% damage and health. Bound to the Hold, like region sets.
-  const ASET_FROM = 311, ASET_BOSS = 0.03, ASET_TWO = 0.25, ASET_FOUR = 0.6;
+  const ASET_FROM = 311, ASET_BOSS = 0.03, ASET_EXP = 0.1, ASET_TWO = 0.25, ASET_FOUR = 0.6;
   const ALLY_SETS = {
     covenant: { name: 'The Unbroken Line', word: 'Unbroken', k: 'hp' },
     radiant: { name: 'The Risen Light', word: 'Risen', k: 'dps' },
@@ -4706,7 +4716,7 @@
       const f = Math.max(1, Math.min(run.o.f, floorCap(s)));
       if (r() < w.rset) { const it = rollRegionSet(s, f, r); if (it) out.items.push(it); }
       if (r() < w.gear) out.items.push(rollGear(s, f, { boost: expDiff(run.o).rw / 4 }, r));
-      if (run.o.k === 'nexus' && r() < 0.1) { const it = rollAllySet(s, Math.max(f, ASET_FROM), r); if (it) out.items.push(it); }
+      if (run.o.k === 'nexus' && r() < ASET_EXP) { const it = rollAllySet(s, Math.max(f, ASET_FROM), r); if (it) out.items.push(it); }
       for (const it of out.items) {
         // full pack: same rules as a monster drop (set pieces are kept or left behind, never sold); gold from a sale counts in out.gold
         // auto-scrap is the player's own rule, not a full pack (John, 2 Dec 2026: "bag full, sold" with a Bag of Holding)
@@ -7667,7 +7677,7 @@
     TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
-    FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
+    FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npMythics, npEarly, npFoeTier, canRejoin, rejoinStory,
