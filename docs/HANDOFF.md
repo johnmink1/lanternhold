@@ -6,6 +6,13 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix after v190: New Playthrough monster numbers, chat words (Kyvia, 29 Dec 2026)
+
+- `npFoeText` stopped at floor 150, so NP+3 said x22 health; monsters keep growing to x40 at floor 300 and x52 at 400 (damage x8.1, x13.8, x17.5). The Skills panel and the start window now give floors 1, 150 and 400; the Guide still said +25% per tier (the rule before v125) and now gives the real numbers; the wiki has a table for all ten tiers. Text only: the scaling itself did not change.
+- Why NP+3 felt like a wall: a tier started before 4 Dec (`npEarly`, Kyvia's NP+2) has no NP+ scaling past floor 150, so floor 300 went from x1 to x40 health while 15k to 25k Embers is about x1.7 damage.
+- Chat starred the "rape" inside "scrape". `OKW` in infra/chat/index.js lists everyday words to leave alone; add new ones there. Server only: John runs infra/deploy/chat-words/server.sh in CloudShell (NOT RUN yet). Mail notes (infra/lambda/mail.js) use the same rule and are not changed.
+- No patch note. Tests: tests/nptext.test.js, tests/ui/npkeep.ui.js, infra/test/chatwords.test.js.
+
 ## Hotfix after v190: alliance Legendary sets drop and show their odds (Kyvia, 28 Dec 2026)
 
 - `dropGear` rolled the alliance piece (floors 311+), then let the guardian's ordinary gear roll replace it. A kept `it` now ends the rolls. Simulated, 60,000 guardians at floor 320: 1.14% before, 2.85% after with no gear-find bonus; 0.81% to 3.86% at +30%; 0% to 5.15% at +70% (past +67% the ordinary roll was certain, so a piece could never drop). Any gear per guardian is unchanged. Pieces lost before are not given back. Nexus expeditions (10%) always worked.
