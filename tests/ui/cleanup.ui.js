@@ -6,7 +6,7 @@ const { chromium, serve, boot, clear, SIZES } = require('./lib');
 SIZES.small = { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true };
 const { suite } = require('../lib');
 const T = suite('cleanup v167');
-const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa', 'tide'); s.hxp = 3e9; s.levels.you = 400; s.maxFloor = s.maxFloorEver = 205; s.floor = 171; s.gold = 4e13; s.dust = 9e6;
+const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa', 'tide'); s.hxp = 3e9; s.levels.you = 400; s.maxFloor = s.maxFloorEver = 205; s.floor = 171; s.gold = 4e13; s.dust = 9e6; s.rglass = 13; s.forge = Object.assign({}, s.forge, { p: 37.6 });
   s.embers = 140; s.emberSpend = 900; s.hold = { barracks: 1, forge: 1 }; const now = Date.now();
   s.pets = { first: now, n: 2, got: {}, walk: null, eggs: [], nest: [{ id: 'e8', k: 'shade', r: 'epic', at: now, warm: now - 13 * 36e5, done: now - 1000 }], list: [] }; return s; };
 const shot = async (pg, n, size) => { if (process.env.SHOTS) { await pg.waitForTimeout(250); await pg.screenshot({ path: process.env.SHOTS + '/' + n + '-' + size + '.png' }); } };
@@ -43,7 +43,8 @@ const shot = async (pg, n, size) => { if (process.env.SHOTS) { await pg.waitForT
     // wallet
     await pg.evaluate(() => document.querySelector('.purse .stat.gold').click()); await pg.waitForTimeout(400);
     const wl = await pg.evaluate(() => { const m = document.getElementById('modal'); return { open: !m.hidden && /Your wallet/.test(m.textContent), rows: m.querySelectorAll('.wrow').length, txt: m.textContent, wide: m.querySelector('.sheet') ? 0 : 0 }; });
-    T.ok(wl.open && wl.rows === 9 && /900/.test(wl.txt) && !/NaN|undefined/.test(wl.txt), `${size}: wallet lists 9 currencies (${wl.rows})`);
+    T.ok(wl.open && wl.rows === 11 && /900/.test(wl.txt) && !/NaN|undefined/.test(wl.txt), `${size}: wallet lists 11 currencies (${wl.rows})`);
+    T.ok(/Rift-glass13/.test(wl.txt) && /Forge parts37 \/ 50/.test(wl.txt), `${size}: wallet shows the Rift-glass and forge parts held`);
     T.ok(!/\bLevel\b/.test(wl.txt), `${size}: wallet has no bare "Level"`);
     await shot(pg, 'wallet', size); await clear(pg);
     // Guide: folded cards, search, ? link

@@ -409,7 +409,7 @@ ref({
     const fmt = (e, v) => e.fmt === 's' ? '+' + (Math.round(v * 10) / 10) + 's' : pct(v, 1);
     return '<h2 id="list">Enchants</h2>' + table(['Enchant', 'Gives', 'Helps', 'Per tier', 'Tier V', 'Cap'], Object.values(L.ENCH).map(e => ['<b>' + esc(e.name) + '</b>', esc(e.what), e.per ? 'Wearer only' : 'Whole party', fmt(e, e.v), fmt(e, e.v * 5), fmt(e, e.cap)])) + '<p>Flow, Leech, Bulwark and Plating help only the hero wearing the item. Rings and trinkets roll Flow and Leech more often, armor and shields roll Bulwark and Plating, and weapons roll Leech. Flow speeds mana regen for healers, mages and necromancers, and stamina regen for rogues and tanks.</p>' +
       '<h2 id="sockets">Sockets</h2><p>Fine items have 1 socket, rare 2, epic 3 and set pieces 2. Items from floor 30 and floor 80 on get one more each, up to 4. Common items get sockets from floor 30. Higher item levels roll higher tiers.</p>' +
-      '<h2 id="disenchant">Disenchanting</h2><p>Disenchant destroys an item and moves one of its enchants into a socket on another item, of any class. Moving an enchant costs Dust: 5 × tier².</p>' +
+      '<h2 id="disenchant">Moving an enchant</h2><p>The Enchanter moves an enchant from a spare item into a socket on another item, of any class. The spare is used up. Moving an enchant costs Dust: 5 × tier².</p>' +
       table(['Tier', 'I', 'II', 'III', 'IV', 'V', 'VI'], [['Dust'].concat([1, 2, 3, 4, 5, 6].map(t => String(L.enchCost({ t }))))], 'small') +
       '<h2 id="dust">Dust</h2><p>Every item you salvage, mass scrap or auto-scrap gives Dust as well as gold. Rarer, deeper and upgraded pieces give more. Rekindling keeps it.</p>' + related(['gear', 'sets']);
   },
