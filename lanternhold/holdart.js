@@ -1,7 +1,8 @@
-/* lh-build 202612290427 */
+/* lh-build 202612291748 */
 /* Lanternhold: the Hold, drawn as one lit street inside the walls (v154, John chose "Lantern Street" 1 Dec 2026).
    LHHold.svg(st) returns the whole scene as an SVG string; ui.js turns it into an image and lays tap targets
    (LHHold.LOTS, in scene units 1200 x 420) over it. st = { np, holdOpen, hold: {barracks, forge, tower, gate, maproom},
+   rank: {forge: 3, ...} (v193, ranks past the first), broke: {forge: 1} (night raids),
    reno: {tower, bath, fire, garden, moth, trim, fount, statue}, hero: class, party: [[class, hue], ...] }.
    Every Act Two building, renovation and decoration changes the picture. Lots keep fixed x ranges, so a building
    only ever replaces its own tent or plot. */
@@ -242,6 +243,17 @@
     if (rn('fount')) { const fx = 590, fy = G + 22; s += '<ellipse cx="' + fx + '" cy="' + (fy + 4) + '" rx="30" ry="6" fill="#000" opacity=".4"/><path d="M' + (fx - 28) + ' ' + fy + 'v-8h56v8a28 6 0 0 1 -56 0z" fill="#6e6c72" filter="url(#tx)"/><ellipse cx="' + fx + '" cy="' + (fy - 8) + '" rx="28" ry="6" fill="#7e7c84"/><ellipse cx="' + fx + '" cy="' + (fy - 8) + '" rx="24" ry="4.5" fill="#2f6f9e"/><ellipse cx="' + (fx - 6) + '" cy="' + (fy - 9) + '" rx="10" ry="1.4" fill="#9fd6ec" opacity=".5"/><rect x="' + (fx - 3) + '" y="' + (fy - 34) + '" width="6" height="26" fill="#7e7c84"/><ellipse cx="' + fx + '" cy="' + (fy - 34) + '" rx="10" ry="3" fill="#7e7c84"/>' + [0, 1, 2, 3, 4, 5, 6].map(q => '<circle cx="' + (fx - 12 + q * 4) + '" cy="' + (fy - 38 + Math.abs(q - 3) * 5) + '" r="1.5" fill="#f5c242"/>').join('') + '<path d="M' + (fx - 2) + ' ' + (fy - 36) + 'q-10 4 -14 22M' + (fx + 2) + ' ' + (fy - 36) + 'q10 4 14 22" stroke="#9fd6ec" stroke-width="1" fill="none" opacity=".7"/>'; }
     if (rn('moth')) s += '<circle cx="186" cy="' + (G - 8) + '" r="14" fill="url(#lampg)"/><ellipse cx="182" cy="' + (G - 8) + '" rx="5" ry="3" fill="#ead9b0" transform="rotate(-25 182 ' + (G - 8) + ')"/><ellipse cx="190" cy="' + (G - 8) + '" rx="5" ry="3" fill="#ead9b0" transform="rotate(25 190 ' + (G - 8) + ')"/><rect x="185.4" y="' + (G - 11) + '" width="1.4" height="6" fill="#5a3a22"/>';
     for (const lx of [234, 386, 532, 812]) s += lampPost(lx, G + 2, 78);
+    // v193 building ranks: a line of gold pennants over the roof, one for each rank past the first
+    const RANK_AT = { barracks: [70, 178, 108], forge: [276, 150, 82], tower: [424, 158, 76], gate: [954, 168, 50], maproom: [842, 176, 96] };
+    for (const id in RANK_AT) { const n = ((st.rank || {})[id] || 1) - 1; if (n < 1 || (st.broke || {})[id]) continue; const [x, y, w] = RANK_AT[id];
+      s += '<path d="M' + x + ' ' + y + 'Q' + (x + w / 2) + ' ' + (y + 12) + ' ' + (x + w) + ' ' + y + '" fill="none" stroke="#c9a040" stroke-width="1.4"/>';
+      for (let i = 0; i < n; i++) { const t = (i + 1) / (n + 1), px = x + w * t, py = y + 24 * t * (1 - t); s += '<path d="M' + f1(px - 6) + ' ' + f1(py) + 'h12l-6 17z" fill="#f0b84a" stroke="#6a4412" stroke-width=".9"/>'; } }
+    // a building broken by a night raid: fire on the roof, smoke, and boards across the door
+    const FIRE_AT = { barracks: [122, 226, 122, 330], forge: [318, 222, 312, 300], tower: [460, 200, 455, 312], gate: [976, 214, 978, 316], maproom: [890, 236, 890, 312] };
+    for (const id in st.broke || {}) { const f = FIRE_AT[id]; if (!f || !has(id)) continue; const [x, y, dx, dy] = f;
+      s += '<circle cx="' + x + '" cy="' + y + '" r="80" fill="url(#warm)"/><g fill="#120b0a" opacity=".55"><circle cx="' + (x + 6) + '" cy="' + (y - 52) + '" r="11"/><circle cx="' + (x + 18) + '" cy="' + (y - 74) + '" r="15"/><circle cx="' + (x + 34) + '" cy="' + (y - 100) + '" r="19"/></g>' +
+        [[-26, 6, .8], [0, 0, 1.15], [26, 8, .75]].map(([a, b, k]) => '<g transform="translate(' + (x + a) + ' ' + (y + b) + ') scale(' + k + ')"><path d="M0 0C-16 -4 -14 -24 -4 -34C-4 -24 4 -26 3 -44C16 -30 18 -6 0 0Z" fill="#f0642a"/><path d="M0 -2C-8 -5 -7 -15 0 -23C7 -14 8 -5 0 -2Z" fill="#ffd25e"/></g>').join('') +
+        '<g stroke="#6a4526" stroke-width="6" stroke-linecap="round"><path d="M' + (dx - 26) + ' ' + (dy + 18) + 'l52 -36M' + (dx - 26) + ' ' + (dy - 18) + 'l52 36"/></g>'; }
     s += '<rect width="' + W + '" height="' + H + '" fill="url(#grade)" style="mix-blend-mode:multiply" opacity=".28" pointer-events="none"/><rect width="' + W + '" height="' + H + '" fill="url(#vig2)" pointer-events="none"/>';
     const pl = []; s = s.replace(/<g class="hplq">.*?<\/g>/g, m => { pl.push(m); return ''; });
     return s + pl.join('') + '</svg>';

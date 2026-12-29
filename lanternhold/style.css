@@ -1,4 +1,4 @@
-/* lh-build 202612290427 */
+/* lh-build 202612291748 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3835,3 +3835,19 @@ body.atench .roomglow{display:none}
 .pcraft{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
 @media (max-width:560px){.fmong img{width:60px;height:60px}.fbulk .btn{flex:1 1 45%}.pcraft{grid-template-columns:1fr}}
 @media (max-width:560px){.fishing .frow{flex-wrap:wrap}.fishing .frow .finfo{flex:1 1 60%}.fishing .frow .fact{flex:1 1 100%;max-width:none;flex-direction:row;justify-content:flex-end;align-items:center}}
+
+/* v193 Hold works rows with ranks, and the night raid bars on the Town page */
+.hwrow{padding:8px 10px;gap:10px;background:rgba(255,220,160,.03)}.hwrow.broke{border-color:#a8432f;background:rgba(168,67,47,.16)}
+.hwpic{width:46px;height:46px;flex:none;border-radius:6px;border:1px solid var(--bronze,#7a5a30);background-repeat:no-repeat}
+.hwlock{flex:none;font-size:12px;line-height:1.3;text-align:right;color:var(--muted,#b3a999)}
+.hwr>summary{list-style:none;cursor:pointer;padding:6px 0 4px}.hwr>summary::-webkit-details-marker,.hwfold>summary::-webkit-details-marker{display:none}
+.hwbar{display:flex;gap:3px}.hwbar i{width:22px;height:5px;border-radius:3px;background:#4a3a2a}.hwbar i.on{background:#f0b84a}
+.hwr ol{margin:2px 0 2px;padding-left:18px;font-size:12px;line-height:1.45;color:var(--muted,#b3a999)}.hwr li.on{color:#f0d9a8}
+.hwfold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;margin-top:12px}.hwfold>summary h3{margin:0}.hwfold>summary small{color:var(--muted,#b3a999);font-size:12px}.hwfold>summary small:after{content:' \25BE'}.hwfold[open]>summary small:after{content:' \25B4'}.hwfold .rglist{margin-top:6px}
+.raidbar{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:8px 11px;border-radius:9px;border:1px solid var(--bronze,#7a5a30);background:rgba(255,220,160,.04);font-size:13px;line-height:1.35}
+.raidbar span{flex:1;min-width:0}.raidbar b{color:#f0c56a}.raidbar small{display:block;font-size:12px;color:var(--muted,#c5b79e)}
+.raidbar.hit{border-color:#a8432f;background:#3a1712}.raidbar.hit b{color:#ffb39c}.raidbar.hit small{color:#e6c3b4}
+.raidbar .btn{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.raidbar .btn svg{width:14px;height:14px}.raidbar+.tplaces{margin-top:10px}
+.expbtns{gap:8px;flex-wrap:wrap;margin:0}
+.expbtns .btn+.btn{margin-left:8px}
+@media(max-width:720px){.hwrow{padding:8px;gap:8px}.hwpic{width:40px;height:40px;background-origin:border-box}}

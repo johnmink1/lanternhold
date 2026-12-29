@@ -9,9 +9,10 @@ const fresh = L => { const s = L.newState(); L.startGame(s, 'multi', 'necro', 'T
   s.hold = { barracks: 1, forge: 1, tower: 1 }; s.reno = { tower: 1 }; s.emberSpend = 4634; s.emberSpent = 9000; return s; };
 const deep = L => { const s = L.newState(); L.startGame(s, 'multi', 'necro', 'Testa', 'unsworn'); s.levels.you = 56; s.maxFloor = s.maxFloorEver = 160; s.floor = 160; s.np = 3;
   s.hold = { barracks: 1, forge: 1, tower: 1 }; s.reno = { tower: 1 }; s.emberSpend = 4634; s.emberSpent = 9000; return s; };
+// v193: a built building shows its rank bar instead of a "Built" tag.
 const works = async pg => { await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.camp = 'hold'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(600);
   await pg.evaluate(() => document.querySelector('#townbox [data-hold=workswin], #townbox [data-hold=works]').click()); await pg.waitForTimeout(500);
-  return pg.evaluate(() => { const m = document.getElementById('modal'); return { txt: m.textContent, built: [...m.querySelectorAll('.rgrow')].filter(r => /Built/.test(r.textContent)).map(r => r.querySelector('b').textContent), buy: m.querySelectorAll('[data-hold]').length }; }); };
+  return pg.evaluate(() => { const m = document.getElementById('modal'); return { txt: m.textContent, built: [...m.querySelectorAll('.rgrow')].filter(r => r.querySelector('.hwbar')).map(r => r.querySelector('b').textContent), buy: m.querySelectorAll('[data-hold]').length }; }); };
 (async () => {
   const { srv, url } = await serve(); const br = await chromium.launch();
   for (const size of ['desktop', 'phone']) {
