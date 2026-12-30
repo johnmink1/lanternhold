@@ -7,7 +7,7 @@ const { suite } = require('../lib');
 const T = suite('foe card');
 // Each case builds its foe with the game's own makers (run in the page with L = rules, S = save, r = random).
 const FOES = [
-  ['between foes', (L, S) => { S.foeGap = Date.now() + 6e4; return null; }],
+  ['between foes', (L, S) => { S.foeGap = Date.now() + 4e3; return null; }],
   ['plain foe', (L, S, r) => { let f; do f = L.makeFoe(S, r); while (f.chest || f.goblin || f.pack || f.lock || f.elite || f.wounded || f.rescue); f.mods = []; f.sp = null; return f; }],
   ['elite', (L, S, r) => { const f = L.spawnEvent(S, 'elite', Date.now(), r) || S.foe; return S.foe; }],
   ['elite, every trick', (L, S, r) => { L.spawnEvent(S, 'elite', Date.now(), r); const f = S.foe; f.mods = Object.keys(L.MODS); f.sp = Object.keys(L.SPECIALS)[0]; f.name = 'Ascendancy Rift-touched Archon of the Long Dark'; return f; }],
