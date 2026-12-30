@@ -1,12 +1,12 @@
 # Lanternhold v195 auto-eat (30 Dec 2026): puts Auto-eat (u.autoeat, 300 Sigils, once per account) on sale.
 # Paste into AWS CloudShell. Only lanternhold-looks changes. Works before or after the v195 game goes live.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live function must be exactly the
+# Code comes from GitHub at commit 1888a964217d3c09a8fc7ee29fa22ef717c79f87 and is checked by md5. The live function must be exactly the
 # version of 27 Nov 2026 (or already this one) BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lheat && cd ~/lheat
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v195/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/1888a964217d3c09a8fc7ee29fa22ef717c79f87/infra/deploy/v195/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-looks.js "${RAW}lanternhold-looks.js" && [ "$(md5sum < lanternhold-looks.js | cut -c1-32)" = "6a4880af1682d847ed411b4c390eed26" ] || { echo "lanternhold-looks: download failed or changed. Stopping; nothing changed."; exit 1; }
 echo "2/3 checking the live code"
