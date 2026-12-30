@@ -40,6 +40,28 @@ John: "the higher a player does New playthrough the more difficult things should
 - **Measured** (`v193-sim.js` in the project files, a year of raids): net income -1.7% with no guards to +0.4% with three in full Rare gear at NP+3; -5.3% to -2.9% at NP+10. A building works 97-99.6% of the time if repaired within 4 hours. Losing the Forge's 3% health stayed inside the noise in fights.
 - All prices and odds are Claude's numbers, John can change them. Call it a "night raid", never a siege: the Siege of the Hold is a separate community event. Tests: `tests/holdranks.test.js`, `tests/raid.test.js`, `tests/ui/holdranks.ui.js`.
 
+## Hotfix after v193: empty floor after a clock ran ahead (John, 29 Dec 2026: "creatures aren't loading for me")
+
+- John's save had `foeGap` (when the next foe steps up) 19 minutes in the future, with `pip.avg.at` and `forge.at` ahead by the same amount: it had been played while a clock ran fast. Nothing spawned and taps did nothing until real time caught up. `tick` now drops any gap over `FOE_GAP_MAX` (5 s; real gaps are 3 s at most).
+- Root cause: `clockSeen` guessed the server clock from the middle of the save request. A request that stalls (most likely the Mac slept mid-save) gives a gap of up to half the stall, so a correct clock was "corrected" about 22 minutes fast until the next save undid it (`lh_clk` back to 0). Answers slower than `CLK_RTT` (20 s) are now ignored.
+- Same cause, second symptom (John: chat said "Message not sent"): the sign-in's expiry (`sess.exp`) was stamped on the fast clock, so for about 21 minutes the game sent a dead token to chat, cloud saves and everything else. All signed-in calls now go through `authFetch`, which renews the sign-in once on a 401 and resends. Use it for any new signed-in call. Test: tests/ui/clock.ui.js.
+- To look at a player's own save without starting a second game: open `/version.json` on the game's domain and read `localStorage['lanternhold.save.v1']`.
+- Test: tests/foegap.test.js.
+
+## Hotfix after v193: Hatchery nests (John's screenshots, 30 Dec 2026)
+
+- "take out" was an unstyled link, so it showed in the browser's dark blue (contrast 1.95 on the panel, now 11). `:where(a[href])` in style.css now makes any link nobody styled gold.
+- A full nest's egg pop-up says when a nest frees up and, before floor 151, when the second one opens.
+- `petNests` reads `maxFloorEver`, which a Rekindle keeps and `startNP` puts back to 1, so a New Playthrough closes the second nest until floor 151 again. An egg already in it kept warming but was not drawn until the first one left. It now stays in sight. The closing itself is unchanged (a mechanic, John's call).
+- Test: tests/ui/nests.ui.js.
+
+## Hotfix after v193: Guild Hall rerolls (Kyvia, 29 Dec 2026: "Rerolling hires never seems to change the three Legendary heroes on hire")
+
+- Offers with `keep` (story Legendaries from `npcLegendArrives`, visiting Unique ones) stay until hired or their `exp`, by design. They now sit in their own "Waiting for you" list under the six rolled hires, which says rerolls never replace them.
+- Real bug: `rollOffers` didn't know who was waiting, so 11% of rerolls (three waiting) dealt a second copy, and 9% of the 4 hour rotations dealt fewer than six. It now takes the kept offers; both are 0. When every lore Legendary is hired, benched or waiting, a Legendary roll is an Epic, as before.
+- A Legendary already dealt by chance when their story beat arrives is now kept too (before, a reroll could take them away).
+- Tests: tests/reroll.test.js, tests/ui/reroll.ui.js.
+
 ## v191 (shipped 29 Dec 2026, PR #223): Fishing (John, 29 Dec 2026)
 
 John: "a thing that levels on its own... gear you equip for it... a tackle box... lures... lots of different fish... length and weight... different poles... ability to enchant poles... a lucky fishing hat... fish rarity"; "leveling fishing allows you to fish in higher level pools in the dungeons... and it increases your chance catch"; "luck also helps fishing... pull gear from fishing... a Mythic set for fishing that you can only get by fishing related things". It ships together with pet auras, the section below (PR #222; John, 29 Dec 2026: "lets wait till we roll out the fishing").

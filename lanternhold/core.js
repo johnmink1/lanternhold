@@ -1,4 +1,4 @@
-/* lh-build 202612300045 */
+/* lh-build 202612301702 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -13,6 +13,7 @@
   const REVIVE_TIME = 15;
   const RETRY_AFTER = 75, WIPE_HOLD = 3;
   const FOE_GAP = 0.75;  // seconds before the next foe steps up, so an overpowered party cannot chain hundreds of kills a second
+  const FOE_GAP_MAX = 5000; // ms: any longer wait for the next foe is a clock mistake, never a real gap
 
   // ---------- classes ----------
   const CLASSES = {
@@ -2939,9 +2940,10 @@
     const cls = CLASS_ORDER[Math.floor(r() * CLASS_ORDER.length)], side = SIDE_ORDER[Math.floor(r() * SIDE_ORDER.length)];
     return { id: 'n' + Math.floor(r() * 36 ** 6).toString(36), name: pool[Math.floor(r() * pool.length)] || 'Hireling', cls, side, rar, hue: Math.round(r() * 300 - 60), need: rar !== 'common' && r() < 0.3 ? 'banner' : null };
   }
-  function rollOffers(s, r) {
+  // `kept` are the offers that stay through a reroll: never deal a second copy of one of them (Kyvia, 29 Dec 2026).
+  function rollOffers(s, r, kept) {
     r = r || Math.random;
-    const out = [], free = LORE_LEGENDS.filter(id => !s.unlocked.includes(id) && !(s.hall.bench || []).some(b => b.id === id));
+    const out = [], free = LORE_LEGENDS.filter(id => !s.unlocked.includes(id) && !(kept || []).some(k => k.id === id) && !(s.hall.bench || []).some(b => b.id === id));
     const tot = NPC_RAR.reduce((a, x) => a + x.w, 0);
     for (let i = 0; i < NPC_OFFERS; i++) {
       let x = r() * tot, rar = NPC_RAR[0];
@@ -2961,7 +2963,7 @@
     const win = Math.floor(now / NPC_ROTATE) * NPC_ROTATE;
     if (s.hall.at !== win || (s.hall.keep || []).length) {
       const kept = (s.hall.offers || []).filter(o => o.keep && !(o.exp && o.exp <= now)).concat(s.hall.keep || []).filter((o, i, a) => !s.unlocked.includes(o.id) && a.findIndex(x => x.id === o.id) === i);
-      if (s.hall.at !== win) { s.hall.at = win; s.hall.rr = 0; s.hall.offers = rollOffers(s).filter(o => !kept.some(k => k.id === o.id)).concat(kept); const u = s.hero && uniqGuildRoll(s, Math.random, now); if (u) s.hall.offers.push(u); }
+      if (s.hall.at !== win) { s.hall.at = win; s.hall.rr = 0; s.hall.offers = rollOffers(s, null, kept).concat(kept); const u = s.hero && uniqGuildRoll(s, Math.random, now); if (u) s.hall.offers.push(u); }
       else s.hall.offers = s.hall.offers.filter(o => !kept.some(k => k.id === o.id)).concat(kept);
       s.hall.keep = [];
     }
@@ -2970,12 +2972,13 @@
   const npcRerollCost = s => npcDust(s, 25) * (1 + ((s.hall && s.hall.rr) || 0));
   function npcReroll(s) {
     const h = hallState(s), c = npcRerollCost(s); if ((s.dust || 0) < c) return false;
-    s.dust -= c; s.npcDust = (s.npcDust || 0) + c; h.rr = (h.rr || 0) + 1; h.offers = rollOffers(s).concat((h.offers || []).filter(o => o.keep)); qEv(s, 'reroll'); return true;
+    s.dust -= c; s.npcDust = (s.npcDust || 0) + c; h.rr = (h.rr || 0) + 1; const kept = (h.offers || []).filter((o, i, a) => o.keep && a.findIndex(x => x.keep && x.id === o.id) === i); h.offers = rollOffers(s, null, kept).concat(kept); qEv(s, 'reroll'); return true;
   }
   // A lore companion's story beat: they wait at the Guild Hall as a Legendary hire, kept on offer until hired.
   function npcLegendArrives(s, id) {
     const h = hallState(s);
-    if (s.unlocked.includes(id) || h.offers.some(o => o.id === id)) return;
+    if (s.unlocked.includes(id)) return;
+    const on = h.offers.find(o => o.id === id); if (on) { on.keep = 1; return; } // already dealt by chance: now they stay
     h.offers.push({ id, rar: 'legendary', legend: 1, keep: 1 });
   }
   // kind: 'sign' (takes a roster spot, hourly wage) or 'short' (2 hours, paid up front, no spot needed).
@@ -6162,6 +6165,9 @@
     s.minions = s.minions.filter(m => m.until > now && m.hp > 0);
     if (!alive(s).length) return; // nobody to fight
     if (nexusOn(s)) return; // the Nexus Guardian holds the floor: the foe behind it waits and nothing lands
+    // A gap is 3 s at most. A longer one was stamped by a device whose clock ran ahead, and the room stood empty until
+    // this clock caught up (John, 29 Dec 2026: 19 minutes on floor 40).
+    if ((s.foeGap || 0) > now + FOE_GAP_MAX) s.foeGap = 0;
     if ((s.foeGap || 0) > now) return; // the next foe is still on its way
     if (!s.foe) { rollRoom(s, now, rng, events); s.foe = (!xmOn(s, now) && (thistleFoe(s, now, rng) || mercyFoe(s, now, rng))) || makeFoe(s, rng); if (s.foe.cage) events && events.push({ type: 'cage', name: s.foe.name }); if (s.foe.wounded || s.foe.rescue) events && events.push({ type: 'mercy', kind: s.foe.wounded ? 'wounded' : 'rescue', who: s.foe.who || s.foe.rescue }); if (s.foe.pack) events && events.push({ type: 'pack', n: s.foe.pack, name: s.foe.name }); }
     if (s.retryAt && !s.autoAdvance && now >= s.retryAt && !xmOn(s, now)) {

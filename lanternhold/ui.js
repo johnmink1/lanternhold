@@ -1,4 +1,4 @@
-/* lh-build 202612300045 */
+/* lh-build 202612301702 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -12,13 +12,16 @@
   // Date.now(), so moving the device clock forward opened Acts Two to Four early and finished Expeditions at once.
   // Each cloud save answers with the server's time; when the device is CLK_MAX or more off, the gap is kept in lh_clk
   // and the page reloads once so every timer starts on the server's clock (an honest clock is never touched).
-  const realNow = Date.now.bind(Date), CLK_MAX = 120e3;
+  const realNow = Date.now.bind(Date), CLK_MAX = 120e3, CLK_RTT = 20e3;
   let clkOff = 0;
   try { const c = Math.round(+localStorage.getItem('lh_clk') || 0); if (Math.abs(c) >= CLK_MAX && Math.abs(c) < 3e10) clkOff = c; } catch (e) {}
   if (clkOff) Date.now = () => realNow() + clkOff;
   // srv: the server's time in an answer; t0: realNow() when the request left. Returns true when the page will reload.
   function clockSeen(srv, t0) {
     if (!(srv > 0) || !(t0 > 0)) return false;
+    // The gap is only known to within half the round trip. A save caught mid-flight by a sleeping computer came back
+    // 40 minutes later and turned a correct clock 22 minutes fast (John, 29 Dec 2026): judge quick answers only.
+    if (Math.abs(realNow() - t0) > CLK_RTT) return false;
     const off = srv - (t0 + realNow()) / 2, want = Math.abs(off) >= CLK_MAX ? Math.round(off) : 0;
     if (Math.abs(want - clkOff) < CLK_MAX) return false;
     try { localStorage.setItem('lh_clk', String(want)); } catch (e) { return false; }
@@ -2305,7 +2308,10 @@
       '<div class="npcstat"><span data-tip="Half that while you are away.">Wages <b>' + fmt(wph) + ' gold/h</b></span>' + (() => { const rl = L.wageRelief(S); return '<span data-tip="' + esc('Takes a share off every hire\u2019s wage, up to ' + Math.round(L.WAGE_RELIEF_MAX * 100) + '%. ' + (rl.parts.length ? rl.parts.map(p => p[0] + ' ' + Math.round(p[1] * 100) + '%').join(', ') + '. ' : '') + 'Earn more with all three mastery stars in a region (' + Math.round(L.WAGE_RELIEF_MAST * 100) + '% each), Charisma and a Quartermaster at camp.') + '">Wage relief <b>' + Math.round(rl.total * 100) + '%</b></span>'; })() + '<span data-tip="What your party brings home each hour while you are away. You earn more while you play.">Away income <b>' + fmt(away) + ' gold/h</b></span>' + ((S.owed || 0) >= 1 ? '<span class="warn">Owed <b>' + fmt(S.owed) + '</b></span>' : '') + '<span>New faces in <b>' + fmtTime(next) + '</b></span>' +
       '<button class="btn small ghost" data-npcreroll' + ((S.dust || 0) >= rr ? '' : ' disabled') + '>New faces now · ' + fmt(rr) + ' Dust</button></div>' +
       (full ? '<p class="note">Every companion spot is taken. Let someone go from the Campfire, or take a 2 hour contract.</p>' : '') +
-      '<div class="board npcoffers">' + h.offers.map(o => npcCard(o, false)).join('') + '</div>';
+      '<div class="board npcoffers">' + h.offers.filter(o => !o.keep).map(o => npcCard(o, false)).join('') + '</div>';
+    // Offers a reroll leaves alone get their own list, so New faces now visibly changes everyone above it (Kyvia, 29 Dec 2026).
+    const wait = h.offers.filter(o => o.keep);
+    if (wait.length) x += '<h4 class="npcbh">Waiting for you</h4><p class="note">These Legendaries came to find you. New faces never replace them: they stay until you hire them' + (wait.some(o => o.exp) ? ', or until the time on their card runs out' : '') + '.</p><div class="board npcwait">' + wait.map(o => npcCard(o, false)).join('') + '</div>';
     const uqs = Object.keys(L.UNIQ_QUESTS).map(id => [id, L.uniqQuest(S, id)]).filter(q => q[1] && !q[1].done);
     if (uqs.length) x += '<h4 class="npcbh">Side quests</h4><div class="uqlist">' + uqs.map(([id, q]) => { const m = L.memberById(id); return '<div class="uqrow"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><div><b>' + esc(q.name) + '</b><small>Step ' + (q.step + 1) + ' of ' + q.steps + ': ' + esc(q.text) + ' (' + fmt(Math.max(0, q.have)) + '/' + fmt(q.n) + ')</small><small>Reward: ' + esc(m.name) + ' joins you, free. ' + uqPerk(id) + '</small></div></div>'; }).join('') + '</div>';
     if (h.bench.length) x += '<h4 class="npcbh">On the bench</h4><p class="note">Hires who left in the last 3 days. They come back at the level they left, for half the price.</p><div class="board">' + h.bench.map(o => npcCard(o, true)).join('') + '</div>';
@@ -4907,7 +4913,7 @@
         // v142 hotfix: a Hardcore hero saved from another device shows here too, and loads without the new-run warning.
         if (!HCS && !h && CL && signedIn()) (async () => { try {
           const tok = await idToken(); if (!tok) return;
-          const r = await fetch(CL.api.replace(/\/$/, '') + '/save?hc=1&peek=1', { headers: { Authorization: tok } });
+          const r = await authFetch(CL.api.replace(/\/$/, '') + '/save?hc=1&peek=1', { headers: { Authorization: tok } });
           if (r.status !== 200) return;
           hcok = true; try { localStorage.setItem('lh_hcok', '1'); } catch (e) {}
           const b = md.querySelector('#sl-h'); if (!b) return;
@@ -5650,6 +5656,16 @@
     try { takeTokens(await cognito('InitiateAuth', { AuthFlow: 'REFRESH_TOKEN_AUTH', AuthParameters: { REFRESH_TOKEN: sess.refresh } })); return sess.id; }
     catch (e) { if (e.code === 'NotAuthorizedException') { sess = null; storeSess(); paintAccount(); } return null; }
   }
+  // Every signed-in call goes through here. A 401 means the sign-in ran out sooner than this device thought (its clock
+  // moved), so renew it once and send the call again. Before, chat and cloud saves failed until the device's own
+  // expiry time came round (John, 29 Dec 2026). The server refuses a 401 before doing anything, so nothing runs twice.
+  async function authFetch(url, opt) {
+    const r = await fetch(url, opt), used = opt.headers.Authorization;
+    if (r.status !== 401 || !signedIn()) return r;
+    if (sess.id === used) sess.exp = 0;
+    const tok = await idToken(); if (!tok || tok === used) return r;
+    return fetch(url, Object.assign({}, opt, { headers: Object.assign({}, opt.headers, { Authorization: tok }) }));
+  }
   // v153: keep = the page is closing or going to the background. A keepalive request still reaches the server after the
   // tab closes or a phone freezes the page (browsers allow up to 64 KB for it), so the last minute of play is not left behind.
   async function api(method, body, path, keep) {
@@ -5658,8 +5674,8 @@
     const url = CL.api.replace(/\/$/, '') + hcq(path || '/save'), opt = { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: js };
     let r;
     // a browser that refuses keepalive here (an older one, before the CORS check) sends it the usual way instead
-    if (keep && js && js.length < KEEP_MAX) { try { r = await fetch(url, Object.assign({ keepalive: true }, opt)); } catch (e) { r = null; } }
-    if (!r) r = await fetch(url, opt);
+    if (keep && js && js.length < KEEP_MAX) { try { r = await authFetch(url, Object.assign({ keepalive: true }, opt)); } catch (e) { r = null; } }
+    if (!r) r = await authFetch(url, opt);
     if (r.status === 404) return null;
     if (r.status === 409 && !path) { const j = await r.json().catch(() => ({})); if (j.error === 'reset') playerReset(); if (j.error === 'moved') elsewhere(); if (j.error === 'held') heldSave(); if (j.error === 'hcback' || j.error === 'hcslot') heldSave(j.error); }
     if (!r.ok) throw new Error('cloud ' + r.status);
@@ -5761,7 +5777,7 @@
   async function hcServerOk() {
     try {
       const tok = await idToken(); if (!tok) return null;
-      const r = await fetch(CL.api.replace(/\/$/, '') + '/save?hc=1&peek=1', { headers: { Authorization: tok } });
+      const r = await authFetch(CL.api.replace(/\/$/, '') + '/save?hc=1&peek=1', { headers: { Authorization: tok } });
       const j = await r.json().catch(() => ({}));
       return (r.ok || r.status === 404) ? j.hc === 1 : null;
     } catch (e) { return null; }
@@ -6156,7 +6172,7 @@
   let prof = null, warList = null, warAt = 0;
   async function papi(method, path, body) {
     const tok = await idToken(); if (!tok) throw Object.assign(new Error('Sign in first.'), { code: 'auth' });
-    const r = await fetch(CL.api.replace(/\/$/, '') + hcq(path), { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await authFetch(CL.api.replace(/\/$/, '') + hcq(path), { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error || ('server ' + r.status)), { code: j.error || r.status });
     return j;
@@ -7041,7 +7057,7 @@
   }
   async function adminApi(method, path, body) {
     const tok = await idToken(); if (!tok) throw new Error('Sign in first.');
-    const r = await fetch(CL.api.replace(/\/$/, '') + path, { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await authFetch(CL.api.replace(/\/$/, '') + path, { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.status === 403 ? 'This account is not an admin.' : j.error === 'self' ? 'You cannot ban yourself.' : j.error === 'player' ? 'That player has not played since bans were added, so their account cannot be found yet.' : j.error === 'name' ? 'The name you typed does not match the hero.' : 'The server said no (' + r.status + ').');
     return j;
@@ -7512,7 +7528,7 @@
   const roomKey = () => chat.ch + (chat.ch === 'party' ? ':' + (chat.leader || 'mine') : '');
   async function chatCall(method, path, body) {
     const tok = await idToken(); if (!tok) throw Object.assign(new Error('signed out'), { status: 401 });
-    const r = await fetch(CL.api.replace(/\/$/, '') + hcq(path), { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await authFetch(CL.api.replace(/\/$/, '') + hcq(path), { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error || 'chat'), { status: r.status, code: j.error });
     return j;
@@ -8320,14 +8336,15 @@
     const p = L.petsOf(S), now = Date.now(), nests = L.petNests(S), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S);
     if (!L.hatchOpen(S)) return '<p class="note">The Hatchery opens at hero level ' + L.PET_HLV + '. Your first egg is waiting for you there.</p>';
     let nh = '';
-    for (let i = 0; i < nests; i++) {
+    // A New Playthrough closes the second nest until floor 151, but an egg already in it keeps warming and stays in sight.
+    for (let i = 0; i < Math.max(nests, p.nest.length); i++) {
       const e = p.nest[i];
       if (!e) { nh += '<div class="nest empty"><div class="nbowl"></div><b>Empty nest</b><small>' + (p.eggs.length ? 'Tap an egg below to warm it here.' : 'Find eggs on guardians, in chests and on expeditions.') + '</small></div>'; continue; }
       const left = e.done - now, kd = L.petKind(e.k), [sp, hue] = eggSpr(e.k), pct = Math.max(0, Math.min(100, (1 - left / L.hatchMs(e)) * 100));
       nh += '<div class="nest r-' + e.r + (left <= 0 ? ' ready' : '') + '"><div class="nbowl"><img class="' + (left <= 0 ? 'wob' : '') + '" src="' + petImg(sp, hue) + '" alt=""></div><b>' + petRarN(e.r) + ' ' + esc(kd.egg) + '</b>' +
-        (left <= 0 ? '<button class="btn small" data-hatch="' + e.id + '">' + icon('egg') + 'Hatch it</button>' : '<div class="qbar"><i style="width:' + pct.toFixed(1) + '%"></i></div><small>Hatches in ' + fmtTime(left / 1000) + ' · <a href="#" data-unnest="' + e.id + '">take out</a></small>') + '</div>';
+        (left <= 0 ? '<button class="btn small" data-hatch="' + e.id + '">' + icon('egg') + 'Hatch it</button>' : '<div class="qbar"><i style="width:' + pct.toFixed(1) + '%"></i></div><small>Hatches in ' + fmtTime(left / 1000) + ' · <button type="button" class="linkbtn" data-unnest="' + e.id + '">take out</button></small>') + '</div>';
     }
-    if (nests < 2) nh += '<div class="nest locked"><div class="nbowl"></div><b>Second nest</b><small>Opens in Act Two (floor ' + L.PET_NEST2 + ').</small></div>';
+    if (Math.max(nests, p.nest.length) < 2) nh += '<div class="nest locked"><div class="nbowl"></div><b>Second nest</b><small>Opens in Act Two (floor ' + L.PET_NEST2 + ').</small></div>';
     const eggs = p.eggs.length ? '<div class="eggrow">' + p.eggs.map(e => eggTile(e, 'data-egg="' + e.id + '"')).join('') + '</div>' : '<p class="note small">No eggs waiting. Up to ' + L.EV_DAY.egg + ' a day turn up on guardians (2%), in treasure chests (1%) and on Hard, Deadly and Legendary expeditions (10%). Every world boss weekend you fought in also brings one.</p>';
     const pets = p.list.map(pt => {
       const kd = L.petKind(pt.k), st = L.petStage(pt), g = L.petGrowPct(pt), walk = p.walk === pt.id, [sp, hue] = petSpr(pt.k), look = !L.PET_KINDS.some(x => x.id === pt.k);
@@ -8363,9 +8380,11 @@
         const t = e.target.closest('[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-petfree],[data-petgo],[data-eggscrap],[data-eggnest],[data-hxname]'); if (!t) return; e.preventDefault();
         const d = t.dataset; HX.msg = '';
         if (d.egg) {
-          const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), full = L.petsOf(S).nest.length >= L.petNests(S);
+          const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), nst = L.petsOf(S).nest, n1 = L.petNests(S), full = nst.length >= n1, one = n1 < 2 && nst.length < 2,
+            dn = nst.map(x => x.done).sort((a, b) => a - b), wait = full ? dn[nst.length - n1] - Date.now() : 0; // two eggs in one open nest: both must go
           $('hatchbody').innerHTML = '<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + (L.PET_AURA[eg.r] ? ' and an aura that blocks ' + Math.round(L.PET_AURA[eg.r] * 100) + '% of every hazard' : '') + '.' : 'A festival pet: looks only.') + '</small></div></div>' +
-            '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? 'Every nest is busy' : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>';
+            (full ? '<p class="note small">' + (dn[0] <= Date.now() ? 'An egg in a nest is ready to hatch. Hatch it first to make room.' : (one ? 'Your nest is' : 'A nest is') + ' free in ' + fmtTime(wait / 1000) + '. You can take an egg out sooner, but its warming starts over.') + (n1 < 2 ? ' A second nest opens in Act Two (floor ' + L.PET_NEST2 + ').' : '') + '</p>' : '') +
+            '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? (one ? 'Your nest is busy' : 'Every nest is busy') : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>';
           return;
         }
         if (d.hxname === 'back') { paint(); return; }
@@ -8929,7 +8948,7 @@
         'Iron Covenant <b>+15% health</b>. Radiant Ascendancy <b>+12% damage</b>. Devouring Tide <b>+15% gold</b>. Mercy Corps <b>+15% healing</b>. Unsworn <b>+5%</b> to all three.',
         '<b>Banner kin</b>: each party member under your banner makes the perk 40% stronger.']],
       ['NPC Guild', 'i:crown', 'Hire more companions for gold or Dust, and pay them by the hour. Town, Guild, Hire.', [
-        'Six hires are on offer and new faces arrive every <b>4 hours</b>. <b>New faces now</b> rerolls them for Dust. Prices follow your gold income, and some hires need a hero level, a floor or your banner.',
+        'Six hires are on offer and new faces arrive every <b>4 hours</b>. <b>New faces now</b> rerolls those six for Dust. Legendaries under <b>Waiting for you</b> came through the story or are visiting, and rerolls never replace them. Prices follow your gold income, and some hires need a hero level, a floor or your banner.',
         'Rarity: <b>Common, Uncommon, Rare, Epic, Legendary</b>. For the same gold an Epic is about 5x a Rare, and a Legendary 13x or more. Rarer hires also work camp jobs better and draw a bigger wage.',
         '<b>Sign on</b> takes a companion spot and pays a wage every hour, even while you are away. <b>2 h</b> is a short contract: paid up front, no wage, no spot needed (up to 2 at once).',
         'All wages together never pass your income. If your gold runs dry for an hour of wages, the priciest hire sits out and comes back once you can pay.',
