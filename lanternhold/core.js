@@ -1,4 +1,4 @@
-/* lh-build 202612301838 */
+/* lh-build 202612301909 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3391,7 +3391,7 @@
     if (fx.strip && s.foe) s.foe.ward = 0;
     let d = 0;
     if (fx.burst) { const c = CLASSES[heroCls(s)]; d = Math.max(c.dps, 1) * scale(s, 'you') * partyMult(s) * gearMult(s, 'you', 'dps') * (1 + sk(s, 'dps')) * fx.burst * (1 - hazCut(s, 'you', 'gloom')) * wbMult(s, 'you'); }
-    events && events.push({ type: 'ability', id: 'you', cls: heroCls(s), name: ab.name, dmg: d || undefined });
+    events && events.push({ type: 'ability', id: 'you', cls: heroCls(s), name: ab.name, fx: ab.fx, dmg: d || undefined });
     if (d) damageFoe(s, d, now, null, events, 'you');
     return true;
   }

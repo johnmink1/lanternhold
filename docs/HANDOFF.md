@@ -6,6 +6,21 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v198: new hit and spell effects (John, 30 Dec 2026: "i like that. lets implement it and use that going forward")
+
+House rule from John: every new class, ability, monster move or fight event gets an effect in this style. No plain specks or thin lines.
+
+- `lanternhold/fx.js` (`window.LHFx`, called `HFX` in ui.js; the `FX` in ui.js is the fishing window) draws tinted pictures from the Kenney Particle Pack (CC0, credit optional). The 21 pictures (28 KB) sit inside the file; `infra/tools/fx-images.py` rebuilds them and adds more. Display only: it never touches the save, damage or timing.
+- **How to add an effect:**
+  - A new class: its colour in `CLASSES` is enough for a blade swing. If it throws something, add `class: 'palette'` to `BOLT`. Give its first ability a function in `CAST` (without one it gets a circle in the class colour).
+  - A new learned ability: nothing to do if its `fx` keys are already in `DOES` (heal, shield, fury, rally, vuln, strip, burst, cleanse, pouch). For a new key, add it to `DOES`. core.js sends the keys along in the `ability` event.
+  - A new monster move: one line in `MOVE`, `id: [stream | ground | fall | strike, palette]`. Colours are in `PAL`.
+  - Anything else: `burst(x, y, n, colours)` in ui.js, or a new function built from `add`, `sparks`, `embers`, `glow`, `ring`, `smoke`, `circle`, `rise`, `pillar`, `lick`.
+  - Then `SHOTS=dir node tests/ui/fx.ui.js` checks and photographs every ability and move, and fails if a monster move has no effect.
+- **Slow devices:** `HFX.pace` draws fewer pieces when frames run under about 24 a second, and goes back to the simple effects for that visit if that isn't enough. At most 260 pieces at once; the full critical burst shows about three times a second at most. Settings has a switch ("Full hit and spell effects", per device, `lh_fx`); it starts off for people who ask their device for reduced motion.
+- Measured (frames a second, before to after): computer 60 to 60, calm and in the busiest fight. Simulated weak phone (a quarter of the speed and no graphics chip, so worse than a real one): calm 48 to 35, busiest 38 to 15 before the pace control finishes. No real phone was measured.
+- Also fixed: ability names over the fight ("Lantern Hymn") sat in a dark box, because the text shared a class name with the ability buttons.
+
 ## v197 (shipped 30 Dec 2026, PR #233, together with v196): forged upgrades cost gold and parts (John, 30 Dec 2026)
 
 John: "upgrading forged items should cost scrap as well so gold + scrap". Read as forge parts, the material spare gear breaks down into (the game has no item called scrap).
