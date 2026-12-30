@@ -1,4 +1,4 @@
-/* lh-build 202612301909 */
+/* lh-build 202612301910 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -9534,6 +9534,7 @@
       'Hits, critical strikes, bolts, abilities, guardian moves and monster defeats all have new effects.',
       'Guardian moves now show where they come from. Damage and timing are unchanged.',
       'On an older phone the game draws fewer of them by itself. Settings can switch back to the simple ones.',
+      'Borrowed heroes get hungry too in NP+4, and your own hunger no longer weakens your hero in friends’ parties.',
     ] },
     { v: 197, date: 'December 2026', title: 'Forged upgrades take parts', items: [
       'Upgrading a forged piece now costs forge parts as well as gold. Each step takes more than the last.',
