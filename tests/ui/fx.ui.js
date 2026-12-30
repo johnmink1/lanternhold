@@ -30,6 +30,9 @@ const hold = pg => pg.evaluate(() => { const D = window.LHDebug, S = D.S; clearI
     // a real wind-up: light gathers, then it lands
     const wd = await pg.evaluate(async () => { const { S } = window.LHDebug; window.__sp = 1; S.foe.sp = 'breath'; S.foe.atk = 5; S.foe.spWind = null; S.foe.spAt = Date.now() + 1500; let seen = 0; for (let i = 0; i < 14; i++) { await new Promise(r => setTimeout(r, 100)); if (S.foe.spWind) seen = Math.max(seen, LHFx.count); } window.__sp = 0; return seen; });
     T.ok(wd > 0, `${size}: a winding-up move shows (${wd})`);
+    // a splash picks its hero only when it lands, so nobody is pointed at while it winds up
+    const aim = await pg.evaluate(async () => { const { S } = window.LHDebug, w = LHFx.windup, o = {}; LHFx.windup = (...a) => { o[a[2]] = Math.max(o[a[2]] || 0, a[5].length); return w(...a); }; window.__sp = 1; for (const k of ['acid', 'breath']) { S.foe.sp = k; S.foe.spWind = null; S.foe.spAt = Date.now() + 1000; await new Promise(r => setTimeout(r, 900)); } window.__sp = 0; LHFx.windup = w; return o.acid + ',' + o.breath; });
+    T.ok(aim === '0,5', `${size}: a splash winds up without a target, a breath aims at the party (${aim})`);
     // a tap, and a storm that never outgrows its limit
     const box = await (await pg.$('#arena')).boundingBox(); await pg.waitForTimeout(1200); await pg.evaluate(() => LHFx.clear());
     if (size === 'phone') await pg.touchscreen.tap(box.x + box.width * 0.72, box.y + box.height * 0.5); else await pg.mouse.click(box.x + box.width * 0.72, box.y + box.height * 0.5);
@@ -52,5 +55,12 @@ const hold = pg => pg.evaluate(() => { const D = window.LHDebug, S = D.S; clearI
     T.ok(await pg.evaluate(() => !document.getElementById('modal').hidden && /New hit and spell effects/.test(document.getElementById('modal').innerText)), `${size}: What's new opens on an old save`); if (D) await pg.screenshot({ path: `${D}/whatsnew-${size}.png` });
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
   }));
+  // reduced motion starts with them off, also where the browser blocks saved settings
+  for (const blocked of [false, true]) {
+    const ctx = await br.newContext({ reducedMotion: 'reduce' }), pg = await ctx.newPage();
+    if (blocked) await pg.addInitScript(() => { const g = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { if (k === 'lh_fx') throw new Error('blocked'); return g.call(this, k); }; });
+    await pg.goto(url); await pg.waitForFunction(() => window.LHFx && window.LHFx.on !== undefined); await pg.waitForTimeout(500);
+    T.ok(await pg.evaluate(() => LHFx.on === false), `reduced motion starts with them off${blocked ? ', storage blocked' : ''}`); await ctx.close();
+  }
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,4 +1,4 @@
-/* lh-build 202612301910 */
+/* lh-build 202612301914 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -329,7 +329,7 @@
 
   // Hit and spell effects (fx.js, v198). Everything below falls back to the older specks when they are switched off.
   const HFX = window.LHFx, fxFeet = p => ({ x: p.x + 12, y: p.y + 32 });
-  const fxWant = () => { try { const v = localStorage.getItem('lh_fx'); return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
+  const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
   HFX.on = fxWant();
   const fxLive = () => partyLayout().filter(p => !S.down[p.id]);
   const fxFoe = () => ({ x: foeAnim.cx || W * FOE_X, y: foeAnim.cy || H * 0.55, w: foeAnim.w || 48, h: foeAnim.h || 48 });
@@ -1194,9 +1194,10 @@
       else if (p) particles.push({ x: p.x + 6 + Math.random() * 12, y: p.y + 20, vx: 0, vy: -30, life: 0.7, age: 0, c: '#9be87a', s: 1, float: true });
     }
 
-    // a special winding up: light gathers at the monster, and a breath starts just before it lands
+    // a special winding up: light gathers at the monster, and a breath starts just before it lands.
+    // A splash picks its hero only when it lands, so it gets no target to pour at yet.
     const wdg = foe && foe.spWind && foe.sp, wsp = wdg && L.SPECIALS[foe.sp];
-    if (wsp && HFX.live) { const m = fxMouth(), t = spTarget(), lv = fxLive(); HFX.windup(m.x, m.y, foe.sp, wsp.dot, (foe.spAt - nowMs) / 1000, (wsp.kind === 'pos' ? lv.filter(p => p.id === t) : wsp.kind === 'all' ? lv : lv.slice(0, 2)).map(fxFeet), dt); }
+    if (wsp && HFX.live) { const m = fxMouth(), t = spTarget(), lv = fxLive(); HFX.windup(m.x, m.y, foe.sp, wsp.dot, (foe.spAt - nowMs) / 1000, (wsp.kind === 'pos' ? lv.filter(p => p.id === t) : wsp.kind === 'all' ? lv : []).map(fxFeet), dt); }
     HFX.draw(ctx, false, R);
 
     for (let i = particles.length - 1; i >= 0; i--) {
