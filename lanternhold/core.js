@@ -1,4 +1,4 @@
-/* lh-build 202612301918 */
+/* lh-build 202612301926 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3766,9 +3766,9 @@
     { id: 'dawn',   cls: 'paladin', name: 'Oath of the First Dawn', pieces: { main: 'Dawnbreaker', chest: 'Dawnplate', neck: 'Dawn Reliquary' },
       two: '+20% healing', three: 'Oath of Dawn shields 45% instead of 30%', lore: 'Worn by the knights who carried the first lantern down, before anyone knew what it was for.' },
     { id: 'trail',  cls: 'ranger', name: 'The Long Trail', pieces: { main: 'Pathfinder’s Bow', chest: 'Trailworn Leathers', neck: 'Wayfinder’s Compass' },
-      two: '+20% damage', three: 'Marked Volley marks for 25% instead of 15%', lore: 'Made for the scouts who mapped the stair by torchlight. The compass points down, always, and nobody has fixed it.' },
+      two: '+20% damage', three: 'Party buff: the wearer’s Marked Volley marks for 25% instead of 15%', lore: 'Made for the scouts who mapped the stair by torchlight. The compass points down, always, and nobody has fixed it.' },
     { id: 'troupe', cls: 'bard',   name: 'The First Troupe', pieces: { main: 'Hearthsong Lute', chest: 'Motley of the Troupe', neck: 'Bell of the Last Call' },
-      two: '+25% damage', three: 'Crescendo lifts your song to 4 times instead of 3', lore: 'Six players went down with the first bearers to keep their spirits up. The songs came back even when the players did not.' },
+      two: '+25% damage', three: 'Party buff: the wearer’s Crescendo lifts the song to 4 times instead of 3', lore: 'Six players went down with the first bearers to keep their spirits up. The songs came back even when the players did not.' },
   ];
   // Job sets help a companion's camp job. They drop rarely from guardians and chests from floor 20.
   const JOB_SETS = {
@@ -7100,18 +7100,18 @@
     { id: 'paladin4', name: 'Dawnwalker’s Greaves', rar: 'rare', cls: 'paladin', slot: 'feet', k: { cd: 0.15 }, fx: 'Oath of Dawn recovers 15% sooner' },
     { id: 'paladin5', name: 'Helm of the Long Dawn', rar: 'epic', cls: 'paladin', slot: 'head', k: { dur: 0.4 }, fx: 'Oath of Dawn lasts 40% longer' },
     { id: 'paladin6', name: 'Token of the Kept Promise', rar: 'legend', cls: 'paladin', slot: 'neck', g: 170, k: { raise: 1 }, fx: 'Oath of Dawn also lifts one fallen ally back up' },
-    { id: 'ranger1', name: 'Quiver of Heavy Shafts', rar: 'rare', cls: 'ranger', slot: 'off', k: { pow: 0.25 }, fx: 'Marked Volley hits 25% harder' },
-    { id: 'ranger2', name: 'Boots of the Unseen Path', rar: 'epic', cls: 'ranger', slot: 'feet', k: { cd: 0.2 }, fx: 'Marked Volley recovers 20% sooner' },
-    { id: 'ranger3', name: 'Echo of the Horn', rar: 'legend', cls: 'ranger', slot: 'main', ty: 'bow', g: 180, k: { twice: 0.6 }, fx: 'Marked Volley strikes a second time for 60% damage' },
-    { id: 'ranger4', name: 'Ring of the Last Arrow', rar: 'rare', cls: 'ranger', slot: 'ring', k: { exec: 0.4 }, fx: 'Marked Volley hits 40% harder on a foe below half health' },
-    { id: 'ranger5', name: 'Hawk’s Red Eye', rar: 'epic', cls: 'ranger', slot: 'neck', k: { mark: 0.08 }, fx: 'A marked foe takes 8% more damage on top' },
-    { id: 'ranger6', name: 'The Bottomless Quiver', rar: 'legend', cls: 'ranger', slot: 'off', g: 190, k: { third: 1 }, fx: 'Every third Marked Volley hits for double damage' },
-    { id: 'bard1', name: 'Book of Long Verses', rar: 'rare', cls: 'bard', slot: 'off', k: { dur: 0.25 }, fx: 'Crescendo lasts 25% longer' },
-    { id: 'bard2', name: 'Doublet of Kind Words', rar: 'epic', cls: 'bard', slot: 'chest', k: { mend: 0.12 }, fx: 'Crescendo heals the party for 12% more' },
-    { id: 'bard3', name: 'Lute of the Rising Song', rar: 'legend', cls: 'bard', slot: 'main', ty: 'lute', g: 200, k: { swell: 1 }, fx: 'Crescendo lifts your song one step further: 4 times instead of 3, or 5 with the full class set' },
-    { id: 'bard4', name: 'Shoes of the Quick Jig', rar: 'rare', cls: 'bard', slot: 'feet', k: { cd: 0.15 }, fx: 'Crescendo recovers 15% sooner' },
-    { id: 'bard5', name: 'Cap of the Hushed Hall', rar: 'epic', cls: 'bard', slot: 'head', k: { shield: 0.15 }, t: 8, fx: 'Crescendo also shields the party from 15% of damage for 8s' },
-    { id: 'bard6', name: 'Bell of the Encore', rar: 'legend', cls: 'bard', slot: 'neck', g: 210, k: { raise: 1 }, fx: 'Crescendo also lifts one fallen ally back up' },
+    { id: 'ranger1', name: 'Quiver of Heavy Shafts', rar: 'rare', cls: 'ranger', slot: 'off', k: { pow: 0.25 }, fx: 'The wearer’s Marked Volley hits 25% harder' },
+    { id: 'ranger2', name: 'Boots of the Unseen Path', rar: 'epic', cls: 'ranger', slot: 'feet', k: { cd: 0.2 }, fx: 'The wearer’s Marked Volley recovers 20% sooner' },
+    { id: 'ranger3', name: 'Echo of the Horn', rar: 'legend', cls: 'ranger', slot: 'main', ty: 'bow', g: 180, k: { twice: 0.6 }, fx: 'The wearer’s Marked Volley strikes a second time for 60% damage' },
+    { id: 'ranger4', name: 'Ring of the Last Arrow', rar: 'rare', cls: 'ranger', slot: 'ring', k: { exec: 0.4 }, fx: 'The wearer’s Marked Volley hits 40% harder on a foe below half health' },
+    { id: 'ranger5', name: 'Hawk’s Red Eye', rar: 'epic', cls: 'ranger', slot: 'neck', k: { mark: 0.08 }, fx: 'Party buff: a foe marked by the wearer takes 8% more damage on top' },
+    { id: 'ranger6', name: 'The Bottomless Quiver', rar: 'legend', cls: 'ranger', slot: 'off', g: 190, k: { third: 1 }, fx: 'Every third Marked Volley from the wearer hits for double damage' },
+    { id: 'bard1', name: 'Book of Long Verses', rar: 'rare', cls: 'bard', slot: 'off', k: { dur: 0.25 }, fx: 'Party buff: the wearer’s Crescendo lasts 25% longer' },
+    { id: 'bard2', name: 'Doublet of Kind Words', rar: 'epic', cls: 'bard', slot: 'chest', k: { mend: 0.12 }, fx: 'Party buff: the wearer’s Crescendo heals the party for 12% more' },
+    { id: 'bard3', name: 'Lute of the Rising Song', rar: 'legend', cls: 'bard', slot: 'main', ty: 'lute', g: 200, k: { swell: 1 }, fx: 'Party buff: the wearer’s Crescendo lifts the song one step further: 4 times instead of 3, or 5 with the full class set' },
+    { id: 'bard4', name: 'Shoes of the Quick Jig', rar: 'rare', cls: 'bard', slot: 'feet', k: { cd: 0.15 }, fx: 'The wearer’s Crescendo recovers 15% sooner' },
+    { id: 'bard5', name: 'Cap of the Hushed Hall', rar: 'epic', cls: 'bard', slot: 'head', k: { shield: 0.15 }, t: 8, fx: 'Party buff: the wearer’s Crescendo also shields the party from 15% of damage for 8s' },
+    { id: 'bard6', name: 'Bell of the Encore', rar: 'legend', cls: 'bard', slot: 'neck', g: 210, k: { raise: 1 }, fx: 'Party buff: the wearer’s Crescendo also lifts one fallen ally back up' },
   ];
   const RECIPE_BY = Object.fromEntries(RECIPES.map(x => [x.id, x]));
   const recipeOf = it => (it && it.pw && RECIPE_BY[it.pw]) || null;
