@@ -39,6 +39,7 @@ John: "the higher a player does New playthrough the more difficult things should
 
 - From NP+4 a party with no meal active has 10% less damage and health, 2 points more each tier (22% at NP+10). `hunger(s)` cuts `partyMult` and `maxHpOf`; any meal cancels it. It reads `npFoeTier`, like the marks and hazards. Fishing must be open (hero level 5). The Ember Ring is fought on the server and never sees it.
 - The Hungry chip over the fight (`coldchip`, `paintCold`) opens the reason and the kitchen. A party can eat 2 hours ahead with the first pantry and 8 with the biggest, and auto-eat (v195) goes on while away. Time away is paid through `awayGold`, so only the unfed hours are cut.
+- Borrowed player heroes are cut by the host's hunger, once, after the `GUEST_CAP` limit (`guestK` works the cap out as if fed); healing is not cut. `buildCard` leaves the owner's own hunger off the card. Fixed after v196 shipped (Codex on PR #233).
 - Measured with a meal that has no fight bonus against none (10 minutes, 24 seeds, five heroes, calm floors): kills an hour NP+4 floor 51 -4%, floor 101 -5% for a strong party and -24% for one at its limit; NP+10 -13% to -17%. No falls either way.
 - Tests: tests/fishing.test.js, tests/ui/fishing.ui.js.
 

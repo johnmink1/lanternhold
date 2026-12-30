@@ -1,4 +1,4 @@
-/* lh-build 202612301838 */
+/* lh-build 202612301902 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1482,7 +1482,7 @@
     let c = gkCache.v[id];
     if (c == null) {
       gkCache.v[id] = { d: 1, h: 1 }; // guards re-entry while your own numbers are worked out
-      const yd = s.hero ? steadyDps(s, 'you') : 0, yh = s.hero ? maxHpOf(s, 'you') : 0;
+      const fed = 1 - hunger(s), yd = s.hero ? steadyDps(s, 'you') / fed : 0, yh = s.hero ? maxHpOf(s, 'you') / fed : 0; // the cap as if fed: hunger is taken off once, where the card is used
       c = gkCache.v[id] = { d: bp.d > 0 ? Math.max(0, Math.min(1, GUEST_CAP * yd / bp.d)) : 1, h: bp.h > 0 ? Math.max(0, Math.min(1, GUEST_CAP * yh / bp.h)) : 1 };
     }
     return kind === 'd' ? c.d : kind === 'h' ? c.h : Math.min(c.d, c.h);
@@ -1544,7 +1544,7 @@
   const scale = (s, id) => { const m = memberById(id), L = lvl(s, id); return Math.pow(L * milestoneMult(L, m.rar ? npcRar(m.rar).g : null) * TIER[m.tier].stat * (id === 'you' ? HERO_T[heroRar(s)].st : m.player ? 1 : (m.pow || NPC_POWER)), POW); };
 
   function maxHpOf(s, id) {
-    const bp = cardOf(s, id); if (bp) return Math.max(1, bp.h * guestK(s, id, 'h'));
+    const bp = cardOf(s, id); if (bp) return Math.max(1, bp.h * guestK(s, id, 'h') * (1 - hunger(s)));
     const m = memberById(id);
     return Math.max(1, CLASSES[m.cls].hp * scale(s, id) * (1 - hunger(s)) * (1 + relicVal(s, 'ward')) * (1 + petVal(s, 'php') + fishVal(s, 'php')) * (1 + titleVal(s, 'php')) * (1 + masteryVal(s, 'hp')) * (1 + EMBER_HP * s.embers) * npBonus(s) * gearMult(s, id, 'hp') * sidePerk(s, 'hp') * (1 + campBonus(s, 'hp')) * (1 + sk(s, 'php') + (id === 'you' ? sk(s, 'hp') : 0)) * (1 + renoVal(s, 'hp') + (fxOnW(s, 'globe') ? 0.05 : 0) + (fxOnW(s, 'g2') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)));
   }
@@ -1568,7 +1568,7 @@
   function memberDps(s, id, now) {
     if (!id || s.down[id] || !lvl(s, id)) return 0;
     const bp = cardOf(s, id);
-    if (bp) { const cc = s.cc && ccOf(s, id, now); return bp.d * guestK(s, id, 'd') * (cc ? (cc.k === 'stun' ? 0 : CC.disarm.dmg) : 1) * (1 - ghostSap(s, 'dps', now)) * (1 - hazCut(s, id, 'gloom')) * wbMult(s, id); }
+    if (bp) { const cc = s.cc && ccOf(s, id, now); return bp.d * guestK(s, id, 'd') * (1 - hunger(s)) * (cc ? (cc.k === 'stun' ? 0 : CC.disarm.dmg) : 1) * (1 - ghostSap(s, 'dps', now)) * (1 - hazCut(s, id, 'gloom')) * wbMult(s, id); }
     const m = memberById(id), c = CLASSES[m.cls];
     let d = c.dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps');
     if (id === 'you') { d *= (HERO_DPS[m.cls] || 1) * Math.max(0.05, 1 + sk(s, 'dps')); const fu = fxOn(s, 'fury', now); if (fu) d *= fu; }
@@ -2832,7 +2832,7 @@
   // so the price can't be lowered by unseating companions and doesn't swing mid-fight (v119 fix, John 25 Nov 2026).
   function steadyDps(s, id) {
     if (!id || !lvl(s, id)) return 0;
-    const bp = cardOf(s, id); if (bp) return bp.d * guestK(s, id, 'd');
+    const bp = cardOf(s, id); if (bp) return bp.d * guestK(s, id, 'd') * (1 - hunger(s));
     const m = memberById(id); if (!m) return 0;
     let d = CLASSES[m.cls].dps * scale(s, id) * partyMult(s) * gearMult(s, id, 'dps');
     if (id === 'you') d *= (HERO_DPS[m.cls] || 1) * (1 + sk(s, 'dps'));
@@ -4871,8 +4871,8 @@
   // Your own hero's card, without the bonuses that come from your own borrowed heroes or the Lantern Keeper.
   function buildCard(s) {
     if (!s.hero || !lvl(s, 'you')) return null;
-    const f = friendMult(s) * keeperMult(s);
-    return { d: steadyDps(s, 'you') / f / (1 + leadBonus(s)), h: maxHpOf(s, 'you'), hl: CLASSES[heroCls(s)] && CLASSES[heroCls(s)].heal ? healPerSec0(s, 'you') / f / pathHeal(s) : 0, pc: pierceOf(s, 'you'), t: npTier(s) };
+    const f = friendMult(s) * keeperMult(s), fed = 1 - hunger(s); // your own hunger stays home: the party you visit has its own
+    return { d: steadyDps(s, 'you') / f / fed / (1 + leadBonus(s)), h: maxHpOf(s, 'you') / fed, hl: CLASSES[heroCls(s)] && CLASSES[heroCls(s)].heal ? healPerSec0(s, 'you') / f / pathHeal(s) : 0, pc: pierceOf(s, 'you'), t: npTier(s) };
   }
   // A newer card or level for a hero already in your party (from the Players Guild). The game asks for fresh cards
   // every GUEST_REFRESH and on each camp return (John, 26 Nov 2026: no more dismiss and re-invite to update them).
