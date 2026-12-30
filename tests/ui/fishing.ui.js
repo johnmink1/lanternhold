@@ -59,5 +59,16 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     await S(() => { window.LHDebug.openTitles(); document.querySelector('#codexseg [data-cx="stats"]').click(); }); await pg.waitForTimeout(200); T.ok(/Fishing level\d+Cooking level\d+/.test(await S(() => document.getElementById('ledger').textContent)), size + ': so does the Stats list');
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
   }
+  // v195: signed in, buying auto-eat: refused while the server doesn't sell it, then bought, spent and switched on
+  { let sold = false, own = ['f.plain'], bal = 320; const tok = 'a.' + Buffer.from(JSON.stringify({ sub: 'u1', email: 'a@b.c', exp: 9e9 })).toString('base64') + '.c', buys = [];
+    const api = async (r, u, body) => { const J = (o, c) => r.fulfill({ status: c || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(o) }).then(() => 1);
+      if (r.request().method() === 'OPTIONS') return J({}); if (/cognito/.test(u)) return J({ AuthenticationResult: { IdToken: tok, AccessToken: 'x', ExpiresIn: 3600 } });
+      if (/\/profile(\?|$)/.test(u)) return J({ bal, own, pf: null, wl: '', wv: false });
+      if (/\/wardrobe(\?|$)/.test(u) && r.request().method() === 'POST') { buys.push(JSON.parse(body).buy); if (!sold) return J({ error: 'item' }, 400); bal -= 300; own = own.concat('u.autoeat'); return J({ v: 2, bal, own, wd: {} }); } };
+    const { ctx, pg, errs } = await boot(br, url, 'phone', mk, { api, ls: { 'lanternhold.session.v1': { refresh: 'r', id: tok, exp: 9e12, email: 'a@b.c' } } }), S = f => pg.evaluate(f); await pg.waitForTimeout(2500); await clear(pg);
+    await S(() => { window.LHDebug.S.fish.meal = null; const t = document.getElementById('townbox'), b = document.createElement('button'); b.dataset.hold = 'cook'; t.appendChild(b); b.click(); }); await pg.waitForTimeout(500);
+    await S(() => document.querySelector('[data-f=auto]').click()); await pg.waitForSelector('#ae-buy'); await shot(pg, 'autoeat-buy'); await pg.click('#ae-buy'); await pg.waitForTimeout(500); T.ok(buys.length === 1 && await S(() => !window.LHDebug.S.autoeat && !document.querySelector('#ae-buy').disabled && !window.LH.fishMeal(window.LHDebug.S)), 'not on sale yet: nothing is bought');
+    sold = true; await pg.click('#ae-buy'); await pg.waitForTimeout(1800); T.ok(buys.length === 2 && buys[1] === 'u.autoeat' && bal === 20 && await S(() => window.LHDebug.S.autoeat === true && !!window.LH.fishMeal(window.LHDebug.S) && document.querySelector('[data-fnoauto]').checked), 'bought once, back in the kitchen, and the party eats');
+    T.ok(!errs.length, 'no page errors (' + errs.join('; ') + ')'); await ctx.close(); }
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);
 })();
