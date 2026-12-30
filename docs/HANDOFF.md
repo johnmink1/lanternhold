@@ -24,6 +24,13 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - To look at a player's own save without starting a second game: open `/version.json` on the game's domain and read `localStorage['lanternhold.save.v1']`.
 - Test: tests/foegap.test.js.
 
+## Hotfix after v193: Hatchery nests (John's screenshots, 30 Dec 2026)
+
+- "take out" was an unstyled link, so it showed in the browser's dark blue (contrast 1.95 on the panel, now 11). `:where(a[href])` in style.css now makes any link nobody styled gold.
+- A full nest's egg pop-up says when a nest frees up and, before floor 151, when the second one opens.
+- `petNests` reads `maxFloorEver`, which a Rekindle keeps and `startNP` puts back to 1, so a New Playthrough closes the second nest until floor 151 again. An egg already in it kept warming but was not drawn until the first one left. It now stays in sight. The closing itself is unchanged (a mechanic, John's call).
+- Test: tests/ui/nests.ui.js.
+
 ## Hotfix after v193: Guild Hall rerolls (Kyvia, 29 Dec 2026: "Rerolling hires never seems to change the three Legendary heroes on hire")
 
 - Offers with `keep` (story Legendaries from `npcLegendArrives`, visiting Unique ones) stay until hired or their `exp`, by design. They now sit in their own "Waiting for you" list under the six rolled hires, which says rerolls never replace them.
