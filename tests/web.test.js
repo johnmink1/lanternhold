@@ -12,7 +12,7 @@ const mk = cls => { const s = L.newState(); L.startGame(s, 'multi', cls, 'Test',
   for (const c of L.HERO_CLASSES) { const s = mk(c); T.ok(L.webOwned(s, L.WEB_START(c)) && L.canLearn(s, L.WEB_START(c)) === 'max', c + ' owns its start for free'); }
   let near = 1e9; for (let i = 0; i < L.WEB_LIST.length; i++) for (let j = i + 1; j < L.WEB_LIST.length; j++) { const a = L.WEB_LIST[i], b = L.WEB_LIST[j]; near = Math.min(near, Math.hypot(a.x - b.x, a.y - b.y)); }
   T.ok(near >= 28, 'nodes never overlap on the map (closest ' + Math.round(near) + ')');
-  const abil = L.WEB_LIST.filter(k => k.ab).map(k => k.ab.id); T.ok(new Set(abil).size === abil.length && abil.length === 36, '36 abilities, ids unique');
+  const abil = L.WEB_LIST.filter(k => k.ab).map(k => k.ab.id); T.ok(new Set(abil).size === abil.length && abil.length === 48, '48 abilities, ids unique');
 }
 { // learning walks outward from your start
   const s = mk('mage');

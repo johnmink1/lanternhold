@@ -20,6 +20,22 @@ John: "a special pet attack that has a long cooldown. each pet with their own ab
 - Measured, toughest guardian beaten against the same party with no pet (Mage party with Tank, Healer, Rogue and Necromancer, Legendary Grown pet, floors 75 and 150, 14 to 24 fights a step, about 2% noise). Before, then with the attack, then pet level 50 and a full +10 found Mythic set: Drakeling 1.10, 1.13, 1.22 to 1.26; Owlet 1.00, 1.02 to 1.04, 1.04 to 1.06; Glow-newt 1.09 to 1.14, 1.14 to 1.24, 1.27 to 1.35. Shellback and Lantern-moth change nothing for a party the lantern timer stops, and add 1 to 4% without a Tank and Healer. Farming floor 41 (3 hours each): kills, gold and gear an hour within 5% of before, mostly noise.
 - Tests: tests/petatk.test.js, tests/ui/petatk.ui.js.
 
+## v199: the Ranger and the Bard, two Sigil classes (John, 30 Dec 2026: "a ranger (archer), and a bard (party buffs). These need to be unlocked via sigils")
+
+John set the two classes and that Sigils unlock them. John set the price too: 500 Sigils each (30 Dec, "bard and ranger at 500 sigil"; the Paladin stays 1,000). Abilities, songs and all numbers are Claude's choice; John can change them.
+
+- **Unlock:** `PAID_CLASS` in core.js, `c.ranger` / `c.bard` in looks.js CAT, shop rows and unlock windows built from `PAID_CLASS`. heroes.js checks the wallet for any class in `PAID`. Hero only: `CLASS_ORDER` (companions) is unchanged.
+- **Ranger:** stamina, physical, leather, 10% dodge. Marked Volley strikes for `VOLLEY_SEC` 8 seconds of damage and marks the foe through the shared `fx.vuln` (15%, 25% with the class set, 6s). It never replaces a stronger mark.
+- **Bard:** mana, magic, leather. `SONGS`: one always plays while the Bard stands (`singing`), kept as `s.song`: Valor +10% party damage, Shelter 8% less damage taken, Solace 0.4% healing a second. Crescendo multiplies it by `swellK` (3, 4 with the class set) for 8s and heals 10%. The steady song sits in `partyMult`, the swell in `memberDps`, `soak` and the regen tick, and by uptime in `steadyPartyDps`. `buildCard` divides it out, so a borrowed Bard brings no song. Rallying Light: `LEAD.bard` 20%. The switch is `#songbar` in the fight column.
+- **Skill Web:** the first six classes keep the inner ring and every node, price and link (tests/ranger-bard.test.js checks). Later classes hang off the end of a crossroads: `WEB_OUT` (Ranger past Healer and Rogue, Bard past Necromancer and Paladin). A ninth class can take another crossroads the same way.
+- **Gear:** bow, crossbow, quiver, lute, drum, songbook; sets `trail` and `troupe`; 6 Forge recipes each (Legendaries from guardians 180 to 210).
+- **Effects:** `CAST.ranger`, `CAST.bard` and `FX.note` in fx.js; the Ranger's arrows are drawn in ui.js.
+- **Design rule:** both classes meet the marks that already grow with NP+ (Stoneskin cuts the Ranger's hits, Spellproof the Bard's). No new NP+ mechanic was added.
+- **Measured** (toughest guardian beaten, Mage hero = 100, same Tank, Rogue, Mage and Necromancer beside every hero): floor 25 Rogue 112, Ranger 104, Bard 101, Necromancer 94, Paladin 94; floor 75 Bard 97, Rogue 94, Ranger 81, Necromancer 80, Paladin 75; floor 150 Ranger 74, Bard 72, Rogue 69, Necromancer 65, Paladin 56. With a Healer in the party instead of the Rogue the Bard is at 90, 82 and 59.
+- **Ember Ring:** `RBASE`, `NATURE`, six skills each, only with effect kinds old clients can draw. Equal gear, duels: free ability only Ranger 49%, Bard 53%; full loadouts Ranger 47%, Bard 48%. NPC teams stay on the first six classes (`NPC_CLS`), so this week's Gauntlet doesn't change.
+- **Server:** `infra/deploy/v199/server.sh` (looks, heroes, hof, mail, market, arena). NOT RUN: needs John's go and CloudShell, BEFORE the game ships. Without it buying fails with nothing spent.
+- Two weeks after it ships: how many players bought either, and where their floors and Ring win rates land.
+
 ## v198 (shipped 30 Dec 2026, PR #235, bundles the borrowed-hero hunger fix #234): new hit and spell effects (John, 30 Dec 2026: "i like that. lets implement it and use that going forward")
 
 House rule from John: every new class, ability, monster move or fight event gets an effect in this style. No plain specks or thin lines.
@@ -34,6 +50,17 @@ House rule from John: every new class, ability, monster move or fight event gets
 - **Slow devices:** `HFX.pace` draws fewer pieces when frames run under about 24 a second, and goes back to the simple effects for that visit if that isn't enough. At most 260 pieces at once; the full critical burst shows about three times a second at most. Settings has a switch ("Full hit and spell effects", per device, `lh_fx`); it starts off for people who ask their device for reduced motion.
 - Measured (frames a second, before to after): computer 60 to 60, calm and in the busiest fight. Simulated weak phone (a quarter of the speed and no graphics chip, so worse than a real one): calm 48 to 35, busiest 38 to 15 before the pace control finishes. No real phone was measured.
 - Also fixed: ability names over the fight ("Lantern Hymn") sat in a dark box, because the text shared a class name with the ability buttons.
+## Design rule: gear helps its wearer only, unless it says "Party buff" (John, 30 Dec 2026; in v199, PR #237)
+
+John: "need to make sure things like this state and only apply to the wearer. unless stated 'party buff'", with a picture of the Ring of Old Bones.
+
+- Text: every power, set bonus and enchant names the wearer ("The wearer’s skeletons have 50% more health") or starts with "Party buff:". Gold, gear finds, hero XP, lantern time, critical hits (taps) and forge parts have no single wearer, so they are party buffs. New gear must follow this: tests/wearer.test.js checks recipes, class sets, Curios, Gilded rings and enchants.
+- Class powers work only on their own class (`powOn` in core.js). Before, a Rogue in Heart of the Hymn set off its party damage with every Backstab. The item card says "Only works on a Healer" where other classes can wear the piece.
+- Warding (`ENCH.g`) protects its wearer only (John picked this on a card, 30 Dec 2026). It was the one fight bonus that reached the whole party without saying so.
+- The alliance health set said "party health" but only ever helped its wearer; the text is fixed, the bonus unchanged.
+- Measured (simulated, five heroes in Epic gear with random enchants, floor 60, 6 seeds x 15 minutes): the party's shared Warding was 16%. A party at its limit falls 45 times an hour, was 24; one a little stronger 1.3, was 0; a strong one 0 both ways. Kills an hour stay within 3%. A Rogue and a Necromancer wearing other classes' trinkets lose 12% damage; gear on its own class is unchanged.
+- Client only, no AWS. The Ember Ring does not use these.
+
 
 ## v197 (shipped 30 Dec 2026, PR #233, together with v196): forged upgrades cost gold and parts (John, 30 Dec 2026)
 

@@ -8,7 +8,7 @@ const db = new D.DynamoDBClient({}), { HEROES: H, WALLETS: W } = process.env;
 // r.a, r.b and r.c are the three extra campfire spots (L.ROSTER_ITEMS, L.ROSTER_COST in core.js), bought once each.
 // u.autoeat is Auto-eat for cooked meals (L.AUTOEAT_ITEM, L.AUTOEAT_COST in core.js), bought once.
 const CAT = Object.fromEntries(('k.none0 k.ember250 k.frost250 k.wild250 k.dusk250 k.ivory300 k.obsidian400 k.gilded600 k.rift800 k.sworn1200 k.verdant300 k.dawn500 k.scout99999 ' +
-  'l.ember0 l.moon150 l.wisp150 l.rose150 l.rift300 l.sun400 l.soul500 l.void600 l.hearth250 l.aurora300 r.a300 r.b300 r.c300 c.paladin1000 u.autoeat300 ' +
+  'l.ember0 l.moon150 l.wisp150 l.rose150 l.rift300 l.sun400 l.soul500 l.void600 l.hearth250 l.aurora300 r.a300 r.b300 r.c300 c.paladin1000 c.ranger500 c.bard500 u.autoeat300 ' +
   'b.none0 b.delver0 b.covenant200 b.radiant200 b.tide200 b.mercy200 b.unsworn200 b.ember350 b.frost350 b.rift500 b.crown750 b.lantern1000 b.grove350 b.dawn400').split(' ').map(x => { const m = x.match(/^(.+?)(\d+)$/); return [m[1], +m[2]]; }));
 // Items that come only with a store pack (v139 Starter pack outfit), never sold for Sigils.
 const NOBUY = new Set(['k.scout']);

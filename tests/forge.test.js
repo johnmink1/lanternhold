@@ -77,8 +77,8 @@ const add = (s, o) => { const it = Object.assign({ uid: 'x' + s.bag.length + Mat
   { const [a, b] = go('mage6'); T.ok(near(L.memberDps(a.s, 'you', 1e12 + 9e5), L.memberDps(b.s, 'you', 1e12 + 9e5) * 1.5) && near(L.memberDps(a.s, 'you', a.at), L.memberDps(b.s, 'you', b.at)), 'Everburning Coal works only between storms'); }
   { const [a, b] = go('necro6'); T.ok(near(L.memberDps(a.s, 'you', a.at), L.memberDps(b.s, 'you', b.at) * 1.6) && near(L.memberDps(a.s, 'you', a.at + 9e6), L.memberDps(b.s, 'you', b.at + 9e6)), 'the Ledger counts standing skeletons'); }
   for (const id of ['mage6', 'necro6']) { const [a, b] = go(id); T.ok(L.steadyPartyDps(a.s) > L.steadyPartyDps(b.s), id + ' counts for away income'); }
-  T.ok(L.RECIPES.length === 41 && ['rare', 'epic', 'legend'].every(r => L.HERO_CLASSES.every(c => L.RECIPES.filter(x => x.cls === c && x.rar === r).length === 2)), 'two recipes per class and rarity');
-  T.ok(L.RECIPES.filter(x => x.rar === 'legend').every(x => x.g % 5 === 0 && L.isBossFloor(x.g)) && new Set(L.RECIPES.filter(x => x.g).map(x => x.g)).size === 12, 'twelve Legendary recipes on twelve guardian floors');
+  T.ok(L.RECIPES.length === 53 && ['rare', 'epic', 'legend'].every(r => L.HERO_CLASSES.every(c => L.RECIPES.filter(x => x.cls === c && x.rar === r).length === 2)), 'two recipes per class and rarity');
+  T.ok(L.RECIPES.filter(x => x.rar === 'legend').every(x => x.g % 5 === 0 && L.isBossFloor(x.g)) && new Set(L.RECIPES.filter(x => x.g).map(x => x.g)).size === 16, 'sixteen Legendary recipes on sixteen guardian floors');
 }
 { // finds: once a minute, only from the right foes, and certain after twice the odds
   const s = mk(), f = L.forgeOf(s), no = () => 0.999, boss = { boss: true }; let now = 1e12; s.floor = 120;

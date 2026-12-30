@@ -80,7 +80,7 @@ function cleanLine(x, t, lax) {
   return out;
 }
 // A row as the fight engine wants it: three fighters, or the hero alone for duels.
-const MATE = { tank: 'Shieldbearer', healer: 'Mender', rogue: 'Knife', mage: 'Emberhand', necro: 'Gravecaller', paladin: 'Oathsworn' };
+const MATE = { tank: 'Shieldbearer', healer: 'Mender', rogue: 'Knife', mage: 'Emberhand', necro: 'Gravecaller', paladin: 'Oathsworn', ranger: 'Pathfinder', bard: 'Troubadour' };
 function team(x) {
   const own = new Map(x.gi.map(g => [g[0], g]));
   return x.tm.map(e => { const g = e.g.map(u => own.get(u)).filter(Boolean); return e.you ? { hero: 1, id: 'you', n: x.n, c: x.c, g, o: e.o, sk: x.sk, lo: x.lo } : { id: e.k || e.c, n: e.n || MATE[e.c], c: e.c, g, o: e.o }; });
@@ -152,7 +152,7 @@ const tpub = x => ({ ...(x.hc ? { hc: 1 } : {}), id: x.id, n: x.n, c: x.c, sd: x
 const npub = x => ({ id: x.id, n: x.n, npc: 1, dif: x.dif, champ: x.champ || 0, ll: x.ll, fe: x.fe, bp: x.bp, t: x.t.map(fpub) });
 const SKILLS = F.SK.map(s => ({ id: s.id, c: s.c, k: s.k, n: s.n, fx: s.fx, v: s.v, cd: s.cd || 0 }));
 const TEAM = { pos: F.TPOS };
-const MATCH = { beats: { tank: [], healer: [], rogue: [], mage: [], necro: [], paladin: [] }, adv: 0, why: {}, nature: F.NATURE };
+const MATCH = { beats: { tank: [], healer: [], rogue: [], mage: [], necro: [], paladin: [], ranger: [], bard: [] }, adv: 0, why: {}, nature: F.NATURE };
 const CATALOG = { base: F.RBASE, fam: FAM, sig: SIG, step: F.STEP, forged: F.FORGED, upmax: F.UPMAX, upst: F.UPST, price: PRICE, scrap: SCRAP, max: GMAX, order: F.ORDER, iron: IRON };
 // NPC teams beaten today and the champion beaten this week.
 const beaten = (x, now) => { const a = x.nw || {}; return (a.d === F.dayOf(now) ? a.t || [] : []).concat(a.w === F.weekOf(now) ? ['w'] : []); };

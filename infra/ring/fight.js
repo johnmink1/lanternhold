@@ -56,7 +56,7 @@ function gearFx(gs) {
 // Rogue's average win rate 73% -> 56% with only its free ability and 67% -> 51% over all loadouts; Necromancer vs Rogue 29% -> 57%.
 const ROGUE_CRIT = 1.65;
 // Each class's nature, always on. Same keys as the passives below.
-const NATURE = { tank: { armor: .1 }, healer: { regen: .01, armor: .06 }, rogue: { crit: .08 }, mage: { power: .1 }, necro: { leech: .12 }, paladin: { armor: .05, regen: .005 } };
+const NATURE = { tank: { armor: .1 }, healer: { regen: .01, armor: .06 }, rogue: { crit: .08 }, mage: { power: .1 }, necro: { leech: .12 }, paladin: { armor: .05, regen: .005 }, ranger: { pen: .1 }, bard: { power: .05, regen: .005 } };
 
 // ---- Ring skills, bought with Laurels ----
 // k: 'a' ability (takes the hero's turn, has a cooldown in own turns) or 'p' passive. v: value at ranks 1-3.
@@ -106,23 +106,38 @@ const SK = [
   ['devotion', 'paladin', 'p', 'Devotion', 'regen', [.005, .008, .011]],
   ['blessedplate', 'paladin', 'p', 'Blessed Plate', 'armor', [.05, .08, .11]],
   ['vow', 'paladin', 'p', 'Unbroken Vow', 'undying', [.08, .12, .16]],
+  // v199 Ranger and Bard. Only effect kinds the game already draws, so an open tab on an older version can still show the fight.
+  ['aimedshot', 'ranger', 'a', 'Aimed Shot', 'pierce', [1.5, 1.9, 2.3], 4],
+  ['snaretrap', 'ranger', 'a', 'Snare', 'weaken', [.25, .3, .35], 6],
+  ['barbed', 'ranger', 'a', 'Barbed Arrows', 'dot', [.35, .45, .55], 5],
+  ['hawkeye', 'ranger', 'p', 'Hawkeye', 'crit', [.05, .08, .11]],
+  ['lightfoot', 'ranger', 'p', 'Light Feet', 'dodge', [.04, .06, .08]],
+  ['lastarrow', 'ranger', 'p', 'Last Arrow', 'execute', [.25, .4, .55]],
+  ['discord', 'bard', 'a', 'Sour Chord', 'stun', [.7, 1, 1.3], 6],
+  ['ballad', 'bard', 'a', 'Ballad', 'heal', [.2, .23, .26], 5],
+  ['mockery', 'bard', 'a', 'Mocking Verse', 'weaken', [.25, .3, .35], 6],
+  ['resonance', 'bard', 'p', 'Resonance', 'power', [.1, .15, .2]],
+  ['refrain', 'bard', 'p', 'Refrain', 'regen', [.005, .008, .011]],
+  ['encore', 'bard', 'p', 'Encore', 'undying', [.08, .12, .16]],
 ].map(([id, c, k, n, fx, v, cd]) => ({ id, c, k, n, fx, v, cd }));
 const SKB = Object.fromEntries(SK.map(s => [s.id, s]));
-const FREE = { tank: 'bash', healer: 'mend', rogue: 'backstab', mage: 'fireball', necro: 'drain', paladin: 'judgment' };
+const FREE = { tank: 'bash', healer: 'mend', rogue: 'backstab', mage: 'fireball', necro: 'drain', paladin: 'judgment', ranger: 'aimedshot', bard: 'discord' };
 const SKCOST = [150, 300, 600]; // Laurels for rank 1, 2, 3
 const LO_A = 2, LO_P = 2;
 const PEN_DMG = .35; // Sunder: armor cut also adds this share as plain damage, so it helps against anyone
 
 // ---- fighters ----
 // Each class's Ring base [health, attack], tuned in the sim so every class wins about half its duels with equal gear.
-const RBASE = { tank: [1500, 120], healer: [1275, 145], rogue: [1005, 190], mage: [975, 190], necro: [1145, 150], paladin: [1240, 155] };
+const RBASE = { tank: [1500, 120], healer: [1275, 145], rogue: [1005, 190], mage: [975, 190], necro: [1145, 150], paladin: [1240, 155], ranger: [1100, 168], bard: [1235, 164] };
 const CLS = Object.keys(RBASE);
+// NPC teams keep to the first six classes (v199), so the week's Gauntlet and the daily teams stay the same for everybody.
+const NPC_CLS = CLS.slice(0, 6);
 const TPOS = [.6, .25, .15]; // share of blows aimed at Front, Middle, Back
 // Battle orders, for team battles.
 const ORDER = {
   std: { n: 'Hold the line', t: 'Fights whoever stands in front.' },
   weak: { n: 'Finish the weak', t: 'Goes for the foe closest to falling.' },
-  healer: { n: 'Hunt their healer', t: 'Goes for a Healer or Paladin first.' },
+  healer: { n: 'Hunt their healer', t: 'Goes for a Healer, Paladin or Bard first.' },
   guard: { n: 'Guard the others', t: 'Steps in front of a third of the blows aimed at teammates.' },
 };
 const GUARD = .33;
@@ -175,7 +190,7 @@ function battle(A, B, rnd, team) {
     const live = alive(sd); if (!live.length) return -1;
     let j = -1;
     // rogues slip past the front line to the weakest foe
-    if (a.o === 'healer') j = [live.find(i => T[sd][i].c === 'healer'), live.find(i => T[sd][i].c === 'paladin')].find(i => i != null) ?? -1;
+    if (a.o === 'healer') j = [live.find(i => T[sd][i].c === 'healer'), live.find(i => T[sd][i].c === 'paladin'), live.find(i => T[sd][i].c === 'bard')].find(i => i != null) ?? -1;
     if (j < 0 && (a.c === 'rogue' || a.o === 'weak')) j = weakest(sd, live);
     if (j < 0) { let r = rnd() * live.reduce((t, i) => t + TPOS[i], 0); j = live[live.length - 1]; for (const i of live) { r -= TPOS[i]; if (r <= 0) { j = i; break; } } }
     const g = live.find(i => i !== j && T[sd][i].o === 'guard');
@@ -286,7 +301,7 @@ function npcTeam(seed, s, champ) {
   const r = rng(hash('npc:' + seed)), pick = a => a[r() * a.length | 0], fams = Object.keys(FAM), shop = fams.filter(f => FAM[f].shop), names = NPC_WHO.slice();
   const pieces = Math.min(4, 1 + (s >> 1)), forged = s >= 8 ? 1 : 0, up = Math.max(0, Math.min(UPMAX, Math.floor((s - 8) / 1.5))), rank = s >= 14 ? 3 : s >= 9 ? 2 : s >= 4 ? 1 : 0;
   const m = Math.round((.84 + .014 * Math.min(10, s) + .024 * Math.max(0, s - 10)) * 1000) / 1000, sigAt = champ ? 3 : s >= 12 ? 1 : 0;
-  const t = [pick(['tank', 'paladin', 'tank', 'healer', 'necro']), pick(CLS), pick(['healer', 'mage', 'rogue', 'necro', 'paladin'])].map((c, i) => {
+  const t = [pick(['tank', 'paladin', 'tank', 'healer', 'necro']), pick(NPC_CLS), pick(['healer', 'mage', 'rogue', 'necro', 'paladin'])].map((c, i) => {
     const pool = forged ? fams : shop, a = pick(pool), b = r() < .4 ? a : pick(pool), g = [];
     for (let k = 0; k < pieces; k++) g.push([k, k % 2 ? b : a, k, up, forged]);
     if (i < sigAt) { const id = pick(Object.keys(SIG)), sl = SIG[id].slot; g[sl] = [sl, id, sl, up, 1]; }

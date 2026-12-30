@@ -1,4 +1,4 @@
-/* lh-build 202612301914 */
+/* lh-build 202612302012 */
 /* Hit and spell effects (v198, John 30 Dec 2026: "i like that. lets implement it and use that going forward").
    Pictures: Kenney Particle Pack, CC0 (kenney.nl), shrunk by infra/tools/fx-images.py and tinted here.
    Display only: nothing in this file reads or changes the save. ui.js calls it from the fight; HANDOFF v198 says how to
@@ -107,6 +107,7 @@
     if (!small) { add('magic_02', me.x, me.y, { under: 1, flat: 0.32, vr: 1.2, s0: 20, s1: 62, life: 1.4, col: p.hot, core: p.core }); add('star_08', me.x + 9, me.y - 30, { s0: 12, s1: 34, life: 0.35, col: p.core }); }
     party.forEach((h, i) => { const w = 0.05 + i * 0.07; circle(h.x, h.y, 32, p.hot, 1, w); pillar(h.x, h.y, p.hot, w); rise(h.x, h.y, 5, p.hot, w); });
   }
+  const star = (x, y, col) => add('star_08', x, y, { s0: 10, s1: 34, life: 0.25, col });
   // The first ability of each class.
   const CAST = {
     healer: c => blessing(c.party, c.me, PAL.light), paladin: c => blessing(c.party, c.me, PAL.dawn),
@@ -114,6 +115,9 @@
     rogue: c => { FX.swing(c.foe.x - 4, c.foe.y, '#e2c36a'); FX.swing(c.foe.x + 4, c.foe.y + 4, '#ff8a5a'); FX.crit(c.foe.x, c.foe.y); },
     mage: c => { circle(c.me.x, c.me.y, 46, PAL.fire.hot, 0.8); embers(c.me.x, c.me.y - 12, 12, '#ffa54a', 20); add('star_08', c.me.x + 9, c.me.y - 28, { s0: 10, s1: 30, life: 0.3, col: '#ffc27a' }); },
     necro: c => { circle(c.me.x, c.me.y, 46, PAL.soul.hot, 1); for (let i = 0; i < 3; i++) { const x = c.foe.x - 28 - i * 7; pillar(x, FX.floor + 4, PAL.soul.hot, i * 0.08); smoke(x, FX.floor, 1, PAL.soul.smoke, 14, 0.4); } embers(c.foe.x - 35, FX.floor - 8, 8, '#7affc8', 30); },
+    // v199: arrows fly from ui.js; here the mark closes on the foe. A Bard's cast takes the colour of the song (c.col).
+    ranger: c => { star(c.me.x + 14, c.me.y - 18, '#d8f0a0'); add('magic_02', c.foe.x, c.foe.y, { vr: 2.4, s0: 84, s1: 40, life: 0.9, in: 0.1, wait: 0.2, col: '#a9d46a' }); ring(c.foe.x, c.foe.y, 64, '#d8f0a0', 0.6); embers(c.foe.x, c.foe.y, 6, '#c8e88a', 24); },
+    bard: c => { blessing(c.party, c.me, { hot: c.col, core: '#fffbe6' }); ring(c.me.x, c.me.y - 14, 70, c.col, 0.8); ring(c.me.x, c.me.y - 14, 120, c.col, 0.45); },
   };
   // Every other ability is drawn from what it does (the fx keys in core.js), so a new one gets an effect by itself.
   const DOES = {
@@ -153,6 +157,7 @@
     }
     if (FX.every('stormglow', 3, dt)) glow(foe.x, FX.floor - 20, 170, '#ff6a1e', 0.7, 0.35, 1);
   };
+  FX.note = (x, y, col) => rise(x, y, 1, col); // Crescendo, while it lasts (v199)
   FX.mend = (x, y) => rise(x, y, 1, '#a8f07a');
   FX.dot = (x, y, k) => { if (k === 'burn') lick(x + (rnd() - 0.5) * 14, y - 6 - rnd() * 8, 15, '#ff7422', '#ffe2a0'); else add('circle_05', x + (rnd() - 0.5) * 16, y - 4, { vy: -16, s0: 5, s1: 2, life: 0.9, a: 0.8, col: PAL.rot.hot }); };
 
