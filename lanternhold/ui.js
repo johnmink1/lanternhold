@@ -1,4 +1,4 @@
-/* lh-build 202612301657 */
+/* lh-build 202612301838 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4097,7 +4097,7 @@
     const fl = early ? [1, L.ACT_ONE_END] : [1, L.ACT_ONE_END, L.STORY_END], and = a => a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
     return 'have ' + and(fl.map(f => npX(L.npFoeHp({ np: t }, f)) + (f === 1 ? ' health on floor 1' : ' by floor ' + f))) + ' (damage ' + and(fl.map(f => npX(L.npFoeAtk({ np: t }, f)))) + ')';
   };
-  const npMarkText = t => t >= L.NP_MARK_TIER ? 'Some monsters carry NP+ marks (Stoneskin, Spellproof, Plague Aura, Ironclad), so build your party and gear around them. ' : '';
+  const npMarkText = t => (t >= L.NP_MARK_TIER ? 'Some monsters carry NP+ marks (Stoneskin, Spellproof, Plague Aura, Ironclad), so build your party and gear around them. ' + (t >= L.HAZ_NP ? 'Hazard rooms are ' + Math.round(L.hazChance(t) * 100) + '% of floors and hit ' + Math.round((L.hazHit(t) - 1) * 100) + '% harder, so bring a Paladin, a pet with an aura or warded gear. ' : '') : '') + (L.hungerAt(t) ? 'Without a cooked meal your party has ' + Math.round(L.hungerAt(t) * 100) + '% less damage and health. ' : '');
   function paintNp() {
     const box = $('npbox'); if (!box) return;
     const t = L.npTier(S), ready = L.npReady(S), next = npSrv && npSrv.next > Date.now() ? npSrv.next : 0;
@@ -4247,6 +4247,18 @@
     c.style.setProperty('--rc', h.color); g.style.setProperty('--rc', h.color);
     c.setAttribute('aria-label', h.name + ', a hazard room. Details'); c.innerHTML = icon(h.icon) + '<b>' + h.name + '</b>';
   }
+  // From NP+4: the party has no meal and is weaker for it (core.js hunger). Tapping it leads to the kitchen.
+  const pct0 = v => Math.round(v * 100) + '%';
+  function paintCold() {
+    const c = $('coldchip'); if (!c) return;
+    const h = !L.resting(S, Date.now()) && !L.visiting(S) ? L.hunger(S) : 0, k = String(h); if (c.dataset.k === k) return;
+    c.dataset.k = k; c.hidden = !h; if (!h) return;
+    c.style.setProperty('--rc', '#8ac4ee'); c.setAttribute('aria-label', 'Your party is hungry. Details'); c.innerHTML = icon('flame') + '<b>Hungry</b>';
+  }
+  $('coldchip').addEventListener('click', e => {
+    e.stopPropagation(); const h = L.hunger(S); if (!h) return; const n = L.servings(S);
+    modal('<div class="center"><h2>Your party is hungry</h2><p>From NP+' + L.HUNGER_NP + ' the Deep is cold. Without a meal your party has <b>' + pct0(h) + ' less damage and health</b>.</p><p class="note">Any meal keeps the cold away while it lasts. ' + (n ? 'You have ' + n + (n === 1 ? ' serving' : ' servings') + ' in the pantry.' : 'Catch fish, clean them, and cook a dish.') + '</p></div><div class="row" style="justify-content:center"><button class="btn" id="cd-k">Open the kitchen</button><button class="btn ghost" id="cd-x">Close</button></div>', md => { md.querySelector('#cd-x').onclick = closeModal; md.querySelector('#cd-k').onclick = () => openFishing('cook'); });
+  });
   function openRoom() {
     const h = L.hazardOn(S); if (!h) return;
     const p = v => Math.round(v * 100) + '%', full = L.hazFull(S, h), au = L.hazAura(S);
@@ -4600,7 +4612,7 @@
     }
     $('goalch').textContent = 'Chapter ' + L.chapterOf(S);
     { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } else if (S.maxFloorEver > L.STORY_END && !L.crystalOpen(S)) g = 'Open the Eternal Crystal in Skills > Rekindle'; else if (L.crystalOpen(S) && S.maxFloorEver > L.STORY_END) g = 'Climb the Eternal Crystal: best depth ' + ((S.crystal && S.crystal.best) || 0); if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
-    paintGoblinHunt(); paintRoom();
+    paintGoblinHunt(); paintRoom(); paintCold();
     const f = S.foe;
     if (f) {
       $('foename').textContent = f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
@@ -8518,7 +8530,7 @@
     const shelf = up ? '<div class="frow r-' + FRAR[up.r] + '"><div class="finfo"><b>Upgrade: ' + esc(up.n) + '</b><small>Holds ' + up.hold + ' servings, and you can eat ' + up.h + ' hours ahead</small></div><div class="fact"><button class="btn small" data-f="shelf"' + (lv.lv >= up.lv && f.sc >= up.cost ? '' : ' disabled') + '>' + (lv.lv < up.lv ? 'Cooking level ' + up.lv : fmt(up.cost) + ' Scales') + '</button></div></div>' : '';
     const autoRow = S.autoeat ? '<label class="fauto"><input type="checkbox" data-fnoauto' + (f.noauto ? '' : ' checked') + '> Auto-eat: the same dish again, then your plainest</label>'
       : CL ? '<div class="frow"><div class="finfo"><b>Auto-eat</b><small>Eats the next serving when a meal runs out, even while you are away</small></div><div class="fact"><button class="btn small ghost" data-f="auto">' + sigil + ' ' + fmt(L.AUTOEAT_COST) + '</button></div></div>' : '';
-    return '<div class="fmeal">' + icon('flame') + '<div><b>' + (m ? esc(m.m.n) + ': ' + eff(m.m) : 'No meal right now') + '</b><small>' + (m ? '<span id="fmealt">' + fmtTime(m.left / 1000) + '</span> left' : 'Clean fish into fillets, cook a dish, then eat it for a party bonus.') + '</small></div></div>' +
+    return '<div class="fmeal">' + icon('flame') + '<div><b>' + (m ? esc(m.m.n) + ': ' + eff(m.m) : 'No meal right now') + '</b><small>' + (m ? '<span id="fmealt">' + fmtTime(m.left / 1000) + '</span> left' : L.hunger(S) ? 'Your party is hungry: ' + pct0(L.hunger(S)) + ' less damage and health until it eats.' : 'Clean fish into fillets, cook a dish, then eat it for a party bonus.') + '</small></div></div>' +
       '<div class="flv fcook"><b>Cooking level ' + lv.lv + '</b><div class="qbar"><i style="width:' + (lv.need ? lv.into / lv.need * 100 : 100).toFixed(1) + '%"></i></div><small>' + (lv.need ? fmt(lv.into) + ' / ' + fmt(lv.need) + ' XP' : 'Top level') + ' · every level makes meals 1% stronger</small></div>' +
       (o ? '<div class="fcatch r-' + FRAR[o.r.r] + '"><img src="' + dishPic(o.r) + '" alt=""><div><b>' + esc(o.r.n) + '</b><small>' + (o.q === 2 ? '<span class="good">Perfect!</span> ' : o.q === 0 ? 'A bit singed. ' : '') + o.n + (o.n === 1 ? ' serving' : ' servings') + ' · +' + o.xp + ' cooking XP</small></div></div>' : '') +
       '<div class="ffil">' + Object.keys(L.FISH_FIL).map(x => '<span><img src="' + fImg('fillet', L.FISH_FIL[x].c) + '" alt=""><b>' + L.filletsOf(S, x) + '</b><small>' + L.FISH_FIL[x].n + '</small></span>').join('') + '</div>' +
@@ -9043,6 +9055,7 @@
         'The rule lasts until you clear the floor, and gets stronger the deeper you are. Guardian floors never have one.',
         L.HAZARDS.map(h => '<b>' + h.name + '</b>: ' + h.say(h.v).replace(/^./, x => x.toLowerCase()) + ' (at floor ' + L.ACT_ONE_END + ')').join('. ') + '.',
         'Everything in the room pays <b>+' + Math.round(L.HAZ_PAY * 100) + '%</b> gold and hero XP. Travelling to a floor always finds it calm; rooms turn up as you walk on.',
+        'From <b>NP+' + L.HAZ_NP + '</b> they come more often and hit harder: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors, ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder, and more with every tier. Auras and warded gear matter most there.',
         '<b>Paladin’s aura</b>: while a Paladin is standing, the whole party is shielded from ' + Math.round(L.HAZ_AURA * 100) + '% of every hazard. No other class has one, so everyone else needs warded gear.',
         '<b>Pet aura</b>: a grown Epic pet walking with you blocks ' + Math.round(L.PET_AURA.epic * 100) + '% of every hazard for the whole party, and a Legendary ' + Math.round(L.PET_AURA.legend * 100) + '%.',
         '<b>Warded gear</b>: clearing a room has a ' + Math.round(L.HAZ_DROP * 100) + '% chance to give a ring or armor piece warded against it, up to ' + L.EV_DAY.ward + ' a day. A ring blocks ' + Math.round(L.HAZ_RING * 100) + '% and armor ' + Math.round(L.HAZ_ARMOR * 100) + '% for its wearer, plus ' + Math.round(L.HAZ_UP * 100) + '% per upgrade. Warded gear is bound to your Hold, and resets on a New Playthrough.',
@@ -9183,6 +9196,7 @@
         'Your hero’s <b>Luck</b> stat brings rarer fish. Now and then the line pulls up ordinary gear too, up to ' + L.EV_DAY.fgear + ' pieces a day.',
         '<b>Marlow the fishmonger</b> buys whole fish for gold, up to ' + L.FISH_GOLD_DAY / 60 + ' minutes of your own income a day, and pays ' + L.FISH_WISH + ' times the price for the fish he wants that day. Or he cleans a fish into Scales and fillets. It is one or the other.',
         '<b>Cooking</b> has its own level, to ' + L.COOK_MAX + ', with ' + L.DISHES.length + ' recipes made from fillets. Take a dish off the fire in the gold for an extra serving. Dishes wait in your pantry until you eat them. It holds ' + L.PANTRIES[0].hold + ' servings, and Scales and cooking levels upgrade it to ' + L.PANTRIES[L.PANTRIES.length - 1].hold + '.',
+        'From <b>NP+' + L.HUNGER_NP + '</b> the Deep is cold: a party with no meal has ' + Math.round(L.HUNGER * 100) + '% less damage and health, and ' + Math.round(L.HUNGER_UP * 100) + '% less again with every tier after. Any meal keeps it away.',
         '<b>Meals</b> give damage, health, healing, hero XP or gear finds (some give more than one) for 30 minutes a serving, one meal at a time, eaten up to ' + L.PANTRIES[0].h + ' hours ahead (' + L.PANTRIES[L.PANTRIES.length - 1].h + ' with the biggest pantry). Every cooking level makes them 1% stronger. <b>Auto-eat</b> (' + L.AUTOEAT_COST + ' Sigils, once) eats the next serving for you, even while you are away.',
         'The <b>Tidecaller</b> set is Mythic and made only from Deep Pearls (' + L.PEARL_COST + ' a piece, fishing level ' + L.PEARL_LV + '). Legendary fish, Epic trophies and finished pools give pearls. ' + L.FISH_SET.text.map(x => x[0] + ' pieces: ' + x[1]).join('. ') + '.',
         'Everything here stays through Rekindle and New Playthrough, and does nothing in the Ember Ring.']],
@@ -9287,7 +9301,8 @@
         '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics, companions, hires and the story.',
         '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets, forge recipes, parts and satchels, your profile, journal lore, feats, Ember Ring rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
         'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
-        'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.']],
+        'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.',
+        'From NP+' + L.HAZ_NP + ', <b>hazard rooms</b> come more often and hit harder, and more so with every tier: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors and ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder at NP+' + L.HAZ_NP + ', up to ' + Math.round(L.hazChance(L.NP_MAX) * 100) + '% of floors and ' + Math.round((L.hazHit(L.NP_MAX) - 1) * 100) + '% harder at NP+' + L.NP_MAX + '.']],
       ['NP+: Pip, Gulp and gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
         '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
         '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
@@ -9490,6 +9505,11 @@
     { v: 197, date: 'December 2026', title: 'Forged upgrades take parts', items: [
       'Upgrading a forged piece now costs forge parts as well as gold. Each step takes more than the last.',
       'All ten steps together take about as many parts as forging the piece did. Upgrades you already made stay.',
+    ] },
+    { v: 196, date: 'December 2026', title: 'Hazards and hunger in NP+4', items: [
+      'From NP+4, hazard rooms come more often and hit harder: 35% of floors and 50% harder, growing with every tier.',
+      'A Paladin’s aura, an Epic or Legendary pet and warded rings and armor all help. Protection still goes up to 80%.',
+      'From NP+4 a party with no meal has 10% less damage and health, and 2% less again with every tier. Any cooked meal keeps it away.',
     ] },
     { v: 195, date: 'December 2026', title: 'A bigger pantry and auto-eat', items: [
       'The pantry can be upgraded with Scales as your cooking level rises, from 30 servings to 60.',
