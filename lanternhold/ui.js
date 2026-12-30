@@ -1,4 +1,4 @@
-/* lh-build 202612301943 */
+/* lh-build 202612301944 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2679,9 +2679,11 @@
   const affText = it => '+' + Math.round(it.aff.v * (1 + 0.1 * it.up) * 100) + '% ' + jobName(it.aff.j) + ' job';
   // Region set bonus text, for the item card, the doll and the Guide.
   const pct100 = v => Math.round(v * 100) + '%';
-  const RSET_KIND = { dps: 'damage', hp: 'health', heal: 'healing (health for non-healers)', gold: 'gold for the whole party' };
-  const rsetTwoText = i => '+' + pct100(L.rsetTwo(i)) + ' ' + RSET_KIND[L.REGION_SETS[i].k];
-  const rsetFourText = i => '+' + pct100(L.rsetFour(i)) + ' damage and health' + (L.REGION_SETS[i].k === 'heal' ? ' (and healing for healers)' : '');
+  // Every gear bonus helps its wearer only, except the ones that say "Party buff" (John, 30 Dec 2026).
+  const SET_KIND = { dps: 'damage', hp: 'health', heal: 'healing (health for non-healers)', gold: 'gold' };
+  const setTwoText = (v, k) => k === 'gold' ? 'Party buff: +' + pct100(v) + ' gold' : '+' + pct100(v) + ' ' + SET_KIND[k] + ' for the wearer';
+  const rsetTwoText = i => setTwoText(L.rsetTwo(i), L.REGION_SETS[i].k);
+  const rsetFourText = i => '+' + pct100(L.rsetFour(i)) + ' damage and health' + (L.REGION_SETS[i].k === 'heal' ? ' (and healing for healers)' : '') + ' for the wearer';
   const regionName = i => L.BIOMES[i].name;
   // Where a set drops (John, 2026-11-24), with a button that takes the party there to farm it.
   function setWhere(kind, i) {
@@ -2786,9 +2788,11 @@
   // The one special effect a Curio, the Evergreen Star or a Gilded ring gives while worn. Its card must say so (Kyvia, 24 Dec 2026).
   const wornFxText = it => { const q = it.cu ? L.curioById(it.cu) : it.gr != null ? L.GG_RINGS[it.gr] : null; return q ? q.fx : ''; };
   // v181 the Forge set: what two and three forged pieces give one class.
-  const fsetText = cls => ['+' + pct100(L.FSET_TWO) + ' damage, healing and health', '+' + pct100(L.FSET_THREE) + ' more ' + L.FSET_ROLE[cls].map(k => ({ hp: 'health', heal: 'healing', dps: 'damage' }[k])).join(' and ')];
-  function typeFx(it) { const rc = L.recipeOf(it); return typeTxt(it) + (rc ? '<p class="ityfx pwfx">' + icon('flare') + '<span><b>Power:</b> ' + esc(rc.fx) + '</span></p>' : '') + (wornFxText(it) ? '<p class="ityfx">' + icon('star') + '<span><b>While worn:</b> ' + esc(wornFxText(it)) + '</span></p>' : ''); }
-  function typeTxt(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + (it.slot !== 'main' && it.slot !== 'off' ? ' per piece worn' : '') + '</span></p>' : ''; }
+  const fsetText = cls => ['+' + pct100(L.FSET_TWO) + ' damage, healing and health for the wearer', '+' + pct100(L.FSET_THREE) + ' more ' + L.FSET_ROLE[cls].map(k => ({ hp: 'health', heal: 'healing', dps: 'damage' }[k])).join(' and ') + ' for the wearer'];
+  // A class power sits on gear other classes can wear, but only its own class gets it.
+  const powCls = (it, rc) => { const u = L.usersOf(it); return rc.cls && (!u || u.some(c => c !== rc.cls)) ? '. Only works on a ' + L.CLASSES[rc.cls].name + '.' : ''; };
+  function typeFx(it) { const rc = L.recipeOf(it); return typeTxt(it) + (rc ? '<p class="ityfx pwfx">' + icon('flare') + '<span><b>Power:</b> ' + esc(rc.fx + powCls(it, rc)) + '</span></p>' : '') + (wornFxText(it) ? '<p class="ityfx">' + icon('star') + '<span><b>While worn:</b> ' + esc(wornFxText(it)) + '</span></p>' : ''); }
+  function typeTxt(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + ' for the wearer' + (it.slot !== 'main' && it.slot !== 'off' ? ', per piece worn' : '') + '</span></p>' : ''; }
   const bound = it => !!it.pw || !!it.wr || it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
   function itemEffect(it) {
     const st = L.itemStats(it);
@@ -2982,10 +2986,10 @@
       (it.jset ? (() => { const js = L.JOB_SETS[it.jset], n = wearer ? L.jobSetCount(S, w, it.jset) : 0; return '<div class="iset"><b>' + js.name + (wearer ? ' <em>' + n + '/3 worn</em>' : '') + '</b><small>A job set for the ' + jobName(it.jset) + '. It helps whoever wears it while they work that job at camp.</small><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% ' + jobName(it.jset) + ' output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% ' + jobName(it.jset) + ' output</small></div>'; })() : '') +
       (it.pw && L.recipeOf(it) ? (() => { const n = wearer ? L.forgeCount(S, w) : 0, [a, b] = fsetText(wearer ? wearer.cls : it.cls); return '<div class="iset"><b>' + L.FSET_NAME + (wearer ? ' <em>' + Math.min(3, n) + '/3 worn</em>' : '') + '</b><small><em>2 forged pieces</em> ' + a + '</small><small><em>3 forged pieces</em> ' + b + '</small><small>Any forged pieces count, each from a different recipe.</small></div>'; })() : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small><small class="lore">' + esc(set.lore) + '</small>' + setWhere('class') + '</div>' : '') +
-      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], K = { hp: 'party health', dps: 'damage', gold: 'gold', heal: 'healing', all: 'damage and health' }; return '<div class="iset rset"><b>' + esc(A.name) + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. 2 pieces: +' + Math.round((A.k === 'all' ? L.ASET_TWO / 2 : L.ASET_TWO) * 100) + '% ' + K[A.k] + '. 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health. Bound to your Hold.</small></div>'; })() : '') +
+      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], two = A.k === 'all' ? '+' + pct100(L.ASET_TWO / 2) + ' damage and health for the wearer' : A.k === 'heal' ? '+' + pct100(L.ASET_TWO) + ' healing for the wearer' : setTwoText(L.ASET_TWO, A.k); return '<div class="iset rset"><b>' + esc(A.name) + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. 2 pieces: ' + two + '. 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health for the wearer. Bound to your Hold.</small></div>'; })() : '') +
       (rs ? (() => { const n = wearer ? (L.rsetCounts(S, w)[it.rset] || 0) : 0; return '<div class="iset rset"><b>' + rs.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>A region set from ' + esc(regionName(it.rset)) + '. Head, chest, legs and feet, for any class. The bonuses multiply all of the wearer’s gear.</small><small><em>2 pieces</em> ' + rsetTwoText(it.rset) + '</small><small><em>4 pieces</em> ' + rsetFourText(it.rset) + '</small><small class="lore">' + esc(rs.lore) + '</small>' + setWhere('rset', it.rset) + '</div>'; })() : '') +
-      (leg ? (() => { const n = wearer ? (L.wbCounts(S, w)[it.wb] || 0) : 0, k = { hp: 'health', dps: 'damage', heal: 'healing (health for non-healers)', gold: 'gold for the whole party' }[leg.k]; return '<div class="iset legset"><b>' + leg.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>World boss Mythic gear, above Legendary. Weapon, chest, ring and amulet. Bound to you. Upgrade it with ' + leg.word + ' shards, not gold.</small><small><em>2 pieces</em> +' + Math.round(L.WB_TWO[leg.k] * 100) + '% ' + k + '</small><small><em>4 pieces</em> +' + Math.round(L.WB_FOUR * 100) + '% damage and health (healing for healers)</small><small class="lore">' + esc(leg.lore) + '</small></div>'; })() : '') +
-      (it.rar === 'goblin' ? '<div class="iset gobset"><b>The Loot Goblin’s Sack</b><small>+' + pct100(L.GOBLIN_SACK_GOLD) + ' gold for the whole party while worn. Roughly one Loot Goblin in ' + Math.round(1 / L.GOBLIN_SACK_CHANCE).toLocaleString('en-US') + ' drops it.</small><small class="lore">Still lumpy with whatever he stole last. Nobody has been brave enough to empty it.</small></div>' : '') +
+      (leg ? (() => { const n = wearer ? (L.wbCounts(S, w)[it.wb] || 0) : 0; return '<div class="iset legset"><b>' + leg.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>World boss Mythic gear, above Legendary. Weapon, chest, ring and amulet. Bound to you. Upgrade it with ' + leg.word + ' shards, not gold.</small><small><em>2 pieces</em> ' + setTwoText(L.WB_TWO[leg.k], leg.k) + '</small><small><em>4 pieces</em> +' + Math.round(L.WB_FOUR * 100) + '% damage and health (healing for healers) for the wearer</small><small class="lore">' + esc(leg.lore) + '</small></div>'; })() : '') +
+      (it.rar === 'goblin' ? '<div class="iset gobset"><b>The Loot Goblin’s Sack</b><small>Party buff: +' + pct100(L.GOBLIN_SACK_GOLD) + ' gold while worn. Roughly one Loot Goblin in ' + Math.round(1 / L.GOBLIN_SACK_CHANCE).toLocaleString('en-US') + ' drops it.</small><small class="lore">Still lumpy with whatever he stole last. Nobody has been brave enough to empty it.</small></div>' : '') +
       (wearer ? '<div class="iworn"><img src="' + SP.spriteURL(wearer.cls, 2, lookHue(wearer)) + '" alt="">Worn by <b>' + esc(wearer.name) + '</b></div>' : '') +
       '<div class="iacts">' +
       (w ? '<button class="btn ghost" id="i-off">Take off</button>' : fits ? (L.canWear(S, gearWho, it) ? '<button class="btn" id="i-on">Equip on ' + esc(m.name) + '</button>' : '<button class="btn" disabled>' + (L.npOld(S, it) ? 'From an earlier playthrough tier' : esc(m.name) + ' needs power level ' + L.reqLevel(it)) + '</button>') : '<button class="btn" disabled>No ' + L.CLASSES[it.cls].name + ' in your roster yet</button>') +
@@ -3036,7 +3040,7 @@
     let h = '';
     const rift = riftKnown();
     for (let i = 0; i < n; i++) h += l[i] ? '<div class="esock on' + (l[i].t >= 10 ? ' rift' : '') + '"><i></i><b>' + enchName(l[i]) + '</b><small>' + L.enchText(l[i]) + '</small>' + (rift && l[i].t === 9 ? '<button class="btn small ghost" data-rift="' + it.uid + ':' + i + '">Rift-glass to X</button>' : '') + '</div>' : '<div class="esock"><i></i><small>Empty socket</small></div>';
-    return '<div class="iench"><div class="ienh">Enchant sockets ' + tipI('Sockets come from rarity and item level (one more at floor 30 and at floor 80). Most enchants help the whole party while anyone in it wears the item. Flow, Leech, Bulwark and Plating help only the hero wearing it. The Enchanter can move an enchant here from a spare item.') + '</div>' + h + '</div>';
+    return '<div class="iench"><div class="ienh">Enchant sockets ' + tipI('Sockets come from rarity and item level (one more at floor 30 and at floor 80). Enchants that say Party buff help everyone while anyone in the party wears the item. The others help only the wearer. The Enchanter can move an enchant here from a spare item.') + '</div>' + h + '</div>';
   }
   // Rift-glass (v146): tier IX enchant to tier X at the Enchanter.
   document.addEventListener('click', e => {
@@ -3724,6 +3728,7 @@
       if (wv('leech')) stats.push(['Life steal', (wv('leech') * 100).toFixed(1) + '%']);
       if (wv('block')) stats.push(['Gear block', (wv('block') * 100).toFixed(1) + '%']);
       if (wv('def')) stats.push(['Defense', (wv('def') * 100).toFixed(1) + '% less damage']);
+      if (wv('guard')) stats.push(['Warding', (wv('guard') * 100).toFixed(1) + '% less damage']);
       const pc = L.pierceOf(S, id); if (pc) stats.push(['Piercing', Math.round(pc * 100) + '%']);
       if (me) stats.push(['Critical hits', (L.critChance(S) * 100).toFixed(1) + '%']);
       stats.push(['Rarity', me ? L.npcRar(L.heroRar(S)).name + ' hero' : m.player ? 'Player hero' : m.rar ? L.npcRar(m.rar).name + ' hire' : L.LEGENDS.includes(id) ? (L.UNIQ[id] ? 'Unique Legendary companion' : 'Legendary companion') : Math.round(L.NPC_POWER * 100) + '% power (story companion)']);
@@ -9181,7 +9186,7 @@
         'Cost: ' + [['fine', 'Fine'], ['rare', 'Rare'], ['epic', 'Epic'], ['legend', 'Legendary']].map(([k, n]) => '<b>' + n + '</b> ' + L.FORGE_COST[k].toLocaleString('en-US') + ' parts and ' + L.FORGE_DUST[k].toLocaleString('en-US') + ' Dust').join(', ') + '.',
         'Upgrading a forged piece costs gold and parts. Each step takes more than the last, and all ten together take about as many parts as forging it did.',
         '<b>' + L.FSET_NAME + '</b> is the Forge’s own set. Wear forged pieces from <b>2</b> different recipes for +' + Math.round(L.FSET_TWO * 100) + '% damage, healing and health. With <b>3</b>, the wearer’s role gets ' + Math.round(L.FSET_THREE * 100) + '% more: damage for Rogues, Mages, Necromancers and Rangers, health for Tanks, healing for Healers, healing and health for Paladins, and damage and health for Bards. Three fit beside a full class set.',
-        'Fine and Rare forged gear has the stats of an Epic piece. Forged gear is bound to you, and only the wearer gets its power. Two of the same power do not add up, but different ones do.',
+        'Fine and Rare forged gear has the stats of an Epic piece. Forged gear is bound to you. Only the wearer gets its power, unless it says <b>Party buff</b>, and a class power only works on that class. Two of the same power do not add up, but different ones do.',
         'Parts, recipes and satchels stay with you through a Rekindle and New Playthrough+.']],
       ['Merging items', 'i:relic', 'Merge two copies of the same item into one at +1.', [
         'Open an item and choose <b>Merge</b> when you own another copy. The result is one upgrade above the higher of the two, up to +' + L.UP_MAX + '.',
@@ -9189,8 +9194,8 @@
         'If the merge fails, <b>both pieces are destroyed</b>. Risk starts at 8% for +1 and climbs about 6% per level.',
         'Each point of <b>Luck</b> and <b>Intelligence</b> cuts that risk, up to half. Locked items cannot be merged.']],
       ['Enchantments', 'i:star', 'Sockets hold enchants that help your party or the hero who wears them.', [
-        '<b>For the whole party</b>: Might (damage), Vigor (health), Keen (crits), Fortune (gold), Finder (gear drops), Mending (healing), Warding (less damage taken) and Wick (lantern time).',
-        '<b>For the wearer only</b>: Flow (mana or stamina regen), Leech (life steal), Bulwark (block chance) and Plating (defense).',
+        '<b>Party buffs</b>, for everyone while one hero wears them: Might (damage), Vigor (health), Keen (crits), Fortune (gold), Finder (gear drops), Mending (healing) and Wick (lantern time).',
+        '<b>For the wearer only</b>: Flow (mana or stamina regen), Leech (life steal), Bulwark (block chance), Plating (defense) and Warding (less damage taken).',
         'Tiers run I to IX, higher from deeper floors. Fine items have 1 socket, Rare 2, Epic 3 and sets 2, with one more from floor 30 and again from floor 80, up to 4.',
         '<b>The Enchanter</b> in Town moves an enchant: a spare item is used up and one of its enchants goes into a socket on another item of any class. Start from the item you want to improve or from the spare. A full socket can be overwritten, and worn gear works too.',
         'It costs <b>Dust</b>: 5 for tier I, 20 for II, 45 for III and so on (5 &times; tier&sup2;). Every item you salvage or scrap gives Dust, more for rarer, deeper and upgraded pieces. Rekindling keeps it.',
@@ -9198,7 +9203,7 @@
       ['Region sets', 's:chest', 'Every region of the Deep has its own four-piece armor set.', [
         'Each region from the Lamplit Cellars to the Rift Threshold drops its own set: a helm, chest, legs and boots, made for whichever classes are in your party.',
         'Pieces only drop on that region’s floors, and rarely. Guardians are your best chance, then chests and elites. Plan on a long hunt for a full set.',
-        'Two pieces give a bonus to one stat. Four pieces add a big damage and health bonus. Set bonuses multiply all of the wearer’s gear, so they stay strong after you rekindle and dive deeper.',
+        'Two pieces give a bonus to one stat. The gold ones are a party buff, the rest help the wearer. Four pieces add a big damage and health bonus. Set bonuses multiply all of the wearer’s gear, so they stay strong after you rekindle and dive deeper.',
         'Deeper regions have stronger sets. Merging two copies of the same piece upgrades it, like any other gear.',
         'Region pieces are bound to your Hold and cannot be sold or sent. Auto-scrap never takes them.']],
       ['Job gear', 'i:hammer', 'Some pieces boost a camp job (orange dot).', [
@@ -9574,6 +9579,9 @@
       'Both are Sigil classes: 500 Sigils each, once, for every hero on your account. The first change into each is free.',
       'Each has its own ground on the Skill Web, a class gear set, six Forge recipes, new weapons and Ember Ring skills.',
       'They keep pace with the other classes and never outclass them.',
+      'Gear now says who it helps: the wearer, or everyone when it says Party buff.',
+      'Class powers on forged gear only work on their own class.',
+      'Warding now protects only the hero wearing it.',
     ] },
     { v: 198, date: 'December 2026', title: 'New hit and spell effects', items: [
       'Hits, critical strikes, bolts, abilities, guardian moves and monster defeats all have new effects.',

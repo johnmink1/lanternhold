@@ -36,6 +36,17 @@ House rule from John: every new class, ability, monster move or fight event gets
 - **Slow devices:** `HFX.pace` draws fewer pieces when frames run under about 24 a second, and goes back to the simple effects for that visit if that isn't enough. At most 260 pieces at once; the full critical burst shows about three times a second at most. Settings has a switch ("Full hit and spell effects", per device, `lh_fx`); it starts off for people who ask their device for reduced motion.
 - Measured (frames a second, before to after): computer 60 to 60, calm and in the busiest fight. Simulated weak phone (a quarter of the speed and no graphics chip, so worse than a real one): calm 48 to 35, busiest 38 to 15 before the pace control finishes. No real phone was measured.
 - Also fixed: ability names over the fight ("Lantern Hymn") sat in a dark box, because the text shared a class name with the ability buttons.
+## Design rule: gear helps its wearer only, unless it says "Party buff" (John, 30 Dec 2026; in v199, PR #237)
+
+John: "need to make sure things like this state and only apply to the wearer. unless stated 'party buff'", with a picture of the Ring of Old Bones.
+
+- Text: every power, set bonus and enchant names the wearer ("The wearer’s skeletons have 50% more health") or starts with "Party buff:". Gold, gear finds, hero XP, lantern time, critical hits (taps) and forge parts have no single wearer, so they are party buffs. New gear must follow this: tests/wearer.test.js checks recipes, class sets, Curios, Gilded rings and enchants.
+- Class powers work only on their own class (`powOn` in core.js). Before, a Rogue in Heart of the Hymn set off its party damage with every Backstab. The item card says "Only works on a Healer" where other classes can wear the piece.
+- Warding (`ENCH.g`) protects its wearer only (John picked this on a card, 30 Dec 2026). It was the one fight bonus that reached the whole party without saying so.
+- The alliance health set said "party health" but only ever helped its wearer; the text is fixed, the bonus unchanged.
+- Measured (simulated, five heroes in Epic gear with random enchants, floor 60, 6 seeds x 15 minutes): the party's shared Warding was 16%. A party at its limit falls 45 times an hour, was 24; one a little stronger 1.3, was 0; a strong one 0 both ways. Kills an hour stay within 3%. A Rogue and a Necromancer wearing other classes' trinkets lose 12% damage; gear on its own class is unchanged.
+- Client only, no AWS. The Ember Ring does not use these.
+
 
 ## v197 (shipped 30 Dec 2026, PR #233, together with v196): forged upgrades cost gold and parts (John, 30 Dec 2026)
 
