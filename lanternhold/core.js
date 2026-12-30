@@ -1,4 +1,4 @@
-/* lh-build 202612291748 */
+/* lh-build 202612300124 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2929,9 +2929,10 @@
     const cls = CLASS_ORDER[Math.floor(r() * CLASS_ORDER.length)], side = SIDE_ORDER[Math.floor(r() * SIDE_ORDER.length)];
     return { id: 'n' + Math.floor(r() * 36 ** 6).toString(36), name: pool[Math.floor(r() * pool.length)] || 'Hireling', cls, side, rar, hue: Math.round(r() * 300 - 60), need: rar !== 'common' && r() < 0.3 ? 'banner' : null };
   }
-  function rollOffers(s, r) {
+  // `kept` are the offers that stay through a reroll: never deal a second copy of one of them (Kyvia, 29 Dec 2026).
+  function rollOffers(s, r, kept) {
     r = r || Math.random;
-    const out = [], free = LORE_LEGENDS.filter(id => !s.unlocked.includes(id) && !(s.hall.bench || []).some(b => b.id === id));
+    const out = [], free = LORE_LEGENDS.filter(id => !s.unlocked.includes(id) && !(kept || []).some(k => k.id === id) && !(s.hall.bench || []).some(b => b.id === id));
     const tot = NPC_RAR.reduce((a, x) => a + x.w, 0);
     for (let i = 0; i < NPC_OFFERS; i++) {
       let x = r() * tot, rar = NPC_RAR[0];
@@ -2951,7 +2952,7 @@
     const win = Math.floor(now / NPC_ROTATE) * NPC_ROTATE;
     if (s.hall.at !== win || (s.hall.keep || []).length) {
       const kept = (s.hall.offers || []).filter(o => o.keep && !(o.exp && o.exp <= now)).concat(s.hall.keep || []).filter((o, i, a) => !s.unlocked.includes(o.id) && a.findIndex(x => x.id === o.id) === i);
-      if (s.hall.at !== win) { s.hall.at = win; s.hall.rr = 0; s.hall.offers = rollOffers(s).filter(o => !kept.some(k => k.id === o.id)).concat(kept); const u = s.hero && uniqGuildRoll(s, Math.random, now); if (u) s.hall.offers.push(u); }
+      if (s.hall.at !== win) { s.hall.at = win; s.hall.rr = 0; s.hall.offers = rollOffers(s, null, kept).concat(kept); const u = s.hero && uniqGuildRoll(s, Math.random, now); if (u) s.hall.offers.push(u); }
       else s.hall.offers = s.hall.offers.filter(o => !kept.some(k => k.id === o.id)).concat(kept);
       s.hall.keep = [];
     }
@@ -2960,12 +2961,13 @@
   const npcRerollCost = s => npcDust(s, 25) * (1 + ((s.hall && s.hall.rr) || 0));
   function npcReroll(s) {
     const h = hallState(s), c = npcRerollCost(s); if ((s.dust || 0) < c) return false;
-    s.dust -= c; s.npcDust = (s.npcDust || 0) + c; h.rr = (h.rr || 0) + 1; h.offers = rollOffers(s).concat((h.offers || []).filter(o => o.keep)); qEv(s, 'reroll'); return true;
+    s.dust -= c; s.npcDust = (s.npcDust || 0) + c; h.rr = (h.rr || 0) + 1; const kept = (h.offers || []).filter((o, i, a) => o.keep && a.findIndex(x => x.keep && x.id === o.id) === i); h.offers = rollOffers(s, null, kept).concat(kept); qEv(s, 'reroll'); return true;
   }
   // A lore companion's story beat: they wait at the Guild Hall as a Legendary hire, kept on offer until hired.
   function npcLegendArrives(s, id) {
     const h = hallState(s);
-    if (s.unlocked.includes(id) || h.offers.some(o => o.id === id)) return;
+    if (s.unlocked.includes(id)) return;
+    const on = h.offers.find(o => o.id === id); if (on) { on.keep = 1; return; } // already dealt by chance: now they stay
     h.offers.push({ id, rar: 'legendary', legend: 1, keep: 1 });
   }
   // kind: 'sign' (takes a roster spot, hourly wage) or 'short' (2 hours, paid up front, no spot needed).

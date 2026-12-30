@@ -1,4 +1,4 @@
-/* lh-build 202612291748 */
+/* lh-build 202612300124 */
 /* Lanternhold intro: "Why we fight". A short cinematic that plays the first time someone opens the game.
    Skippable at any time, replayable from Settings (window.LHIntro.play()). Seen flag: localStorage "lh_intro". */
 (function () {

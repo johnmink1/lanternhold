@@ -1,4 +1,4 @@
-/* lh-build 202612291748 */
+/* lh-build 202612300124 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2305,7 +2305,10 @@
       '<div class="npcstat"><span data-tip="Half that while you are away.">Wages <b>' + fmt(wph) + ' gold/h</b></span>' + (() => { const rl = L.wageRelief(S); return '<span data-tip="' + esc('Takes a share off every hire\u2019s wage, up to ' + Math.round(L.WAGE_RELIEF_MAX * 100) + '%. ' + (rl.parts.length ? rl.parts.map(p => p[0] + ' ' + Math.round(p[1] * 100) + '%').join(', ') + '. ' : '') + 'Earn more with all three mastery stars in a region (' + Math.round(L.WAGE_RELIEF_MAST * 100) + '% each), Charisma and a Quartermaster at camp.') + '">Wage relief <b>' + Math.round(rl.total * 100) + '%</b></span>'; })() + '<span data-tip="What your party brings home each hour while you are away. You earn more while you play.">Away income <b>' + fmt(away) + ' gold/h</b></span>' + ((S.owed || 0) >= 1 ? '<span class="warn">Owed <b>' + fmt(S.owed) + '</b></span>' : '') + '<span>New faces in <b>' + fmtTime(next) + '</b></span>' +
       '<button class="btn small ghost" data-npcreroll' + ((S.dust || 0) >= rr ? '' : ' disabled') + '>New faces now · ' + fmt(rr) + ' Dust</button></div>' +
       (full ? '<p class="note">Every companion spot is taken. Let someone go from the Campfire, or take a 2 hour contract.</p>' : '') +
-      '<div class="board npcoffers">' + h.offers.map(o => npcCard(o, false)).join('') + '</div>';
+      '<div class="board npcoffers">' + h.offers.filter(o => !o.keep).map(o => npcCard(o, false)).join('') + '</div>';
+    // Offers a reroll leaves alone get their own list, so New faces now visibly changes everyone above it (Kyvia, 29 Dec 2026).
+    const wait = h.offers.filter(o => o.keep);
+    if (wait.length) x += '<h4 class="npcbh">Waiting for you</h4><p class="note">These Legendaries came to find you. New faces never replace them: they stay until you hire them' + (wait.some(o => o.exp) ? ', or until the time on their card runs out' : '') + '.</p><div class="board npcwait">' + wait.map(o => npcCard(o, false)).join('') + '</div>';
     const uqs = Object.keys(L.UNIQ_QUESTS).map(id => [id, L.uniqQuest(S, id)]).filter(q => q[1] && !q[1].done);
     if (uqs.length) x += '<h4 class="npcbh">Side quests</h4><div class="uqlist">' + uqs.map(([id, q]) => { const m = L.memberById(id); return '<div class="uqrow"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><div><b>' + esc(q.name) + '</b><small>Step ' + (q.step + 1) + ' of ' + q.steps + ': ' + esc(q.text) + ' (' + fmt(Math.max(0, q.have)) + '/' + fmt(q.n) + ')</small><small>Reward: ' + esc(m.name) + ' joins you, free. ' + uqPerk(id) + '</small></div></div>'; }).join('') + '</div>';
     if (h.bench.length) x += '<h4 class="npcbh">On the bench</h4><p class="note">Hires who left in the last 3 days. They come back at the level they left, for half the price.</p><div class="board">' + h.bench.map(o => npcCard(o, true)).join('') + '</div>';
@@ -8917,7 +8920,7 @@
         'Iron Covenant <b>+15% health</b>. Radiant Ascendancy <b>+12% damage</b>. Devouring Tide <b>+15% gold</b>. Mercy Corps <b>+15% healing</b>. Unsworn <b>+5%</b> to all three.',
         '<b>Banner kin</b>: each party member under your banner makes the perk 40% stronger.']],
       ['NPC Guild', 'i:crown', 'Hire more companions for gold or Dust, and pay them by the hour. Town, Guild, Hire.', [
-        'Six hires are on offer and new faces arrive every <b>4 hours</b>. <b>New faces now</b> rerolls them for Dust. Prices follow your gold income, and some hires need a hero level, a floor or your banner.',
+        'Six hires are on offer and new faces arrive every <b>4 hours</b>. <b>New faces now</b> rerolls those six for Dust. Legendaries under <b>Waiting for you</b> came through the story or are visiting, and rerolls never replace them. Prices follow your gold income, and some hires need a hero level, a floor or your banner.',
         'Rarity: <b>Common, Uncommon, Rare, Epic, Legendary</b>. For the same gold an Epic is about 5x a Rare, and a Legendary 13x or more. Rarer hires also work camp jobs better and draw a bigger wage.',
         '<b>Sign on</b> takes a companion spot and pays a wage every hour, even while you are away. <b>2 h</b> is a short contract: paid up front, no wage, no spot needed (up to 2 at once).',
         'All wages together never pass your income. If your gold runs dry for an hour of wages, the priciest hire sits out and comes back once you can pay.',
