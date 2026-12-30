@@ -1,4 +1,4 @@
-/* lh-build 202612301926 */
+/* lh-build 202612301943 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -43,7 +43,7 @@
   // which only your own hero can be. PAID_CLASS: Sigil price to unlock each one for the account (wallet item 'cls_<id>').
   const CLASS_ORDER = ['tank', 'healer', 'rogue', 'mage', 'necro'];
   const HERO_CLASSES = CLASS_ORDER.concat(['paladin', 'ranger', 'bard']);
-  const PAID_CLASS = { paladin: 1000, ranger: 1000, bard: 1000 };
+  const PAID_CLASS = { paladin: 1000, ranger: 500, bard: 500 };
   const OATH_HEAL = 0.25, OATH_SHIELD = 0.3, OATH_SET = 0.45;
   const VOLLEY_SEC = 8, VOLLEY_MARK = 0.15, VOLLEY_SET = 0.25, SWELL = 3, SWELL_SET = 4, SWELL_HEAL = 0.1;
   // The Bard's songs. One plays at a time while the Bard is on their feet; v is its steady strength, Crescendo multiplies it.

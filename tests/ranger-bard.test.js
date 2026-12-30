@@ -5,7 +5,7 @@ const { holdFoe, L, rng, COMP, party, run, badNumbers, suite } = require('./lib'
 const T = suite('ranger + bard'), NOW = 1e12, near = (a, b, d) => Math.abs(a - b) <= (d || 1e-6);
 const all = cls => { const s = party(cls, [COMP.tank, COMP.healer, COMP.rogue, COMP.mage], { floor: 60, lv: 100 }); holdFoe(s, NOW, f => { f.boss = 1; }); s.foe.hp = s.foe.max = 1e12; s.foe.ward = 0; s.foe.shield = 0; s.fx = {}; s.abil = {}; s.res = { you: 100 }; s.clock = NOW; return s; };
 { // both are paid classes and stay out of the companion pool
-  for (const c of ['ranger', 'bard']) T.ok(L.PAID_CLASS[c] === 1000 && L.HERO_CLASSES.includes(c) && !L.CLASS_ORDER.includes(c) && !L.MEMBERS.some(m => m.cls === c), `${c}: 1,000 Sigils, hero only`);
+  for (const c of ['ranger', 'bard']) T.ok(L.PAID_CLASS[c] === 500 && L.HERO_CLASSES.includes(c) && !L.CLASS_ORDER.includes(c) && !L.MEMBERS.some(m => m.cls === c), `${c}: 500 Sigils, hero only`);
 }
 { // the mark: everybody deals more, it ends, and a stronger mark already up stays
   const s = all('ranger'), a = L.memberDps(s, COMP.rogue, NOW + 1); const hp = s.foe.hp;

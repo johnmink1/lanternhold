@@ -8,7 +8,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 
 ## v199: the Ranger and the Bard, two Sigil classes (John, 30 Dec 2026: "a ranger (archer), and a bard (party buffs). These need to be unlocked via sigils")
 
-John set the two classes and that Sigils unlock them. Price (1,000 each, as the Paladin), abilities, songs and all numbers are Claude's choice; John can change them.
+John set the two classes and that Sigils unlock them. John set the price too: 500 Sigils each (30 Dec, "bard and ranger at 500 sigil"; the Paladin stays 1,000). Abilities, songs and all numbers are Claude's choice; John can change them.
 
 - **Unlock:** `PAID_CLASS` in core.js, `c.ranger` / `c.bard` in looks.js CAT, shop rows and unlock windows built from `PAID_CLASS`. heroes.js checks the wallet for any class in `PAID`. Hero only: `CLASS_ORDER` (companions) is unchanged.
 - **Ranger:** stamina, physical, leather, 10% dodge. Marked Volley strikes for `VOLLEY_SEC` 8 seconds of damage and marks the foe through the shared `fx.vuln` (15%, 25% with the class set, 6s). It never replaces a stronger mark.

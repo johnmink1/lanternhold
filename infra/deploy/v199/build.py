@@ -20,7 +20,7 @@ for fn, (src, live) in FN.items():
 ring = {}
 for f in RING: shutil.copy(os.path.join(infra, 'ring', f), os.path.join(dist, 'ring-' + f)); ring[f] = md5(open(os.path.join(dist, 'ring-' + f), 'rb').read())
 names = [(fn + '.js', m) for fn, m, _ in rows] + [('ring-' + f, m) for f, m in ring.items()]
-o = ['''# Lanternhold v199 server (30 Dec 2026): the Ranger and the Bard, two Sigil classes at 1,000 Sigils each.
+o = ['''# Lanternhold v199 server (30 Dec 2026): the Ranger and the Bard, two Sigil classes at 500 Sigils each.
 # Paste into AWS CloudShell BEFORE the v199 game ships. Updates lanternhold-looks, -heroes, -hof, -mail, -market and -arena.
 # No new tables, routes or permissions. Players on the old version notice nothing.
 # Code comes from GitHub at commit ''' + commit + ''' and is checked by md5. EVERY live function must be a

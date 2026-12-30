@@ -1,4 +1,4 @@
-/* lh-build 202612301926 */
+/* lh-build 202612301943 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -9032,7 +9032,7 @@
         '<b>Ranger</b> (a Sigil class, your hero only): strikes from the back with a bow. Marked Volley hits hard and marks the foe, so everyone deals ' + Math.round(L.VOLLEY_MARK * 100) + '% more to it for a few seconds.',
         '<b>Bard</b> (a Sigil class, your hero only): hits softly and always plays one song for the party. Pick it with the song buttons under the fight: ' + L.SONGS.map(x => x.name + ' (' + L.songText(x, 1) + ')').join(', ') + '. Crescendo makes it ' + L.SWELL + ' times stronger for a while. The song stops if your Bard falls.',
         '<b>Rallying Light</b>: a Tank, Healer, Paladin or Bard as <b>your own hero</b> lifts the whole party’s damage. It starts past floor ' + L.LEAD_FROM + ' and is full at floor ' + L.LEAD_FULL + ': <b>+' + Math.round(L.LEAD.tank * 100) + '%</b> for a Tank, <b>+' + Math.round(L.LEAD.healer * 100) + '%</b> for a Healer or Paladin, <b>+' + Math.round(L.LEAD.bard * 100) + '%</b> for a Bard. It follows your deepest floor. Companions and borrowed heroes don’t give it.',
-        'Unlock a Sigil class once for <b>' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ' Sigils</b> and every hero on your account can be one. Your first change into each is free. Companions and hired NPCs never have a Sigil class.']],
+        'Unlock a Sigil class once for <b>' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ' Sigils</b> (Paladin) or <b>' + L.PAID_CLASS.ranger + '</b> (Ranger, Bard) and every hero on your account can be one. Your first change into each is free. Companions and hired NPCs never have a Sigil class.']],
       ['Marching order', 's:tank,rogue,healer,mage,necro', 'The top of the Party list stands in front, nearest the monster.', [
         'A <b>tank</b> in the front two draws attacks.',
         'Heals get <b>15% weaker per step</b> of distance, so healers go in the middle.',
@@ -9387,7 +9387,7 @@
         '<b>Support the game</b> in the Sigil shop gives free one-time Sigils for linking your Discord or itch.io account.']],
       ['What Sigils buy', 'i:crown', 'Looks, convenience and speed-ups. Never combat power.', [
         '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for quests and bounties, ' + L.LOADOUT_PASS + ' gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
-        '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b>, <b>Ranger</b> and <b>Bard</b> classes (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ' each, once per account).',
+        '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b> class (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ') and the <b>Ranger</b> and <b>Bard</b> classes (' + L.PAID_CLASS.ranger + ' each), once per account.',
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
         'Buy packs with <b>Get Sigils</b> (Menu, or the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
         '<b>Gift Lanternholder</b>: open another player’s profile from the Players Guild and give them 30 days for 500 Sigils.',
@@ -9571,7 +9571,7 @@
     { v: 199, date: 'December 2026', title: 'The Ranger and the Bard', items: [
       'New class: the Ranger, a hooded archer. Marked Volley strikes hard and marks the foe, so the whole party deals 15% more damage to it for 6 seconds.',
       'New class: the Bard. One song always plays for the party, and you pick it: more damage, less damage taken, or steady healing. Crescendo makes it three times stronger for 8 seconds.',
-      'Both are Sigil classes: 1,000 Sigils each, once, for every hero on your account. The first change into each is free.',
+      'Both are Sigil classes: 500 Sigils each, once, for every hero on your account. The first change into each is free.',
       'Each has its own ground on the Skill Web, a class gear set, six Forge recipes, new weapons and Ember Ring skills.',
       'They keep pace with the other classes and never outclass them.',
     ] },

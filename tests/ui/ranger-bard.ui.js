@@ -40,7 +40,7 @@ const make = cls => `L => { const s = L.newState(); L.startGame(s, 'multi', '${c
     await pg.evaluate(() => { window.LHDebug.getSigils(); }); await pg.waitForTimeout(300);
     const other = cls === 'bard' ? 'ranger' : 'bard';
     if (await pg.$('#gs-cls-' + other)) { await shot('shop'); await pg.click('#gs-cls-' + other); await pg.waitForTimeout(300); await shot('unlock');
-      T.ok(await pg.evaluate(o => /1,000|account/.test(document.getElementById('modal').textContent) && !!document.querySelector('.clsart').src, other), `${at}: the ${other} unlock window opens`); }
+      T.ok(await pg.evaluate(o => /500|account/.test(document.getElementById('modal').textContent) && !!document.querySelector('.clsart').src, other), `${at}: the ${other} unlock window opens`); }
     else T.ok(false, `${at}: the Sigil shop lists the ${other}`);
     T.ok(!errs.length, `${at}: no page errors (${errs.slice(0, 2)})`); await ctx.close();
   })));
