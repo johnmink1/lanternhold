@@ -1,4 +1,4 @@
-/* lh-build 202612301559 */
+/* lh-build 202612301657 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2027,7 +2027,13 @@
   const FISH_FIL_N = [1, 2, 4, 9, 25], FISH_FIL_MAX = 999, FISH_GOLD_S = [10, 18, 40, 100, 400], FISH_GOLD_DAY = 1200, FISH_WISH = 3;
   // Recipes: r look, lv cooking level, need fillets, k the bonuses, v each one's size before cooking level (+COOK_PER a level).
   // One cooking makes 2 servings, 3 if it comes off the fire in the gold, 1 if singed. Cooking XP is the fillets used.
-  const COOK_MAX = 30, COOK_PER = 0.01, COOK_PAN = 30, FISH_MEAL_MS = 30 * 60e3, FISH_MEAL_MAX = 2 * 3600e3;
+  const COOK_MAX = 30, COOK_PER = 0.01, FISH_MEAL_MS = 30 * 60e3;
+  // The pantry (v195, John, 30 Dec 2026: "lets make it upgradable"): bought with Scales, gated by cooking level (lv).
+  // hold: servings kept, h: hours you can eat ahead.
+  const PANTRIES = [{ n: 'Bread Shelf', r: 0, lv: 1, cost: 0, hold: 30, h: 2 }, { n: 'Pine Larder', r: 0, lv: 8, cost: 400, hold: 36, h: 3 }, { n: 'Cold Cellar', r: 1, lv: 15, cost: 2000, hold: 44, h: 4 },
+    { n: 'Smokehouse', r: 2, lv: 22, cost: 7000, hold: 52, h: 6 }, { n: 'Winter Vault', r: 3, lv: 30, cost: 18000, hold: 60, h: 8 }];
+  // Auto-eat (v195, John: "an auto eat function that you can use for sigils"): owned on the account as AUTOEAT_ITEM (looks.js).
+  const AUTOEAT_ITEM = 'u.autoeat', AUTOEAT_COST = 300;
   const DISHES = [
     ['Ember Chowder', 'Hearty Stew', 'Healing Broth', 'Scholar’s Supper', 'Finder’s Fry'].map((n, i) => ({ n, r: 0, lv: [1, 1, 2, 3, 4][i], c: 4, v: 0.02 })),
     ['Smoked Cinder Steaks', 'Miner’s Fish Pie', 'Willowbark Bisque', 'Candle-end Noodles', 'Magpie Skewers'].map((n, i) => ({ n, r: 2, lv: 8 + i, c: 10, v: 0.035 })),
@@ -2201,7 +2207,7 @@
   function cookWhy(s, id) {
     const r = by(DISHES, id); if (!r) return 'No such recipe'; if (cookLv(s) < r.lv) return 'Needs cooking level ' + r.lv;
     for (const m in r.need) if (filletsOf(s, m) < r.need[m]) return 'Not enough ' + FISH_FIL[m].n + ' fillets';
-    return servings(s) >= COOK_PAN ? 'Your pantry is full' : '';
+    return servings(s) >= pantry(s).hold ? 'Your pantry is full' : '';
   }
   function cookStart(s, id) {
     const f = fishOf(s); if (f.stove) cookDone(s, 0); const why = cookWhy(s, id), r = by(DISHES, id); if (why) return { ok: false, why };
@@ -2213,16 +2219,39 @@
     f.pan[r.id] = Math.max(0, f.pan[r.id] | 0) + n; f.cx += xp; s.stats.meals = (s.stats.meals || 0) + n;
     return { r, n, xp, q, lv: cookLv(s) > lv0 ? cookLv(s) : 0 };
   }
+  const pantry = s => PANTRIES[Math.max(0, Math.min(PANTRIES.length - 1, (s.fish && s.fish.shelf) | 0))];
+  function pantryUp(s) {
+    const f = fishOf(s), x = PANTRIES[PANTRIES.indexOf(pantry(s)) + 1]; if (!x) return { ok: false, why: 'Your pantry is as big as it gets' };
+    if (cookLv(s) < x.lv) return { ok: false, why: 'Needs cooking level ' + x.lv }; if (f.sc < x.cost) return { ok: false, why: 'Not enough Scales' };
+    f.sc -= x.cost; f.shelf = PANTRIES.indexOf(x); return { ok: true, x };
+  }
   // Eats a serving: one meal at a time, and another serving of the same one adds time.
   function eatMeal(s, id, now) {
     const f = fishOf(s), r = by(DISHES, id); now = now || Date.now(); if (!r || !(f.pan[id] > 0)) return { ok: false, why: 'None in the pantry' };
     const m = f.meal, same = m && m.id === id && m.until > now;
-    if (same && m.until - now + FISH_MEAL_MS > FISH_MEAL_MAX + 1000) return { ok: false, why: 'You are full. A meal can last ' + FISH_MEAL_MAX / 3600e3 + ' hours at most' };
+    if (same && m.until - now + FISH_MEAL_MS > pantry(s).h * 3600e3 + 1000) return { ok: false, why: 'You are full. A meal can last ' + pantry(s).h + ' hours at most' };
     if (!--f.pan[id]) delete f.pan[id]; f.meal = { id, until: (same ? m.until : now) + FISH_MEAL_MS }; return { ok: true, r, v: mealV(s, r) };
   }
   // What each bonus of a recipe is worth: cooking level, then the Tidecaller set.
   const mealV = (s, r) => r.v * (1 + COOK_PER * (cookLv(s) - 1)) * (fishSetN(s) >= 5 ? 1 + FISH_SET.five : 1);
-  const fishMeal = (s, now) => { const m = s.fish && s.fish.meal, r = m && by(DISHES, m.id); now = now || Date.now(); return r && m.until > now && m.until < now + FISH_MEAL_MAX + 6e4 ? { m: r, v: mealV(s, r), left: m.until - now } : null; };
+  const fishMeal = (s, now) => { const m = s.fish && s.fish.meal, r = m && by(DISHES, m.id); now = now || Date.now(); return r && m.until > now && m.until < now + pantry(s).h * 3600e3 + 6e4 ? { m: r, v: mealV(s, r), left: m.until - now } : null; };
+  // Auto-eat takes the dish you last ate, then the plainest one left, so the best dishes wait for you to pick them.
+  const autoEats = s => !!(s && s.autoeat && s.fish && !s.fish.noauto);
+  const nextDish = s => { const f = fishOf(s), l = DISHES.filter(r => f.pan[r.id] > 0), m = f.meal && l.find(r => r.id === f.meal.id); return m || l.sort((a, b) => a.r - b.r || a.lv - b.lv)[0] || null; };
+  function autoEat(s, now, events) {
+    if (!autoEats(s) || s.awayQ > 0 || fishMeal(s, now)) return null; // time away is settled first (awayMeals)
+    const r = nextDish(s); if (!r) return null; eatMeal(s, r.id, now); if (events) events.push({ type: 'fishate', r, left: servings(s) }); return r;
+  }
+  // Time away, cut up by what the party was eating: [[dish id or null, seconds], ...]. away: seconds since the game last
+  // ran, sec: how many of them the party was out (the offline window). Auto-eat opens servings for those seconds only.
+  function awayMeals(s, away, sec, now) {
+    const out = []; if (!s.fish || !(sec > 0)) return [[null, Math.max(0, sec || 0)]];
+    const f = fishOf(s), t0 = now - away * 1000, end = t0 + sec * 1000; let t = t0;
+    const eat = (id, to) => { const n = (Math.min(end, to) - t) / 1000; if (n > 0) { out.push([id, n]); t += n * 1000; } };
+    if (f.meal && by(DISHES, f.meal.id) && f.meal.until > t0 && f.meal.until < t0 + pantry(s).h * 3600e3 + 6e4) eat(f.meal.id, f.meal.until);
+    if (autoEats(s)) for (let r; end - t > 1 && (r = nextDish(s));) { if (!--f.pan[r.id]) delete f.pan[r.id]; f.meal = { id: r.id, until: t + FISH_MEAL_MS }; eat(r.id, f.meal.until); }
+    if (end - t > 1) out.push([null, (end - t) / 1000]); return out;
+  }
   const fishKinds = s => { const l = s.fish && s.fish.log; if (!l) return 0; let n = 0; for (const x of FISH) if (l[x.id]) n++; return n; };
   // The bonus for stat k (Perks tab keys): the meal, plus the fish log's hero XP.
   function fishVal(s, k) { if (!s || !s.fish) return 0; const m = fishMeal(s); return (m && m.m.k.some(x => FISH_FIL[x].k === k) ? m.v : 0) + (k === 'xp' ? FISH_COLL * fishKinds(s) : 0); }
@@ -6133,7 +6162,7 @@
     if (s.wb && (now >= s.wb.until || resting(s, now))) endAssault(s, events);
     if (s.unlocked.length && !(s.traits && s.unlocked.every(id => s.traits[id]))) for (const id of s.unlocked) traitsOf(s, id);
     if (!(s.pets && s.pets.first) && s.hero && hatchOpen(s)) petFirstEgg(s, events, now);
-    if (s.hero) { eggFest(s, events, now); fishTick(s, now, rng, events); raidTick(s, now, rng, events); }
+    if (s.hero) { eggFest(s, events, now); fishTick(s, now, rng, events); autoEat(s, now, events); raidTick(s, now, rng, events); }
     if (s.xmas && s.xmas.on && !xmOpen(now)) { xmLeave(s); events && events.push({ type: 'xclosed' }); }
     if (visiting(s)) return;
     if (s.hc) hcTick(s, now, events);
@@ -6376,7 +6405,7 @@
   // subscription, tonics and draughts), journal lore, feats, Rift tokens, boss and Gilded shards, settings, lifetime stats and account flags, and Mythic gear (npMythics).
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, other gear, Embers, relics, companions,
   // hires, story) starts fresh.
-  const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
+  const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'autoeat', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
     'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'shards', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest', 'ttl', 'fish', 'hw'];
   // v187 (Kyvia, 28 Dec 2026; John picked "Keep both"): Mythics go along into a New Playthrough, since a set takes over a
   // year of weekends. They keep upgrades and enchantments, but drop to the item level of floor 1 in the new tier: the
@@ -6622,6 +6651,13 @@
     return d;
   }
   const AWAY_KPS = 1;
+  // What the party earned away, each stretch at the pace of the meal it had then.
+  function awayGold(s, away, sec, now) {
+    now = now || Date.now(); const l = awayMeals(s, away, sec, now), keep = s.fish && s.fish.meal, rate = {}; let g = 0;
+    try { for (const [id, n] of l) { if (!(id in rate)) { if (s.fish) s.fish.meal = id ? { id, until: Date.now() + FISH_MEAL_MS } : null; rate[id] = offlineEarnPerSec(s); } g += rate[id] * n; } }
+    finally { if (s.fish) s.fish.meal = keep; }
+    return g;
+  }
   function offlineGoldPerSec(s) {
     const d = steadyPartyDps(s);
     if (d <= 0) return 0;
@@ -7773,8 +7809,8 @@
   }
   const api = {
     PET_AURA, petAura, petAuraOf, petAuraText, PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
-    FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, COOK_PAN, FISH_MEAL_MS, FISH_MEAL_MAX, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
-    fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, mealV, servings, fishMeal, fishKinds, fishVal,
+    FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, PANTRIES, AUTOEAT_ITEM, AUTOEAT_COST, FISH_MEAL_MS, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
+    fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, pantry, pantryUp, autoEats, autoEat, nextDish, awayMeals, awayGold, mealV, servings, fishMeal, fishKinds, fishVal,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
