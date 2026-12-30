@@ -6,7 +6,7 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## v193 (built 29 Dec 2026, waits for John's go): building ranks and night raids (John, 29 Dec 2026: "The hold in general needs some loving", picked "Building ranks and night raids")
+## v193 (shipped 29 Dec 2026, PR #227): building ranks and night raids (John, 29 Dec 2026: "The hold in general needs some loving", picked "Building ranks and night raids")
 
 - **Ranks.** The five Hold buildings (`HOLD_BUILD`) go from rank I to V. Rank r opens at NP+r and costs 2^(r-1) times the building's own Ember price (all five to V: 34,200). Perks are in `HOLD_RANK_FX` (text) and at each use site through `holdOn(s, id)`: the rank whose perks work now, 0 while broken. `holdRank` is the rank owned; `holdHas` only means "built". Rank III saves taps: `temperAll`, `moveAllEnch`; Map Room II is the "Same team" button (`s.exp.last`).
 - **State.** `s.hw = { r: ranks, gd: guard ids, br: { building: when it broke }, at: next raid }`, on `NP_KEEP`; `startNP` keeps only `r`. `s.hold` keeps its shape because the save check (infra savecheck.js) reads it. The game needs no AWS step.
