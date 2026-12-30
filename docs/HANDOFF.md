@@ -6,6 +6,20 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v200: pet attacks, pet levels and pet gear (John, 30 Dec 2026; "once everything is done roll it out")
+
+John: "a special pet attack that has a long cooldown. each pet with their own ability that reflects their type"; "let the pet level as well... the longer it is with you or feeding it dusts help level it"; forged gear "can be universal for now", drops pet specific "all the way to mythic"; "have 2 pet mythic sets. One forged only... and one that can only be found through drops per pet". The numbers are Claude's, John can change them. Client only: everything lives in `s.pets` (list[].x and .w, gear, atk, fx), which no Lambda reads. Rules: core.js, block "Pet levels, pet attacks and pet gear".
+
+- **Attacks** (`PET_ATK`, Legendary Grown): Drakeling Cinder Breath 4.2 s of party damage; Shellback Shell Wall 30% less damage for 8 s; Lantern-moth Moonlit Dust heals 30% and clears burns; Owlet Silent Swoop 3.2 s of damage and +15% critical chance for 10 s; Magpie Shiny Snatch +60% gear finds for 15 s; Glow-newt Blinding Flash holds the foe and the lantern for 2.6 s. One cooldown of 120 s shared by all pets. "Party damage" is `petBase`: steady damage, no timed buffs. Not at the world boss (scores stay comparable) or in the Ember Ring. Looks-only pets have none. Auto skills uses it (`petWants`). A new pet kind needs an entry in `PET_ATK`, `PG_WORD`, `PET_FX_MAX`, and `PET` in fx.js.
+- **Pet level**: 1 to 10 is the old growing up (10 = Grown, same bonus as before), then to 50 in `pt.x` seconds, 352 hours in all; a treat is half an hour. At 50: attack +30%, bonus +10%.
+- **Gear**: collar (attack strength), harness (own bonus), charm (extra on the attack; forged charms shorten the wait). 3 / 5 / 8 / 11 / 15 / 20% by rarity, +5% of that per upgrade, to +10. Upgrades cost Dust, forged ones parts too. Pet level needed: Rare 5, Epic 10, Legendary 20, Mythic 30. Kept through NP+, can't be traded, box of 40.
+- **Drops** for one pet kind: guardians 4%, chests 2%, Alliance elites 2%, 5 a day (`EV_DAY.pgear`), plus one per world boss weekend. Mythic share (`pgOdds`): none to floor 150, 0.5% from 151, 2% from 231; world boss 2% to 12% by phases. A Mythic fills a missing slot. Three for a favoured pet take about 50 days at the daily cap from floor 231 (arithmetic, not simulated).
+- **Forged**, any pet: Wayfarer's (Rare, 150 parts + 200 Dust each) and Longroad (Mythic, 1,000 parts + 5,000 Dust each).
+- **Mythic sets**: Longroad 2 = +10% own bonus, 3 = +15% attack. Found sets 2 = +10% attack, 3 = charm power x1.5.
+- **NP+5**: a guardian's beast growls 8 s in and bites at 14 s for 4 s of lantern time, 1 s more per tier (`foeBeast`). Any pet attack before the bite chases it off; Auto skills saves the attack for it.
+- Measured, toughest guardian beaten against the same party with no pet (Mage party with Tank, Healer, Rogue and Necromancer, Legendary Grown pet, floors 75 and 150, 14 to 24 fights a step, about 2% noise). Before, then with the attack, then pet level 50 and a full +10 found Mythic set: Drakeling 1.10, 1.13, 1.22 to 1.26; Owlet 1.00, 1.02 to 1.04, 1.04 to 1.06; Glow-newt 1.09 to 1.14, 1.14 to 1.24, 1.27 to 1.35. Shellback and Lantern-moth change nothing for a party the lantern timer stops, and add 1 to 4% without a Tank and Healer. Farming floor 41 (3 hours each): kills, gold and gear an hour within 5% of before, mostly noise.
+- Tests: tests/petatk.test.js, tests/ui/petatk.ui.js.
+
 ## v198 (shipped 30 Dec 2026, PR #235, bundles the borrowed-hero hunger fix #234): new hit and spell effects (John, 30 Dec 2026: "i like that. lets implement it and use that going forward")
 
 House rule from John: every new class, ability, monster move or fight event gets an effect in this style. No plain specks or thin lines.
@@ -42,6 +56,7 @@ John: "the higher a player does New playthrough the more difficult things should
 | NP+3 | Night raids on the Hold, once a day (`raidTick`) | Resting companions as guards, better gear on them |
 | NP+4 | Hazard rooms (`hazChance`, `hazHit`) | Paladin's aura, Epic and Legendary pets, warded gear |
 | NP+4 | A party with no meal has less damage and health (`hunger`) | Fishing and cooking: any meal |
+| NP+5 | Guardians bring a beast that takes lantern time (`foeBeast`) | Any pet attack chases it off |
 
 ## v196 (shipped 30 Dec 2026 inside PR #233, built as PR #224): harder hazard rooms from NP+4 (John, 29 Dec 2026: "NP +4 should have more occurances of the hazard levels and they should hit harder so players focus on auras")
 

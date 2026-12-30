@@ -132,6 +132,18 @@
     let any = false; for (const k in c.fx) if (DOES[k]) { DOES[k](c); any = true; }
     if (!any) { circle(c.me.x, c.me.y, 46, c.col, 1); rise(c.me.x, c.me.y, 8, c.col); }
   };
+  // Pet attacks (v200), one per kind. pet: where it stands, party: the heroes' feet, foe: { x, y, w }.
+  const PET = {
+    ember: c => { pour = { x: c.pet.x, y: c.pet.y, t: { x: c.foe.x, y: c.foe.y }, p: PAL.fire, left: 0.6 }; for (let i = 0; i < 6; i++) lick(c.foe.x + (rnd() - 0.5) * c.foe.w * 0.8, FX.floor - 8 - rnd() * 14, 26, PAL.fire.hot, PAL.fire.core, 0.45 + rnd() * 0.9); glow(c.foe.x, c.foe.y, 120, PAL.fire.hot, 0.9, 0.35, 1); },
+    stone: c => { ring(c.pet.x - 8, c.pet.y, 60, PAL.sky.hot, 0.7); c.party.forEach((h, i) => { ring(h.x, h.y - 14, 42, PAL.sky.hot, 0.85); circle(h.x, h.y, 32, PAL.sky.hot, 1.2, i * 0.05); add('dirt_02', h.x, h.y - 2, { vy: -20, g: 90, s0: 10, s1: 26, life: 0.5, a: 0.5, wait: i * 0.05, col: PAL.dust.smoke, core: '', add: false }); }); },
+    bloom: c => { rise(c.pet.x, c.pet.y, 8, PAL.light.hot); blessing(c.party, c.pet, PAL.light, 1); c.party.forEach((h, i) => embers(h.x, h.y - 26, 5, '#e6ffb8', 22)); },
+    shade: c => { add('trace_05', c.pet.x, c.pet.y, { vx: (c.foe.x - c.pet.x) / 0.22, vy: (c.foe.y - c.pet.y) / 0.22, align: 1, s0: 40, s1: 40, sx: 1.8, life: 0.22, hold: 30, col: PAL.soul.hot, core: PAL.soul.core, end: () => { lastCrit = -9; FX.crit(c.foe.x, c.foe.y); add('scratch_01', c.foe.x, c.foe.y, { rot: 0.5, s0: 44, s1: 62, life: 0.35, col: PAL.soul.hot, core: PAL.soul.core }); smoke(c.foe.x, c.foe.y, 3, PAL.soul.smoke, 26, 0.4); } }); },
+    gild: c => { rise(c.pet.x, c.pet.y, 6, PAL.dawn.hot); FX.burst(c.foe.x, c.foe.y, 18, ['#ffd35a', '#fff3c0', '#f5c242']); rise(c.foe.x, c.foe.y + 14, 10, PAL.dawn.hot, 0.1); },
+    glow: c => { add('star_08', c.pet.x, c.pet.y - 4, { s0: 30, s1: 120, life: 0.45, col: '#d8fff8' }); glow(c.pet.x, c.pet.y, 170, '#8ff0e0', 0.6, 0.4); ring(c.foe.x, c.foe.y, 90, '#8ff0e0', 0.8); add('star_07', c.foe.x, c.foe.y, { s0: 20, s1: 80, life: 0.4, wait: 0.08, col: '#e8fffb' }); },
+  };
+  FX.PET = PET; FX.pet = (k, c) => { if (PET[k]) PET[k](c); };
+  // The guardian's beast (NP+5): red eyes and smoke at the guardian's feet, then a bite of light.
+  FX.beast = (foe, bite) => { const x = foe.x - foe.w * 0.4, y = FX.floor - 8; smoke(x, y, 4, PAL.void.smoke, 24, 0.5); glow(x - 3, y - 4, 9, PAL.blood.hot, 0.8, 0.9); glow(x + 4, y - 4, 9, PAL.blood.hot, 0.8, 0.9); if (bite) { add('scratch_01', x - 10, y - 10, { rot: 0.4, s0: 34, s1: 50, life: 0.35, col: PAL.blood.hot, core: PAL.blood.core }); FX.burst(x - 10, y - 10, 12, ['#ffb347', '#ffe2a0']); } };
   // Ember Storm, while it lasts.
   FX.storm = (foe, dt) => {
     for (let i = FX.every('storm', 11, dt); i > 0; i--) {

@@ -1738,7 +1738,7 @@
   const goldMult = s => goldBase(s) * (1 + pathVal(s, 'gold'));
   // Gold bonuses without the Rekindle path: for prices, wages, quest rewards, Expeditions and festivals.
   function goldBase(s) { return friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'gold')) * (1 + gearGold(s)) * (1 + kup(s, 'purse')) * (1 + relicVal(s, 'locket')) * sidePerk(s, 'gold') * (1 + campBonus(s, 'gold')) * (1 + sk(s, 'gold')) * (1 + titleVal(s, 'gold')); }
-  function critChance(s) { return 0.04 + relicVal(s, 'dice') + petVal(s, 'crit') + titleVal(s, 'crit') + sk(s, 'crit') + (fxOnW(s, 'die') ? 0.06 : 0) + (fxOnW(s, 'g1') ? 0.03 : 0); }
+  function critChance(s) { return 0.04 + petFx(s, 'shade') + relicVal(s, 'dice') + petVal(s, 'crit') + titleVal(s, 'crit') + sk(s, 'crit') + (fxOnW(s, 'die') ? 0.06 : 0) + (fxOnW(s, 'g1') ? 0.03 : 0); }
   function lanternTime(s) { return (BASE_LANTERN + kup(s, 'oil') + relicVal(s, 'lamp') + petVal(s, 'lamp') + titleVal(s, 'lamp') + campBonus(s, 'lamp') + sk(s, 'lantern') + (fxOnW(s, 'glass') ? 10 : 0) + powParty(s, 'lamp')) * (1 - pathVal(s, 'oil')); }
   // Capped (v124 fix): the Moth-wing Charm had no cap, so a hero who kept re-beating the Lampmother stacked it past
   // 97 levels and every fight became a Treasure Chest (Chipplin, 25 Nov 2026: +380M gold a second at floor 149/150).
@@ -1748,7 +1748,7 @@
   function chestChance(s) { return Math.min(CHEST_MAX, CHEST_BASE + Math.min(MOTH_MAX, relicVal(s, 'moth')) + sk(s, 'chest')); }
   // Daily caps on random events, per hero, reset at UTC midnight like the daily quests. Once a cap is hit that event
   // stops showing up until tomorrow (a normal foe takes its place). The Admin event spawner ignores the caps.
-  const EV_DAY = { chest: 40, pack: 60, lock: 20, goblin: 6, ghost: 12, merchant: 8, mercy: 6, relic: 5, egg: 3, ward: 6, fgear: 6 };
+  const EV_DAY = { chest: 40, pack: 60, lock: 20, goblin: 6, ghost: 12, merchant: 8, mercy: 6, relic: 5, egg: 3, ward: 6, fgear: 6, pgear: 5 };
   function evDay(s, now) {
     const d = new Date(now || s.clock || Date.now()).toISOString().slice(0, 10);
     if (!s.evd || s.evd.d !== d) s.evd = { d, n: {} };
@@ -1760,10 +1760,10 @@
   // Today's limits (John, 27 Nov 2026: "is there a way I can see my allocation for that day so I'm not just grinding?").
   // What each daily cap has used so far, for the Quest book and the Dashboard. Every cap turns over at UTC midnight.
   const EV_NAME = { relic: ['Relics from repeat guardians', 'A first clear (the kill that opens the way down) rolls a 35% chance and never counts.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
-    pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'], ward: ['Warded gear found', 'From clearing hazard rooms.'], fgear: ['Gear pulled up while fishing', ''] };
+    pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'], ward: ['Warded gear found', 'From clearing hazard rooms.'], fgear: ['Gear pulled up while fishing', ''], pgear: ['Pet gear found', 'From guardians, treasure chests and Alliance elites. The world boss piece never counts.'] };
   function dayLimits(s, now) {
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
-    const out = Object.keys(EV_NAME).filter(k => k === 'egg' ? hatchOpen(s) : k === 'fgear' ? fishOpen(s) : k !== 'ward' || (s.maxFloorEver || 1) >= HAZ_FLOOR).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
+    const out = Object.keys(EV_NAME).filter(k => k === 'egg' || k === 'pgear' ? hatchOpen(s) : k === 'fgear' ? fishOpen(s) : k !== 'ward' || (s.maxFloorEver || 1) >= HAZ_FLOOR).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
     if (npPlus(s)) out.push({ k: 'press', name: 'Dust Press', note: 'Dust pressed at the Enchanter.', used: PRESS_DAY - Math.max(0, pressLeft(s, t)), max: PRESS_DAY });
     if (fishOpen(s)) out.push({ k: 'fgold', name: 'Fishmonger', note: 'Minutes of your income Marlow pays for whole fish.', used: Math.min(FISH_GOLD_DAY / 60, Math.round((FISH_GOLD_DAY - fishGoldLeft(s, t)) / 60)), max: FISH_GOLD_DAY / 60 });
     return { list: out, reset: Date.parse(d + 'T00:00:00Z') + 864e5 };
@@ -1814,7 +1814,7 @@
   function petVal(s, k) {
     if (!s || !s.pets || s.pets.off) return 0;
     let v = 0; const w = petWalker(s), kd = w && PET_KINDS.find(x => x.id === w.k);
-    if (kd && kd.k === k) v += kd.v[petRarI(w.r)] * PET_STAGE[petStage(w)].k;
+    if (kd && kd.k === k) v += kd.v[petRarI(w.r)] * PET_STAGE[petStage(w)].k * petBonusK(s, w);
     if (k === 'pdps') v += PET_COLL * petCollCount(s);
     return v;
   }
@@ -1912,22 +1912,224 @@
   // Growth: seconds of fighting while walking (tick), and Dust treats (half an hour each, PET_TREAT_DAY a day).
   function petGrow(s, sec) {
     const w = petWalker(s); if (!w || PET_LOOKS[w.k]) return null;
-    const need = PET_RAR[petRarI(w.r)].grow * 3600; if ((w.g || 0) >= need) return null;
-    const st0 = petStage(w); w.g = Math.min(need, (w.g || 0) + sec); const st1 = petStage(w);
-    if (st1 === 2) { const p = petsOf(s), key = w.k + '_' + w.r; if (!p.got[key]) p.got[key] = Date.now(); }
-    return st1 > st0 ? { pet: w, stage: st1 } : null;
+    const need = PET_RAR[petRarI(w.r)].grow * 3600, st0 = petStage(w), lv0 = petLv(w), over = sec - Math.min(sec, Math.max(0, need - (w.g || 0)));
+    if (lv0 >= PET_LV_MAX) return null;
+    if ((w.g || 0) < need) w.g = Math.min(need, (w.g || 0) + sec);
+    if (over > 0) w.x = Math.min(PET_LV_S[PET_LV_MAX], (+w.x || 0) + over);
+    const st1 = petStage(w), lv1 = petLv(w);
+    if (st1 === 2 && st0 < 2) { const p = petsOf(s), key = w.k + '_' + w.r; if (!p.got[key]) p.got[key] = Date.now(); }
+    return st1 > st0 || lv1 > lv0 ? { pet: w, stage: st1, up: st1 > st0, lv: lv1 } : null;
   }
   const petTreatCost = s => Math.round(20 + Math.min(STORY_END, s.maxFloorEver || 1) * 1.5);
   function petTreatsLeft(s, now) { const d = new Date(now || Date.now()).toISOString().slice(0, 10), t = petsOf(s).treat; return PET_TREAT_DAY - (t && t.d === d ? t.n : 0); }
   function petTreat(s, id, now) {
     const p = petsOf(s), pt = p.list.find(x => x.id === id); now = now || Date.now();
     if (!pt || PET_LOOKS[pt.k]) return { ok: false, why: 'No such pet' };
-    if (petGrowPct(pt) >= 1) return { ok: false, why: 'Already grown' };
+    if (petLv(pt) >= PET_LV_MAX) return { ok: false, why: 'Already at the highest pet level' };
     if (petTreatsLeft(s, now) <= 0) return { ok: false, why: 'No treats left today' };
     const c = petTreatCost(s); if ((s.dust || 0) < c) return { ok: false, why: 'Not enough Dust' };
     s.dust -= c; const d = new Date(now).toISOString().slice(0, 10); p.treat = p.treat && p.treat.d === d ? p.treat : { d, n: 0 }; p.treat.n++;
     const w0 = p.walk; p.walk = id; const up = petGrow(s, PET_TREAT_S); p.walk = w0;
     return { ok: true, cost: c, up };
+  }
+  // ---------- Pet levels, pet attacks and pet gear (v200, John, 30 Dec 2026) ----------
+  // John: "a special pet attack that has a long cooldown. each pet with their own ability that reflects their type", "let the
+  // pet level as well... the longer it is with you or feeding it dusts help level it", then forged pet gear any pet can wear and
+  // pet-specific drops "that have rarity.. all the way to mythic".
+  // Pet level 1 to 10 is the old growing up (10 = Grown), so no pet lost anything. After that pt.x counts seconds walked or fed.
+  const PET_LV_GROWN = 10, PET_LV_MAX = 50, PET_LV_ATK = 0.3, PET_LV_BONUS = 0.1;
+  const PET_LV_S = (() => { const a = []; let t = 0; for (let n = 0; n <= PET_LV_MAX; n++) { a[n] = t; if (n >= PET_LV_GROWN) t += (1 + 0.4 * (n - PET_LV_GROWN)) * 3600; } return a; })();
+  function petLv(pt) {
+    if (!pt || PET_LOOKS[pt.k]) return 0;
+    const g = petGrowPct(pt); if (g < 1) return 1 + Math.floor(g * (PET_LV_GROWN - 1));
+    const x = +pt.x || 0; let n = PET_LV_GROWN; while (n < PET_LV_MAX && x >= PET_LV_S[n + 1]) n++; return n;
+  }
+  // Progress to the next pet level: { f: 0..1, s: seconds of walking left }.
+  function petLvNext(pt) {
+    const n = petLv(pt); if (!n || n >= PET_LV_MAX) return null;
+    if (n < PET_LV_GROWN) { const need = PET_RAR[petRarI(pt.r)].grow * 3600, a = need * (n - 1) / 9, b = need * n / 9; return { f: Math.max(0, Math.min(1, ((pt.g || 0) - a) / (b - a))), s: Math.max(0, b - (pt.g || 0)) }; }
+    const a = PET_LV_S[n], b = PET_LV_S[n + 1], x = +pt.x || 0; return { f: Math.max(0, Math.min(1, (x - a) / (b - a))), s: Math.max(0, b - x) };
+  }
+  const petLvK = pt => Math.max(0, petLv(pt) - PET_LV_GROWN) / (PET_LV_MAX - PET_LV_GROWN);
+
+  // Pet gear: { id, k, s, r, up, fg }. k = the only pet kind that can wear it ('' = forged, any pet), s = slot. It lives in
+  // s.pets.gear, never in the pack, so it can't be traded and no server sees it. A pet wears it by id: pt.w[slot].
+  const PG_SLOTS = [{ id: 'collar', n: 'Collar' }, { id: 'harness', n: 'Harness' }, { id: 'charm', n: 'Charm' }];
+  const PG_RAR = [
+    { id: 'common', v: 0.03, lv: 1, up: 5, scrap: 1 }, { id: 'fine', v: 0.05, lv: 1, up: 10, scrap: 3 }, { id: 'rare', v: 0.08, lv: 5, up: 20, scrap: 8 },
+    { id: 'epic', v: 0.11, lv: 10, up: 40, scrap: 20 }, { id: 'legend', v: 0.15, lv: 20, up: 80, scrap: 60 }, { id: 'mythic', v: 0.2, lv: 30, up: 160, scrap: 160 },
+  ];
+  const PG_CH = { boss: 0.04, chest: 0.02, elite: 0.02 }, PG_MAX = 40, PG_UP = 0.05, PG_MYTHIC_FLOOR = 231;
+  const PG_WORD = { ember: ['Cinder', 'Kilnheart'], stone: ['Shellbound', 'Worldshell'], bloom: ['Moonpetal', 'Moonmother'], shade: ['Nightfeather', 'Duskwing'], gild: ['Trinket', 'Hoardlight'], glow: ['Glimmer', 'Starwell'] };
+  // Forged pieces fit any pet: a Rare trio to start with, and one of the two Mythic sets (John: "have 2 pet mythic sets. One forged
+  // only... and one that can only be found through drops per pet"). The biggest satchel holds 1,000 parts, so Mythics cost that.
+  const PG_FORGE = [
+    { id: 'pf1', s: 'collar', r: 'rare', name: 'Wayfarer’s Collar' }, { id: 'pf2', s: 'harness', r: 'rare', name: 'Wayfarer’s Harness' }, { id: 'pf3', s: 'charm', r: 'rare', name: 'Wayfarer’s Whistle' },
+    { id: 'pf4', s: 'collar', r: 'mythic', name: 'Longroad Collar' }, { id: 'pf5', s: 'harness', r: 'mythic', name: 'Longroad Harness' }, { id: 'pf6', s: 'charm', r: 'mythic', name: 'Longroad Bell' },
+  ];
+  const PG_PARTS = { rare: 150, mythic: 1000 }, PG_FDUST = { rare: 200, mythic: 5000 };
+  // Set bonuses for Mythic pieces of the same set. Forged: 2 = +10% own bonus, 3 = +15% attack. Found: 2 = +10% attack, 3 = charm power x1.5.
+  const PG_SET = { f2: 0.1, f3: 0.15, d2: 0.1, d3: 1.5 };
+  const pgRar = r => PG_RAR.find(x => x.id === r) || PG_RAR[0];
+  function petGearOf(s) { const p = petsOf(s); if (!Array.isArray(p.gear)) p.gear = []; return p.gear; }
+  const pgById = (s, id) => (id && petGearOf(s).find(g => g.id === id)) || null;
+  const pgName = g => { const f = g.fg && PG_FORGE.find(x => x.s === g.s && x.r === g.r); return (f ? f.name : (PG_WORD[g.k] || ['Plain', 'Plain'])[g.r === 'mythic' ? 1 : 0] + ' ' + (PG_SLOTS.find(x => x.id === g.s) || PG_SLOTS[0]).n) + (g.up ? ' +' + g.up : ''); };
+  const pgVal = g => pgRar(g.r).v * (1 + PG_UP * Math.max(0, Math.min(UP_MAX, g.up | 0)));
+  const pgFits = (g, pt) => !!g && !!pt && !PET_LOOKS[pt.k] && (g.fg ? true : g.k === pt.k) && petLv(pt) >= pgRar(g.r).lv;
+  const pgWearer = (s, id) => petsOf(s).list.find(pt => pt.w && Object.keys(pt.w).some(k => pt.w[k] === id)) || null;
+  function pgWorn(s, pt, slot) { const g = pt && pt.w && pgById(s, pt.w[slot]); return g && g.s === slot && pgFits(g, pt) ? g : null; }
+  const pgWornV = (s, pt, slot) => { const g = pgWorn(s, pt, slot); return g ? pgVal(g) : 0; };
+  // Mythic pieces worn from one set: { fg, n } (three slots, so only one set can reach two).
+  function pgSet(s, pt) { let f = 0, d = 0; for (const x of PG_SLOTS) { const g = pgWorn(s, pt, x.id); if (g && g.r === 'mythic') { if (g.fg) f++; else d++; } } return f >= d ? { fg: true, n: f } : { fg: false, n: d }; }
+  const pgSetName = (k, fg) => (fg ? 'Longroad' : PG_WORD[k][1]) + ' set';
+  const pgSetText = (k, fg) => fg ? ['+' + PG_SET.f2 * 100 + '% to the pet’s own bonus', '+' + PG_SET.f3 * 100 + '% attack strength'] : ['+' + PG_SET.d2 * 100 + '% attack strength', 'The charm’s power is half again as strong'];
+  // What the walking pet's own bonus is multiplied by: pet level past Grown and its harness.
+  const petBonusK = (s, pt) => 1 + PET_LV_BONUS * petLvK(pt) + pgWornV(s, pt, 'harness') + (x => x.fg && x.n >= 2 ? PG_SET.f2 : 0)(pgSet(s, pt));
+  function wearPetGear(s, petId, gid) {
+    const pt = petsOf(s).list.find(x => x.id === petId), g = pgById(s, gid); if (!pgFits(g, pt)) return false;
+    const w = pgWearer(s, gid); if (w) delete w.w[g.s];
+    if (!pt.w || typeof pt.w !== 'object') pt.w = {}; pt.w[g.s] = gid; return true;
+  }
+  function takePetGear(s, petId, slot) { const pt = petsOf(s).list.find(x => x.id === petId); if (!pt || !pt.w || !pt.w[slot]) return false; delete pt.w[slot]; return true; }
+  const pgDust = g => pgRar(g.r).scrap;
+  function scrapPetGear(s, id) { const l = petGearOf(s), i = l.findIndex(g => g.id === id); if (i < 0 || l[i].fg || pgWearer(s, id)) return 0; const d = pgDust(l[i]); l.splice(i, 1); s.dust = (s.dust || 0) + d; return d; }
+  const pgSpare = s => petGearOf(s).filter(g => !g.fg && !g.up && (g.r === 'common' || g.r === 'fine') && !pgWearer(s, g.id));
+  function scrapPetSpare(s) { const l = pgSpare(s); let d = 0; for (const g of l) d += scrapPetGear(s, g.id); return { n: l.length, dust: d }; }
+  // Upgrades cost Dust, and forged pieces forge parts on top, at the same steps as any forged gear.
+  const pgUpDust = g => pgRar(g.r).up * ((g.up | 0) + 1);
+  const pgUpParts = g => (g.fg ? Math.ceil((PG_PARTS[g.r] || 0) * ((g.up | 0) + 1) / (UP_MAX * (UP_MAX + 1) / 2)) : 0);
+  function upPetGear(s, id) {
+    const g = pgById(s, id); if (!g || (g.up | 0) >= UP_MAX) return false; const d = pgUpDust(g), p = pgUpParts(g), f = forgeOf(s);
+    if ((s.dust || 0) < d || f.p < p) return false;
+    s.dust -= d; if (p) f.p = Math.round((f.p - p) * 100) / 100; g.up = (g.up | 0) + 1; return true;
+  }
+  // One of each forged piece; '' = can be made. Mythics wait for a pet that could wear them.
+  function pgForgeWhy(s, id) {
+    const rc = PG_FORGE.find(x => x.id === id); if (!rc || !hatchOpen(s)) return 'closed'; if (petGearOf(s).some(g => g.fg && g.s === rc.s && g.r === rc.r)) return 'made';
+    if (!petsOf(s).list.some(pt => petLv(pt) >= pgRar(rc.r).lv)) return 'lv';
+    const c = PG_PARTS[rc.r], f = forgeOf(s); return satchelOf(s).cap < c ? 'satchel' : f.p < c ? 'parts' : (s.dust || 0) < PG_FDUST[rc.r] ? 'dust' : '';
+  }
+  function forgePetGear(s, id) {
+    if (pgForgeWhy(s, id)) return null; const rc = PG_FORGE.find(x => x.id === id), f = forgeOf(s);
+    f.p = Math.round((f.p - PG_PARTS[rc.r]) * 100) / 100; s.dust -= PG_FDUST[rc.r];
+    const g = { id: 'g' + (++petsOf(s).n), k: '', s: rc.s, r: rc.r, up: 0, fg: 1 }; petGearOf(s).push(g); pgAutoWear(s, g); return g;
+  }
+  function pgAutoWear(s, g) { const w = petWalker(s); if (w && !(w.w && pgById(s, w.w[g.s])) && pgFits(g, w)) wearPetGear(s, w.id, g.id); }
+  // A full box turns its weakest loose piece to Dust, or the find itself when nothing loose is weaker.
+  function addPetGear(s, k, slot, r, src, events) {
+    const l = petGearOf(s), g = { id: 'g' + (++petsOf(s).n), k, s: slot, r, up: 0 };
+    if (l.length >= PG_MAX) { const w = l.filter(x => !x.fg && !pgWearer(s, x.id)).concat(g).sort((a, b) => pgVal(a) - pgVal(b))[0], d = pgDust(w); s.dust = (s.dust || 0) + d; if (w === g) { events && events.push({ type: 'pgear', g, src, dust: d }); return null; } l.splice(l.indexOf(w), 1); }
+    l.push(g); pgAutoWear(s, g); events && events.push({ type: 'pgear', g, src }); return g;
+  }
+  // Rarity odds by depth, like eggs. Mythics: 1 in 50 finds from floor PG_MYTHIC_FLOOR, 1 in 200
+  // from floor 151, and the world boss piece. A Mythic find fills a slot of that kind's set you don't own yet.
+  const pgOdds = f => f >= PG_MYTHIC_FLOOR ? [28, 30, 22, 13, 5, 2] : f > 150 ? [38, 32, 19, 9.5, 1, 0.5] : f > 100 ? [52, 31, 14, 3, 0, 0] : f > 50 ? [62, 30, 8, 0, 0, 0] : [78, 22, 0, 0, 0, 0];
+  const pgRoll = (w, r) => { let x = r() * w.reduce((a, b) => a + b, 0), i = 0; for (; i < w.length - 1; i++) if ((x -= w[i]) < 0) break; return PG_RAR[i].id; };
+  const pgSlot = (s, k, rar, r) => { const own = petGearOf(s), l = rar === 'mythic' ? PG_SLOTS.filter(x => !own.some(g => !g.fg && g.k === k && g.s === x.id && g.r === 'mythic')) : PG_SLOTS, a = l.length ? l : PG_SLOTS; return a[Math.floor(r() * a.length)].id; };
+  function petGearFind(s, src, f, rng, events, now) {
+    const r = rng || Math.random; if (!hatchOpen(s) || r() >= (PG_CH[src] || 0) || !evOk(s, 'pgear', now)) return null;
+    evUse(s, 'pgear', now); if (!evOk(s, 'pgear', now)) events && events.push({ type: 'daycap', k: 'pgear' });
+    const k = petRollKind(s, f, r), rar = pgRoll(pgOdds(f), r); return addPetGear(s, k, pgSlot(s, k, rar, r), rar, src, events);
+  }
+  // World boss weekend: one piece with the egg, outside the day cap. 2% Mythic, up to 12% with all ten phases broken.
+  const pgBossOdds = ph => [Math.max(5, 45 - ph * 4), 27, 16 + ph, 7 + ph, 3 + ph, 2 + ph];
+  function petGearBoss(s, phases, rng, events) {
+    if (!hatchOpen(s)) return null; const r = rng || Math.random, w = petWalker(s), k = w && !PET_LOOKS[w.k] && r() < 0.5 ? w.k : PET_KINDS[Math.floor(r() * PET_KINDS.length)].id;
+    const rar = pgRoll(pgBossOdds(Math.max(0, Math.min(10, phases | 0))), r); return addPetGear(s, k, pgSlot(s, k, rar, r), rar, 'wb', events);
+  }
+
+  // Pet attacks. One shared cooldown (swapping pets never gives a second attack). v = strength by rarity when Grown, sec = how
+  // long it lasts, tw = what a Mythic charm for that kind adds. dmg kinds are worth v seconds of the party's steady damage.
+  // They sit out the world boss, so assault scores and personal bests stay comparable, and the Ember Ring runs on the server.
+  const PET_CD = 120, PET_DAZE_MAX = 12;
+  const PET_ATK = {
+    ember: { n: 'Cinder Breath', v: [1.5, 2, 2.7, 3.4, 4.2], sec: 6, tw: 0.08 },
+    stone: { n: 'Shell Wall', v: [0.12, 0.16, 0.2, 0.25, 0.3], sec: 8, tw: 3 },
+    bloom: { n: 'Moonlit Dust', v: [0.12, 0.16, 0.2, 0.25, 0.3], sec: 8, tw: 0.015 },
+    shade: { n: 'Silent Swoop', v: [1.1, 1.5, 2, 2.6, 3.2], crit: [0.05, 0.07, 0.09, 0.12, 0.15], sec: 10, tw: 0.4 },
+    gild: { n: 'Shiny Snatch', v: [0.2, 0.3, 0.4, 0.5, 0.6], sec: 15, tw: 6 },
+    glow: { n: 'Blinding Flash', v: [1, 1.3, 1.7, 2.1, 2.6], sec: 0, tw: 0.6 },
+  };
+  // The numbers for one pet right now: { v, crit, sec, tw, cd }.
+  function petAtkNum(s, pt) {
+    const a = pt && PET_ATK[pt.k]; if (!a) return null;
+    const i = petRarI(pt.r), st = pgSet(s, pt), k = PET_STAGE[petStage(pt)].k * (1 + PET_LV_ATK * petLvK(pt) + pgWornV(s, pt, 'collar') + (st.fg ? (st.n >= 3 ? PG_SET.f3 : 0) : st.n >= 2 ? PG_SET.d2 : 0)), ch = pgWorn(s, pt, 'charm');
+    const tw = ch && !ch.fg ? a.tw * pgVal(ch) / 0.2 * (!st.fg && st.n >= 3 ? PG_SET.d3 : 1) : 0, v = a.v[i] * k;
+    return { n: a.n, v: pt.k === 'glow' ? v + tw : v, crit: a.crit ? a.crit[i] * k : 0, sec: pt.k === 'glow' ? v + tw : a.sec + (pt.k === 'stone' || pt.k === 'gild' ? tw : 0), tw, cd: PET_CD * (1 - (ch && ch.fg ? pgVal(ch) : 0)) };
+  }
+  function petAtkText(s, pt) {
+    const x = petAtkNum(s, pt); if (!x) return ''; const o = v => String(Math.round(v * 10) / 10), p = v => o(v * 100) + '%';
+    if (pt.k === 'ember') return 'Breathes fire for ' + o(x.v) + 's of party damage: half at once, half over ' + x.sec + 's' + (x.tw ? '. The foe takes ' + p(x.tw) + ' more damage while it burns' : '');
+    if (pt.k === 'stone') return 'The party takes ' + p(x.v) + ' less damage for ' + o(x.sec) + 's';
+    if (pt.k === 'bloom') return 'Heals the party for ' + p(x.v) + ' of its health and clears burns and poison' + (x.tw ? ', then heals ' + p(x.tw) + ' a second for ' + x.sec + 's' : '');
+    if (pt.k === 'shade') return 'Strikes for ' + o(x.v) + 's of party damage' + (x.tw ? ', ' + p(x.tw) + ' more below half health' : '') + ', then +' + p(x.crit) + ' critical chance for ' + x.sec + 's';
+    if (pt.k === 'gild') return '+' + p(x.v) + ' gear finds for ' + o(x.sec) + 's';
+    return 'For ' + o(x.v) + 's the foe can’t act and the lantern doesn’t burn down';
+  }
+  const pgText = (g) => { const v = pgVal(g), p = x => Math.round(x * 1000) / 10 + '%', tw = PET_ATK[g.k] ? PET_ATK[g.k].tw * v / 0.2 : 0, o = Math.round(tw * 10) / 10;
+    if (g.s === 'collar') return '+' + p(v) + ' attack strength'; if (g.s === 'harness') return '+' + p(v) + ' to the pet’s own bonus';
+    if (g.fg) return 'The attack is ready ' + p(v) + ' sooner';
+    return { ember: 'Cinder Breath: the foe takes ' + p(tw) + ' more damage while it burns', stone: 'Shell Wall lasts ' + o + 's longer', bloom: 'Moonlit Dust also heals ' + p(tw) + ' a second for 8s', shade: 'Silent Swoop hits ' + p(tw) + ' harder below half health', gild: 'Shiny Snatch lasts ' + o + 's longer', glow: 'Blinding Flash lasts ' + o + 's longer' }[g.k] || ''; };
+  // The running effect: s.pets.fx = { k, v, tw, until }. Capped here, so an edited save gains nothing.
+  const PET_FX_MAX = { ember: 1, stone: 0.55, bloom: 1, shade: 0.3, gild: 1.2, glow: 1 }, PET_TW_MAX = { ember: 0.18, bloom: 0.034 };
+  function petFxOf(s, k, now) { const f = s.pets && s.pets.fx; if (!f || f.k !== k) return null; now = now || s.clock || Date.now(); return f.until > now && f.until <= now + 40000 ? f : null; }
+  function petFx(s, k, now) { const f = petFxOf(s, k, now); return f ? Math.max(0, Math.min(PET_FX_MAX[k], +f.v || 0)) : 0; }
+  function petTwist(s, k, now) { const f = petFxOf(s, k, now); return f ? Math.max(0, Math.min(PET_TW_MAX[k] || 0, +f.tw || 0)) : 0; }
+  // One second of the party's steady damage: no timed buffs, so an attack can't be saved up for an Ember Storm.
+  const petBase = s => { let d = 0; for (const id of s.party) if (id && !s.down[id]) d += steadyDps(s, id) * npMarkMult(s, id) * (1 - hazCut(s, id, 'gloom')); return d; };
+  // Seconds until the attack is ready. A stamp too far ahead is a clock mistake.
+  function petCdLeft(s, now) { const p = s.pets; if (!p || !p.atk) return 0; const l = (p.atk - (now || Date.now())) / 1000; return l > PET_CD ? 0 : Math.max(0, l); }
+  // '' when the walking pet can attack right now.
+  function petAtkWhy(s, now) {
+    const w = petWalker(s); if (!w || s.pets.off || !PET_ATK[w.k]) return 'none';
+    if (resting(s, now) || visiting(s)) return 'rest'; if (s.wb || (s.foe && s.foe.world)) return 'world'; if (petCdLeft(s, now) > 0) return 'cd';
+    return !s.foe || (s.foeGap || 0) > now || s.foe.wounded || s.foe.lock || nexusOn(s) || !alive(s).length ? 'foe' : '';
+  }
+  function petAttack(s, now, rng, events) {
+    now = now || Date.now(); if (petAtkWhy(s, now)) return false;
+    const w = petWalker(s), x = petAtkNum(s, w), p = s.pets, foe = s.foe;
+    p.atk = now + x.cd * 1000; s.stats.petAtks = (s.stats.petAtks || 0) + 1;
+    let d = 0; p.fx = { k: w.k, v: 1, tw: x.tw, until: now + Math.min(x.sec, w.k === 'glow' ? PET_DAZE_MAX : 40) * 1000 };
+    if (w.k === 'ember') { d = petBase(s) * x.v / 2; p.fx.v = Math.min(1, x.v / 2 / x.sec); }
+    else if (w.k === 'shade') { d = petBase(s) * x.v * (foe.hp < foe.max * 0.5 ? 1 + x.tw : 1); p.fx.v = x.crit; }
+    else if (w.k === 'stone' || w.k === 'gild') p.fx.v = x.v;
+    else if (w.k === 'bloom') { healParty(s, x.v * npHealCut(s) * pathHeal(s), true); s.poison = {}; s.dots = {}; }
+    events && events.push({ type: 'petatk', k: w.k, name: x.n, pet: w.name, dmg: d, sec: x.sec });
+    if (foe.boss && beastTierOn(s, foe) && foe.gb !== 'bit' && foe.gb !== 'gone') { foe.gb = 'gone'; events && events.push({ type: 'gbeast', k: 'gone', pet: w.name }); }
+    if (d) damageFoe(s, d, now, rng, events, 'pet');
+    return true;
+  }
+  // Auto skills: worth spending right now?
+  function petWants(s, now) {
+    const w = petWalker(s), foe = s.foe; if (!w || !foe || foe.chest) return false;
+    if (foe.boss && beastTierOn(s, foe) && !foe.gb) return false; // keep it for the guardian's beast
+    if (foe.gb === 'warn') return true;
+    const big = foe.boss || foe.hp > petBase(s) * 6, low = k => s.party.some(id => id && !s.down[id] && (s.hp[id] || 0) < maxHpOf(s, id) * k);
+    switch (w.k) {
+      case 'stone': return low(0.6);
+      case 'bloom': return low(0.5);
+      case 'gild': return true;
+      case 'glow': return foe.boss ? foe.hp > petBase(s) * 6 : low(0.4);
+    }
+    return big;
+  }
+  function petTick(s, dt, now, rng, events) {
+    if (!s.pets || !s.pets.walk) return;
+    if (s.autoCast && petCdLeft(s, now) <= 0 && !petAtkWhy(s, now) && petWants(s, now)) petAttack(s, now, rng, events);
+    if (!s.foe || s.foe.world || s.foe.wounded || s.foe.lock) return;
+    const b = petFx(s, 'ember', now); if (b) damageFoe(s, petBase(s) * b * dt, now, rng, events, 'pet');
+    const g = petTwist(s, 'bloom', now); if (g) healParty(s, g * npHealCut(s) * pathHeal(s) * dt, true);
+  }
+  // From NP+5 a guardian brings a beast of its own (John's rule, 29 Dec 2026: every new mechanic makes a later New Playthrough
+  // harder). It growls GB_WARN seconds in and GB_BITE seconds in it snaps up lantern time. Any pet attack before that chases it off.
+  const GB_NP = 5, GB_WARN = 8, GB_BITE = 14;
+  const beastTierOn = (s, foe) => !!foe && foe.boss && !foe.world && !foe.xm && npFoeTier(s, s.floor) >= GB_NP;
+  const beastLoss = n => (n >= GB_NP ? 4 + (n - GB_NP) : 0);
+  function foeBeast(s, dt, events) {
+    const foe = s.foe; if (!beastTierOn(s, foe) || foe.gb === 'gone' || foe.gb === 'bit') return;
+    foe.gbT = (foe.gbT || 0) + dt;
+    if (!foe.gb && foe.gbT >= GB_WARN) { foe.gb = 'warn'; events && events.push({ type: 'gbeast', k: 'warn', sec: GB_BITE - GB_WARN }); }
+    else if (foe.gb === 'warn' && foe.gbT >= GB_BITE) { foe.gb = 'bit'; const n = beastLoss(npFoeTier(s, s.floor)); s.lantern += n; events && events.push({ type: 'gbeast', k: 'bit', sec: n }); }
   }
   // Every pet kind and rarity in the Pet Log, with whether this hero has found, hatched or grown it.
   function petLog(s) {
@@ -3784,7 +3986,7 @@
   const forgeFirst = (s, foe, f) => f > (forgeOf(s).g || 0) && !foe.world;
   const setLike = it => !!it.pw || !!it.wr || it.rset != null || !!it.aset || !!it.jset || !!it.set || RARITY.findIndex(r => r.id === it.rar) >= SET_RANK;
   // Everything that raises gear finds. Drops and the map's odds both use it, so they can't drift apart (29 Dec 2026).
-  const lootMult = s => 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + fishVal(s, 'loot') + titleVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0) + powParty(s, 'loot') + (keeperOn(s) ? KEEPER : 0);
+  const lootMult = s => 1 + campBonus(s, 'loot') + sk(s, 'loot') + petVal(s, 'loot') + petFx(s, 'gild') + fishVal(s, 'loot') + titleVal(s, 'loot') + renoVal(s, 'loot') + (fxOnW(s, 'g3') ? 0.1 : 0) + powParty(s, 'loot') + (keeperOn(s) ? KEEPER : 0);
   function dropGear(s, foe, rng, events) {
     const r = rng || Math.random, f = s.floor, loot = lootMult(s);
     let it = null;
@@ -3845,7 +4047,7 @@
       ['Class skills', skBase(s, 'loot') - st - au], ['Luck', st], ['War aura', au], ['Seeker’s Charm', tonicVal(s, 'loot')],
       ['Companion traits', traitVal(s, 'loot')], ['Enchants', enchVal(s, 'loot')], ['Forager at camp', campBonus(s, 'loot')],
     ].filter(x => x[1] > 1e-9);
-    for (const x of [['Pet', petVal(s, 'loot')], ['Title', titleVal(s, 'loot')], ['Hold works', renoVal(s, 'loot')], ['Gilded ring', fxOnW(s, 'g3') ? 0.1 : 0], ['Forged gear', powParty(s, 'loot')], ['Lantern Keeper', keeperOn(s) ? KEEPER : 0]]) if (x[1] > 1e-9) parts.push(x);
+    for (const x of [['Pet', petVal(s, 'loot')], ['Pet attack', petFx(s, 'gild')], ['Title', titleVal(s, 'loot')], ['Hold works', renoVal(s, 'loot')], ['Gilded ring', fxOnW(s, 'g3') ? 0.1 : 0], ['Forged gear', powParty(s, 'loot')], ['Lantern Keeper', keeperOn(s) ? KEEPER : 0]]) if (x[1] > 1e-9) parts.push(x);
     return { parts, total: lootMult(s) };
   }
   // Every source of hero XP for the character sheet's XP bar: additive bonuses, then the Lantern Keeper multiplier (John, 2026-11-24).
@@ -5481,7 +5683,7 @@
     while (amount > 0 && guard++ < 60) {
       if (!s.foe) s.foe = makeFoe(s, rng);
       if (s.foe.lock || s.foe.wounded) return; // overkill never spills onto a lock
-      const foe = s.foe, mult = (foe.boss ? (1 + relicVal(s, 'lens')) * (1 + titleVal(s, 'boss')) * (postOn(s, 'ilse') ? 1 + UNIQ_ILSE : 1) : 1) * (1 + fxOn(s, 'vuln', now || Date.now())) * (1 + beastBonus(s, foe));
+      const foe = s.foe, mult = (foe.boss ? (1 + relicVal(s, 'lens')) * (1 + titleVal(s, 'boss')) * (postOn(s, 'ilse') ? 1 + UNIQ_ILSE : 1) : 1) * (1 + fxOn(s, 'vuln', now || Date.now())) * (foe.world ? 1 : 1 + petTwist(s, 'ember', now)) * (1 + beastBonus(s, foe));
       let dmg = amount * mult;
       if (foe.world) { if (s.wb.gob && gobDash(s, now || Date.now()) && !gobRogue(s)) return; s.wb.score += s.wb.old || !s.wb.cap ? dmg / s.wb.unit : dmg; drain(s, dmg); rec(dmg); return; }
       if (foe.shield > 0) dmg *= 1 - SHIELD_CUT;
@@ -5580,6 +5782,7 @@
     if (foe.boss && !foe.world && forgeFirst(s, foe, f)) forgeOf(s).g = f;
     forgeFind(s, foe, rng, events, now || Date.now());
     if ((foe.boss && !foe.world) || foe.chest) eggFind(s, foe.chest ? 'chest' : 'boss', f, rng, events, now);
+    if ((foe.boss && !foe.world) || foe.chest || foe.elite) petGearFind(s, foe.chest ? 'chest' : foe.boss ? 'boss' : 'elite', f, rng, events, now);
     s.foe = null; s.foeSwing = 0; if (!foe.goblin) s.foeGap = (now || Date.now()) + FOE_GAP * 1000;
     if (foe.boss) {
       s.stats.bossKills++;
@@ -5682,7 +5885,7 @@
     dmg *= 1 - wearVal(s, t, 'def');
     if (m.cls === 'tank' && abilityActive(s, t, now)) dmg *= wallK(s, t);
     dmg *= 1 - Math.min(0.5, sk(s, 'guard'));
-    dmg *= 1 - fxOn(s, 'shield', now);
+    dmg *= (1 - fxOn(s, 'shield', now)) * (1 - petFx(s, 'stone', now));
     return dmg * (1 + hazCut(s, t, 'crush'));
   }
   function hurtHero(s, t, dmg, now, events) {
@@ -6186,7 +6389,7 @@
       return;
     }
     if (s.foe && !atCamp(s, now)) samplePipIncome(s, now);
-    if (s.foe && s.pets && s.pets.walk && !atCamp(s, now)) { const up = petGrow(s, dt); if (up) events && events.push({ type: 'petgrow', pet: up.pet, stage: up.stage }); }
+    if (s.foe && s.pets && s.pets.walk && !atCamp(s, now)) { const up = petGrow(s, dt); if (up && events && (up.up || up.lv > PET_LV_GROWN)) events.push({ type: up.up ? 'petgrow' : 'petlv', pet: up.pet, stage: up.stage, lv: up.lv }); }
     // story recruits and revivals
     if (s.hc) { for (const id of s.party.slice()) if (id && s.down[id] && s.down[id] <= now) { hcDie(s, id, now, events); if (!s.party.includes('you') || s.floor <= CAMP_FLOOR) return; } }
     else for (const id of s.party) if (id && s.down[id] && s.down[id] <= now) { delete s.down[id]; s.hp[id] = maxHpOf(s, id) * 0.4; }
@@ -6222,7 +6425,8 @@
       if (s.foe.flee >= GOBLIN_TIME + (fxOnW(s, 'mouse') ? 5 : 0)) { goblinFlee(s, rng, events); return; }
     }
     if (s.foe.boss && !s.foe.xm) {
-      s.lantern += dt;
+      if (!petFx(s, 'glow', now)) s.lantern += dt;
+      foeBeast(s, dt, events);
       if (s.lantern >= lanternTime(s) && !s.foe.relit && postOn(s, 'grimsby')) { s.foe.relit = 1; s.lantern -= UNIQ_GRIMSBY; events && events.push({ type: 'relit' }); }
       if (s.lantern >= lanternTime(s)) {
         events && events.push({ type: 'bossfail', name: s.foe.name });
@@ -6272,11 +6476,13 @@
     // abilities
     if (s.autoCast) for (const id of s.party) if (id && !s.down[id] && !ccOf(s, id, now) && (memberById(id).cls === 'healer' ? !oom(s, id) && resOf(s, id) > 0 : resOf(s, id) >= AB_COST)) { const st = s.abil[id]; if ((!st || st.readyAt <= now) && wantsCast(s, id, now)) castAbility(s, id, now, events); }
     if (s.autoCast && !s.down.you && !ccOf(s, 'you', now)) for (const ab of heroSpecs(s)) { if (resOf(s, 'you') < SPEC_COST) break; const st = s.abil['you:' + ab.id]; if ((!st || st.readyAt <= now) && wantsSpec(s, ab, now)) castSpec(s, ab.id, now, events); }
-    specialTick(s, now, rng, events);
+    petTick(s, dt, now, rng, events); if (!s.foe) return;
+    const daz = petFx(s, 'glow', now) > 0; // a Blinding Flash: the foe can't act and its next move waits
+    if (daz) { if (s.foe.spAt) s.foe.spAt += dt * 1000; } else specialTick(s, now, rng, events);
     if (s.foe) shuffleTick(s, now, rng, events);
     if (!alive(s).length || !s.foe) return;
     // foe swings
-    if (s.foe && s.foe.atk) {
+    if (s.foe && s.foe.atk && !daz) {
       s.foeSwing += dt;
       while (s.foeSwing >= FOE_SWING && s.foe) { s.foeSwing -= FOE_SWING; foeAttack(s, now, rng, events); if (!alive(s).length) return; }
     }
@@ -7794,7 +8000,7 @@
     add('camp', 'Camp jobs', 'hammer', jobs);
     add('hold', 'Hold works', 'helm', RENOS.filter(x => s.reno && s.reno[x.id]).map(x => st(x.k, x.v, x.name, cap(PERK_KEY[PERK_STAT[x.k] || x.k] || x.k))).concat(holdOn(s, 'forge') ? [st('php', HOLD_HP[holdOn(s, 'forge')], 'The Forge', 'Party health')] : []));
     { const w = petWalker(s), kd = w && PET_KINDS.find(x => x.id === w.k), cc = petCollCount(s), rows = [];
-      if (w && !s.pets.off) rows.push(kd ? { n: w.name + ' the ' + kd.pet, d: PET_RAR[petRarI(w.r)].n + ' · ' + PET_STAGE[petStage(w)].n, k: kd.k, v: kd.v[petRarI(w.r)] * PET_STAGE[petStage(w)].k, u: kd.u === 's' ? 's' : '%' } : { n: w.name, t: 'Looks only' });
+      if (w && !s.pets.off) rows.push(kd ? { n: w.name + ' the ' + kd.pet, d: PET_RAR[petRarI(w.r)].n + ' · Pet level ' + petLv(w), k: kd.k, v: kd.v[petRarI(w.r)] * PET_STAGE[petStage(w)].k * petBonusK(s, w), u: kd.u === 's' ? 's' : '%' } : { n: w.name, t: 'Looks only' });
       if (petAura(s)) rows.push({ n: w.name + '’s aura', t: 'Blocks ' + (Math.round(petAura(s) * 1000) / 10) + '% of every hazard' });
       if (cc) rows.push(st('pdps', PET_COLL * cc, 'Pet Log', cc + ' of ' + PET_KINDS.length * PET_RAR.length + ' grown'));
       add('pets', 'Hatchery pets', 'egg', rows); }
@@ -7824,6 +8030,8 @@
     PET_AURA, petAura, petAuraOf, petAuraText, PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
     FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, PANTRIES, AUTOEAT_ITEM, AUTOEAT_COST, FISH_MEAL_MS, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
     fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, HUNGER_NP, HUNGER, HUNGER_UP, hungerAt, hunger, pantry, pantryUp, autoEats, autoEat, nextDish, awayMeals, awayGold, mealV, servings, fishMeal, fishKinds, fishVal,
+    PET_LV_GROWN, PET_LV_MAX, PET_LV_ATK, PET_LV_BONUS, PET_LV_S, petLv, petLvNext, petBonusK, PG_SLOTS, PG_RAR, PG_CH, PG_MAX, PG_FORGE, PG_PARTS, PG_FDUST, PG_SET, pgSet, pgSetName, pgSetText, PG_MYTHIC_FLOOR, pgRar, petGearOf, pgById, pgName, pgVal, pgText, pgFits, pgWearer, pgWorn, wearPetGear, takePetGear, pgDust, scrapPetGear, pgSpare, scrapPetSpare, pgUpDust, pgUpParts, upPetGear, pgForgeWhy, forgePetGear, addPetGear, petGearFind, petGearBoss, pgOdds, pgBossOdds,
+    PET_CD, PET_ATK, petAtkNum, petAtkText, petFx, petTwist, petBase, petCdLeft, petAtkWhy, petAttack, petWants, GB_NP, GB_WARN, GB_BITE, beastLoss,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
     TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,

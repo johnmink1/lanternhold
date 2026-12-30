@@ -27,7 +27,7 @@ const t0 = Date.UTC(2026, 11, 5, 12);
   const pt = L.hatchEgg(s, e.id, '<b>Hoot</b>', t0 + 12 * 36e5); T.ok(pt && pt.name === 'bHoot/b' && s.pets.walk === pt.id, 'hatches, strips markup, walks first pet');
   const c0 = 0.04 + 0; T.ok(Math.abs(L.petVal(s, 'crit') - 0.02 * 0.4) < 1e-12, 'Hatchling gives 40%');
   L.petGrow(s, 24 * 3600 * 0.35); T.ok(L.petStage(pt) === 1 && Math.abs(L.petVal(s, 'crit') - 0.014) < 1e-12, 'Young gives 70%');
-  L.petGrow(s, 24 * 3600); T.ok(L.petStage(pt) === 2 && Math.abs(L.petVal(s, 'crit') - 0.02) < 1e-12 && s.pets.got.shade_epic, 'Grown gives all and logs it');
+  L.petGrow(s, 24 * 3600 - pt.g); T.ok(L.petStage(pt) === 2 && Math.abs(L.petVal(s, 'crit') - 0.02) < 1e-12 && s.pets.got.shade_epic, 'Grown gives all and logs it');
   T.ok(Math.abs(L.petVal(s, 'pdps') - 0.003) < 1e-12, 'collection +0.3% party damage');
   T.ok(L.petVal(s, 'gold') === 0, 'no gold from pets'); }
 { const s = mk(); s.dust = 1e9; s.pets = { first: 1, eggs: [], nest: [], list: [{ id: 'p1', k: 'ember', r: 'legend', name: 'X', g: 0 }], got: {}, n: 1, walk: 'p1' };

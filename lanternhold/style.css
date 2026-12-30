@@ -3254,6 +3254,23 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 /* v167: tap the pet and it hops before the Hatchery opens */
 .petwalk.pethop{animation:pethop .38s ease-out}
 .petwalk:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
+/* v200: the pet's attack button, its leap, and pet gear */
+.petwalk.petleap{animation:petleap .6s ease-out}
+@keyframes petleap{0%{transform:none}25%{transform:translate(-4px,2px) scale(.94,1.05)}50%{transform:translate(26px,-16px) scale(1.12)}100%{transform:none}}
+.petatk{position:absolute;left:calc(1.5% + 72px);bottom:5%;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--pc) 55%,#3a2a1c);background:conic-gradient(rgba(0,0,0,.62) calc(var(--cd,0)*360deg),transparent 0),#251a11;color:var(--pc);cursor:pointer;z-index:2;touch-action:manipulation}
+.petatk[hidden]{display:none}.petatk svg{width:20px;height:20px;grid-area:1/1}.petatk:not(.ready) svg{opacity:.35}.petatk b{grid-area:1/1;font:700 13px Inter,sans-serif;color:#fff3d8;text-shadow:0 1px 2px #000}
+.petatk::after{content:"";position:absolute;inset:-6px}
+.petatk.ready{border-color:var(--pc);box-shadow:0 0 12px color-mix(in srgb,var(--pc) 55%,transparent)}.petatk.urge{animation:petUrge .5s ease-in-out infinite alternate}
+.petatk:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@keyframes petUrge{to{transform:scale(1.18);box-shadow:0 0 20px var(--pc)}}
+@media (max-width:700px){.petatk{left:calc(1.5% + 50px)}}
+@media (prefers-reduced-motion:reduce){.petwalk.petleap,.petatk.urge{animation:none}}
+.petcard .patk{display:flex;gap:5px;align-items:flex-start}.petcard .patk svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--rc)}.petcard .patk b{font-size:inherit}
+.pgslots{display:flex;gap:7px;margin:5px 0 2px}
+.pgslot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:64px;padding:5px 2px 3px;border-radius:9px;border:1.5px solid var(--rc,#594535);background:#1a120c;cursor:pointer}
+.pgslot svg{width:32px;height:32px}.pgslot.empty{border-style:dashed;padding-top:39px}.pgslot i{position:absolute;top:2px;right:4px;font:700 11.5px Inter,sans-serif;color:#f5c242}.pgslot small{font-size:12px}
+.pgrow{display:flex;gap:10px;padding:9px 10px;border:1px solid var(--line2);border-radius:9px;background:var(--bg2);margin-top:7px}.pgrow.on{border-color:var(--rc)}
+.pgrow small.short{color:#ff9d8a}.pgacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pghead{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.pghead small{color:var(--muted)}
 @keyframes pethop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.08,.94)}70%{transform:translateY(0) scale(1.06,.92)}100%{transform:translateY(0) scale(1)}}
 @keyframes pettrot{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media (max-width:700px){.petwalk{width:calc(44px * var(--ps,1))}}
