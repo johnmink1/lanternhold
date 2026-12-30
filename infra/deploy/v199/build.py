@@ -8,7 +8,7 @@ esb = shlex.split(os.environ.get('ESBUILD', 'esbuild')); commit = os.environ.get
 FN = {
   'lanternhold-looks':  ('lambda/looks.js',  ['6a4880af1682d847ed411b4c390eed26', '452a3f6ce9b1019df17ff1c35ea66b43']),  # v195, v139
   'lanternhold-heroes': ('lambda/heroes.js', ['1ae7604b0ad9d200fca422ae0eaba98d']),  # v184
-  'lanternhold-hof':    ('lambda/hof.js',    ['2a088b465ae31090c1959073afabc6cf']),  # v165
+  'lanternhold-hof':    ('lambda/hof.js',    ['2a088b465ae31090c1959073afabc6cf', '291d5da618981b7139c4b4ec7ef18b3d']),  # v165, v165 first build (live 30 Dec 2026)
   'lanternhold-mail':   ('lambda/mail.js',   ['0904fdf1af80472ed01324ddea8f9594', '789984e85059375c4fb0ff12d41afafc']),  # v143, main before v199
   'lanternhold-market': ('lambda/market.js', ['fe897df0371ef3a41848d151be2e93f4', '03baffeb6357043746348d6c55d56f58']),  # v143, main before v199
 }
@@ -35,13 +35,14 @@ get() { curl -sf -o "new/$1" "${RAW}$1" && [ "$(sum "new/$1")" = "$2" ] || { ech
 echo "1/3 fetching the new code"''']
 o += ['get %s %s' % x for x in names]
 o.append('''echo "2/3 checking the live code"
-DO=""; UNDO=""
+DO=""; UNDO=""; BAD=""
 live() { curl -sf -o ~/lhbak/$1-$TS.zip "$(aws lambda get-function --function-name $1 --query Code.Location --output text)"; mkdir -p live/$1; unzip -q -o ~/lhbak/$1-$TS.zip -d live/$1; }
-stop() { echo "$1: live code is not a version this script expects ($2). Stopping; nothing changed. Ask Claude."; exit 1; }
+stop() { echo "$1: live code is not a version this script expects ($2)."; BAD=1; }
 check() { live $1; L=$(sum live/$1/index.js); if [ "$L" = "$2" ]; then echo "$1: already the v199 code"; return 0; fi; case " $3 " in *" $L "*) DO="$DO $1";; *) stop $1 $L;; esac; }''')
 o += ['check %s %s "%s"' % (fn, m, ' '.join(l)) for fn, m, l in rows]
 o.append('''A=lanternhold-arena; live $A; L="$(sum live/$A/index.js) $(sum live/$A/fight.js)"
 if [ "$L" = "%s %s" ]; then echo "$A: already the v199 code"; elif [ "$L" = "%s %s" ]; then DO="$DO $A"; else stop $A "$L"; fi
+[ -z "$BAD" ] || { echo "Stopping; nothing changed. Send Claude everything above."; exit 1; }
 echo "3/3 updating code"
 for F in $DO; do
   rm -rf zip && mkdir zip
