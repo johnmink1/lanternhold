@@ -6,6 +6,16 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v197 (NOT live, waits for John's go): forged upgrades cost gold and parts (John, 30 Dec 2026)
+
+John: "upgrading forged items should cost scrap as well so gold + scrap". Read as forge parts, the material spare gear breaks down into (the game has no item called scrap).
+
+- `upgradeParts(it)` in core.js: step n of 10 costs n/55 of `FORGE_COST`, rounded up, so +1 to +10 together cost about what forging the piece did: Fine 45, Rare 155, Epic 305, Legendary 1,005 parts. Gold is unchanged. Only pieces with `pw`; Mythics still take shards. The amounts are Claude's choice, John can change them.
+- Upgrades already made stay. Merging two copies of a forged piece still raises it without parts. No server change.
+- Before: 0 parts, gold only. Parts income (24 Dec sim): 13 to 22 an hour in deep normal fights, 50 to 130 farming guardians. So an Epic from +0 to +10 adds about 2 to 6 hours of guardian farming, a Legendary 8 to 20.
+- Check two weeks after it ships: how many forged pieces sit at +5 and +10, and whether satchels still sit full.
+- Tests: tests/forge.test.js, tests/ui/forge.ui.js.
+
 ## v195 (shipped 30 Dec 2026, PR #232): pantry upgrades and auto-eat (John, 30 Dec 2026)
 
 John: "is the 30 slots in the pantry upgradable?", "lets make it upgradable.. and add in a auto eat function that you can use for sigils". He picked 300 Sigils, once per account, on a card.

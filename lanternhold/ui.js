@@ -1746,8 +1746,8 @@
     if (ok || bad) craftLog('relic', 'Mass merge' + where, ok + ' merged' + (bad ? ', ' + bad + ' failed (' + bad * 2 + ' items lost)' : '') + '.', g.concat(['+' + fmt(mxp) + ' hero XP']), l, pop && (bad ? 'warn' : 'feat'));
     return { ok, bad, mxp };
   }
-  // What one upgrade costs: gold, or that boss's shards for a Mythic.
-  const upPaid = it => it.wb != null && L.WB_SETS[it.wb] ? craftCost(L.wbUpCost(it), L.WB_SETS[it.wb].word + ' shard' + (L.wbUpCost(it) === 1 ? '' : 's')) : craftCost(L.upgradeCost(it), 'gold');
+  // What one upgrade costs: gold (and forge parts for forged gear), or that boss's shards for a Mythic.
+  const upPaid = it => it.wb != null && L.WB_SETS[it.wb] ? craftCost(L.wbUpCost(it), L.WB_SETS[it.wb].word + ' shard' + (L.wbUpCost(it) === 1 ? '' : 's')) : craftCost(L.upgradeCost(it), 'gold') + (L.upgradeParts(it) ? ' and ' + partNum(L.upgradeParts(it)) + ' parts' : '');
   function logUp(it, was, paid, where) { craftLog('hammer', 'Upgraded' + where, L.gearName(it) + ' is now +' + it.up + '.', ['Now: ' + craftItem(it)], [paid, 'Was: ' + was]); }
   function logScrap(title, items, g, d, pop) { craftLog('coin', title, items.length + (items.length === 1 ? ' piece' : ' pieces') + ' broken down.', ['+' + craftCost(g, 'gold')].concat(d ? ['+' + craftCost(d, 'Dust')] : []), items, pop); }
   const agoText = t => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
@@ -1948,7 +1948,7 @@
       ['coin', 'Gold', fmt(S.gold), 'Training, Market buys, NPC hires and wages, upgrades at the Armorer, the Store.', 'Every monster, chest and bounty.'],
       ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting (gear and fishing poles), forging, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, bounties.'],
       ['dust', 'Rift-glass', fmt(S.rglass || 0), 'Raising a tier IX enchant to tier X at the Enchanter (' + L.RIFT_COST + ' each, plus ' + L.RIFT_DUST + ' Dust). Resets with a New Playthrough.', 'Some guardians past floor ' + L.RIFT_FROM + ', and Hard or tougher expeditions once you have been that deep.'],
-      ['hammer', 'Forge parts', fmt(L.forgeOf(S).p) + ' / ' + fmt(L.satchelById(L.forgeOf(S).on).cap), 'Forging gear with powers at the Armorer. Your satchel sets how many you can carry.', 'Breaking down Common to Epic gear.'],
+      ['hammer', 'Forge parts', fmt(L.forgeOf(S).p) + ' / ' + fmt(L.satchelById(L.forgeOf(S).on).cap), 'Forging gear with powers at the Armorer, and upgrading it. Your satchel sets how many you can carry.', 'Breaking down Common to Epic gear.'],
       ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes and fishing gear.', 'Cleaning fish (Town, Fishmonger).'],
       ['fish', 'Deep Pearls', fmt(L.fishOf(S).pr), 'The Mythic Tidecaller fishing set (' + L.PEARL_COST + ' a piece).', 'Legendary fish, Epic trophies and finished pools.'],
       ['flame', 'Embers (bonus)', fmt(S.embers), '+4% damage and gold each, for good. Resets with a New Playthrough.', 'Rekindling from floor ' + L.REKINDLE_FLOOR + ' or deeper.'],
@@ -2913,7 +2913,7 @@
     const set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
     const fits = L.usable(m.cls, it), rar = L.RARITY.find(r => r.id === it.rar);
     const leg = it.wb != null && L.WB_SETS[it.wb], shHave = leg ? L.shardsOf(S)[it.wb] || 0 : 0;
-    const cost = leg ? L.wbUpCost(it) : L.upgradeCost(it), maxed = it.up >= L.UP_MAX;
+    const cost = leg ? L.wbUpCost(it) : L.upgradeCost(it), pcost = L.upgradeParts(it), phave = L.forgeOf(S).p, maxed = it.up >= L.UP_MAX;
     const reps = fits && !w ? L.replaces(S, gearWho, it) : [], ci = reps[0];
     const curStats = {}; for (const r of reps) for (const [k, v] of itemStats(r)) curStats[k] = (curStats[k] || 0) + v;
     const nextStats = maxed ? null : Object.fromEntries(itemStats(Object.assign({}, it, { up: it.up + 1 })));
@@ -2943,7 +2943,7 @@
       (wearer ? '<div class="iworn"><img src="' + SP.spriteURL(wearer.cls, 2, lookHue(wearer)) + '" alt="">Worn by <b>' + esc(wearer.name) + '</b></div>' : '') +
       '<div class="iacts">' +
       (w ? '<button class="btn ghost" id="i-off">Take off</button>' : fits ? (L.canWear(S, gearWho, it) ? '<button class="btn" id="i-on">Equip on ' + esc(m.name) + '</button>' : '<button class="btn" disabled>' + (L.npOld(S, it) ? 'From an earlier playthrough tier' : esc(m.name) + ' needs power level ' + L.reqLevel(it)) + '</button>') : '<button class="btn" disabled>No ' + L.CLASSES[it.cls].name + ' in your roster yet</button>') +
-      (maxed ? '<button class="btn ghost" disabled>Fully upgraded</button>' : '<button class="btn ghost iup" id="i-up"' + ((leg ? cost > shHave : cost > S.gold) ? ' disabled' : '') + '><span>Upgrade to +' + (it.up + 1) + '</span><small>' + (leg ? icon('relic') + cost + ' ' + leg.word + ' shard' + (cost === 1 ? '' : 's') + ' (you have ' + shHave + ')' : icon('coin') + fmt(cost)) + ' &middot; ' + Object.entries(nextStats).map(([k, v]) => k.toLowerCase() + ' ' + pc(v)).join(', ') + '</small></button>') +
+      (maxed ? '<button class="btn ghost" disabled>Fully upgraded</button>' : '<button class="btn ghost iup" id="i-up"' + ((leg ? cost > shHave : cost > S.gold || pcost > phave) ? ' disabled' : '') + '><span>Upgrade to +' + (it.up + 1) + '</span><small>' + (leg ? icon('relic') + cost + ' ' + leg.word + ' shard' + (cost === 1 ? '' : 's') + ' (you have ' + shHave + ')' : icon('coin') + fmt(cost)) + (pcost ? '</small><small' + (pcost > phave ? ' class="short"' : '') + '>' + icon('hammer') + partNum(pcost) + ' forge parts (you have ' + partNum(Math.floor(phave)) + ')</small><small>' : ' &middot; ') + Object.entries(nextStats).map(([k, v]) => k.toLowerCase() + ' ' + pc(v)).join(', ') + '</small></button>') +
       '</div><div class="itools">' +
       tool('i-lk', 'lock', it.lk ? 'Unlock' : 'Lock', it.lk ? 'on' : '') +
       (S.bag.some(x => L.mergeable(it, x)) ? tool('i-merge', 'relic', 'Merge', it.lk ? 'off' : '') : '') +
@@ -3098,7 +3098,8 @@
   function awReset(mode, keep) { Object.assign(AW, { mode: mode || AW.mode, a: null, b: null, done: keep ? AW.done : null }); }
   const riskTxt = v => Math.round(v * 1000) / 10 + '%';
   const upCostTag = x => { if (x.wb != null) { const c = L.wbUpCost(x), h = L.shardsOf(S)[x.wb] || 0; return '<span class="ewcost legc' + (h < c ? ' short' : '') + '">' + icon('relic') + c + ' shard' + (c === 1 ? '' : 's') + '</span>'; }
-    const c = L.upgradeCost(x); return '<span class="ewcost gold' + (S.gold < c ? ' short' : '') + '">' + icon('coin') + fmt(c) + '</span>'; };
+    const c = L.upgradeCost(x), p = L.upgradeParts(x), g = '<span class="ewcost gold' + (S.gold < c ? ' short' : '') + '">' + icon('coin') + fmt(c) + '</span>';
+    return p ? '<span class="upcost">' + g + '<span class="ewcost' + (L.forgeOf(S).p < p ? ' short' : '') + '">' + icon('hammer') + partNum(p) + ' parts</span></span>' : g; };
   const SW = { mode: 'ton' };
   let stBusy = false;
   function storePanelHtml() {
@@ -3196,13 +3197,13 @@
     if (AW.mode === 'up') {
       steps = ['Item', 'Upgrade'];
       if (!A) {
-        body = '<h3 class="ewq">Which item do you want to upgrade?</h3><p class="ewhint">Each upgrade raises an item one level for gold, up to max +' + L.UP_MAX + '. Worn gear works too.</p>' +
+        body = '<h3 class="ewq">Which item do you want to upgrade?</h3><p class="ewhint">Each upgrade raises an item one level for gold, up to max +' + L.UP_MAX + '. Forged gear also takes forge parts. Worn gear works too.</p>' +
           (l => sfList(l, sfApply(l).slice(0, 60).map(x => ewItemRow(x, 'data-awa="' + x.uid + '"', 'Upgrade to +' + (x.up + 1) + ewWorn(x), upCostTag(x))), 'Nothing left to upgrade.'))(S.bag.filter(x => x.up < L.UP_MAX).sort(byWorn));
       } else {
         cur = 1; picked = ewPicked('Upgrading', A, ewName(A), 'a');
-        const lg = A.wb != null && L.WB_SETS[A.wb], c = lg ? L.wbUpCost(A) : L.upgradeCost(A), have = lg ? L.shardsOf(S)[A.wb] || 0 : S.gold, unit = lg ? lg.word + ' shard' + (c === 1 ? '' : 's') : 'gold', max = A.up >= L.UP_MAX;
-        body = '<div class="ewsum">' + (max ? '<p><b>' + ewName(A) + '</b> is fully upgraded.</p>' : '<p><b>' + ewName(A) + '</b> becomes <b>+' + (A.up + 1) + '</b>.</p><p>Costs ' + icon(lg ? 'relic' : 'coin') + '<b>' + fmt(c) + ' ' + unit + '</b>' + (have < c ? '. You have ' + fmt(have) + '.' : '.') + '</p>') +
-          '<button class="btn" data-awgo="up"' + (max || have < c ? ' disabled' : '') + '>' + (max ? 'Fully upgraded' : have < c ? 'Not enough ' + (lg ? 'shards' : 'gold') : 'Upgrade for ' + fmt(c) + ' ' + unit) + '</button></div>';
+        const lg = A.wb != null && L.WB_SETS[A.wb], c = lg ? L.wbUpCost(A) : L.upgradeCost(A), have = lg ? L.shardsOf(S)[A.wb] || 0 : S.gold, unit = lg ? lg.word + ' shard' + (c === 1 ? '' : 's') : 'gold', max = A.up >= L.UP_MAX, p = L.upgradeParts(A), ph = L.forgeOf(S).p, noP = p > ph;
+        body = '<div class="ewsum">' + (max ? '<p><b>' + ewName(A) + '</b> is fully upgraded.</p>' : '<p><b>' + ewName(A) + '</b> becomes <b>+' + (A.up + 1) + '</b>.</p><p>Costs ' + icon(lg ? 'relic' : 'coin') + '<b>' + fmt(c) + ' ' + unit + '</b>' + (p ? ' and ' + icon('hammer') + '<b>' + partNum(p) + ' forge parts</b>' : '') + (have < c ? '. You have ' + fmt(have) + (p ? ' gold.' : '.') : '.') + (p ? ' Your satchel holds ' + partNum(Math.floor(ph)) + ' parts.' + (noP ? ' Break down spare gear at the Forge for more.' : '') : '') + '</p>') +
+          '<button class="btn" data-awgo="up"' + (max || have < c || noP ? ' disabled' : '') + '>' + (max ? 'Fully upgraded' : have < c ? 'Not enough ' + (lg ? 'shards' : 'gold') : noP ? 'Not enough parts' : p ? 'Upgrade to +' + (A.up + 1) : 'Upgrade for ' + fmt(c) + ' ' + unit) + '</button></div>';
       }
     } else {
       steps = ['Item', 'Copy to merge in', 'Confirm'];
@@ -9089,7 +9090,7 @@
         'When the pack is full, the weakest common item is sold automatically.',
         'More room: Kindling adds <b>+10 slots</b> up to six times, Lanternholder adds 10, and the <b>Bag of Holding</b> (6,500 Sigils, once) makes it endless.']],
       ['The Armorer', 'i:hammer', 'Everything that makes a piece stronger, in one shop. Open it from Town.', [
-        '<b>Upgrade</b> with gold, <b>Merge</b> two copies, or <b>Mass merge</b> your spares. Merging here cuts the risk by ' + Math.round(L.SHOP_FX.mergeCut * 100) + '%.',
+        '<b>Upgrade</b> with gold (forged gear also takes forge parts), <b>Merge</b> two copies, or <b>Mass merge</b> your spares. Merging here cuts the risk by ' + Math.round(L.SHOP_FX.mergeCut * 100) + '%.',
         '<b>Temper</b> raises a favourite piece to the item level that drops on your deepest floor. Rarity, set, enchants and upgrades all stay. It costs gold, more the further behind the piece is.',
         '<b>Forge</b> breaks gear into parts and makes pieces with powers. It has its own card.',
         '<b>Scrap for gold</b> clears out gear in bulk. <b>Reforge</b>, from NP+1, rerolls a piece’s enchants for gold.',
@@ -9099,6 +9100,7 @@
         'Your <b>satchel</b> sets how many parts you can carry: 50 to start, up to 1,000. Buy the Miner’s Satchel at the Forge and find the rest on chests, elites and guardians. It has a slot on your hero’s Gear page.',
         'You need a <b>recipe</b> to forge. There are ' + L.RECIPES.length + ': Fine ones are always for sale, Rare ones come from chests, elites and guardians (one is for sale each day), Epic ones from guardians, and each Legendary one from a single guardian.',
         'Cost: ' + [['fine', 'Fine'], ['rare', 'Rare'], ['epic', 'Epic'], ['legend', 'Legendary']].map(([k, n]) => '<b>' + n + '</b> ' + L.FORGE_COST[k].toLocaleString('en-US') + ' parts and ' + L.FORGE_DUST[k].toLocaleString('en-US') + ' Dust').join(', ') + '.',
+        'Upgrading a forged piece costs gold and parts. Each step takes more than the last, and all ten together take about as many parts as forging it did.',
         '<b>' + L.FSET_NAME + '</b> is the Forge’s own set. Wear forged pieces from <b>2</b> different recipes for +' + Math.round(L.FSET_TWO * 100) + '% damage, healing and health. With <b>3</b>, the wearer’s role gets ' + Math.round(L.FSET_THREE * 100) + '% more: damage for Rogues, Mages and Necromancers, health for Tanks, healing for Healers, and both healing and health for Paladins. Three fit beside a full class set.',
         'Fine and Rare forged gear has the stats of an Epic piece. Forged gear is bound to you, and only the wearer gets its power. Two of the same power do not add up, but different ones do.',
         'Parts, recipes and satchels stay with you through a Rekindle and New Playthrough+.']],
@@ -9485,6 +9487,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 197, date: 'December 2026', title: 'Forged upgrades take parts', items: [
+      'Upgrading a forged piece now costs forge parts as well as gold. Each step takes more than the last.',
+      'All ten steps together take about as many parts as forging the piece did. Upgrades you already made stay.',
+    ] },
     { v: 195, date: 'December 2026', title: 'A bigger pantry and auto-eat', items: [
       'The pantry can be upgraded with Scales as your cooking level rises, from 30 servings to 60.',
       'Each upgrade also lets you eat further ahead: from 2 hours to 8.',
