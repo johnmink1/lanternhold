@@ -6,6 +6,18 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v195 (built 30 Dec 2026, not shipped): pantry upgrades and auto-eat (John, 30 Dec 2026)
+
+John: "is the 30 slots in the pantry upgradable?", "lets make it upgradable.. and add in a auto eat function that you can use for sigils". He picked 300 Sigils, once per account, on a card.
+
+- Pantry: `PANTRIES` in core.js, `s.fish.shelf`. 30, 36, 44, 52, 60 servings at cooking level 1, 8, 15, 22, 30 for 0, 400, 2,000, 7,000, 18,000 Scales (`pantryUp`). Each one also raises how far ahead you can eat: 2, 3, 4, 6, 8 hours. The hours and the prices are Claude's choice, John can change them.
+- Auto-eat: account item `u.autoeat` on the wardrobe route (`AUTOEAT_ITEM`, `AUTOEAT_COST`; keep the price in step with `CAT` in `infra/lambda/looks.js`). `S.autoeat` is copied from the profile (`syncAutoEat`); `s.fish.noauto` is the player's off switch. `autoEat` runs from `tick`; `nextDish` repeats the last dish, then takes the plainest.
+- Away: `awayGold` splits the paid time by meal (`awayMeals`), so a meal counts for as long as it lasted, for everyone. Before, only a meal still running on return counted, and then for all of it. Auto-eat only opens servings for time the party was out, and waits while `S.awayQ` is unsettled.
+- **Server:** `infra/deploy/v195/autoeat.sh` (only lanternhold-looks) needs John's go and his CloudShell. Until it runs, buying says it is not on sale yet and nothing is spent. Run it before the game goes live.
+- Difficulty ladder: its harder version is the hungry party rule at NP+4 (PR #224). Auto-eat and the longer meals are ways to prepare for it.
+- Measured (`/mnt/project-files/pantry/pantry-sim.js`): with half of all Scales spent here, 36 servings after 3 to 4 days, 44 after 3 weeks, 52 after 6 to 7 weeks, 60 after 3 to 3.5 months. Cooking the best dish each time gives 30 to 47 servings a day after the first week (a full day is 48). Eight hours away with a Rare damage dish: +4% gold over no meal, on floors 60, 150 and 300.
+- Tests: tests/fishing.test.js, tests/ui/fishing.ui.js, infra/test/v195.test.js.
+
 ## v193 (shipped 29 Dec 2026, PR #227): building ranks and night raids (John, 29 Dec 2026: "The hold in general needs some loving", picked "Building ranks and night raids")
 
 - **Ranks.** The five Hold buildings (`HOLD_BUILD`) go from rank I to V. Rank r opens at NP+r and costs 2^(r-1) times the building's own Ember price (all five to V: 34,200). Perks are in `HOLD_RANK_FX` (text) and at each use site through `holdOn(s, id)`: the rank whose perks work now, 0 while broken. `holdRank` is the rank owned; `holdHas` only means "built". Rank III saves taps: `temperAll`, `moveAllEnch`; Map Room II is the "Same team" button (`s.exp.last`).
