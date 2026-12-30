@@ -6,6 +6,37 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v199: the Ranger and the Bard, two Sigil classes (John, 30 Dec 2026: "a ranger (archer), and a bard (party buffs). These need to be unlocked via sigils")
+
+John set the two classes and that Sigils unlock them. Price (1,000 each, as the Paladin), abilities, songs and all numbers are Claude's choice; John can change them.
+
+- **Unlock:** `PAID_CLASS` in core.js, `c.ranger` / `c.bard` in looks.js CAT, shop rows and unlock windows built from `PAID_CLASS`. heroes.js checks the wallet for any class in `PAID`. Hero only: `CLASS_ORDER` (companions) is unchanged.
+- **Ranger:** stamina, physical, leather, 10% dodge. Marked Volley strikes for `VOLLEY_SEC` 8 seconds of damage and marks the foe through the shared `fx.vuln` (15%, 25% with the class set, 6s). It never replaces a stronger mark.
+- **Bard:** mana, magic, leather. `SONGS`: one always plays while the Bard stands (`singing`), kept as `s.song`: Valor +10% party damage, Shelter 8% less damage taken, Solace 0.4% healing a second. Crescendo multiplies it by `swellK` (3, 4 with the class set) for 8s and heals 10%. The steady song sits in `partyMult`, the swell in `memberDps`, `soak` and the regen tick, and by uptime in `steadyPartyDps`. `buildCard` divides it out, so a borrowed Bard brings no song. Rallying Light: `LEAD.bard` 20%. The switch is `#songbar` in the fight column.
+- **Skill Web:** the first six classes keep the inner ring and every node, price and link (tests/ranger-bard.test.js checks). Later classes hang off the end of a crossroads: `WEB_OUT` (Ranger past Healer and Rogue, Bard past Necromancer and Paladin). A ninth class can take another crossroads the same way.
+- **Gear:** bow, crossbow, quiver, lute, drum, songbook; sets `trail` and `troupe`; 6 Forge recipes each (Legendaries from guardians 180 to 210).
+- **Effects:** `CAST.ranger`, `CAST.bard` and `FX.note` in fx.js; the Ranger's arrows are drawn in ui.js.
+- **Design rule:** both classes meet the marks that already grow with NP+ (Stoneskin cuts the Ranger's hits, Spellproof the Bard's). No new NP+ mechanic was added.
+- **Measured** (toughest guardian beaten, Mage hero = 100, same Tank, Rogue, Mage and Necromancer beside every hero): floor 25 Rogue 112, Ranger 104, Bard 101, Necromancer 94, Paladin 94; floor 75 Bard 97, Rogue 94, Ranger 81, Necromancer 80, Paladin 75; floor 150 Ranger 74, Bard 72, Rogue 69, Necromancer 65, Paladin 56. With a Healer in the party instead of the Rogue the Bard is at 90, 82 and 59.
+- **Ember Ring:** `RBASE`, `NATURE`, six skills each, only with effect kinds old clients can draw. Equal gear, duels: free ability only Ranger 49%, Bard 53%; full loadouts Ranger 47%, Bard 48%. NPC teams stay on the first six classes (`NPC_CLS`), so this week's Gauntlet doesn't change.
+- **Server:** `infra/deploy/v199/server.sh` (looks, heroes, hof, mail, market, arena). NOT RUN: needs John's go and CloudShell, BEFORE the game ships. Without it buying fails with nothing spent.
+- Two weeks after it ships: how many players bought either, and where their floors and Ring win rates land.
+
+## v198 (PR #235, bundles the borrowed-hero hunger fix #234): new hit and spell effects (John, 30 Dec 2026: "i like that. lets implement it and use that going forward")
+
+House rule from John: every new class, ability, monster move or fight event gets an effect in this style. No plain specks or thin lines.
+
+- `lanternhold/fx.js` (`window.LHFx`, called `HFX` in ui.js; the `FX` in ui.js is the fishing window) draws tinted pictures from the Kenney Particle Pack (CC0, credit optional). The 21 pictures (28 KB) sit inside the file; `infra/tools/fx-images.py` rebuilds them and adds more. Display only: it never touches the save, damage or timing.
+- **How to add an effect:**
+  - A new class: its colour in `CLASSES` is enough for a blade swing. If it throws something, add `class: 'palette'` to `BOLT`. Give its first ability a function in `CAST` (without one it gets a circle in the class colour).
+  - A new learned ability: nothing to do if its `fx` keys are already in `DOES` (heal, shield, fury, rally, vuln, strip, burst, cleanse, pouch). For a new key, add it to `DOES`. core.js sends the keys along in the `ability` event.
+  - A new monster move: one line in `MOVE`, `id: [stream | ground | fall | strike, palette]`. Colours are in `PAL`.
+  - Anything else: `burst(x, y, n, colours)` in ui.js, or a new function built from `add`, `sparks`, `embers`, `glow`, `ring`, `smoke`, `circle`, `rise`, `pillar`, `lick`.
+  - Then `SHOTS=dir node tests/ui/fx.ui.js` checks and photographs every ability and move, and fails if a monster move has no effect.
+- **Slow devices:** `HFX.pace` draws fewer pieces when frames run under about 24 a second, and goes back to the simple effects for that visit if that isn't enough. At most 260 pieces at once; the full critical burst shows about three times a second at most. Settings has a switch ("Full hit and spell effects", per device, `lh_fx`); it starts off for people who ask their device for reduced motion.
+- Measured (frames a second, before to after): computer 60 to 60, calm and in the busiest fight. Simulated weak phone (a quarter of the speed and no graphics chip, so worse than a real one): calm 48 to 35, busiest 38 to 15 before the pace control finishes. No real phone was measured.
+- Also fixed: ability names over the fight ("Lantern Hymn") sat in a dark box, because the text shared a class name with the ability buttons.
+
 ## v197 (shipped 30 Dec 2026, PR #233, together with v196): forged upgrades cost gold and parts (John, 30 Dec 2026)
 
 John: "upgrading forged items should cost scrap as well so gold + scrap". Read as forge parts, the material spare gear breaks down into (the game has no item called scrap).
@@ -39,6 +70,7 @@ John: "the higher a player does New playthrough the more difficult things should
 
 - From NP+4 a party with no meal active has 10% less damage and health, 2 points more each tier (22% at NP+10). `hunger(s)` cuts `partyMult` and `maxHpOf`; any meal cancels it. It reads `npFoeTier`, like the marks and hazards. Fishing must be open (hero level 5). The Ember Ring is fought on the server and never sees it.
 - The Hungry chip over the fight (`coldchip`, `paintCold`) opens the reason and the kitchen. A party can eat 2 hours ahead with the first pantry and 8 with the biggest, and auto-eat (v195) goes on while away. Time away is paid through `awayGold`, so only the unfed hours are cut.
+- Borrowed player heroes are cut by the host's hunger, once, after the `GUEST_CAP` limit (`guestK` works the cap out as if fed); healing is not cut. `buildCard` leaves the owner's own hunger off the card. Fixed after v196 shipped (Codex on PR #233).
 - Measured with a meal that has no fight bonus against none (10 minutes, 24 seeds, five heroes, calm floors): kills an hour NP+4 floor 51 -4%, floor 101 -5% for a strong party and -24% for one at its limit; NP+10 -13% to -17%. No falls either way.
 - Tests: tests/fishing.test.js, tests/ui/fishing.ui.js.
 

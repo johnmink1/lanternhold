@@ -1,4 +1,4 @@
-/* lh-build 202612301838 */
+/* lh-build 202612301918 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -327,7 +327,17 @@
     return spriteCache[k];
   }
 
+  // Hit and spell effects (fx.js, v198). Everything below falls back to the older specks when they are switched off.
+  const HFX = window.LHFx, fxFeet = p => ({ x: p.x + 12, y: p.y + 32 });
+  const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  HFX.on = fxWant();
+  const fxLive = () => partyLayout().filter(p => !S.down[p.id]);
+  const fxFoe = () => ({ x: foeAnim.cx || W * FOE_X, y: foeAnim.cy || H * 0.55, w: foeAnim.w || 48, h: foeAnim.h || 48 });
+  // where a move comes from: the monster's front, upper half
+  const fxMouth = () => { const f = fxFoe(); return { x: f.x - f.w * 0.36, y: f.y - f.h * 0.08 }; };
+  let tapAt = null;
   function burst(x, y, n, colors, speed) {
+    if (HFX.live) { HFX.burst(x, y, n, colors); return; }
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, v = (0.4 + Math.random()) * (speed || 40);
       particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 25, life: 0.6 + Math.random() * 0.5, age: 0, c: colors[i % colors.length], s: Math.random() < 0.3 ? 2 : 1 });
@@ -442,7 +452,7 @@
         ctx.strokeStyle = col; ctx.lineWidth = 0.7; ctx.stroke();
         ctx.fillStyle = col; ctx.font = '700 5px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(dt2.n), bx, by + 0.3);
         ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
-        if (Math.random() < 0.06) burst(p.x + 12, p.y + 12, 1, dt2.k === 'burn' ? ['#ff7a3d', '#ffd26a'] : ['#8fd16a', '#c9f0a0'], 10);
+        if (HFX.live) { if (Math.random() < 0.05) HFX.dot(p.x + 12, p.y + 30, dt2.k); } else if (Math.random() < 0.06) burst(p.x + 12, p.y + 12, 1, dt2.k === 'burn' ? ['#ff7a3d', '#ffd26a'] : ['#8fd16a', '#c9f0a0'], 10);
       }
     }
     // the party's lantern hangs beside the lead hero, in the style chosen in the Wardrobe
@@ -963,7 +973,8 @@
   function foeDies(f, cx, cy, w, h, len) {
     const spr = sprite(f.sprite, f.chest ? 0 : foeHue(f), true);
     foeAnim.dying.push({ spr, t: tAnim, len, x: cx - w / 2, y: cy - h / 2, w, h }); if (foeAnim.dying.length > 12) foeAnim.dying.shift();
-    burst(cx, cy, f.boss ? 50 : f.chest ? 40 : 14, f.chest || f.boss ? ['#f2c14e', '#fff0a0', '#c8952a'] : ['#f2c14e', '#fff0a0', '#9b8a70'], f.boss ? 70 : 45);
+    if (HFX.live) HFX.death(cx, cy, w, f.boss || f.chest);
+    else burst(cx, cy, f.boss ? 50 : f.chest ? 40 : 14, f.chest || f.boss ? ['#f2c14e', '#fff0a0', '#c8952a'] : ['#f2c14e', '#fff0a0', '#9b8a70'], f.boss ? 70 : 45);
   }
   // A foe that died before it was seen stays up for the rest of SHOW_MIN, then falls.
   function ghostShow(f, g, seen) {
@@ -1040,13 +1051,13 @@
     foeAnim.cx = fxC; foeAnim.cy = top + (floorY - top) / 2; foeAnim.w = maxX - minX; foeAnim.h = floorY - top;
   }
   function render(now) {
-    const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now; tAnim += dt;
+    const dt = Math.min(0.1, (now - lastFrame) / 1000); if (HFX.count) HFX.pace(now - lastFrame); lastFrame = now; tAnim += dt;
     ctx.setTransform(R, 0, 0, R, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const nowMs = Date.now();
     // a shop visit wins over the camp scene: the Hold's tents can be visited from the main camp too (v103)
-    if (L.visiting(S)) { document.body.classList.remove('resting'); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
+    if (L.visiting(S)) { document.body.classList.remove('resting'); HFX.clear(); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
     document.body.classList.toggle('resting', L.resting(S, nowMs));
-    if (L.resting(S, nowMs)) { drawCamp(nowMs); requestAnimationFrame(render); return; }
+    if (L.resting(S, nowMs)) { HFX.clear(); drawCamp(nowMs); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
     const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
@@ -1072,6 +1083,8 @@
     const lg = (SP.LANTERNS && SP.LANTERNS[lanternOf()] || { glow: [255, 190, 110] }).glow.join(',');
     pool.addColorStop(0, 'rgba(' + lg + ',0.24)'); pool.addColorStop(1, 'rgba(' + lg + ',0)');
     ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = pool; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
+
+    HFX.floor = floorY; HFX.step(dt); HFX.draw(ctx, true, R); // glows and circles behind the fighters
 
     // foe
     const foe = S.foe, fxC = Math.round(W * FOE_X);
@@ -1144,9 +1157,11 @@
         if (p) {
           const m = L.memberById(p.id);
           mAnim(p.id).lunge = tAnim + 0.12;
-          if (foe && foe.wounded) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: '#7ee0a5' });
-          else if (m.cls === 'mage' || m.cls === 'necro' || m.cls === 'healer' || m.cls === 'ranger' || m.cls === 'bard') {
-            bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color, arrow: m.cls === 'ranger' ? 1 : 0 });
+          if (m.cls === 'ranger' && !(foe && foe.wounded)) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES.ranger.color, arrow: 1 });
+          else if (HFX.live) { const f = fxFoe(), k = foe && foe.wounded ? 'light' : HFX.BOLT[m.cls]; if (k) HFX.bolt(p.x + 22, p.y + 10, f.x, f.y, k); else HFX.swing(f.x + (Math.random() - 0.5) * f.w * 0.4, f.y + (Math.random() - 0.5) * f.h * 0.4, L.CLASSES[m.cls].color); }
+          else if (foe && foe.wounded) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: '#7ee0a5' });
+          else if (m.cls === 'mage' || m.cls === 'necro' || m.cls === 'healer' || m.cls === 'bard') {
+            bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color });
           } else {
             slashes.push({ x: foeAnim.cx + (Math.random() - 0.5) * foeAnim.w * 0.5, y: foeAnim.cy + (Math.random() - 0.5) * foeAnim.h * 0.5, a: Math.random() * Math.PI, t: tAnim, c: L.CLASSES[m.cls].color });
           }
@@ -1176,15 +1191,23 @@
     }
     // ember storm
     const mage = S.party.find(id => id && L.memberById(id).cls === 'mage' && L.abilityActive(S, id, nowMs));
-    if (mage && foe && Math.random() < 0.6) particles.push({ x: foeAnim.cx + (Math.random() - 0.5) * 40, y: 0, vx: -10, vy: 140, life: 0.6, age: 0, c: Math.random() < 0.5 ? '#ff8a3d' : '#ffd27a', s: 2 });
+    if (mage && foe && HFX.live) HFX.storm(fxFoe(), dt);
+    else if (mage && foe && Math.random() < 0.6) particles.push({ x: foeAnim.cx + (Math.random() - 0.5) * 40, y: 0, vx: -10, vy: 140, life: 0.6, age: 0, c: Math.random() < 0.5 ? '#ff8a3d' : '#ffd27a', s: 2 });
     // v199: while Crescendo swells, notes in the song's colour rise from the party
-    if (L.singing(S) && L.abilityActive(S, 'you', nowMs) && Math.random() < 0.25) { const up = lay.filter(p => !S.down[p.id]), p = up[Math.floor(Math.random() * up.length)]; if (p) particles.push({ x: p.x + 4 + Math.random() * 16, y: p.y + 22, vx: 0, vy: -34, life: 0.8, age: 0, c: SONG_COL[L.songOf(S).id], s: 1.4, float: true }); }
+    if (L.singing(S) && L.abilityActive(S, 'you', nowMs) && Math.random() < 0.25) { const up = lay.filter(p => !S.down[p.id]), p = up[Math.floor(Math.random() * up.length)]; if (p && HFX.live) HFX.note(p.x + 12, p.y + 26, SONG_COL[L.songOf(S).id]); else if (p) particles.push({ x: p.x + 4 + Math.random() * 16, y: p.y + 22, vx: 0, vy: -34, life: 0.8, age: 0, c: SONG_COL[L.songOf(S).id], s: 1.4, float: true }); }
     // healing sparkles
     if (lay.some(p => L.memberById(p.id).cls === 'healer' && !S.down[p.id]) && Math.random() < 0.15) {
       const hurt = lay.filter(p => !S.down[p.id] && (S.hp[p.id] || 0) < L.maxHpOf(S, p.id) * 0.98);
       const p = hurt[Math.floor(Math.random() * hurt.length)];
-      if (p) particles.push({ x: p.x + 6 + Math.random() * 12, y: p.y + 20, vx: 0, vy: -30, life: 0.7, age: 0, c: '#9be87a', s: 1, float: true });
+      if (p && HFX.live) HFX.mend(p.x + 12, p.y + 30);
+      else if (p) particles.push({ x: p.x + 6 + Math.random() * 12, y: p.y + 20, vx: 0, vy: -30, life: 0.7, age: 0, c: '#9be87a', s: 1, float: true });
     }
+
+    // a special winding up: light gathers at the monster, and a breath starts just before it lands.
+    // A splash picks its hero only when it lands, so it gets no target to pour at yet.
+    const wdg = foe && foe.spWind && foe.sp, wsp = wdg && L.SPECIALS[foe.sp];
+    if (wsp && HFX.live) { const m = fxMouth(), t = spTarget(), lv = fxLive(); HFX.windup(m.x, m.y, foe.sp, wsp.dot, (foe.spAt - nowMs) / 1000, (wsp.kind === 'pos' ? lv.filter(p => p.id === t) : wsp.kind === 'all' ? lv : []).map(fxFeet), dt); }
+    HFX.draw(ctx, false, R);
 
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.age += dt;
@@ -1231,7 +1254,7 @@
     setTimeout(() => { el.remove(); floaters--; }, 900);
   }
   const fl = document.createElement('style');
-  fl.textContent = '.float{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:18px;color:#fff3dc;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.8);pointer-events:none;animation:fl .9s ease-out forwards;font-variant-numeric:tabular-nums;white-space:nowrap}.float.crit{color:#ffcf3a;font-size:24px}.float.gold{color:#f2c14e;font-size:16px}.float.auto{font-size:14px;color:#e7d6b8}.float.hurt{color:#ff8a78;font-size:14px}.float.heal{color:#9be87a;font-size:14px}.float.skill{color:#fff1c2;font-size:13px;letter-spacing:.06em;text-transform:uppercase}.float.dodge{color:#c9d6e0;font-size:13px}.float.nexus{color:#d7b4ff;font-size:16px;text-shadow:0 0 8px #7a3cff,0 2px 0 #000}@keyframes fl{0%{opacity:0;margin-top:6px}15%{opacity:1}100%{opacity:0;margin-top:-46px}}';
+  fl.textContent = '.float{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:18px;color:#fff3dc;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.8);pointer-events:none;animation:fl .9s ease-out forwards;font-variant-numeric:tabular-nums;white-space:nowrap}.float.crit{color:#ffcf3a;font-size:24px}.float.gold{color:#f2c14e;font-size:16px}.float.auto{font-size:14px;color:#e7d6b8}.float.hurt{color:#ff8a78;font-size:14px}.float.heal{color:#9be87a;font-size:14px}.float.skill{background:none;border:0;padding:0;box-shadow:none;color:#fff1c2;font-size:13px;letter-spacing:.06em;text-transform:uppercase}.float.dodge{color:#c9d6e0;font-size:13px}.float.nexus{color:#d7b4ff;font-size:16px;text-shadow:0 0 8px #7a3cff,0 2px 0 #000}@keyframes fl{0%{opacity:0;margin-top:6px}15%{opacity:1}100%{opacity:0;margin-top:-46px}}';
   document.head.appendChild(fl);
 
   // ---------- events ----------
@@ -1358,10 +1381,11 @@
       } else if (e.type === 'hit') {
         if (!e.auto || Math.random() < 0.4) floatText(fmt(e.dmg), e.crit ? 'crit' : e.auto ? 'auto' : '', FOE_X + (Math.random() - 0.5) * 0.2, 0.42 + (Math.random() - 0.5) * 0.2);
         foeAnim.flash = tAnim + 0.06; foeAnim.shake = tAnim + 0.08;
+        if (e.crit && !e.auto && HFX.live) { const f = fxFoe(), t = tapAt && tAnim - tapAt.t < 0.3 ? tapAt : f; HFX.crit(t.x, t.y); }
         sfx.hit(e.crit);
       } else if (e.type === 'foehit') {
         foeAnim.lunge = tAnim + 0.15;
-        if (e.target !== 'minion') { const a = mAnim(e.target); a.hit = tAnim + 0.1; floatText('-' + fmt(e.dmg), 'hurt', a.x / W, (a.y - 4) / H); if (e.behind) slashes.push({ x: a.x - 6, y: a.y, a: Math.random() * Math.PI, t: tAnim, c: '#ff5a4a', big: false }); }
+        if (e.target !== 'minion') { const a = mAnim(e.target); a.hit = tAnim + 0.1; floatText('-' + fmt(e.dmg), 'hurt', a.x / W, (a.y - 4) / H); if (HFX.live) HFX.claw(a.x, a.y + 6); else if (e.behind) slashes.push({ x: a.x - 6, y: a.y, a: Math.random() * Math.PI, t: tAnim, c: '#ff5a4a', big: false }); }
         sfx.thud();
       } else if (e.type === 'ambush') {
         const a = mAnim(e.target);
@@ -1410,7 +1434,8 @@
       } else if (e.type === 'special') {
         const sp = L.SPECIALS[e.sp] || {}, col = sp.dot === 'burn' ? ['#ff7a3d', '#ffd26a', '#ff3d2a'] : sp.dot === 'poison' ? ['#8fd16a', '#c9f0a0', '#4a8a2a'] : ['#ff8a78', '#ffe0c0', '#c84a3a'];
         foeAnim.lunge = tAnim + 0.25; foeAnim.shake = tAnim + 0.2;
-        for (const h of e.hits) { const a = mAnim(h.id); if (h.dodge) { floatText(h.block ? 'Block' : 'Dodge', 'dodge', a.x / W, (a.y - 6) / H); continue; } a.hit = tAnim + 0.18; floatText('-' + fmt(h.dmg), 'hurt', a.x / W, (a.y - 4) / H); burst(a.x, a.y, 10, col, 32); }
+        if (HFX.live) { const m = fxMouth(), got = e.hits.filter(h => !h.dodge).map(h => h.id); HFX.special(m.x, m.y, e.sp, sp.dot, partyLayout().filter(p => got.includes(p.id)).map(fxFeet)); }
+        for (const h of e.hits) { const a = mAnim(h.id); if (h.dodge) { floatText(h.block ? 'Block' : 'Dodge', 'dodge', a.x / W, (a.y - 6) / H); continue; } a.hit = tAnim + 0.18; floatText('-' + fmt(h.dmg), 'hurt', a.x / W, (a.y - 4) / H); if (!HFX.live) burst(a.x, a.y, 10, col, 32); }
         floatText(sp.name || 'Special', 'crit', FOE_X - 0.1, 0.28);
         sfx.thud(); tone(90, 0.3, 'square', 0.04, 60);
       } else if (e.type === 'dot') {
@@ -1449,8 +1474,9 @@
         const a = mAnim(e.id), ab = L.CLASSES[e.cls].ability;
         floatText(e.name || ab.name, 'skill', a.x / W, (a.y - 14) / H);
         if (e.dmg) floatText(fmt(e.dmg), 'crit', FOE_X, 0.38);
-        if (e.cls === 'healer') burst(a.x, a.y, 16, ['#9be87a', '#d6ffc2'], 30);
-        if (e.cls === 'bard' && !e.name) burst(a.x, a.y, 18, [SONG_COL[L.songOf(S).id], '#ffffff', '#ff9fc4'], 34);
+        if (HFX.live) { const me = partyLayout().find(p => p.id === e.id); if (me) HFX.ability({ cls: e.cls, fx: e.fx, col: e.cls === 'bard' && !e.fx ? SONG_COL[L.songOf(S).id] : L.CLASSES[e.cls].color, me: fxFeet(me), party: fxLive().map(fxFeet), foe: fxFoe() }); }
+        else if (e.cls === 'healer') burst(a.x, a.y, 16, ['#9be87a', '#d6ffc2'], 30);
+        else if (e.cls === 'bard' && !e.name) burst(a.x, a.y, 18, [SONG_COL[L.songOf(S).id], '#ffffff', '#ff9fc4'], 34);
         if (e.cls === 'ranger' && !e.name) for (let i = 0; i < 5; i++) bolts.push({ x: a.x + 14, y: a.y - 6 + i * 6, tx: foeAnim.cx + (i - 2) * 5, ty: foeAnim.cy + (i - 2) * 7, t: tAnim + i * 0.05, c: L.CLASSES.ranger.color, arrow: 1 });
         tone(440, 0.12, 'triangle', 0.035, 880);
       } else if (e.type[0] === 'x' && xmEvent(e) || e.type === 'snowball' && xmEvent(e)) {
@@ -4731,7 +4757,9 @@
     if (strikesThisSession === 8) $('hint').style.opacity = 0;
     if (ev && ev.clientX != null && !(S.foe && S.foe.wounded)) {
       const r = arena.getBoundingClientRect();
-      slashes.push({ x: (ev.clientX - r.left) / r.width * W, y: (ev.clientY - r.top) / r.height * H, a: Math.random() * Math.PI, t: tAnim, c: '#fff3dc', big: true });
+      tapAt = { x: (ev.clientX - r.left) / r.width * W, y: (ev.clientY - r.top) / r.height * H, t: tAnim };
+      if (HFX.live) HFX.tap(tapAt.x, tapAt.y);
+      else slashes.push({ x: tapAt.x, y: tapAt.y, a: Math.random() * Math.PI, t: tAnim, c: '#fff3dc', big: true });
     }
     handleEvents(); updateStage();
   }
@@ -5479,6 +5507,7 @@
       '<label class="setrow"><span>Sound effects</span><input type="checkbox" id="s-sound"' + (S.settings.sound ? ' checked' : '') + '></label>' +
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
         '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
+      '<label class="setrow setnotif"><span>Full hit and spell effects<small>Off: simpler ones, easier on an older phone. This device only.</small></span><input type="checkbox" id="s-fx"' + (HFX.on ? ' checked' : '') + '></label>' +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
@@ -5498,6 +5527,7 @@
       '<div class="row" data-nofold><button class="btn" id="s-close">Done</button></div>', m => {
         foldHeads(m, 'h3.sethead', 's:');
         m.querySelector('#s-sound').onchange = e => { S.settings.sound = e.target.checked; };
+        m.querySelector('#s-fx').onchange = e => { HFX.on = e.target.checked; HFX.tired = false; HFX.q = 1; HFX.clear(); try { localStorage.setItem('lh_fx', HFX.on ? 'on' : 'off'); } catch (x) {} };
         const sl = m.querySelector('#s-slots'); if (sl) sl.onclick = openSlots;
         const hca = m.querySelector('#s-hccau'); if (hca) hca.onchange = () => { S.hc.caution = hca.checked ? 1 : 0; save(); };
         const hcf = m.querySelector('#s-hcflee'); if (hcf) hcf.onchange = () => { S.hc.flee = hcf.checked ? 1 : 0; save(); };
@@ -8766,7 +8796,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9544,6 +9574,12 @@
       'Both are Sigil classes: 1,000 Sigils each, once, for every hero on your account. The first change into each is free.',
       'Each has its own ground on the Skill Web, a class gear set, six Forge recipes, new weapons and Ember Ring skills.',
       'They keep pace with the other classes and never outclass them.',
+    ] },
+    { v: 198, date: 'December 2026', title: 'New hit and spell effects', items: [
+      'Hits, critical strikes, bolts, abilities, guardian moves and monster defeats all have new effects.',
+      'Guardian moves now show where they come from. Damage and timing are unchanged.',
+      'On an older phone the game draws fewer of them by itself. Settings can switch back to the simple ones.',
+      'Borrowed heroes get hungry too in NP+4, and your own hunger no longer weakens your hero in friends’ parties.',
     ] },
     { v: 197, date: 'December 2026', title: 'Forged upgrades take parts', items: [
       'Upgrading a forged piece now costs forge parts as well as gold. Each step takes more than the last.',
