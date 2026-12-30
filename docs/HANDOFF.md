@@ -6,6 +6,17 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Design rule: gear helps its wearer only, unless it says "Party buff" (John, 30 Dec 2026; built, held for the next numbered release)
+
+John: "need to make sure things like this state and only apply to the wearer. unless stated 'party buff'", with a picture of the Ring of Old Bones.
+
+- Text: every power, set bonus and enchant names the wearer ("The wearer’s skeletons have 50% more health") or starts with "Party buff:". Gold, gear finds, hero XP, lantern time, critical hits (taps) and forge parts have no single wearer, so they are party buffs. New gear must follow this: tests/wearer.test.js checks recipes, class sets, Curios, Gilded rings and enchants.
+- Class powers work only on their own class (`powOn` in core.js). Before, a Rogue in Heart of the Hymn set off its party damage with every Backstab. The item card says "Only works on a Healer" where other classes can wear the piece.
+- Warding (`ENCH.g`) protects its wearer only (John picked this on a card, 30 Dec 2026). It was the one fight bonus that reached the whole party without saying so.
+- The alliance health set said "party health" but only ever helped its wearer; the text is fixed, the bonus unchanged.
+- Measured (simulated, five heroes in Epic gear with random enchants, floor 60, 6 seeds x 15 minutes): the party's shared Warding was 16%. A party at its limit falls 45 times an hour, was 24; one a little stronger 1.3, was 0; a strong one 0 both ways. Kills an hour stay within 3%. A Rogue and a Necromancer wearing other classes' trinkets lose 12% damage; gear on its own class is unchanged.
+- Client only, no AWS. The Ember Ring does not use these.
+
 ## v197 (shipped 30 Dec 2026, PR #233, together with v196): forged upgrades cost gold and parts (John, 30 Dec 2026)
 
 John: "upgrading forged items should cost scrap as well so gold + scrap". Read as forge parts, the material spare gear breaks down into (the game has no item called scrap).

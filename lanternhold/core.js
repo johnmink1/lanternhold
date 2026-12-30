@@ -3642,11 +3642,11 @@
   ];
   const GG = 4, WB_BOSSES = 4, GG_DUP = 10;
   const GG_RINGS = [
-    { name: 'Grinning Band', fx: '+5% party damage' },
-    { name: 'Coinbiter Loop', fx: '+3% critical chance for the party' },
-    { name: 'Gilt-Tooth Ring', fx: '+5% party health' },
-    { name: 'Pickpocket’s Coil', fx: '+10% gear finds' },
-    { name: 'Goblin King’s Signet', fx: 'The Loot Goblin can never steal from your pack' },
+    { name: 'Grinning Band', fx: 'Party buff: +5% damage' },
+    { name: 'Coinbiter Loop', fx: 'Party buff: +3% critical chance' },
+    { name: 'Gilt-Tooth Ring', fx: 'Party buff: +5% health' },
+    { name: 'Pickpocket’s Coil', fx: 'Party buff: +10% gear finds' },
+    { name: 'Goblin King’s Signet', fx: 'Party buff: the Loot Goblin can never steal from your pack' },
   ];
   const GG_TWO = 0.1, GG_THREE = 0.1, GG_FIVE = 0.25;
   const WB_SLOTS = ['main', 'chest', 'ring', 'neck'];
@@ -3670,17 +3670,17 @@
   const GOBLIN_SACK_CHANCE = 0.0005, GOBLIN_SACK_GOLD = 0.15;
   const SETS = [
     { id: 'vigil',  cls: 'tank',   name: "Gravewarden's Vigil", pieces: { main: 'Vigil Hammer', chest: 'Vigil Mail', neck: 'Vigil Lantern' },
-      two: '+20% health', three: 'Shield Wall lasts twice as long', lore: 'Forged for the first Gravewarden, who swore no one would be left behind in the dark.' },
+      two: '+20% health for the wearer', three: 'The wearer’s Shield Wall lasts twice as long', lore: 'Forged for the first Gravewarden, who swore no one would be left behind in the dark.' },
     { id: 'grace',  cls: 'healer', name: "Rootmother's Grace", pieces: { main: 'Grace Bough', chest: 'Grace Bark Robe', neck: 'Grace Seed' },
-      two: '+25% healing', three: 'Lantern Hymn lifts every fallen ally', lore: 'Before the roots went sour, the Root Mother mended anything that bled. Some of her kindness stayed in the wood.' },
+      two: '+25% healing for the wearer', three: 'Party buff: the wearer’s Lantern Hymn lifts every fallen ally', lore: 'Before the roots went sour, the Root Mother mended anything that bled. Some of her kindness stayed in the wood.' },
     { id: 'night',  cls: 'rogue',  name: "Kestrel's Night", pieces: { main: 'Nightfang', chest: 'Night Cowl', neck: 'Night Coin' },
-      two: '+10% dodge', three: 'Backstab recovers 40% faster', lore: 'Kestrel swears she did not steal these. Varga swears she did.' },
+      two: '+10% dodge for the wearer', three: 'The wearer’s Backstab recovers 40% faster', lore: 'Kestrel swears she did not steal these. Varga swears she did.' },
     { id: 'regalia',cls: 'mage',   name: 'Ashcombe Regalia', pieces: { main: 'Ashcombe Rod', chest: 'Ashcombe Mantle', neck: 'Ashcombe Ember' },
-      two: '+25% damage', three: 'Ember Storm burns at 6x instead of 4x', lore: 'The robes of the Ashcombe line of fire-scholars. Wren’s master wore them last.' },
+      two: '+25% damage for the wearer', three: 'The wearer’s Ember Storm burns at 6x instead of 4x', lore: 'The robes of the Ashcombe line of fire-scholars. Wren’s master wore them last.' },
     { id: 'crown',  cls: 'necro',  name: 'The Hollow Crown', pieces: { main: 'Hollow Scepter', chest: 'Hollow Regalia', neck: 'Hollow Crown' },
-      two: '+30% skeleton damage', three: 'Raise Dead calls 2 more skeletons', lore: 'A king’s regalia, left in the Vault when its owner was fed to the lantern.' },
+      two: '+30% damage for the wearer’s skeletons', three: 'The wearer’s Raise Dead calls 2 more skeletons', lore: 'A king’s regalia, left in the Vault when its owner was fed to the lantern.' },
     { id: 'dawn',   cls: 'paladin', name: 'Oath of the First Dawn', pieces: { main: 'Dawnbreaker', chest: 'Dawnplate', neck: 'Dawn Reliquary' },
-      two: '+20% healing', three: 'Oath of Dawn shields 45% instead of 30%', lore: 'Worn by the knights who carried the first lantern down, before anyone knew what it was for.' },
+      two: '+20% healing for the wearer', three: 'Party buff: the wearer’s Oath of Dawn shields the party from 45% of damage instead of 30%', lore: 'Worn by the knights who carried the first lantern down, before anyone knew what it was for.' },
   ];
   // Job sets help a companion's camp job. They drop rarely from guardians and chests from floor 20.
   const JOB_SETS = {
@@ -4040,7 +4040,8 @@
     d: { name: 'Fortune', k: 'gold',    v: 0.015,  cap: 1,    fmt: 'pct', what: 'gold' },
     e: { name: 'Finder',  k: 'loot',    v: 0.01,   cap: 0.5,  fmt: 'pct', what: 'gear drops' },
     f: { name: 'Mending', k: 'pheal',   v: 0.01,   cap: 1,    fmt: 'pct', what: 'party healing' },
-    g: { name: 'Warding', k: 'guard',   v: 0.005,  cap: 0.25, fmt: 'pct', what: 'less damage taken' },
+    // Wearer only since 30 Dec 2026 (John's pick on a card); before, one hero's Warding covered the whole party.
+    g: { name: 'Warding', k: 'guard',   v: 0.005,  cap: 0.25, fmt: 'pct', what: 'less damage taken', per: 1 },
     h: { name: 'Wick',    k: 'lantern', v: 0.3,    cap: 10,   fmt: 's',   what: 'lantern time' },
     // Per-wearer stats (John, 2026-11-24): they help only the hero wearing the piece.
     i: { name: 'Flow',    k: 'regen',   v: 0.04,   cap: 1,    fmt: 'pct', what: 'mana or stamina regen', per: 1 },
@@ -4067,7 +4068,8 @@
   // Older items get their enchants rolled once, seeded from the item id, so a reload never rerolls them.
   function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h >>>= 0) % 1e6) / 1e6; }; }
   const enchVal1 = x => ENCH[x.id].v * (x.t >= 10 ? 11 : x.t);
-  const enchText = x => { const d = ENCH[x.id], v = enchVal1(x); return d.fmt === 's' ? '+' + (Math.round(v * 10) / 10) + 's ' + d.what : '+' + (Math.round(v * 1000) / 10) + '% ' + d.what; };
+  // Gear text rule (John, 30 Dec 2026): what a piece does is for its wearer, and the text says so, unless it starts with "Party buff:".
+  const enchText = x => { const d = ENCH[x.id], v = enchVal1(x), n = d.fmt === 's' ? '+' + (Math.round(v * 10) / 10) + 's ' : '+' + (Math.round(v * 1000) / 10) + '% '; return d.per ? (d.k === 'guard' ? n.slice(1) : n) + d.what + ' for the wearer' : 'Party buff: ' + n + d.what.replace('party ', ''); };
   // Party-wide enchant totals, cached briefly because sk() is called many times a tick.
   let enCache = { s: null, t: 0, v: null };
   function enchTotals(s) {
@@ -5087,7 +5089,7 @@
   ];
   // The Evergreen Star: the reward for the whole road. A bound amulet that carries one Curio-style effect (it is not a
   // Curio: it does not count on Pip's shelf and pays no collection bonus).
-  const XSTAR = { id: 'xstar', name: 'The Evergreen Star', fx: '+5% party damage and health' };
+  const XSTAR = { id: 'xstar', name: 'The Evergreen Star', fx: 'Party buff: +5% damage and health' };
   function xmOf(s) {
     const x = s.xmas = s.xmas && typeof s.xmas === 'object' && s.xmas.id === XMAS.id ? s.xmas : { id: XMAS.id };
     if (!(x.stop >= 1)) x.stop = 1; x.n = x.n | 0; x.canes = Math.max(0, Math.floor(x.canes || 0)); x.runs = x.runs | 0;
@@ -5681,7 +5683,7 @@
     if (c.armor) dmg *= 1 - c.armor;
     dmg *= 1 - wearVal(s, t, 'def');
     if (m.cls === 'tank' && abilityActive(s, t, now)) dmg *= wallK(s, t);
-    dmg *= 1 - Math.min(0.5, sk(s, 'guard'));
+    dmg *= 1 - Math.min(0.5, sk(s, 'guard') + wearVal(s, t, 'guard'));
     dmg *= 1 - fxOn(s, 'shield', now);
     return dmg * (1 + hazCut(s, t, 'crush'));
   }
@@ -5972,6 +5974,8 @@
   const n1 = v => String(Math.round(v * 10) / 10), pcOf = v => Math.round(v * 100) + '%';
   // Forged powers that are not already inside the numbers above get their own sentence.
   const AB_FOLDED = { dur: 1, cd: 1, pow: 1, storm: 1, min: 1, raise: 1 };
+  // Inside a hero's own ability text the wearer is already named, so the "Party buff: the wearer's" opening goes.
+  const powBare = fx => { const x = fx.replace(/^(Party buff: )?the wearer’s /i, ''); return x[0].toUpperCase() + x.slice(1); };
   function abilityText(s, id) {
     const c = memberById(id).cls, k = abPow(s, id), sec = n1(abDur(s, id)) + 's'; let t;
     if (c === 'tank') t = 'Takes ' + pcOf(1 - wallK(s, id)) + ' less damage for ' + sec + ' and holds the foe’s attention.';
@@ -5981,7 +5985,7 @@
     else if (c === 'necro') { const x = k * (setBonus(s, id) >= 2 ? 1.3 : 1); t = 'Raises ' + boneN(s, id) + ' skeletons for ' + sec + '. They fight and soak up blows.' + (Math.abs(x - 1) > 0.004 ? ' They hit ' + pcOf(Math.abs(x - 1)) + (x > 1 ? ' harder.' : ' softer.') : ''); }
     else { const n = powVal(s, id, 'raise'); t = 'Heals the party for ' + pcOf(OATH_HEAL * k * pathHeal(s)) + ' and the party takes ' + pcOf(oathK(s, id)) + ' less damage for ' + sec + '.' + (n ? ' Lifts ' + (n > 1 ? n + ' fallen allies' : 'one fallen ally') + ' back up.' : ''); }
     const g = s.gear && s.gear[id], seen = {}; if (!g || isGuest(s, id)) return t;
-    for (const p in g) { const rc = recipeOf(itemOf(s, g[p])); if (!rc || rc.cls !== c || seen[rc.id] || (p === 'legs' && robeOn(s, id))) continue; seen[rc.id] = 1; if (Object.keys(rc.k).some(x => !AB_FOLDED[x] && !(c === 'paladin' && x === 'shield'))) t += ' ' + rc.fx + '.'; }
+    for (const p in g) { const rc = recipeOf(itemOf(s, g[p])); if (!rc || rc.cls !== c || seen[rc.id] || (p === 'legs' && robeOn(s, id))) continue; seen[rc.id] = 1; if (Object.keys(rc.k).some(x => !AB_FOLDED[x] && !(c === 'paladin' && x === 'shield'))) t += ' ' + powBare(rc.fx) + '.'; }
     return t;
   }
   // A hero's extra abilities have fixed strengths; only their time (Hourglass) and healing (Rekindle path) can change.
@@ -6807,14 +6811,14 @@
   ];
   const CURIO_PITY = 10, CURIO_PER = 0.01, CURIO_ALL = 0.02;
   const CURIOS = [
-    { id: 'die', name: 'Loaded Die', fx: '+6% critical chance for the party' },
-    { id: 'coin', name: 'Two-Headed Coin', fx: 'When a hero falls, 25% chance they are back up in 3 seconds' },
-    { id: 'hat', name: 'Pip’s Spare Hat', fx: '+15% hero XP' },
-    { id: 'glass', name: 'Hourglass of Borrowed Time', fx: '+10 seconds of lantern on guardian floors' },
-    { id: 'key', name: 'Skeleton Key', fx: 'Rogues pick locks twice as fast' },
-    { id: 'mouse', name: 'Wind-up Mouse', fx: 'The Loot Goblin waits 5 seconds longer before it flees' },
-    { id: 'globe', name: 'Snow Globe of the Hold', fx: '+5% party health' },
-    { id: 'tooth', name: 'Mimic’s Baby Tooth', fx: 'Each morsel you feed Gulp counts 1.5 times toward your goblin loot bonus' },
+    { id: 'die', name: 'Loaded Die', fx: 'Party buff: +6% critical chance' },
+    { id: 'coin', name: 'Two-Headed Coin', fx: 'Party buff: when a hero falls, 25% chance they are back up in 3 seconds' },
+    { id: 'hat', name: 'Pip’s Spare Hat', fx: 'Party buff: +15% hero XP' },
+    { id: 'glass', name: 'Hourglass of Borrowed Time', fx: 'Party buff: +10 seconds of lantern on guardian floors' },
+    { id: 'key', name: 'Skeleton Key', fx: 'Party buff: Rogues pick locks twice as fast' },
+    { id: 'mouse', name: 'Wind-up Mouse', fx: 'Party buff: the Loot Goblin waits 5 seconds longer before it flees' },
+    { id: 'globe', name: 'Snow Globe of the Hold', fx: 'Party buff: +5% health' },
+    { id: 'tooth', name: 'Mimic’s Baby Tooth', fx: 'Party buff: each morsel you feed Gulp counts 1.5 times toward your goblin loot bonus' },
   ];
   const curioById = id => CURIOS.find(c => c.id === id) || (id === XSTAR.id ? XSTAR : undefined);
   const crateById = id => CRATES.find(c => c.id === id);
@@ -6949,47 +6953,48 @@
   // (harder below half health), third (every third Backstab), burst (seconds of damage at once), ember (Mage damage between
   // storms), bone (skeleton health) and lead (Necromancer damage per skeleton).
   const RECIPES = [
-    { id: 'tinker', name: 'Tinker’s Band', rar: 'fine', slot: 'ring', k: { parts: 0.1 }, fx: '+10% parts from gear you break down' },
-    { id: 'wick', name: 'Wickbearer’s Loop', rar: 'fine', slot: 'ring', k: { lamp: 3 }, fx: '+3s lantern time on guardians' },
-    { id: 'miser', name: 'Miser’s Locket', rar: 'fine', slot: 'neck', k: { gold: 0.05 }, fx: '+5% gold' },
-    { id: 'seeker', name: 'Seeker’s Eye', rar: 'fine', slot: 'neck', k: { loot: 0.05 }, fx: '+5% gear finds' },
-    { id: 'hood', name: 'Apprentice’s Hood', rar: 'fine', slot: 'head', k: { xp: 0.05 }, fx: '+5% hero XP' },
-    { id: 'tank1', name: 'Gatekeeper’s Bulwark', rar: 'rare', cls: 'tank', slot: 'off', k: { dur: 0.25 }, fx: 'Shield Wall lasts 25% longer' },
-    { id: 'tank2', name: 'Plate of the Long Line', rar: 'epic', cls: 'tank', slot: 'chest', k: { shield: 0.12 }, t: 8, fx: 'Shield Wall also shields the whole party from 12% of damage' },
-    { id: 'tank3', name: 'Warcaller’s Star', rar: 'legend', cls: 'tank', slot: 'main', ty: 'morningstar', g: 60, k: { rally: 0.2 }, t: 10, fx: 'Shield Wall also lifts party damage by 20% for 10s' },
-    { id: 'tank4', name: 'Rootfast Greaves', rar: 'rare', cls: 'tank', slot: 'feet', k: { cd: 0.15 }, fx: 'Shield Wall recovers 15% sooner' },
-    { id: 'tank5', name: 'Helm of the Open Gate', rar: 'epic', cls: 'tank', slot: 'head', k: { mend: 0.12 }, fx: 'Shield Wall also heals the party for 12%' },
-    { id: 'tank6', name: 'Breaker of the Siege', rar: 'legend', cls: 'tank', slot: 'off', g: 70, k: { vuln: 0.2 }, t: 10, fx: 'Shield Wall also cracks the foe’s guard: it takes 20% more damage for 10s' },
-    { id: 'healer1', name: 'Choirbough', rar: 'rare', cls: 'healer', slot: 'main', ty: 'staff', k: { pow: 0.2 }, fx: 'Lantern Hymn heals 20% more' },
-    { id: 'healer2', name: 'Mantle of Kindly Light', rar: 'epic', cls: 'healer', slot: 'robe', k: { shield: 0.15 }, t: 8, fx: 'Lantern Hymn also shields the party from 15% of damage for 8s' },
-    { id: 'healer3', name: 'Heart of the Hymn', rar: 'legend', cls: 'healer', slot: 'neck', g: 80, k: { rally: 0.2 }, t: 10, fx: 'Lantern Hymn also lifts party damage by 20% for 10s' },
-    { id: 'healer4', name: 'Sandals of the Long Vigil', rar: 'rare', cls: 'healer', slot: 'feet', k: { cost: 0.4 }, fx: 'Lantern Hymn costs 40% less mana' },
-    { id: 'healer5', name: 'Circlet of Morning', rar: 'epic', cls: 'healer', slot: 'head', k: { cd: 0.2 }, fx: 'Lantern Hymn recovers 20% sooner' },
-    { id: 'healer6', name: 'Bellkeeper’s Scepter', rar: 'legend', cls: 'healer', slot: 'main', ty: 'scepter', g: 90, k: { raise: 2 }, fx: 'Lantern Hymn lifts 2 more fallen allies back up' },
-    { id: 'rogue1', name: 'Hollow Parry', rar: 'rare', cls: 'rogue', slot: 'off', k: { pow: 0.25 }, fx: 'Backstab hits 25% harder' },
-    { id: 'rogue2', name: 'Boots of the Second Shadow', rar: 'epic', cls: 'rogue', slot: 'feet', k: { cd: 0.2 }, fx: 'Backstab recovers 20% sooner' },
-    { id: 'rogue3', name: 'Twice-Told Fang', rar: 'legend', cls: 'rogue', slot: 'main', ty: 'dagger', g: 100, k: { twice: 0.6 }, fx: 'Backstab strikes a second time for 60% damage' },
-    { id: 'rogue4', name: 'Loop of the Last Cut', rar: 'rare', cls: 'rogue', slot: 'ring', k: { exec: 0.4 }, fx: 'Backstab hits 40% harder on a foe below half health' },
-    { id: 'rogue5', name: 'Vial of Slow Regret', rar: 'epic', cls: 'rogue', slot: 'neck', k: { vuln: 0.12 }, t: 6, fx: 'Backstab also leaves the foe taking 12% more damage for 6s' },
-    { id: 'rogue6', name: 'The Third Shadow', rar: 'legend', cls: 'rogue', slot: 'off', g: 110, k: { third: 1 }, fx: 'Every third Backstab hits for double damage' },
-    { id: 'mage1', name: 'Staff of Twin Embers', rar: 'rare', cls: 'mage', slot: 'main', ty: 'staff', k: { dur: 0.25 }, fx: 'Ember Storm burns 25% longer' },
-    { id: 'mage2', name: 'Robe of the Banked Fire', rar: 'epic', cls: 'mage', slot: 'robe', k: { cd: 0.15 }, fx: 'Ember Storm recovers 15% sooner' },
-    { id: 'mage3', name: 'Eye of the Storm', rar: 'legend', cls: 'mage', slot: 'off', g: 120, k: { storm: 1 }, fx: 'Ember Storm burns one step hotter: 5x damage instead of 4x, or 7x with the full class set' },
-    { id: 'mage4', name: 'Wand of First Spark', rar: 'rare', cls: 'mage', slot: 'main', ty: 'wand', k: { burst: 5 }, fx: 'Ember Storm opens with a strike worth 5 seconds of the Mage’s damage' },
-    { id: 'mage5', name: 'Slippers of Shared Warmth', rar: 'epic', cls: 'mage', slot: 'feet', k: { rally: 0.1 }, t: 8, fx: 'Ember Storm also lifts party damage by 10% for 8s' },
-    { id: 'mage6', name: 'Everburning Coal', rar: 'legend', cls: 'mage', slot: 'neck', g: 130, k: { ember: 0.5 }, fx: 'The Mage deals 50% more damage between Ember Storms' },
-    { id: 'necro1', name: 'Gravecaller’s Knot', rar: 'rare', cls: 'necro', slot: 'neck', k: { min: 1 }, fx: 'Raise Dead calls 1 more skeleton' },
-    { id: 'necro2', name: 'Shroud of the Restless', rar: 'epic', cls: 'necro', slot: 'robe', k: { pow: 0.3 }, fx: 'Skeletons hit 30% harder' },
-    { id: 'necro3', name: 'Scepter of the Last Muster', rar: 'legend', cls: 'necro', slot: 'main', ty: 'scepter', g: 140, k: { min: 2, dur: 0.25 }, fx: 'Raise Dead calls 2 more skeletons, and they last 25% longer' },
-    { id: 'necro4', name: 'Ring of Old Bones', rar: 'rare', cls: 'necro', slot: 'ring', k: { bone: 0.5 }, fx: 'Skeletons have 50% more health' },
-    { id: 'necro5', name: 'Boots of the Early Grave', rar: 'epic', cls: 'necro', slot: 'feet', k: { cd: 0.2 }, fx: 'Raise Dead recovers 20% sooner' },
-    { id: 'necro6', name: 'Ledger of the Restless', rar: 'legend', cls: 'necro', slot: 'off', g: 150, k: { lead: 0.2 }, fx: 'The Necromancer deals 20% more damage for each of their skeletons' },
-    { id: 'paladin1', name: 'Oathkeeper’s Aegis', rar: 'rare', cls: 'paladin', slot: 'off', k: { pow: 0.25 }, fx: 'Oath of Dawn heals 25% more' },
-    { id: 'paladin2', name: 'Cuirass of First Light', rar: 'epic', cls: 'paladin', slot: 'chest', k: { shield: 0.1 }, fx: 'Oath of Dawn shields the party from 10% more damage' },
-    { id: 'paladin3', name: 'Blade of the Promise', rar: 'legend', cls: 'paladin', slot: 'main', ty: 'sword', g: 160, k: { rally: 0.2 }, t: 10, fx: 'Oath of Dawn also lifts party damage by 20% for 10s' },
-    { id: 'paladin4', name: 'Dawnwalker’s Greaves', rar: 'rare', cls: 'paladin', slot: 'feet', k: { cd: 0.15 }, fx: 'Oath of Dawn recovers 15% sooner' },
-    { id: 'paladin5', name: 'Helm of the Long Dawn', rar: 'epic', cls: 'paladin', slot: 'head', k: { dur: 0.4 }, fx: 'Oath of Dawn lasts 40% longer' },
-    { id: 'paladin6', name: 'Token of the Kept Promise', rar: 'legend', cls: 'paladin', slot: 'neck', g: 170, k: { raise: 1 }, fx: 'Oath of Dawn also lifts one fallen ally back up' },
+    // fx: every line names the wearer, or starts with "Party buff:" when others gain from it (John, 30 Dec 2026). Tested in tests/wearer.test.js.
+    { id: 'tinker', name: 'Tinker’s Band', rar: 'fine', slot: 'ring', k: { parts: 0.1 }, fx: 'Party buff: +10% parts from gear you break down' },
+    { id: 'wick', name: 'Wickbearer’s Loop', rar: 'fine', slot: 'ring', k: { lamp: 3 }, fx: 'Party buff: +3s lantern time on guardians' },
+    { id: 'miser', name: 'Miser’s Locket', rar: 'fine', slot: 'neck', k: { gold: 0.05 }, fx: 'Party buff: +5% gold' },
+    { id: 'seeker', name: 'Seeker’s Eye', rar: 'fine', slot: 'neck', k: { loot: 0.05 }, fx: 'Party buff: +5% gear finds' },
+    { id: 'hood', name: 'Apprentice’s Hood', rar: 'fine', slot: 'head', k: { xp: 0.05 }, fx: 'Party buff: +5% hero XP' },
+    { id: 'tank1', name: 'Gatekeeper’s Bulwark', rar: 'rare', cls: 'tank', slot: 'off', k: { dur: 0.25 }, fx: 'The wearer’s Shield Wall lasts 25% longer' },
+    { id: 'tank2', name: 'Plate of the Long Line', rar: 'epic', cls: 'tank', slot: 'chest', k: { shield: 0.12 }, t: 8, fx: 'Party buff: the wearer’s Shield Wall also shields the party from 12% of damage for 8s' },
+    { id: 'tank3', name: 'Warcaller’s Star', rar: 'legend', cls: 'tank', slot: 'main', ty: 'morningstar', g: 60, k: { rally: 0.2 }, t: 10, fx: 'Party buff: the wearer’s Shield Wall also lifts party damage by 20% for 10s' },
+    { id: 'tank4', name: 'Rootfast Greaves', rar: 'rare', cls: 'tank', slot: 'feet', k: { cd: 0.15 }, fx: 'The wearer’s Shield Wall recovers 15% sooner' },
+    { id: 'tank5', name: 'Helm of the Open Gate', rar: 'epic', cls: 'tank', slot: 'head', k: { mend: 0.12 }, fx: 'Party buff: the wearer’s Shield Wall also heals the party for 12%' },
+    { id: 'tank6', name: 'Breaker of the Siege', rar: 'legend', cls: 'tank', slot: 'off', g: 70, k: { vuln: 0.2 }, t: 10, fx: 'Party buff: the wearer’s Shield Wall also cracks the foe’s guard: it takes 20% more damage from everyone for 10s' },
+    { id: 'healer1', name: 'Choirbough', rar: 'rare', cls: 'healer', slot: 'main', ty: 'staff', k: { pow: 0.2 }, fx: 'Party buff: the wearer’s Lantern Hymn heals 20% more' },
+    { id: 'healer2', name: 'Mantle of Kindly Light', rar: 'epic', cls: 'healer', slot: 'robe', k: { shield: 0.15 }, t: 8, fx: 'Party buff: the wearer’s Lantern Hymn also shields the party from 15% of damage for 8s' },
+    { id: 'healer3', name: 'Heart of the Hymn', rar: 'legend', cls: 'healer', slot: 'neck', g: 80, k: { rally: 0.2 }, t: 10, fx: 'Party buff: the wearer’s Lantern Hymn also lifts party damage by 20% for 10s' },
+    { id: 'healer4', name: 'Sandals of the Long Vigil', rar: 'rare', cls: 'healer', slot: 'feet', k: { cost: 0.4 }, fx: 'The wearer’s Lantern Hymn costs 40% less mana' },
+    { id: 'healer5', name: 'Circlet of Morning', rar: 'epic', cls: 'healer', slot: 'head', k: { cd: 0.2 }, fx: 'The wearer’s Lantern Hymn recovers 20% sooner' },
+    { id: 'healer6', name: 'Bellkeeper’s Scepter', rar: 'legend', cls: 'healer', slot: 'main', ty: 'scepter', g: 90, k: { raise: 2 }, fx: 'Party buff: the wearer’s Lantern Hymn lifts 2 more fallen allies back up' },
+    { id: 'rogue1', name: 'Hollow Parry', rar: 'rare', cls: 'rogue', slot: 'off', k: { pow: 0.25 }, fx: 'The wearer’s Backstab hits 25% harder' },
+    { id: 'rogue2', name: 'Boots of the Second Shadow', rar: 'epic', cls: 'rogue', slot: 'feet', k: { cd: 0.2 }, fx: 'The wearer’s Backstab recovers 20% sooner' },
+    { id: 'rogue3', name: 'Twice-Told Fang', rar: 'legend', cls: 'rogue', slot: 'main', ty: 'dagger', g: 100, k: { twice: 0.6 }, fx: 'The wearer’s Backstab strikes a second time for 60% damage' },
+    { id: 'rogue4', name: 'Loop of the Last Cut', rar: 'rare', cls: 'rogue', slot: 'ring', k: { exec: 0.4 }, fx: 'The wearer’s Backstab hits 40% harder on a foe below half health' },
+    { id: 'rogue5', name: 'Vial of Slow Regret', rar: 'epic', cls: 'rogue', slot: 'neck', k: { vuln: 0.12 }, t: 6, fx: 'Party buff: the wearer’s Backstab also leaves the foe taking 12% more damage from everyone for 6s' },
+    { id: 'rogue6', name: 'The Third Shadow', rar: 'legend', cls: 'rogue', slot: 'off', g: 110, k: { third: 1 }, fx: 'Every third Backstab from the wearer hits for double damage' },
+    { id: 'mage1', name: 'Staff of Twin Embers', rar: 'rare', cls: 'mage', slot: 'main', ty: 'staff', k: { dur: 0.25 }, fx: 'The wearer’s Ember Storm burns 25% longer' },
+    { id: 'mage2', name: 'Robe of the Banked Fire', rar: 'epic', cls: 'mage', slot: 'robe', k: { cd: 0.15 }, fx: 'The wearer’s Ember Storm recovers 15% sooner' },
+    { id: 'mage3', name: 'Eye of the Storm', rar: 'legend', cls: 'mage', slot: 'off', g: 120, k: { storm: 1 }, fx: 'The wearer’s Ember Storm burns one step hotter: 5x damage instead of 4x, or 7x with the full class set' },
+    { id: 'mage4', name: 'Wand of First Spark', rar: 'rare', cls: 'mage', slot: 'main', ty: 'wand', k: { burst: 5 }, fx: 'The wearer’s Ember Storm opens with a strike worth 5 seconds of their damage' },
+    { id: 'mage5', name: 'Slippers of Shared Warmth', rar: 'epic', cls: 'mage', slot: 'feet', k: { rally: 0.1 }, t: 8, fx: 'Party buff: the wearer’s Ember Storm also lifts party damage by 10% for 8s' },
+    { id: 'mage6', name: 'Everburning Coal', rar: 'legend', cls: 'mage', slot: 'neck', g: 130, k: { ember: 0.5 }, fx: 'The wearer deals 50% more damage between Ember Storms' },
+    { id: 'necro1', name: 'Gravecaller’s Knot', rar: 'rare', cls: 'necro', slot: 'neck', k: { min: 1 }, fx: 'The wearer’s Raise Dead calls 1 more skeleton' },
+    { id: 'necro2', name: 'Shroud of the Restless', rar: 'epic', cls: 'necro', slot: 'robe', k: { pow: 0.3 }, fx: 'The wearer’s skeletons hit 30% harder' },
+    { id: 'necro3', name: 'Scepter of the Last Muster', rar: 'legend', cls: 'necro', slot: 'main', ty: 'scepter', g: 140, k: { min: 2, dur: 0.25 }, fx: 'The wearer’s Raise Dead calls 2 more skeletons, and they last 25% longer' },
+    { id: 'necro4', name: 'Ring of Old Bones', rar: 'rare', cls: 'necro', slot: 'ring', k: { bone: 0.5 }, fx: 'The wearer’s skeletons have 50% more health' },
+    { id: 'necro5', name: 'Boots of the Early Grave', rar: 'epic', cls: 'necro', slot: 'feet', k: { cd: 0.2 }, fx: 'The wearer’s Raise Dead recovers 20% sooner' },
+    { id: 'necro6', name: 'Ledger of the Restless', rar: 'legend', cls: 'necro', slot: 'off', g: 150, k: { lead: 0.2 }, fx: 'The wearer deals 20% more damage for each of their own skeletons' },
+    { id: 'paladin1', name: 'Oathkeeper’s Aegis', rar: 'rare', cls: 'paladin', slot: 'off', k: { pow: 0.25 }, fx: 'Party buff: the wearer’s Oath of Dawn heals 25% more' },
+    { id: 'paladin2', name: 'Cuirass of First Light', rar: 'epic', cls: 'paladin', slot: 'chest', k: { shield: 0.1 }, fx: 'Party buff: the wearer’s Oath of Dawn shields the party from 10% more damage' },
+    { id: 'paladin3', name: 'Blade of the Promise', rar: 'legend', cls: 'paladin', slot: 'main', ty: 'sword', g: 160, k: { rally: 0.2 }, t: 10, fx: 'Party buff: the wearer’s Oath of Dawn also lifts party damage by 20% for 10s' },
+    { id: 'paladin4', name: 'Dawnwalker’s Greaves', rar: 'rare', cls: 'paladin', slot: 'feet', k: { cd: 0.15 }, fx: 'The wearer’s Oath of Dawn recovers 15% sooner' },
+    { id: 'paladin5', name: 'Helm of the Long Dawn', rar: 'epic', cls: 'paladin', slot: 'head', k: { dur: 0.4 }, fx: 'Party buff: the wearer’s Oath of Dawn lasts 40% longer' },
+    { id: 'paladin6', name: 'Token of the Kept Promise', rar: 'legend', cls: 'paladin', slot: 'neck', g: 170, k: { raise: 1 }, fx: 'Party buff: the wearer’s Oath of Dawn also lifts one fallen ally back up' },
   ];
   const RECIPE_BY = Object.fromEntries(RECIPES.map(x => [x.id, x]));
   const recipeOf = it => (it && it.pw && RECIPE_BY[it.pw]) || null;
@@ -7019,14 +7024,17 @@
     const n = forgeCount(s, id); if (n < 2) return 0;
     return FSET_TWO + (n >= 3 && (FSET_ROLE[memberById(id).cls] || []).includes(kind) ? FSET_THREE : 0);
   }
-  // A power on one wearer, or summed over the party for the party-wide ones.
+  // A class power works only on a wearer of its own class (John, 30 Dec 2026: gear applies to the wearer only, unless it says
+  // Party buff). Before, a Rogue in the Healer's Heart of the Hymn set off its party buff with every Backstab.
+  const powOn = (rc, id) => !!rc && (!rc.cls || rc.cls === memberById(id).cls);
+  // A power on one wearer, or the best one in the party for the party buffs.
   function powVal(s, id, key) {
     const g = id && s.gear && s.gear[id]; if (!g || isGuest(s, id)) return 0;
-    let v = 0; for (const p in g) { const it = itemOf(s, g[p]), rc = recipeOf(it); if (rc && rc.k[key] && !(p === 'legs' && robeOn(s, id))) v = Math.max(v, rc.k[key]); }
+    let v = 0; for (const p in g) { const it = itemOf(s, g[p]), rc = recipeOf(it); if (powOn(rc, id) && rc.k[key] && !(p === 'legs' && robeOn(s, id))) v = Math.max(v, rc.k[key]); }
     return v;
   }
   function powParty(s, key) {
-    let v = 0; for (const id of s.party) { const g = id && s.gear && s.gear[id]; if (!g || isGuest(s, id)) continue; for (const p in g) { const it = itemOf(s, g[p]), rc = recipeOf(it); if (rc && rc.k[key]) v = Math.max(v, rc.k[key]); } }
+    let v = 0; for (const id of s.party) { const g = id && s.gear && s.gear[id]; if (!g || isGuest(s, id)) continue; for (const p in g) { const it = itemOf(s, g[p]), rc = recipeOf(it); if (powOn(rc, id) && rc.k[key]) v = Math.max(v, rc.k[key]); } }
     return v;
   }
   // Powers that heal, or add a shield, a rally or a weak spot, when the wearer's class ability is cast. A stronger one already up stays.
@@ -7034,7 +7042,7 @@
     const g = s.gear && s.gear[id]; if (!g || isGuest(s, id)) return;
     const mend = powVal(s, id, 'mend'); if (mend) healParty(s, mend * pathHeal(s), true);
     for (const p in g) {
-      const rc = recipeOf(itemOf(s, g[p])); if (!rc || !rc.t) continue;
+      const rc = recipeOf(itemOf(s, g[p])); if (!powOn(rc, id) || !rc.t) continue;
       for (const k of ['shield', 'rally', 'vuln']) if (rc.k[k]) { s.fx = s.fx || {}; const cur = s.fx[k]; if (!cur || cur.until <= now || cur.v <= rc.k[k]) s.fx[k] = { v: rc.k[k], until: now + rc.t * 1000 }; }
     }
   }
@@ -7846,7 +7854,7 @@
     HAZ_NP, HAZ_MAX, hazChance, hazHit, HAZARDS, HAZ_BY, HAZ_FLOOR, HAZ_CHANCE, HAZ_PAY, HAZ_AURA, HAZ_CAP, HAZ_RING, HAZ_ARMOR, HAZ_UP, HAZ_LOW, HAZ_DROP, hazDepth, hazardOn, hazFull, hazAura, hazProt, hazCut, wardVal, rollRoom, hazardClear, makeWard,
     PATHS, pathById, pathOf, pathVal, goldBase, goldMult,
     HEAD_STEP, HEAD_FULL, headFull, headGoal, headCost, headKindling, headStarts,
-    killFoe, damageFoe, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, upgradeParts, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
+    killFoe, damageFoe, soak, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, upgradeParts, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   // v144: frozen in the browser, so the game's rules can't be swapped out from the console (e.g. a gold formula).
