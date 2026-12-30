@@ -4,6 +4,9 @@ import os, re, json, time
 here = os.path.dirname(os.path.abspath(__file__))
 build = time.strftime('%Y%m%d%H%M', time.gmtime())
 p = os.path.join(here, 'index.html'); s = open(p).read()
+for js in ('core', 'ui'):  # a merge that keeps both sides of a build-stamp conflict loads the game twice
+    n = len(re.findall(r'src="' + js + r'\.js[?"]', s))
+    if n != 1: raise SystemExit('index.html loads ' + js + '.js ' + str(n) + ' times, it must be once: fix the merge')
 s = re.sub(r'(href="style\.css)(\?v=\w+)?"', r'\1?v=' + build + '"', s)
 for js in ('core', 'sprites', 'vector', 'holdart', 'fishart', 'ui', 'music', 'intro'):
     s = re.sub(r'(src="' + js + r'\.js)(\?v=\w+)?"', r'\1?v=' + build + '"', s)

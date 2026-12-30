@@ -33,6 +33,18 @@ const add = (s, o) => { const it = Object.assign({ uid: 'x' + s.bag.length + Mat
   const it = L.forgeItem(s, 'mage3'); T.ok(s.dust === 100, 'forging spends the Dust'); T.ok(it && it.lk && it.ilvl === L.temperTo(s) && f.p === 0 && L.gearName(it) === 'Eye of the Storm', 'forging spends the parts and makes a locked, named piece');
   T.ok(L.partsOf(s, it) === 0, 'forged gear does not break down');
 }
+{ // v197 upgrading forged gear costs gold and parts (John, 30 Dec 2026)
+  const s = mk(), f = L.forgeOf(s); f.own.deep = 1; f.on = 'deep';
+  for (const [rar, pw] of [['fine', 'wick'], ['rare', 'mage1'], ['epic', 'mage2'], ['legend', 'mage3']]) {
+    const it = add(s, { rar, pw, slot: L.RECIPE_BY[pw].slot }), steps = []; f.p = 1000; let left = 1000;
+    for (let i = 0; i < 10; i++) { const p = L.upgradeParts(it), g = s.gold, c = L.upgradeCost(it); f.p = p - 0.5; T.ok(!L.upgrade(s, it.uid) && it.up === i && s.gold === g && f.p === p - 0.5, rar + ': one part short spends nothing'); f.p = p; T.ok(L.upgrade(s, it.uid) && f.p === 0 && s.gold === g - c && it.up === i + 1, rar + ' +' + (i + 1) + ' takes ' + p + ' parts and the gold'); steps.push(p); }
+    const sum = steps.reduce((a, b) => a + b, 0), k = L.FORGE_COST[rar]; T.ok(sum >= k && sum <= k + 10 && steps.every((x, i) => !i || x >= steps[i - 1]), `${rar}: +1 to +10 takes ${sum} parts (forging took ${k}): ${steps.join(' ')}`);
+    T.ok(L.upgradeParts(it) === 0 && !L.upgrade(s, it.uid), rar + ' stops at +10');
+  }
+  f.p = 0; const it = add(s, { rar: 'epic' }); T.ok(L.upgradeParts(it) === 0 && L.upgrade(s, it.uid) && f.p === 0, 'ordinary gear still takes only gold');
+  const w = add(s, { rar: 'fine', pw: 'wick' }); f.p = 50; s.gold = 0; T.ok(!L.upgrade(s, w.uid) && f.p === 50, 'without the gold no parts are spent');
+  T.ok(L.SATCHELS.every(b => ['fine', 'rare', 'epic', 'legend'].filter(r => L.FORGE_COST[r] <= b.cap).every(r => Math.ceil(L.FORGE_COST[r] * 10 / 55) <= b.cap)), 'a satchel big enough to forge a piece can hold every upgrade step');
+}
 { // every power does something when worn, and nothing breaks
   const cast = (rc, on) => {
     const s = party(rc.cls || 'mage', [], { floor: 100, lv: 600 }), f = L.forgeOf(s); s.gold = 1e18; s.dust = 1e6; f.own.deep = 1; f.on = 'deep'; f.k[rc.id] = 1; f.p = 1000;

@@ -1,4 +1,4 @@
-/* lh-build 202612301657 */
+/* lh-build 202612301838 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -2363,7 +2363,9 @@ body.atench #ghostlamp,body.atench #merchant,body.atench #spwarn,body.atench .fl
 @media (max-width:520px){.holdtents{grid-template-columns:1fr 1fr}.holdtents button:last-child{grid-column:1/-1}}
 /* the Armorer's tabs (v102) */
 .ewtabs.forge button.on{background:linear-gradient(180deg,#e0702a,#b04a14);color:#fff}
-.ewcost.gold{color:var(--gold)}
+.ewcost.gold{color:var(--gold)}.ewcost.gold.short{color:#f87171}
+.upcost{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.iup small.short,.iup small.short svg{color:#f87171}
 /* v105: Legendary world boss loot and boss shards */
 .r-legend{--rc:#ff8a3d}.pgear .r-legend{color:#ff8a3d}.ilink.r-legend{--rc:#ff8a3d}.mkname.r-legend{color:#ffa463}
 .tile.r-legend{box-shadow:inset 0 0 12px rgba(0,0,0,.6),0 0 12px rgba(255,138,61,.45)}

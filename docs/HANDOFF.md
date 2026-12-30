@@ -1,10 +1,46 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) shipped 25 Dec 2026; v185 (the Ember Ring overhaul, PR #211) shipped 25 Dec 2026 with infra/deploy/v185/server.sh run first (keep branch `claude/project-thread-chh2ih`, the script pins a commit on it); v186 (safer Rekindle window, Forge store prices per playthrough, PR #216) shipped 27 Dec 2026; v187 (Mythics and boss shards survive a New Playthrough, PR #218) shipped 28 Dec 2026; v188 (hazard rooms, PR #219) shipped 28 Dec 2026; v189 (auras are the Paladin's only) followed the same day; v190 (a simpler Enchanter, PR #221) shipped 29 Dec 2026; v191 (fishing, cooking and pet auras, PR #223) shipped 29 Dec 2026; the next free number is v192. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) shipped 25 Dec 2026; v185 (the Ember Ring overhaul, PR #211) shipped 25 Dec 2026 with infra/deploy/v185/server.sh run first (keep branch `claude/project-thread-chh2ih`, the script pins a commit on it); v186 (safer Rekindle window, Forge store prices per playthrough, PR #216) shipped 27 Dec 2026; v187 (Mythics and boss shards survive a New Playthrough, PR #218) shipped 28 Dec 2026; v188 (hazard rooms, PR #219) shipped 28 Dec 2026; v189 (auras are the Paladin's only) followed the same day; v190 (a simpler Enchanter, PR #221) shipped 29 Dec 2026; v191 (fishing, cooking and pet auras, PR #223) shipped 29 Dec 2026; v193 (building ranks and night raids, PR #227) shipped 29 Dec 2026; v195 (pantry upgrades and auto-eat, PR #232) shipped 30 Dec 2026; v196 (harder hazard rooms and hungry parties from NP+4, PR #224; built as v192, renumbered because v193 and v195 went out first, so there is no v192 or v194) and v197 (forged upgrades take parts) shipped together 30 Dec 2026 (PR #233); the next free number is v198. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
+
+## v197 (shipped 30 Dec 2026, PR #233, together with v196): forged upgrades cost gold and parts (John, 30 Dec 2026)
+
+John: "upgrading forged items should cost scrap as well so gold + scrap". Read as forge parts, the material spare gear breaks down into (the game has no item called scrap).
+
+- `upgradeParts(it)` in core.js: step n of 10 costs n/55 of `FORGE_COST`, rounded up, so +1 to +10 together cost about what forging the piece did: Fine 45, Rare 155, Epic 305, Legendary 1,005 parts. Gold is unchanged. Only pieces with `pw`; Mythics still take shards. The amounts are Claude's choice, John can change them.
+- Upgrades already made stay. Merging two copies of a forged piece still raises it without parts. No server change.
+- Before: 0 parts, gold only. Parts income (24 Dec sim): 13 to 22 an hour in deep normal fights, 50 to 130 farming guardians. So an Epic from +0 to +10 adds about 2 to 6 hours of guardian farming, a Legendary 8 to 20.
+- Check two weeks after it ships: how many forged pieces sit at +5 and +10, and whether satchels still sit full.
+- Tests: tests/forge.test.js, tests/ui/forge.ui.js.
+
+## Design rule: every new mechanic also makes a later New Playthrough harder (John, 29 Dec 2026)
+
+John: "the higher a player does New playthrough the more difficult things should be... all new mechanics should be added to the next to increase difficulty." So a new mechanic ships with a harder version at an NP+ tier, growing with each tier after it, and with a way to prepare for it (gear, aura, pet, class). Ladder so far:
+
+| From | What gets harder | What helps |
+|---|---|---|
+| NP+1 | Monster health and damage, by tier and depth (`npFoeHp`, `npFoeAtk`) | Gear, stats, party build |
+| NP+2 | Monster marks (`NP_MODS`), more often each tier, two or three at once from NP+5 | Class mix, Piercing |
+| NP+3 | Night raids on the Hold, once a day (`raidTick`) | Resting companions as guards, better gear on them |
+| NP+4 | Hazard rooms (`hazChance`, `hazHit`) | Paladin's aura, Epic and Legendary pets, warded gear |
+| NP+4 | A party with no meal has less damage and health (`hunger`) | Fishing and cooking: any meal |
+
+## v196 (shipped 30 Dec 2026 inside PR #233, built as PR #224): harder hazard rooms from NP+4 (John, 29 Dec 2026: "NP +4 should have more occurances of the hazard levels and they should hit harder so players focus on auras")
+
+- From NP+4: 35% of floors (was 20%), +5 points a tier to 65% at NP+10; hazards 1.5x as strong, +0.1x a tier to 2.1x. John set the tier and direction, Claude the numbers. NP+0 to NP+3 are unchanged. It reads `npFoeTier`, like the marks.
+- A lost share (healing, mana, damage) stops at 90% (`HAZ_MAX`); the furnace still never takes anyone below 15% health. Pay (+30%), drops and the 80% protection cap are unchanged.
+- Measured at NP+4 with one hazard held (15 minutes, 4 seeds; small sample, falls are noisy). Floor 101, kills an hour: calm 193; unprotected Draining 166 to 131, Smothering 133 to 120; with five warded pieces 189 and 209. Floor 126, falls an hour: calm 101; unprotected Furnace 123 to 188, Crushing 136 to 159; warded 87 and 111. Withering barely moves either. A strong party's gold and depth over 20 minutes stay within noise. Script: project files hazard-rooms/np4-rooms.js.
+- Tests: tests/hazard.test.js, tests/ui/hazard.ui.js.
+
+## v196 (same release): hungry parties from NP+4 (John, 29 Dec 2026, picked from a card and moved from NP+3: "do that at NP+4")
+
+- From NP+4 a party with no meal active has 10% less damage and health, 2 points more each tier (22% at NP+10). `hunger(s)` cuts `partyMult` and `maxHpOf`; any meal cancels it. It reads `npFoeTier`, like the marks and hazards. Fishing must be open (hero level 5). The Ember Ring is fought on the server and never sees it.
+- The Hungry chip over the fight (`coldchip`, `paintCold`) opens the reason and the kitchen. A party can eat 2 hours ahead with the first pantry and 8 with the biggest, and auto-eat (v195) goes on while away. Time away is paid through `awayGold`, so only the unfed hours are cut.
+- Measured with a meal that has no fight bonus against none (10 minutes, 24 seeds, five heroes, calm floors): kills an hour NP+4 floor 51 -4%, floor 101 -5% for a strong party and -24% for one at its limit; NP+10 -13% to -17%. No falls either way.
+- Tests: tests/fishing.test.js, tests/ui/fishing.ui.js.
 
 ## v195 (shipped 30 Dec 2026, PR #232): pantry upgrades and auto-eat (John, 30 Dec 2026)
 
@@ -24,7 +60,6 @@ John: "is the 30 slots in the pantry upgradable?", "lets make it upgradable.. an
 - **State.** `s.hw = { r: ranks, gd: guard ids, br: { building: when it broke }, at: next raid }`, on `NP_KEEP`; `startNP` keeps only `r`. `s.hold` keeps its shape because the save check (infra savecheck.js) reads it. The game needs no AWS step.
 - **Save check** (`savecheck.js`, point `hk`): all ranks together may not cost more than the Embers ever spent, no rank may be above the NP+ tier, and a rank gained since the reference needs its Embers spent in between. Points kept before this check have no `hk`, so only the first two apply then. Script `infra/deploy/v193/ranks.sh` (save Lambda only, expects the live aaf4d2ef build): NOT RUN, needs John's go. It can run before or after the game ships. Test `infra/test/v193.test.js`.
 - **Raids** (`raidTick`, in the always-on part of `tick`): from NP+3 and floor 25 of that playthrough, one per 24 h of real time, one at most however long the player was away. Up to 3 resting companions guard; each is worth up to 25% by gear rating against a full Rare set at the deepest floor. Base 10% (15% with the Watchtower), -4 points and a 5% higher gear bar per tier past NP+3; Barracks V +10%; clamped 5-95%. A loss breaks one building until repaired (half an hour of income, +25% a tier) or 48 h pass. A win pays 10 minutes of income and Dust, never Embers (the save check caps Ember gains).
-- **Difficulty ladder:** night raids are NP+3's own mechanic; add them to the "Design rule" table once PR #224 (v192) is in.
 - **Measured** (`v193-sim.js` in the project files, a year of raids): net income -1.7% with no guards to +0.4% with three in full Rare gear at NP+3; -5.3% to -2.9% at NP+10. A building works 97-99.6% of the time if repaired within 4 hours. Losing the Forge's 3% health stayed inside the noise in fights.
 - All prices and odds are Claude's numbers, John can change them. Call it a "night raid", never a siege: the Siege of the Hold is a separate community event. Tests: `tests/holdranks.test.js`, `tests/raid.test.js`, `tests/ui/holdranks.ui.js`.
 
