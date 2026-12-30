@@ -26,6 +26,8 @@ for (const cls of L.HERO_CLASSES) for (const [name, set, pows, sk] of ways(cls))
   if (cls === 'necro') T.ok(num(t, /Raises (\d+)/) === s.minions.length, at);
   if (cls === 'healer') { T.ok(near(Math.min(100, num(t, /for ([\d.]+)%/)), s.hp.you / max * 100, 0.6), at); const up = 4 - Object.keys(s.down).length; T.ok(/every fallen/.test(t) ? up === 4 : /one fallen/.test(t) ? up === 1 : up === num(t, /up to (\d)/), at + ` (${up} lifted)`); }
   if (cls === 'paladin') { T.ok(near(num(t, /for ([\d.]+)%/), s.hp.you / max * 100, 0.6), at); T.ok(near(num(t, /takes ([\d.]+)% less/), s.fx.shield.v * 100, 0.6), at); }
+  if (cls === 'ranger') { T.ok(near(num(t, /for ([\d.]+) sec/), 8 * (1 + sk0(s)) * (1 + L.powVal(s, 'you', 'pow'))) && foe0 > s.foe.hp, at); T.ok(near(num(t, /takes ([\d.]+)% more/), s.fx.vuln.v * 100, 0.6), at); }
+  if (cls === 'bard') { T.ok(near(num(t, /grows to ([\d.]+) times/), L.songNow(s, 'pdps', NOW + 1) / L.songVal(s, 'pdps'), 0.06), at); T.ok(near(num(t, /heals for ([\d.]+)%/), s.hp.you / max * 100, 0.6), at); }
   if (cls === 'rogue') T.ok(foe0 > s.foe.hp && near(num(t, /for ([\d.]+) sec/), 12 * (1 + sk0(s)) * (1 + L.powVal(s, 'you', 'pow'))), at);
 }
 function sk0(s) { return L.sk(s, 'power'); }

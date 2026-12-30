@@ -338,12 +338,13 @@
   let tAnim = 0, lastFrame = performance.now(), slashTimer = 0;
   // ---------- party in the arena ----------
   const FOE_X = 0.72;
-  const CLASS_ICON = { tank: 'shield', healer: 'cross', rogue: 'dagger', mage: 'flare', necro: 'skull', paladin: 'hammer' };
+  const CLASS_ICON = { tank: 'shield', healer: 'cross', rogue: 'dagger', mage: 'flare', necro: 'skull', paladin: 'hammer', ranger: 'bow', bard: 'lute' };
+  const SONG_COL = { valor: '#ffb45a', shelter: '#8fc4ff', solace: '#9be87a' }; // the Bard's songs (v199)
   const memberAnim = {}, minionSwing = [], leavers = [];
   // a companion sent back to camp walks off toward the stair and fades
   function leaveArena(id) { const a = memberAnim[id], m = L.memberById(id); if (a && m) leavers.push({ cls: m.cls, hue: lookHue(m), x: a.x - 12, y: a.y - 8, t: tAnim }); }
   const mAnim = id => (memberAnim[id] = memberAnim[id] || { hit: 0, lunge: 0, x: 0, y: 0 });
-  const FRONT = { tank: 0, paladin: 0.5, rogue: 1, mage: 2, necro: 3, healer: 4 };
+  const FRONT = { tank: 0, paladin: 0.5, rogue: 1, mage: 2, ranger: 2.5, necro: 3, bard: 3.5, healer: 4 };
   // who a marked-position special will land on (the same spot in the line the core picked)
   function spTarget() { const w = S.foe && S.foe.spWind; if (!w || w.pos < 0) return null; const live = S.party.filter(id => id && !S.down[id]); return live[Math.min(w.pos, live.length - 1)] || null; }
   // the wind-up warning across the top of the arena
@@ -1144,8 +1145,8 @@
           const m = L.memberById(p.id);
           mAnim(p.id).lunge = tAnim + 0.12;
           if (foe && foe.wounded) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: '#7ee0a5' });
-          else if (m.cls === 'mage' || m.cls === 'necro' || m.cls === 'healer') {
-            bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color });
+          else if (m.cls === 'mage' || m.cls === 'necro' || m.cls === 'healer' || m.cls === 'ranger' || m.cls === 'bard') {
+            bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color, arrow: m.cls === 'ranger' ? 1 : 0 });
           } else {
             slashes.push({ x: foeAnim.cx + (Math.random() - 0.5) * foeAnim.w * 0.5, y: foeAnim.cy + (Math.random() - 0.5) * foeAnim.h * 0.5, a: Math.random() * Math.PI, t: tAnim, c: L.CLASSES[m.cls].color });
           }
@@ -1156,6 +1157,11 @@
       const o = bolts[i], k = (tAnim - o.t) / 0.25;
       if (k >= 1) { bolts.splice(i, 1); burst(o.tx, o.ty, 4, [o.c], 25); continue; }
       const x = o.x + (o.tx - o.x) * k, y = o.y + (o.ty - o.y) * k - Math.sin(k * Math.PI) * 8;
+      if (o.arrow) { // v199: the Ranger's shots are arrows, tilted along their path
+        const a = Math.atan2(o.ty - o.y - Math.cos(k * Math.PI) * Math.PI * 8, o.tx - o.x);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.lineCap = 'round'; ctx.strokeStyle = '#e8c48a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(3, 0); ctx.stroke();
+        ctx.fillStyle = '#eef4fa'; ctx.beginPath(); ctx.moveTo(6.5, 0); ctx.lineTo(2.5, -2); ctx.lineTo(2.5, 2); ctx.fill(); ctx.fillStyle = o.c; ctx.beginPath(); ctx.moveTo(-4.5, 0); ctx.lineTo(-8, -2.2); ctx.lineTo(-8, 2.2); ctx.fill(); ctx.restore(); continue;
+      }
       const og = ctx.createRadialGradient(x, y, 0, x, y, 4); og.addColorStop(0, '#ffffff'); og.addColorStop(0.35, o.c); og.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
     }
@@ -1171,6 +1177,8 @@
     // ember storm
     const mage = S.party.find(id => id && L.memberById(id).cls === 'mage' && L.abilityActive(S, id, nowMs));
     if (mage && foe && Math.random() < 0.6) particles.push({ x: foeAnim.cx + (Math.random() - 0.5) * 40, y: 0, vx: -10, vy: 140, life: 0.6, age: 0, c: Math.random() < 0.5 ? '#ff8a3d' : '#ffd27a', s: 2 });
+    // v199: while Crescendo swells, notes in the song's colour rise from the party
+    if (L.singing(S) && L.abilityActive(S, 'you', nowMs) && Math.random() < 0.25) { const up = lay.filter(p => !S.down[p.id]), p = up[Math.floor(Math.random() * up.length)]; if (p) particles.push({ x: p.x + 4 + Math.random() * 16, y: p.y + 22, vx: 0, vy: -34, life: 0.8, age: 0, c: SONG_COL[L.songOf(S).id], s: 1.4, float: true }); }
     // healing sparkles
     if (lay.some(p => L.memberById(p.id).cls === 'healer' && !S.down[p.id]) && Math.random() < 0.15) {
       const hurt = lay.filter(p => !S.down[p.id] && (S.hp[p.id] || 0) < L.maxHpOf(S, p.id) * 0.98);
@@ -1442,6 +1450,8 @@
         floatText(e.name || ab.name, 'skill', a.x / W, (a.y - 14) / H);
         if (e.dmg) floatText(fmt(e.dmg), 'crit', FOE_X, 0.38);
         if (e.cls === 'healer') burst(a.x, a.y, 16, ['#9be87a', '#d6ffc2'], 30);
+        if (e.cls === 'bard' && !e.name) burst(a.x, a.y, 18, [SONG_COL[L.songOf(S).id], '#ffffff', '#ff9fc4'], 34);
+        if (e.cls === 'ranger' && !e.name) for (let i = 0; i < 5; i++) bolts.push({ x: a.x + 14, y: a.y - 6 + i * 6, tx: foeAnim.cx + (i - 2) * 5, ty: foeAnim.cy + (i - 2) * 7, t: tAnim + i * 0.05, c: L.CLASSES.ranger.color, arrow: 1 });
         tone(440, 0.12, 'triangle', 0.035, 880);
       } else if (e.type[0] === 'x' && xmEvent(e) || e.type === 'snowball' && xmEvent(e)) {
       } else if (e.type === 'kill') {
@@ -2077,7 +2087,7 @@
     const parts = ['Power level <b>' + L_ + '</b>'];
     if (m.cls === 'healer') parts.push(fmt(L.healPerSec(S, id)) + ' heal/s');
     // v138: these are steady hits only; a necro's skeletons and burst abilities show in the Damage meter (Kyvia, 26 Nov).
-    parts.push('<span data-tip="Steady hits only. Skeletons, Backstab, Ember Storm and other bursts are not included: see the Damage meter under the fight log.">' + fmt(L.memberDps(S, id, now) || 0) + ' dmg/s' + (m.cls === 'necro' || m.cls === 'rogue' || m.cls === 'mage' ? '<sup class="dmgplus">+</sup>' : '') + '</span>');
+    parts.push('<span data-tip="Steady hits only. Skeletons, Backstab, Marked Volley, Ember Storm and other bursts are not included: see the Damage meter under the fight log.">' + fmt(L.memberDps(S, id, now) || 0) + ' dmg/s' + (m.cls === 'necro' || m.cls === 'rogue' || m.cls === 'mage' || m.cls === 'ranger' ? '<sup class="dmgplus">+</sup>' : '') + '</span>');
     parts.push(fmt(L.maxHpOf(S, id)) + ' hp');
     // A borrowed hero stronger than GUEST_CAP x your hero fights at that cap; say so, or it looks out of date.
     if (L.isGuest(S, id) && L.guestK(S, id) < 0.999) parts.push('<span class="muted" title="Borrowed heroes fight at up to ' + L.GUEST_CAP + 'x your hero’s damage and ' + L.GUEST_CAP + 'x its health, each on its own. Grow your hero to raise the cap.">capped at ' + L.GUEST_CAP + 'x you</span>');
@@ -2351,7 +2361,7 @@
     if (!L.canUse(S, 'exp')) return x + '<p>At hero level ' + L.UNLOCKS.find(u => u.id === 'exp').lv + ' the Guild Hall starts posting expeditions: jobs for the companions resting at your Campfire.</p></div>';
     const e = L.expState(S), next = Math.max(0, (e.at + L.EXP_ROTATE - Date.now()) / 1000);
     x += '<p>Send companions who rest at the Campfire out on jobs. They earn gold, hero XP, Dust and gear while your party fights. New jobs every 4 hours.</p>' +
-      '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers and paladins), Stealth (rogues), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>From Act Three the board also posts an <b>alliance contract</b> (pays half again), and from Act Four a <b>Nexus</b> run, the hardest job there is. Both count for your alliance.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
+      '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers, paladins and bards), Stealth (rogues and rangers), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>From Act Three the board also posts an <b>alliance contract</b> (pays half again), and from Act Four a <b>Nexus</b> run, the hardest job there is. Both count for your alliance.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
       '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.expRuns(S) + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span>' + (e.ally && e.ally.w === Math.floor(Date.now() / 6048e5) ? '<span>For your alliance this week <b>' + e.ally.n + '</b></span>' : '') + '</div>';
     if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>';
     if (e.fallen.length) x += '<h4 class="npcbh">Fallen</h4><div class="explist">' + e.fallen.map(f => { const m = f.hire && f.hire.m; return '<div class="expc"><div class="exph"><b>' + esc(m ? m.name : f.id) + '</b><span class="muted">' + fmtTime((f.until - Date.now()) / 1000) + ' left</span></div><p>The Mercy Corps can still carry them home, at power level ' + fmt(f.lv) + '.</p><button class="btn small" data-exprescue="' + f.id + '">Send the Mercy Corps · ' + fmt(f.cost.gold) + ' gold, ' + fmt(f.cost.dust) + ' Dust</button></div>'; }).join('') + '</div>';
@@ -2584,7 +2594,7 @@
   // ---------- abilities bar ----------
   let abilKey = '', abilTip = 0;
   function updateAbilities(force) {
-    const now = Date.now(), box = $('abilities');
+    const now = Date.now(), box = $('abilities'); paintSongs();
     const specs = L.heroSpecs(S), key = S.party.join(',') + '|' + specs.map(a => a.id).join(',');
     if (force || key !== abilKey) {
       abilKey = key;
@@ -2622,6 +2632,16 @@
       ov.style.transform = 'scaleX(' + (cd && !active ? cd / ab.cd : 0) + ')';
     });
   }
+  // ---------- the Bard's song switch (v199) ----------
+  let songKey = '';
+  function paintSongs() {
+    const box = $('songbar'); if (!box) return; const on = L.heroCls(S) === 'bard' && S.party.includes('you'); box.hidden = !on; if (!on) return;
+    const cur = L.songOf(S), swell = L.singing(S) && L.abilityActive(S, 'you', Date.now()), quiet = !L.singing(S), key = cur.id + swell + quiet + (swell ? L.swellK(S) : 1);
+    if (key === songKey && box.firstChild) return; songKey = key; box.classList.toggle('quiet', quiet);
+    box.innerHTML = '<span class="sgl">' + (quiet ? 'Song stopped' : swell ? 'Crescendo!' : 'Song') + '</span>' + L.SONGS.map(x => { const me = x.id === cur.id;
+      return '<button class="songb sg-' + x.id + (me ? ' on' : '') + '" data-song="' + x.id + '" aria-pressed="' + me + '" data-tip="' + x.name + ': ' + L.songText(x, 1) + ' while your Bard stands. Crescendo makes it stronger for a while.">' + icon(x.icon) + '<span><b>' + x.name.replace('Song of ', '') + '</b><small>' + L.songText(x, me && swell ? L.swellK(S) : 1).replace('party ', '') + '</small></span></button>'; }).join('');
+  }
+  $('songbar').addEventListener('click', e => { const b = e.target.closest('[data-song]'); if (b && L.setSong(S, b.dataset.song)) { tone(520, 0.1, 'triangle', 0.035, 780); save(); paintSongs(); updateAbilities(true); } });
   $('abilities').addEventListener('click', e => { const sp = e.target.closest('[data-spec]'); if (sp) { if (L.castSpec(S, sp.dataset.spec, Date.now(), events)) { handleEvents(); updateAbilities(); } return; } const b = e.target.closest('[data-cast]'); if (b) { if (L.castAbility(S, b.dataset.cast, Date.now(), events)) { handleEvents(); updateAbilities(); } } });
 
   // ---------- gear ----------
@@ -2728,7 +2748,7 @@
   $('bag').addEventListener('click', e => { const k = e.target.closest('[data-invk]'); if (k) { e.stopPropagation(); INV.kind = k.dataset.invk; invSave(); updateGear(true); } });
   $('bag').addEventListener('change', e => { const c = e.target.closest('[data-invs]'); if (c) { INV[c.dataset.invs] = c.value; invSave(); c.blur(); updateGear(true); } });
   // Item type and who can use it, shown on every item (v117).
-  const CLS_SHORT = { tank: 'Tank', healer: 'Healer', rogue: 'Rogue', mage: 'Mage', necro: 'Necro', paladin: 'Paladin' };
+  const CLS_SHORT = { tank: 'Tank', healer: 'Healer', rogue: 'Rogue', mage: 'Mage', necro: 'Necro', paladin: 'Paladin', ranger: 'Ranger', bard: 'Bard' };
   function usersText(it) { const u = L.usersOf(it); return u ? u.map(c => CLS_SHORT[c]).join(', ') : 'Any class'; }
   function typeLine(it) { const t = L.ITYPES[L.tyOf(it)], kind = it.slot === 'main' || it.slot === 'off' ? t.name : it.slot === 'ring' || it.slot === 'neck' ? L.SLOT_NAME[it.slot] : t.name + ' ' + L.SLOT_NAME[it.slot].toLowerCase(); return kind + ' · ' + usersText(it); }
   const clsDots = it => { const u = L.usersOf(it); return '<i class="clsd" title="' + esc(usersText(it)) + '">' + (u ? u.map(c => '<b style="background:' + L.CLASSES[c].color + '"></b>').join('') : '<b class="any"></b>') + '</i>'; };
@@ -4277,9 +4297,11 @@
   // ---------- skill tree and Kindling ----------
   const SK_ICON = { hregen: 'leaf', abil: 'star', hp: 'shield', guard: 'shield', power: 'star', dps: 'sword', pdps: 'sword', cd: 'refresh', php: 'users', lantern: 'lantern', dur: 'flare', heal: 'cross', pheal: 'leaf', revive: 'cross', gold: 'coin', dodge: 'eye', loot: 'bag', chest: 'key', crit: 'flare', minion: 'skull' };
   // ---------- v174 Skill Web: one map for every class, pan with a drag, zoom with the wheel, pinch or the buttons ----------
-  const WCOL = { tank: '#7fa8d8', healer: '#86cf8a', rogue: '#c49be6', mage: '#62c3e6', necro: '#9fd39a', paladin: '#f0c96a' };
+  const WCOL = { tank: '#7fa8d8', healer: '#86cf8a', rogue: '#c49be6', mage: '#62c3e6', necro: '#9fd39a', paladin: '#f0c96a', ranger: '#c3e06a', bard: '#ff9fc4' };
   const WKIND = { s: 'Small', n: 'Notable', a: 'Ability', k: 'Keystone', start: 'Start' };
   const webV = { x: null, y: null, k: 1, sel: null, cls: null, drag: false };
+  // a class's start sits near the middle, or (v199 classes) far out; centre the view so its own branches fill it
+  const webHome = cls => { const st = L.WEB[L.WEB_START(cls)], f = L.WEB_OUT[cls] ? 1.18 : 0.75; webV.x = st.x * f; webV.y = st.y * f; webV.k = 1.1; };
   const webR = k => k.t === 'k' ? 15 : k.t === 'a' ? 13 : k.t === 'n' ? 12 : k.t === 'start' ? 15 : 8;
   function webNodeText(k) { return k.fx || k.ab || k.t === 'start' ? k.d : L.skillText(k, 1); }
   function webInfo(onBar) {
@@ -4296,7 +4318,7 @@
     return '<div class="winfo wi-' + k.t + '"><div class="kic" style="color:' + (WCOL[k.cls] || 'var(--gold)') + '">' + icon(k.ab ? 'star' : SK_ICON[k.k] || (k.t === 'k' ? 'flare' : 'star')) + '</div><div class="ktx"><b>' + esc(k.n) + '</b><small class="wkind">' + WKIND[k.t] + ' · ' + esc(area) + '</small><small>' + esc(webNodeText(k)) + (k.only ? ' <em class="wonly">(' + L.CLASSES[k.only].name + ' only)</em>' : '') + '</small>' + act + '</div></div>';
   }
   function webHtml(cls, onBar) {
-    if (webV.cls !== cls || webV.x == null) { const st = L.WEB[L.WEB_START(cls)]; webV.x = st.x * 0.75; webV.y = st.y * 0.75; webV.k = 1.1; webV.cls = cls; }
+    if (webV.cls !== cls || webV.x == null) { webHome(cls); webV.cls = cls; }
     const own = id => L.webOwned(S, id, cls), path = webV.sel && !own(webV.sel) ? new Set(L.webPath(S, webV.sel) || []) : new Set();
     let e = '', n = '', lab = '';
     for (const [a, b] of L.WEB_EDGES) {
@@ -4310,7 +4332,7 @@
         : k.t === 'a' ? '<rect x="' + (k.x - r * .8) + '" y="' + (k.y - r * .8) + '" width="' + r * 1.6 + '" height="' + r * 1.6 + '" rx="3" transform="rotate(45 ' + k.x + ' ' + k.y + ')"/>'
         : '<circle cx="' + k.x + '" cy="' + k.y + '" r="' + r + '"/>';
       n += '<g class="' + cl + '" data-wn="' + k.id + '" style="--c:' + col + '">' + shape + '<circle class="hit" cx="' + k.x + '" cy="' + k.y + '" r="' + Math.max(r + 6, 16) + '"/></g>';
-      if (k.t === 'start') lab += '<text x="' + Math.round(k.x * 0.76) + '" y="' + Math.round(k.y * 0.76 + 5) + '" class="wlab" style="fill:' + col + '">' + L.CLASSES[k.cls].name + '</text>';
+      if (k.t === 'start') lab += '<text x="' + Math.round(k.x * (L.WEB_OUT[k.cls] ? 1 : 0.76)) + '" y="' + Math.round(k.y * (L.WEB_OUT[k.cls] ? 1 : 0.76) + (L.WEB_OUT[k.cls] ? 32 : 5)) + '" class="wlab" style="fill:' + col + '">' + L.CLASSES[k.cls].name + '</text>';
     }
     const learned = L.specsLearned(S);
     return '<div class="wmap" id="wmap"><svg id="wsvg" preserveAspectRatio="xMidYMid meet"><g id="wg">' + e + n + lab + '</g></svg>' +
@@ -4328,7 +4350,7 @@
     const svg = $('wsvg'); if (!svg) return; webView();
     const pts = new Map(); let moved = 0, last = null, pinch = 0, node = null;
     const scaleNow = () => webV.k * Math.min(svg.clientWidth || 600, svg.clientHeight || 400) / 520;
-    const zoom = f => { webV.k = Math.max(0.45, Math.min(3, webV.k * f)); webView(); };
+    const zoom = f => { webV.k = Math.max(0.3, Math.min(3, webV.k * f)); webView(); };
     // The pointer is captured from the press, so the node under it is remembered here for a tap.
     svg.addEventListener('pointerdown', e => { webV.drag = true; const g = e.target.closest('[data-wn]'); node = g ? g.dataset.wn : null; try { svg.setPointerCapture(e.pointerId); } catch (_) {}
       pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; last = [e.clientX, e.clientY]; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
@@ -4379,7 +4401,7 @@
   }
   $('skills') && $('skills').addEventListener('click', e => {
     const wz = e.target.closest('[data-wz]');
-    if (wz) { const v = wz.dataset.wz; if (v === 'home') { const st = L.WEB[L.WEB_START(L.heroCls(S))]; webV.x = st.x * 0.75; webV.y = st.y * 0.75; webV.k = 1.1; } else webV.k = Math.max(0.45, Math.min(3, webV.k * (v === 'in' ? 1.3 : 1 / 1.3))); webView(); return; }
+    if (wz) { const v = wz.dataset.wz; if (v === 'home') webHome(L.heroCls(S)); else webV.k = Math.max(0.3, Math.min(3, webV.k * (v === 'in' ? 1.3 : 1 / 1.3))); webView(); return; }
     const lp = e.target.closest('[data-learnpath]');
     if (lp) { if (L.learnPath(S, lp.dataset.learnpath)) { sfx.buy(); save(); updateSkills(); updateAbilities(true); } return; }
     const b = e.target.closest('[data-learn]');
@@ -4811,7 +4833,7 @@
   });
 
   // ---------- story scenes ----------
-  const SPEAKER_ICON = { tank: 'shield', healer: 'cross', rogue: 'dagger', mage: 'flare', necro: 'skull', paladin: 'hammer', lamp: 'lamp', boss: 'crown' };
+  const SPEAKER_ICON = { tank: 'shield', healer: 'cross', rogue: 'dagger', mage: 'flare', necro: 'skull', paladin: 'hammer', ranger: 'bow', bard: 'lute', lamp: 'lamp', boss: 'crown' };
   let sceneOpen = false;
   function playScene(b, replay) {
     sceneOpen = true; let i = 0;
@@ -4846,7 +4868,7 @@
   const NAME_A = ['Bram', 'Wren', 'Ash', 'Tam', 'Ivo', 'Lark', 'Rook', 'Sable', 'Fen', 'Corin', 'Mira', 'Oren', 'Pell', 'Rhea', 'Tova', 'Vale', 'Ember', 'Quill', 'Hollis', 'Juno'];
   const NAME_B = ['wick', 'ford', 'mere', 'hart', 'vale', 'brook', 'thorn', 'well', 'gard', 'lyn', 'ric', 'den', 'mont', 'ley', 'stone'];
   const heroNameIdea = () => { const a = NAME_A[Math.floor(Math.random() * NAME_A.length)], b = Math.random() < 0.5 ? NAME_B[Math.floor(Math.random() * NAME_B.length)] : ''; return (a + b).slice(0, 16); };
-  // v182 Rallying Light: what a Tank, Healer or Paladin hero gives the party that a companion can't.
+  // v182 Rallying Light: what a Tank, Healer, Paladin or (v199) Bard hero gives the party that a companion can't.
   const leadText = c => 'As your own hero, a ' + L.CLASSES[c].name + ' lifts the whole party’s damage. It starts past floor ' + L.LEAD_FROM + ' and reaches +' + Math.round(L.LEAD[c] * 100) + '% at floor ' + L.LEAD_FULL + ', going by your deepest floor. Companions don’t give it.';
   const CLASS_BLURB = {
     tank: 'Stands in front and takes the blows. As your hero, lifts party damage deeper down.',
@@ -4855,6 +4877,8 @@
     mage: 'Calls down fire for huge bursts against guardians.',
     necro: 'Raises skeletons that fight and soak up hits.',
     paladin: 'Plate, a steady party heal and a shield of light. Lifts party damage a lot deeper down. A Sigil class.',
+    ranger: 'Bow and arrows. Marks the foe so the whole party hits it harder. A Sigil class.',
+    bard: 'Plays a song for the whole party: more damage, less harm or steady healing. You pick. A Sigil class.',
   };
   function setup(note) {
     if (HCS && !(CL && signedIn())) { hcSignedOut(); return; }
@@ -5271,7 +5295,7 @@
     // Pinned meter / log move under the fight; otherwise they go back to the end of the Party tab, in their usual order.
     ['log', 'meter'].forEach(k => { const e = layEl(k); if (!e || !st || !tp) return; const want = l.pin[k] ? st : tp; if (e.parentNode !== want) want.appendChild(e); e.classList.toggle('laypin', !!l.pin[k]); });
     { const fl = $('flogbox'), me = $('meterbox'); if (fl && me && fl.parentNode === tp && me.parentNode === tp && (me.compareDocumentPosition(fl) & 4)) tp.insertBefore(fl, me); }
-    l.ord.forEach((k, i) => { const e = layEl(k); if (e) e.style.order = i + 1; if (k === 'skills' && $('tonicbar')) $('tonicbar').style.order = i + 1; });
+    l.ord.forEach((k, i) => { const e = layEl(k); if (e) e.style.order = i + 1; if (k === 'skills') for (const b of ['tonicbar', 'songbar']) if ($(b)) $(b).style.order = i + 1; });
     document.body.classList.toggle('layleft', l.side === 'l');
     document.querySelectorAll('.tabs button[data-tab]').forEach(b => { const t = b.dataset.tab; if (t === 'party' || t === 'admin' || !LAY_BAR.includes(t)) return; b.classList.toggle('townitem', !l.bar.includes(t)); });
     if (typeof paintTown === 'function') paintTown();
@@ -6515,7 +6539,7 @@
       // 1. what Sigils are for
       '<div class="shopsec"><h3>Spend ' + TOKEN + '</h3></div><div class="shopuses">' +
         use('gs-pass', 'star', 'Lanternholder', member ? 'Member, renews ' + subDate() : left ? left + ' left' : L.PASS_COST + ' ' + TOKEN + ' for 30 days', member ? 'Perks' : left ? 'Extend' : 'Get') +
-        use('gs-cls', 'hammer', 'Paladin class', clsOwned('paladin') ? (L.heroCls(S) === 'paladin' ? 'Your hero is a Paladin' : 'Unlocked. Switch at camp') : fmt(L.PAID_CLASS.paladin) + ' ' + TOKEN + ', once for your account', clsOwned('paladin') ? 'See' : 'New') +
+        Object.keys(L.PAID_CLASS).map(c => { const n = L.CLASSES[c].name, own = clsOwned(c); return use('gs-cls-' + c, CLASS_ICON[c], n + ' class', own ? (L.heroCls(S) === c ? 'Your hero is a ' + n : 'Unlocked. Switch at camp') : fmt(L.PAID_CLASS[c]) + ' ' + TOKEN + ', once for your account', own ? 'See' : c === 'paladin' ? 'Get' : 'New'); }).join('') +
         use('gs-boh', 'bag', 'Bag of Holding', S.boh ? 'Owned' : fmt(L.BOH_COST) + ' ' + TOKEN + ', once', S.boh ? 'Details' : 'See') +
         (L.fishOpen(S) ? use('gs-eat', 'flame', 'Auto-eat', S.autoeat ? 'Owned' : fmt(L.AUTOEAT_COST) + ' ' + TOKEN + ', once', S.autoeat ? 'Details' : 'See') : '') +
         (wardOn() ? use('gs-ward', 'user', 'Wardrobe', 'Outfits and lantern styles', 'Open') : '') +
@@ -6562,7 +6586,7 @@
         const p2 = md.querySelector('#gs-pass2'); if (p2) p2.onclick = () => openPass(reopen);
         md.querySelector('#gs-boh').onclick = () => openBoh(reopen); const ge = md.querySelector('#gs-eat'); if (ge) ge.onclick = () => openAutoEat(reopen);
         const sh = md.querySelector('#gs-shout'); if (sh) sh.onchange = () => { S.settings.shout = sh.checked; save(); };
-        md.querySelector('#gs-cls').onclick = () => openClassUnlock('paladin', L.heroCls(S) === 'paladin' ? null : becomeClass, reopen);
+        for (const c in L.PAID_CLASS) md.querySelector('#gs-cls-' + c).onclick = () => openClassUnlock(c, L.heroCls(S) === c ? null : becomeClass, reopen);
         const wd = md.querySelector('#gs-ward'); if (wd) wd.onclick = () => openWardrobe('k');
         md.querySelector('#gs-look').onclick = () => openProfileEditor();
         const mk = md.querySelector('#gs-mkt'); if (mk) mk.onclick = () => { closeModal(); openTrade('sigils'); };
@@ -6604,14 +6628,24 @@
     'Plate armour, a solid hammer and a small steady heal for the whole party.',
     'Oath of Dawn: heals the party for 25% and the party takes 30% less damage for 6s.',
     'Its own skill tree (Dawn, Aegis, Crusade), class gear set and Grand War aura.',
-    'Ember Ring: no class advantage and no counter, and for its first two weeks its duels and team battles move no rating.']] };
+    'Ember Ring: its own three abilities and three passives, with no class advantage and no counter.']],
+    ranger: ['A hooded archer who never misses a trail.', [
+      'A bow, a full quiver and light leather. Quick on the feet: dodges 10% of attacks.',
+      'Marked Volley: strikes for ' + L.VOLLEY_SEC + ' seconds of damage and marks the foe, so the whole party deals ' + Math.round(L.VOLLEY_MARK * 100) + '% more to it for 6s.',
+      'Its own skill tree (Hawkeye, Trapper, Pathfinder), class gear set and Forge recipes.',
+      'Ember Ring: its own three abilities and three passives, with no class advantage and no counter.']],
+    bard: ['A travelling player whose songs carry the whole party.', [
+      'One song always plays, and you can switch it any time: ' + L.SONGS.map(x => '<b>' + x.name + '</b> (' + L.songText(x, 1) + ')').join(', ') + '.',
+      'Crescendo: your song grows to ' + L.SWELL + ' times its strength for 8s and the party heals for ' + Math.round(L.SWELL_HEAL * 100) + '%.',
+      'Its own skill tree (Valor, Solace, Wit), class gear set and Forge recipes.',
+      'Ember Ring: its own three abilities and three passives, with no class advantage and no counter.']] };
   // after(c): what to do once the class is yours (pick it at setup, or change class). back: where Back goes.
   function openClassUnlock(c, after, back) {
     const d = L.CLASSES[c], price = L.PAID_CLASS[c], own = clsOwned(c), bal = prof ? prof.bal : null, pitch = CLASS_PITCH[c] || ['', []];
     back = back || closeModal; shopTrack('open', 'cls:' + c);
     modal('<div class="center clsbuy"><img class="clsart" src="' + SP.spriteURL(c, 3) + '" alt=""><h2>' + d.name + ' <span class="tag">' + TOKEN + ' class</span></h2><p>' + pitch[0] + '</p></div>' +
       '<ul class="passfx tight">' + pitch[1].map(t => '<li><span>' + t + '</span></li>').join('') + '</ul>' +
-      '<p class="note small">A different way to play, not a stronger one: in our tests it keeps pace with the Tank and the Healer. Unlocked once for every hero on your account. The first change into it is free.</p>' +
+      '<p class="note small">A different way to play, not a stronger one: in our tests it keeps pace with the other classes. Unlocked once for every hero on your account. The first change into it is free.</p>' +
       (own ? '<p class="passstate">Unlocked on your account.</p>' : !CL || !signedIn() ? '<p class="note">Classes are kept on your free game account. ' + (S.hero ? 'Sign in or make an account first.' : 'Start with any class now: once you have an account, unlock the ' + d.name + ' from the ' + TOKEN + ' shop and switch with Change class on the Skills tab.') + '</p>'
         : bal != null && bal < price ? '<p class="note">You have ' + fmt(bal) + ' ' + TOKEN + '. The 1,100 pack covers it with 100 to spare.</p>' : '') +
       '<div class="row"><button class="btn ghost" id="cu-no">Back</button>' +
@@ -8958,15 +8992,17 @@
         'Hardcore has its own leaderboard and chat tab, and its Market and Mail only trade with other Hardcore heroes. Hardcore has its own NP+ tier. World bosses can kill a Hardcore party, so check the threat level and escape in time.']],
     ] },
     { id: 'party', name: 'Your party', icon: 'users', topics: [
-      ['The classes', 's:tank,healer,rogue,mage,necro,paladin', 'Five seats, five roles, and a sixth class for your hero. Every class has its own ability.', [
+      ['The classes', 's:tank,healer,rogue,mage,necro,paladin,ranger,bard', 'Five seats, five roles, and three Sigil classes for your hero. Every class has its own ability.', [
         '<b>Tank</b>: takes the hits. Shield Wall cuts damage by 70%.',
         '<b>Healer</b>: keeps everyone up. Lantern Hymn heals and lifts a fallen ally.',
         '<b>Rogue</b>: most damage, dodges a quarter of attacks. Backstab hits hard.',
         '<b>Mage</b>: Ember Storm quadruples damage for a few seconds.',
         '<b>Necromancer</b>: raises skeletons that fight and soak blows.',
         '<b>Paladin</b> (a Sigil class, your hero only): plate and a small steady party heal. Oath of Dawn heals the party and shields it for a few seconds. A sidegrade, never stronger.',
-        '<b>Rallying Light</b>: a Tank, Healer or Paladin as <b>your own hero</b> lifts the whole party’s damage. It starts past floor ' + L.LEAD_FROM + ' and is full at floor ' + L.LEAD_FULL + ': <b>+' + Math.round(L.LEAD.tank * 100) + '%</b> for a Tank, <b>+' + Math.round(L.LEAD.healer * 100) + '%</b> for a Healer or Paladin. It follows your deepest floor. Companions and borrowed heroes don’t give it.',
-        'Unlock the Paladin once for <b>' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ' Sigils</b> and every hero on your account can be one. Your first change into it is free. Companions and hired NPCs are never Paladins.']],
+        '<b>Ranger</b> (a Sigil class, your hero only): strikes from the back with a bow. Marked Volley hits hard and marks the foe, so everyone deals ' + Math.round(L.VOLLEY_MARK * 100) + '% more to it for a few seconds.',
+        '<b>Bard</b> (a Sigil class, your hero only): hits softly and always plays one song for the party. Pick it with the song buttons under the fight: ' + L.SONGS.map(x => x.name + ' (' + L.songText(x, 1) + ')').join(', ') + '. Crescendo makes it ' + L.SWELL + ' times stronger for a while. The song stops if your Bard falls.',
+        '<b>Rallying Light</b>: a Tank, Healer, Paladin or Bard as <b>your own hero</b> lifts the whole party’s damage. It starts past floor ' + L.LEAD_FROM + ' and is full at floor ' + L.LEAD_FULL + ': <b>+' + Math.round(L.LEAD.tank * 100) + '%</b> for a Tank, <b>+' + Math.round(L.LEAD.healer * 100) + '%</b> for a Healer or Paladin, <b>+' + Math.round(L.LEAD.bard * 100) + '%</b> for a Bard. It follows your deepest floor. Companions and borrowed heroes don’t give it.',
+        'Unlock a Sigil class once for <b>' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ' Sigils</b> and every hero on your account can be one. Your first change into each is free. Companions and hired NPCs never have a Sigil class.']],
       ['Marching order', 's:tank,rogue,healer,mage,necro', 'The top of the Party list stands in front, nearest the monster.', [
         'A <b>tank</b> in the front two draws attacks.',
         'Heals get <b>15% weaker per step</b> of distance, so healers go in the middle.',
@@ -8998,7 +9034,7 @@
         '<b>Dismiss</b> on a seat lets a hero go.',
         'Rather play solo? <b>Settings, Playing with others</b> turns party invites off. Your hero shows as Solo on the board.']],
       ['Expeditions', 'i:map', 'Send companions resting at the Campfire out on jobs from the Expedition Board (Town, Guild, hero level 10).', [
-        'New jobs go up every <b>4 hours</b>. Each has a difficulty (Easy to Legendary), a length (30 minutes to a day) and a skill: <b>Might</b> (tanks, paladins), <b>Mending</b> (healers, paladins), <b>Stealth</b> (rogues), <b>Arcana</b> (mages) or <b>Spirit</b> (necromancers).',
+        'New jobs go up every <b>4 hours</b>. Each has a difficulty (Easy to Legendary), a length (30 minutes to a day) and a skill: <b>Might</b> (tanks, paladins), <b>Mending</b> (healers, paladins, bards), <b>Stealth</b> (rogues, rangers), <b>Arcana</b> (mages) or <b>Spirit</b> (necromancers).',
         'Send up to <b>3</b> companions per job and up to <b>3</b> jobs at once (more with the Expedition Gate). Only companions resting at the fire can go; anyone on a camp job leaves it.',
         'The team leader needs the job’s <b>gear rating</b>. Better gear, the right class, rarer companions, ranks and more team members raise the odds, shown before you send them.',
         '<b>Success</b>: gold, hero XP, Dust and sometimes gear (Deadly and Legendary jobs can bring a region set piece). <b>Failure</b>: they come home and rest a few hours.',
@@ -9014,7 +9050,7 @@
       ['Abilities', 'i:star', 'Each party member has one ability; your hero can learn more.', [
         'They fire by themselves. Turn that off under the arena to time them.',
         'Keys <b>1 to 5</b> use them; <b>6 to 9</b> are abilities learned on the Skill Web, once they are on your bar.']],
-      ['Mana and stamina', 'i:flare', 'Healers, mages and necromancers use mana. Rogues, tanks and paladins use stamina.', [
+      ['Mana and stamina', 'i:flare', 'Healers, mages, necromancers and bards use mana. Rogues, tanks, paladins and rangers use stamina.', [
         'The blue bar under a hero is <b>mana</b>, the gold bar is <b>stamina</b>. Both hold ' + L.RES_MAX + ' and refill on their own: mana at ' + L.RES_REGEN.mana + ' a second, stamina at ' + L.RES_REGEN.stamina + ' a second.',
         'Abilities cost ' + L.AB_COST + ' and class specials cost ' + L.SPEC_COST + '. If a hero is short, the ability waits until the bar refills.',
         'Healing costs mana. A healer that runs <b>out of mana</b> stops healing and only swings basic attacks until its mana is back to ' + L.RES_WAKE + '. Its bar blinks while it is empty.',
@@ -9114,7 +9150,7 @@
         'You need a <b>recipe</b> to forge. There are ' + L.RECIPES.length + ': Fine ones are always for sale, Rare ones come from chests, elites and guardians (one is for sale each day), Epic ones from guardians, and each Legendary one from a single guardian.',
         'Cost: ' + [['fine', 'Fine'], ['rare', 'Rare'], ['epic', 'Epic'], ['legend', 'Legendary']].map(([k, n]) => '<b>' + n + '</b> ' + L.FORGE_COST[k].toLocaleString('en-US') + ' parts and ' + L.FORGE_DUST[k].toLocaleString('en-US') + ' Dust').join(', ') + '.',
         'Upgrading a forged piece costs gold and parts. Each step takes more than the last, and all ten together take about as many parts as forging it did.',
-        '<b>' + L.FSET_NAME + '</b> is the Forge’s own set. Wear forged pieces from <b>2</b> different recipes for +' + Math.round(L.FSET_TWO * 100) + '% damage, healing and health. With <b>3</b>, the wearer’s role gets ' + Math.round(L.FSET_THREE * 100) + '% more: damage for Rogues, Mages and Necromancers, health for Tanks, healing for Healers, and both healing and health for Paladins. Three fit beside a full class set.',
+        '<b>' + L.FSET_NAME + '</b> is the Forge’s own set. Wear forged pieces from <b>2</b> different recipes for +' + Math.round(L.FSET_TWO * 100) + '% damage, healing and health. With <b>3</b>, the wearer’s role gets ' + Math.round(L.FSET_THREE * 100) + '% more: damage for Rogues, Mages, Necromancers and Rangers, health for Tanks, healing for Healers, healing and health for Paladins, and damage and health for Bards. Three fit beside a full class set.',
         'Fine and Rare forged gear has the stats of an Epic piece. Forged gear is bound to you, and only the wearer gets its power. Two of the same power do not add up, but different ones do.',
         'Parts, recipes and satchels stay with you through a Rekindle and New Playthrough+.']],
       ['Merging items', 'i:relic', 'Merge two copies of the same item into one at +1.', [
@@ -9321,7 +9357,7 @@
         '<b>Support the game</b> in the Sigil shop gives free one-time Sigils for linking your Discord or itch.io account.']],
       ['What Sigils buy', 'i:crown', 'Looks, convenience and speed-ups. Never combat power.', [
         '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for quests and bounties, ' + L.LOADOUT_PASS + ' gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
-        '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b> class (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ', once per account).',
+        '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b>, <b>Ranger</b> and <b>Bard</b> classes (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ' each, once per account).',
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
         'Buy packs with <b>Get Sigils</b> (Menu, or the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
         '<b>Gift Lanternholder</b>: open another player’s profile from the Players Guild and give them 30 days for 500 Sigils.',
@@ -9502,6 +9538,13 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 199, date: 'December 2026', title: 'The Ranger and the Bard', items: [
+      'New class: the Ranger, a hooded archer. Marked Volley strikes hard and marks the foe, so the whole party deals 15% more damage to it for 6 seconds.',
+      'New class: the Bard. One song always plays for the party, and you pick it: more damage, less damage taken, or steady healing. Crescendo makes it three times stronger for 8 seconds.',
+      'Both are Sigil classes: 1,000 Sigils each, once, for every hero on your account. The first change into each is free.',
+      'Each has its own ground on the Skill Web, a class gear set, six Forge recipes, new weapons and Ember Ring skills.',
+      'They keep pace with the other classes and never outclass them.',
+    ] },
     { v: 197, date: 'December 2026', title: 'Forged upgrades take parts', items: [
       'Upgrading a forged piece now costs forge parts as well as gold. Each step takes more than the last.',
       'All ten steps together take about as many parts as forging the piece did. Upgrades you already made stay.',
@@ -10824,8 +10867,8 @@
   const RING_TITLES = [[1900, 'Riftbreaker'], [1700, 'Lanternsworn'], [1500, 'Gilded'], [1300, 'Emberborn'], [1100, 'Ironclad'], [0, 'Ashen']];
   const ringTitle = r => RING_TITLES.find(t => r >= t[0])[1];
   const TEAM_POS = ['Front', 'Middle', 'Back'];
-  const RING_CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin'];
-  const MATE_NAME = { tank: 'Shieldbearer', healer: 'Mender', rogue: 'Knife', mage: 'Emberhand', necro: 'Gravecaller', paladin: 'Oathsworn' };
+  const RING_CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin', 'ranger', 'bard'];
+  const MATE_NAME = { tank: 'Shieldbearer', healer: 'Mender', rogue: 'Knife', mage: 'Emberhand', necro: 'Gravecaller', paladin: 'Oathsworn', ranger: 'Pathfinder', bard: 'Troubadour' };
   // view: the tab. sub: what the Fight tab lists. scout: the foe being looked at { k: team|duel|npc|climb, id }.
   // who, slot: the fighter and the slot open in the Armory. fs: the slot shown in the Forge.
   const rg = { st: null, at: 0, view: 'fight', sub: 'team', scout: null, who: -1, slot: -1, fs: -1, busy: false, err: '', sent: 0, topv: 'team' };
@@ -10846,7 +10889,7 @@
       leech: 'Heal ' + ringPc(v) + ' of the damage you deal.', undying: 'Once per fight, survive a killing blow with ' + ringPc(v) + ' health.', execute: '+' + ringPc(v) + ' damage to foes under 30% health.',
     })[s.fx] + (s.cd ? ' Every ' + s.cd + ' turns.' : '');
   }
-  const NATURE_TEXT = { tank: 'Sturdy: takes 10% less damage.', healer: 'Blessed: heals 1% each turn and takes 6% less damage.', rogue: 'Deadly: +8% critical chance, crits hit harder, and in team battles it goes for the weakest foe.', mage: 'Arcane: abilities hit 10% harder.', necro: 'Hungry: heals 12% of the damage it deals.', paladin: 'Devoted: heals 0.5% each turn and takes 5% less damage.' };
+  const NATURE_TEXT = { tank: 'Sturdy: takes 10% less damage.', healer: 'Blessed: heals 1% each turn and takes 6% less damage.', rogue: 'Deadly: +8% critical chance, crits hit harder, and in team battles it goes for the weakest foe.', mage: 'Arcane: abilities hit 10% harder.', necro: 'Hungry: heals 12% of the damage it deals.', paladin: 'Devoted: heals 0.5% each turn and takes 5% less damage.', ranger: 'Keen: hits ignore 10% of armor.', bard: 'Lively: abilities hit 5% harder and heals 0.5% each turn.' };
   const laurel = n => '<span class="laurel">' + icon('crown') + Number(n).toLocaleString('en-US') + '</span>';
   const iron = n => '<span class="laurel">' + icon('ingot') + Number(n).toLocaleString('en-US') + '</span>';
   const ringEnergy = me => me ? Math.max(0, RING_EMAX - Math.ceil(Math.max(0, me.et - Date.now()) / RING_EINT)) : 0;
@@ -11595,7 +11638,7 @@
   window.addEventListener('pagehide', save);
   // v144: the debug handle (the live game state) only exists on a local test server. On the live site it let anyone set
   // their gold or script strikes from the browser console.
-  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, save, L, events, lootBoss, visitEnch, paintTonics, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
+  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, getSigils, save, L, events, lootBoss, visitEnch, paintTonics, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
   // ---------- v178 Lantern look (John, 24 Dec 2026: "less cluttered and easier to follow", "more themed with the game") ----------
   // The top bar keeps the lamp, gold, Embers, To do and Menu. Everything else that sat there lives in the Menu; everything
   // waiting for the player (events, points to spend, quests, the chapter goal) is one list, the Notice Board. The real

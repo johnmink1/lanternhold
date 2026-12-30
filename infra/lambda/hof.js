@@ -10,7 +10,7 @@
 const { DynamoDBClient, ScanCommand } = require('@aws-sdk/client-dynamodb');
 const { CognitoIdentityProviderClient, ListUsersInGroupCommand } = require('@aws-sdk/client-cognito-identity-provider');
 const db = new DynamoDBClient({}), idp = new CognitoIdentityProviderClient({});
-const T = process.env.HEROES, POOL = process.env.POOL, CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin'];
+const T = process.env.HEROES, POOL = process.env.POOL, CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin', 'ranger', 'bard'];
 let body = '', at = 0;
 // Ties go to whoever got there first: at(r) is when the hero reached the value (feats: hf.fa), else the hero's start.
 const top = (rows, val, asc, k, at) => rows.map(r => [r, val(r), (at && at(r)) || r.ts]).filter(x => x[1] > 0)
