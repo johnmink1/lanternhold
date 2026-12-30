@@ -1,4 +1,4 @@
-/* lh-build 202612300230 */
+/* lh-build 202612301559 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3262,6 +3262,9 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 .nest{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
 .nest b{font-size:14px;color:var(--rc,var(--text))}.nest small{color:var(--muted);font-size:12.5px}
 .nest .qbar{width:100%}
+.nest .linkbtn{color:var(--gold);font-size:inherit;padding:6px 4px;margin:-6px -4px}
+/* Links nobody styled were the browser's dark blue, unreadable on the dark panels. :where() lets any other rule win. */
+:where(a[href]){color:var(--gold)}
 .nest.ready{border-color:var(--rc,var(--gold));box-shadow:0 0 14px color-mix(in srgb,var(--rc,#f5c242) 35%,transparent)}
 .nest.locked,.nest.empty{opacity:.7}
 .nbowl{position:relative;width:86px;height:78px;display:grid;place-items:end center;background:radial-gradient(ellipse 50% 22% at 50% 88%,#5a3e22 0 70%,transparent 72%),radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--rc,#f5a54a) 30%,transparent),transparent 65%)}
