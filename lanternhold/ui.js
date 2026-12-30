@@ -1,4 +1,4 @@
-/* lh-build 202612301619 */
+/* lh-build 202612301657 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8349,14 +8349,15 @@
     const p = L.petsOf(S), now = Date.now(), nests = L.petNests(S), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S);
     if (!L.hatchOpen(S)) return '<p class="note">The Hatchery opens at hero level ' + L.PET_HLV + '. Your first egg is waiting for you there.</p>';
     let nh = '';
-    for (let i = 0; i < nests; i++) {
+    // A New Playthrough closes the second nest until floor 151, but an egg already in it keeps warming and stays in sight.
+    for (let i = 0; i < Math.max(nests, p.nest.length); i++) {
       const e = p.nest[i];
       if (!e) { nh += '<div class="nest empty"><div class="nbowl"></div><b>Empty nest</b><small>' + (p.eggs.length ? 'Tap an egg below to warm it here.' : 'Find eggs on guardians, in chests and on expeditions.') + '</small></div>'; continue; }
       const left = e.done - now, kd = L.petKind(e.k), [sp, hue] = eggSpr(e.k), pct = Math.max(0, Math.min(100, (1 - left / L.hatchMs(e)) * 100));
       nh += '<div class="nest r-' + e.r + (left <= 0 ? ' ready' : '') + '"><div class="nbowl"><img class="' + (left <= 0 ? 'wob' : '') + '" src="' + petImg(sp, hue) + '" alt=""></div><b>' + petRarN(e.r) + ' ' + esc(kd.egg) + '</b>' +
-        (left <= 0 ? '<button class="btn small" data-hatch="' + e.id + '">' + icon('egg') + 'Hatch it</button>' : '<div class="qbar"><i style="width:' + pct.toFixed(1) + '%"></i></div><small>Hatches in ' + fmtTime(left / 1000) + ' · <a href="#" data-unnest="' + e.id + '">take out</a></small>') + '</div>';
+        (left <= 0 ? '<button class="btn small" data-hatch="' + e.id + '">' + icon('egg') + 'Hatch it</button>' : '<div class="qbar"><i style="width:' + pct.toFixed(1) + '%"></i></div><small>Hatches in ' + fmtTime(left / 1000) + ' · <button type="button" class="linkbtn" data-unnest="' + e.id + '">take out</button></small>') + '</div>';
     }
-    if (nests < 2) nh += '<div class="nest locked"><div class="nbowl"></div><b>Second nest</b><small>Opens in Act Two (floor ' + L.PET_NEST2 + ').</small></div>';
+    if (Math.max(nests, p.nest.length) < 2) nh += '<div class="nest locked"><div class="nbowl"></div><b>Second nest</b><small>Opens in Act Two (floor ' + L.PET_NEST2 + ').</small></div>';
     const eggs = p.eggs.length ? '<div class="eggrow">' + p.eggs.map(e => eggTile(e, 'data-egg="' + e.id + '"')).join('') + '</div>' : '<p class="note small">No eggs waiting. Up to ' + L.EV_DAY.egg + ' a day turn up on guardians (2%), in treasure chests (1%) and on Hard, Deadly and Legendary expeditions (10%). Every world boss weekend you fought in also brings one.</p>';
     const pets = p.list.map(pt => {
       const kd = L.petKind(pt.k), st = L.petStage(pt), g = L.petGrowPct(pt), walk = p.walk === pt.id, [sp, hue] = petSpr(pt.k), look = !L.PET_KINDS.some(x => x.id === pt.k);
@@ -8392,9 +8393,11 @@
         const t = e.target.closest('[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-petfree],[data-petgo],[data-eggscrap],[data-eggnest],[data-hxname]'); if (!t) return; e.preventDefault();
         const d = t.dataset; HX.msg = '';
         if (d.egg) {
-          const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), full = L.petsOf(S).nest.length >= L.petNests(S);
+          const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), nst = L.petsOf(S).nest, n1 = L.petNests(S), full = nst.length >= n1, one = n1 < 2 && nst.length < 2,
+            dn = nst.map(x => x.done).sort((a, b) => a - b), wait = full ? dn[nst.length - n1] - Date.now() : 0; // two eggs in one open nest: both must go
           $('hatchbody').innerHTML = '<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + (L.PET_AURA[eg.r] ? ' and an aura that blocks ' + Math.round(L.PET_AURA[eg.r] * 100) + '% of every hazard' : '') + '.' : 'A festival pet: looks only.') + '</small></div></div>' +
-            '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? 'Every nest is busy' : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>';
+            (full ? '<p class="note small">' + (dn[0] <= Date.now() ? 'An egg in a nest is ready to hatch. Hatch it first to make room.' : (one ? 'Your nest is' : 'A nest is') + ' free in ' + fmtTime(wait / 1000) + '. You can take an egg out sooner, but its warming starts over.') + (n1 < 2 ? ' A second nest opens in Act Two (floor ' + L.PET_NEST2 + ').' : '') + '</p>' : '') +
+            '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? (one ? 'Your nest is busy' : 'Every nest is busy') : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>';
           return;
         }
         if (d.hxname === 'back') { paint(); return; }
