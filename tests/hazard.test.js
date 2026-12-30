@@ -39,7 +39,7 @@ const NOW = 1e12;
   s = pet('legend', G); T.ok(near(L.hazCut(s, 'you', 'burn'), 0.012 * L.hazDepth(151) * 0.88), 'the burn drops by the aura');
   const ps = pet('epic', G).pets, b = Object.assign(mk('burn', 'paladin'), { pets: ps }); T.ok(near(L.hazProt(b, 'you', 'burn'), 0.33), 'it adds to a Paladin');
 }
-{ // v194 (John, 29 Dec 2026): from NP+4 rooms come more often and hit harder, more with each tier
+{ // v196 (John, 29 Dec 2026): from NP+4 rooms come more often and hit harder, more with each tier
   const at = (k, np) => { const s = mk(k); s.np = np; return s; }, B = {}; for (const h of L.HAZARDS) B[h.id] = L.hazFull(mk(h.id), h);
   for (const n of [0, 1, 2, 3]) T.ok(L.hazChance(n) === L.HAZ_CHANCE && L.HAZARDS.every(h => near(L.hazFull(at(h.id, n), h), B[h.id])), 'NP+' + n + ' is unchanged');
   T.ok(near(L.hazChance(4), 0.35) && near(L.hazHit(4), 1.5), 'NP+4: 35% of floors, 50% harder'); T.ok(near(L.hazChance(10), 0.65) && near(L.hazHit(10), 2.1), 'NP+10: 65% of floors, 110% harder');

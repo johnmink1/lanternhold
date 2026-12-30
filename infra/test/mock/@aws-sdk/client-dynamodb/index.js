@@ -20,6 +20,7 @@ function cond(expr, item, vals, names) {
     return p.split(/\s+OR\s+/).some(q => {
       q = q.trim(); let m;
       if ((m = q.match(/^attribute_not_exists\((.+)\)$/))) return !(nm(m[1], names) in item);
+      if ((m = q.match(/^(NOT )?contains\((\S+),\s*(\S+)\)$/))) { const a = item[nm(m[2], names)]; return !!(a && a.SS && a.SS.includes(vals[m[3]].S)) !== !!m[1]; }
       if ((m = q.match(/^attribute_exists\((.+)\)$/))) return nm(m[1], names) in item;
       if ((m = q.match(/^(\S+)\s*(<=|>=|=|<|>)\s*(\S+)$/))) {
         const a = item[nm(m[1], names)], b = vals[m[3]]; if (!a) return false;

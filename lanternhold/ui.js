@@ -1,4 +1,4 @@
-/* lh-build 202612301702 */
+/* lh-build 202612301706 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -5569,7 +5569,7 @@
   function grantOffline(sec, fromLoad) {
     const away = sec, win = L.offlineWindow(S);
     sec = Math.min(win, sec);
-    const g = L.offlineEarnPerSec(S) * sec;
+    const g = L.awayGold(S, away, sec);
     if (g > 0) { S.gold += g; S.stats.goldEarned += g; }
     if (away >= 60) actPush([Date.now(), 'away', Math.round(away), Math.round(g)]);
     const wagesBefore = S.wagesPaid || 0, wev = [];
@@ -6186,7 +6186,7 @@
     refreshGuests();
     if ((prof.pass || 0) !== (S.pass || 0) || (prof.sub || 0) !== (S.sub || 0)) { S.pass = prof.pass || 0; S.sub = prof.sub || 0; save(); updatePanel(true); updateSeats(true); }
     if (!!prof.boh !== !!S.boh) { S.boh = !!prof.boh; save(); updateGear(true); }
-    if (prof.own) syncRoster(prof.own);
+    if (prof.own) { syncRoster(prof.own); syncAutoEat(prof.own); }
     // v139: a Lanternholder gift from another player, shown once.
     if (prof.gift && prof.gift[1] > (S.giftSeen || 0)) { S.giftSeen = prof.gift[1]; save(); setTimeout(() => toast('star', 'A gift for you', esc(prof.gift[0]) + ' gave you 30 days of Lanternholder. Say thanks in chat!', 'feat'), 1500); }
     // The First Dawn: the server gives the title to the one player who started NP+1 first. Grant the hidden feat once.
@@ -6516,6 +6516,7 @@
         use('gs-pass', 'star', 'Lanternholder', member ? 'Member, renews ' + subDate() : left ? left + ' left' : L.PASS_COST + ' ' + TOKEN + ' for 30 days', member ? 'Perks' : left ? 'Extend' : 'Get') +
         use('gs-cls', 'hammer', 'Paladin class', clsOwned('paladin') ? (L.heroCls(S) === 'paladin' ? 'Your hero is a Paladin' : 'Unlocked. Switch at camp') : fmt(L.PAID_CLASS.paladin) + ' ' + TOKEN + ', once for your account', clsOwned('paladin') ? 'See' : 'New') +
         use('gs-boh', 'bag', 'Bag of Holding', S.boh ? 'Owned' : fmt(L.BOH_COST) + ' ' + TOKEN + ', once', S.boh ? 'Details' : 'See') +
+        (L.fishOpen(S) ? use('gs-eat', 'flame', 'Auto-eat', S.autoeat ? 'Owned' : fmt(L.AUTOEAT_COST) + ' ' + TOKEN + ', once', S.autoeat ? 'Details' : 'See') : '') +
         (wardOn() ? use('gs-ward', 'user', 'Wardrobe', 'Outfits and lantern styles', 'Open') : '') +
         use('gs-look', 'crown', 'Profile looks', 'Frames, titles, banners, emblems', 'Open') +
         (CL && !HCS ? use('gs-mkt', 'coin', 'Sigil exchange', 'Sell ' + TOKEN + ' for gold, or buy them with gold', 'Open') : '') +
@@ -6558,7 +6559,7 @@
         const sb = md.querySelector('#gs-sub'); if (sb) sb.onclick = () => { if (need()) go(sb, () => buyPack(SUB_PLAN)); };
         md.querySelector('#gs-pass').onclick = () => openPass(reopen);
         const p2 = md.querySelector('#gs-pass2'); if (p2) p2.onclick = () => openPass(reopen);
-        md.querySelector('#gs-boh').onclick = () => openBoh(reopen);
+        md.querySelector('#gs-boh').onclick = () => openBoh(reopen); const ge = md.querySelector('#gs-eat'); if (ge) ge.onclick = () => openAutoEat(reopen);
         const sh = md.querySelector('#gs-shout'); if (sh) sh.onchange = () => { S.settings.shout = sh.checked; save(); };
         md.querySelector('#gs-cls').onclick = () => openClassUnlock('paladin', L.heroCls(S) === 'paladin' ? null : becomeClass, reopen);
         const wd = md.querySelector('#gs-ward'); if (wd) wd.onclick = () => openWardrobe('k');
@@ -6738,6 +6739,30 @@
           y.disabled = true;
           try { const r = await papi('POST', '/store/pass', { what: 'boh' }); S.boh = true; prof.bal = r.bal; prof.boh = true; save(); try { pushCloud(true); } catch (e) {} sfx.relic(); updateGear(true); toast('bag', 'Bag of Holding', 'Your pack has endless room now.', 'feat'); closeModal(); }
           catch (e) { y.disabled = false; toast('lock', 'That did not go through', e.code === 'funds' ? 'Not enough ' + TOKEN + '.' : e.code === 'state' ? 'You already own one.' : 'Try again in a moment.', 'warn'); }
+        };
+      });
+  }
+  // ---------- Auto-eat (v195): meals eat themselves from the pantry, bought once per account on the wardrobe route ----------
+  function syncAutoEat(own) { const v = own.includes(L.AUTOEAT_ITEM); if (v !== !!S.autoeat) { S.autoeat = v; save(); } }
+  async function openAutoEat(back) {
+    back = typeof back === 'function' ? back : closeModal;
+    if (CL && signedIn() && !prof) await loadProfile();
+    const can = prof && prof.bal >= L.AUTOEAT_COST, own = !!S.autoeat;
+    modal('<div class="maphead"><div><h2>Auto-eat</h2><small>Bought once, yours for good, for every hero on your account.</small></div><button class="iconbtn" id="ae-x" aria-label="Close">&times;</button></div>' +
+      '<div class="bohart">' + icon('flame') + '</div>' +
+      '<ul class="passfx"><li><b>Never miss a meal</b><span>When a meal runs out, your party eats the next serving from the pantry.</span></li>' +
+      '<li><b>Works while you are away</b><span>For as long as your party keeps going offline and the pantry has food.</span></li>' +
+      '<li><b>Keeps your best dishes</b><span>It repeats the dish you ate last, then takes the plainest one. Switch it off any time in the kitchen.</span></li></ul>' +
+      '<p class="note">You still catch the fish and cook the food.</p>' +
+      (own ? '<p class="passstate">You own auto-eat.</p>' : '<p class="passstate">Costs <b>' + fmt(L.AUTOEAT_COST) + ' ' + TOKEN + '</b>, once. ' + (prof ? 'You have ' + fmt(prof.bal) + '.' : '') + '</p>') +
+      (!signedIn() ? '<p class="note">Sign in to the game to buy it with ' + TOKEN + '.</p>' : '') +
+      '<div class="row"><button class="btn ghost" id="ae-no">Back</button>' + (signedIn() && !own ? (can ? '<button class="btn" id="ae-buy">' + sigil + ' Buy for ' + fmt(L.AUTOEAT_COST) + ' ' + TOKEN + '</button>' : '<button class="btn" id="ae-get">Get ' + TOKEN + '</button>') : '') + '</div>', md => {
+        md.querySelector('#ae-x').onclick = closeModal; md.querySelector('#ae-no').onclick = () => back();
+        const g = md.querySelector('#ae-get'); if (g) g.onclick = () => getSigils(() => openAutoEat(back));
+        const y = md.querySelector('#ae-buy'); if (y) y.onclick = async () => {
+          y.disabled = true;
+          try { const r = await papi('POST', '/wardrobe', { buy: L.AUTOEAT_ITEM }); if (prof) { prof.bal = r.bal; prof.own = r.own; } syncAutoEat(r.own); L.fishOf(S).noauto = 0; save(); try { pushCloud(true); } catch (x) {} actPush([Date.now(), 'shop', 'autoeat']); sfx.relic(); updatePanel(true); toast('fish', 'Auto-eat is on', 'Keep the pantry stocked and your party never goes without.', 'feat'); back(); }
+          catch (e) { y.disabled = false; if (e.code === 'owned') { await loadProfile(); back(); return; } toast('lock', 'That did not go through', e.code === 'funds' ? 'Not enough ' + TOKEN + '.' : e.code === 'item' ? 'Auto-eat is not on sale yet. Nothing was spent.' : 'Try again in a moment.', 'warn'); }
         };
       });
   }
@@ -8500,14 +8525,18 @@
     if (k) return '<div class="fpond fhearth"><img class="fbg" src="' + fImg('hearth', r0.k.length > 2 ? '#f0a040' : L.FISH_FIL[r0.k[0]].c) + '" alt=""><div class="fplace"><b>' + esc(r0.n) + '</b></div><div class="freel"><i class="fz1" style="left:' + (k.z - 14) + '%;right:' + (86 - k.z) + '%"></i><i class="fz2" style="left:' + (k.z - 4.5) + '%;right:' + (95.5 - k.z) + '%"></i><i class="fmk" id="fmk"></i></div></div><p class="fstat">Take it off the fire in the gold.</p><div class="row fcastrow"><button class="btn" data-f="off">Take it off!</button></div>';
     const need = r => Object.keys(r.need).map(x => { const have = L.filletsOf(S, x); return '<span class="' + (have >= r.need[x] ? '' : 'short') + '"><img src="' + fImg('fillet', L.FISH_FIL[x].c) + '" alt="">' + Math.min(have, r.need[x]) + '/' + r.need[x] + ' ' + L.FISH_FIL[x].n + '</span>'; }).join('');
     const known = L.DISHES.filter(r => r.lv <= lv.lv).sort((a, b) => b.r - a.r || a.lv - b.lv), next = L.DISHES.filter(r => r.lv > lv.lv).slice(0, 3), pan = L.DISHES.filter(r => f.pan[r.id] > 0);
+    const pt = L.pantry(S), up = L.PANTRIES[L.PANTRIES.indexOf(pt) + 1];
+    const shelf = up ? '<div class="frow r-' + FRAR[up.r] + '"><div class="finfo"><b>Upgrade: ' + esc(up.n) + '</b><small>Holds ' + up.hold + ' servings, and you can eat ' + up.h + ' hours ahead</small></div><div class="fact"><button class="btn small" data-f="shelf"' + (lv.lv >= up.lv && f.sc >= up.cost ? '' : ' disabled') + '>' + (lv.lv < up.lv ? 'Cooking level ' + up.lv : fmt(up.cost) + ' Scales') + '</button></div></div>' : '';
+    const autoRow = S.autoeat ? '<label class="fauto"><input type="checkbox" data-fnoauto' + (f.noauto ? '' : ' checked') + '> Auto-eat: the same dish again, then your plainest</label>'
+      : CL ? '<div class="frow"><div class="finfo"><b>Auto-eat</b><small>Eats the next serving when a meal runs out, even while you are away</small></div><div class="fact"><button class="btn small ghost" data-f="auto">' + sigil + ' ' + fmt(L.AUTOEAT_COST) + '</button></div></div>' : '';
     return '<div class="fmeal">' + icon('flame') + '<div><b>' + (m ? esc(m.m.n) + ': ' + eff(m.m) : 'No meal right now') + '</b><small>' + (m ? '<span id="fmealt">' + fmtTime(m.left / 1000) + '</span> left' : L.hunger(S) ? 'Your party is hungry: ' + pct0(L.hunger(S)) + ' less damage and health until it eats.' : 'Clean fish into fillets, cook a dish, then eat it for a party bonus.') + '</small></div></div>' +
       '<div class="flv fcook"><b>Cooking level ' + lv.lv + '</b><div class="qbar"><i style="width:' + (lv.need ? lv.into / lv.need * 100 : 100).toFixed(1) + '%"></i></div><small>' + (lv.need ? fmt(lv.into) + ' / ' + fmt(lv.need) + ' XP' : 'Top level') + ' · every level makes meals 1% stronger</small></div>' +
       (o ? '<div class="fcatch r-' + FRAR[o.r.r] + '"><img src="' + dishPic(o.r) + '" alt=""><div><b>' + esc(o.r.n) + '</b><small>' + (o.q === 2 ? '<span class="good">Perfect!</span> ' : o.q === 0 ? 'A bit singed. ' : '') + o.n + (o.n === 1 ? ' serving' : ' servings') + ' · +' + o.xp + ' cooking XP</small></div></div>' : '') +
       '<div class="ffil">' + Object.keys(L.FISH_FIL).map(x => '<span><img src="' + fImg('fillet', L.FISH_FIL[x].c) + '" alt=""><b>' + L.filletsOf(S, x) + '</b><small>' + L.FISH_FIL[x].n + '</small></span>').join('') + '</div>' +
-      '<h3 class="sub">Pantry <small>' + n + ' / ' + L.COOK_PAN + ' servings</small></h3>' + (pan.map(r => '<div class="frow r-' + FRAR[r.r] + '"><img src="' + dishPic(r) + '" alt=""><div class="finfo"><b>' + esc(r.n) + ' × ' + f.pan[r.id] + '</b><small>' + eff(r) + '</small></div><div class="fact"><button class="btn small" data-feat="' + r.id + '">Eat</button></div></div>').join('') || '<p class="note">Empty. Cooked dishes wait here until you eat them.</p>') +
+      '<h3 class="sub">Pantry <small>' + n + ' / ' + pt.hold + ' servings</small></h3>' + autoRow + (pan.map(r => '<div class="frow r-' + FRAR[r.r] + '"><img src="' + dishPic(r) + '" alt=""><div class="finfo"><b>' + esc(r.n) + ' × ' + f.pan[r.id] + '</b><small>' + eff(r) + '</small></div><div class="fact"><button class="btn small" data-feat="' + r.id + '">Eat</button></div></div>').join('') || '<p class="note">Empty. Cooked dishes wait here until you eat them.</p>') + shelf +
       '<h3 class="sub">Recipes <small>' + known.length + ' of ' + L.DISHES.length + '</small></h3>' + known.map(r => { const no = L.cookWhy(S, r.id) ? ' disabled' : ''; return '<div class="frow r-' + FRAR[r.r] + '"><img src="' + dishPic(r) + '" alt=""><div class="finfo"><b>' + esc(r.n) + '</b><small>' + eff(r) + '</small><small class="fneed">' + need(r) + '</small></div><div class="fact"><button class="btn small" data-fcook="' + r.id + '"' + no + '>Cook</button><button class="btn small ghost" data-fquick="' + r.id + '"' + no + '>Quick cook</button></div></div>'; }).join('') +
       (next.length ? '<p class="note small">Next: ' + next.map(r => esc(r.n) + ' at cooking level ' + r.lv).join(', ') + '.</p>' : '') +
-      '<p class="note small">Cook: take the dish off the fire in the gold for 3 servings, 2 in the green, 1 if it singes. Quick cook always makes 2. A serving lasts 30 minutes, one meal at a time; more of the same adds time, up to 2 hours.</p>';
+      '<p class="note small">Cook: take the dish off the fire in the gold for 3 servings, 2 in the green, 1 if it singes. Quick cook always makes 2. A serving lasts 30 minutes, one meal at a time; more of the same adds time, up to ' + pt.h + ' hours.</p>';
   }
   function fishTackle() {
     const f = L.fishOf(S), lv = L.fishLv(S), st = L.fishStats(S), set = L.fishSetN(S), box = L.fishBox(S), nb = L.FISH_BOXES[f.box + 1], lk = L.statVal(S, 'fish');
@@ -8554,7 +8583,7 @@
     Object.assign(FX, { v: view || 'water', msg: '', cast: null, last: null, sell: 0, sp: null, stove: null, dish: null });
     const live = () => !$('modal').hidden && $('fishbody'), stop = () => { clearInterval(FX.t); clearTimeout(FX.wait); cancelAnimationFrame(FX.raf); FX.cast = null; if (FX.stove) { FX.stove = null; L.cookDone(S, 0); save(); } };
     const paint = top => { const b = $('fishbody'), m = $('modalbody'); if (!b) return; const y = m.scrollTop; b.innerHTML = fishHtml(); m.scrollTop = top ? 0 : y; key = sig(); };
-    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S)].join(); }; let key = '';
+    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S), L.servings(S), S.autoeat].join(); }; let key = '';
     const reel = q => { const c = FX.cast; if (!c || c.st !== 'bite') return; cancelAnimationFrame(FX.raf); clearTimeout(FX.wait); const ev = [], o = L.fishReel(S, q, Date.now(), Math.random, ev); FX.last = o; if (o && o.got.length) { o.got[0].sp.r >= 2 || o.got[0].isNew ? sfx.relic() : sfx.coin(); } else sfx.fail();
       if (o && !o.got.length && c.late) o.late = 1; FX.cast = null; fishEvents(ev.filter(isFishEv), true); ev.filter(e => !isFishEv(e)).forEach(e => events.push(e)); save(); paint(); };
     const mark = () => { const c = FX.cast; return c ? (1 - Math.cos((performance.now() - c.t0) / c.per * Math.PI * 2)) / 2 : 0; };
@@ -8575,11 +8604,13 @@
       md.classList.add('fishsheet'); md.querySelector('#fi-x').onclick = () => { stop(); closeModal(); }; stop(); key = sig();
       FX.t = setInterval(() => { if (!live()) { stop(); return; } const s = $('fstat'); if (s && !FX.cast) s.textContent = fishSoon(); const m = L.fishMeal(S), mt = $('fmealt'); if (mt) mt.textContent = m ? fmtTime(m.left / 1000) : '0s'; if (!FX.cast && !FX.stove && sig() !== key) paint(); }, 1000);
       body.addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('[data-ffold]'); if (d) FX.open[d.dataset.ffold] = d.open; }, true);
-      body.addEventListener('change', e => { if (e.target.matches('[data-fauto]')) { L.fishOf(S).auto = e.target.checked ? 1 : 0; save(); } });
+      body.addEventListener('change', e => { if (e.target.matches('[data-fauto]')) { L.fishOf(S).auto = e.target.checked ? 1 : 0; save(); } else if (e.target.matches('[data-fnoauto]')) { L.fishOf(S).noauto = e.target.checked ? 0 : 1; save(); } });
       const act = e => {
         const t = e.target.closest('[data-f],[data-fv],[data-fpool],[data-fcook],[data-fquick],[data-feat],[data-fclean],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
         if (d.f === 'reel') { const x = Math.abs(mark() - 0.5); reel(x <= 0.09 ? 2 : x <= 0.27 ? 1 : 0); return; } if (d.f === 'cast') { cast(); return; } if (d.f === 'off') { takeOff(); return; }
         if (FX.cast || FX.stove) return; const sell = FX.sell; FX.msg = ''; FX.sell = 0; FX.dish = null;
+        if (d.f === 'auto') { stop(); openAutoEat(() => openFishing('cook')); return; }
+        if (d.f === 'shelf') { const r = L.pantryUp(S); if (r.ok) sfx.buy(); FX.msg = r.ok ? esc(r.x.n) + ': room for ' + r.x.hold + ' servings.' : r.why + '.'; }
         if (d.fv) { FX.v = d.fv; paint(true); return; }
         if (d.fsp) { FX.sp = FX.sp === d.fsp ? null : d.fsp; paint(); return; }
         if (d.fpool) { if (L.setPool(S, d.fpool, Date.now())) { sfx.thud(); FX.last = null; } }
@@ -8612,6 +8643,7 @@
       else if (e.type === 'fishlv') { if (e.pools.length || e.lv === L.FISH_MAX || hand) toast('fish', 'Fishing level ' + e.lv, e.pools.length ? 'You can fish ' + e.pools.map(p => p.n).join(' and ') + ' now.' : 'Fish are a little easier to land.', 'feat'); }
       else if (e.type === 'fishopen') toast('fish', 'Fishing is open!', 'Your line is in the water already. Open Town and tap Fishing.', 'feat');
       else if (e.type === 'fishfull') toast('fish', 'Your fish basket is full', 'Take it to the fishmonger and the line goes back in.');
+      else if (e.type === 'fishate') { flog('loot', 'Auto-eat: <b>' + esc(e.r.n) + '</b>, ' + e.left + (e.left === 1 ? ' serving' : ' servings') + ' left'); if (!e.left) toast('fish', 'Your pantry is empty', 'That was the last serving. Cook more in Town, under Fishing.'); }
       else if (e.type === 'fishlure') flog('loot', 'Out of ' + esc(e.lure.n) + 's. Back to bread.');
     }
   }
@@ -9161,9 +9193,9 @@
         '<b>Tackle</b>: poles, lures, hats, vests, boots, nets and tackle boxes cost <b>Scales</b>, which you get for cleaning fish. A few Legendary pieces only turn up on the line. Poles can be enchanted for Dust.',
         'Your hero’s <b>Luck</b> stat brings rarer fish. Now and then the line pulls up ordinary gear too, up to ' + L.EV_DAY.fgear + ' pieces a day.',
         '<b>Marlow the fishmonger</b> buys whole fish for gold, up to ' + L.FISH_GOLD_DAY / 60 + ' minutes of your own income a day, and pays ' + L.FISH_WISH + ' times the price for the fish he wants that day. Or he cleans a fish into Scales and fillets. It is one or the other.',
-        '<b>Cooking</b> has its own level, to ' + L.COOK_MAX + ', with ' + L.DISHES.length + ' recipes made from fillets. Take a dish off the fire in the gold for an extra serving. Dishes wait in your pantry until you eat them.',
+        '<b>Cooking</b> has its own level, to ' + L.COOK_MAX + ', with ' + L.DISHES.length + ' recipes made from fillets. Take a dish off the fire in the gold for an extra serving. Dishes wait in your pantry until you eat them. It holds ' + L.PANTRIES[0].hold + ' servings, and Scales and cooking levels upgrade it to ' + L.PANTRIES[L.PANTRIES.length - 1].hold + '.',
         'From <b>NP+' + L.HUNGER_NP + '</b> the Deep is cold: a party with no meal has ' + Math.round(L.HUNGER * 100) + '% less damage and health, and ' + Math.round(L.HUNGER_UP * 100) + '% less again with every tier after. Any meal keeps it away.',
-        '<b>Meals</b> give damage, health, healing, hero XP or gear finds (some give more than one) for 30 minutes a serving, one meal at a time. Every cooking level makes them 1% stronger.',
+        '<b>Meals</b> give damage, health, healing, hero XP or gear finds (some give more than one) for 30 minutes a serving, one meal at a time, eaten up to ' + L.PANTRIES[0].h + ' hours ahead (' + L.PANTRIES[L.PANTRIES.length - 1].h + ' with the biggest pantry). Every cooking level makes them 1% stronger. <b>Auto-eat</b> (' + L.AUTOEAT_COST + ' Sigils, once) eats the next serving for you, even while you are away.',
         'The <b>Tidecaller</b> set is Mythic and made only from Deep Pearls (' + L.PEARL_COST + ' a piece, fishing level ' + L.PEARL_LV + '). Legendary fish, Epic trophies and finished pools give pearls. ' + L.FISH_SET.text.map(x => x[0] + ' pieces: ' + x[1]).join('. ') + '.',
         'Everything here stays through Rekindle and New Playthrough, and does nothing in the Ember Ring.']],
       ['Hold works', 'i:hammer', 'Turn the Hold’s tents into buildings and raise them, rank by rank, with Embers to spend.', [
@@ -9468,10 +9500,16 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 194, date: 'December 2026', title: 'Hazards and hunger in NP+4', items: [
+    { v: 196, date: 'December 2026', title: 'Hazards and hunger in NP+4', items: [
       'From NP+4, hazard rooms come more often and hit harder: 35% of floors and 50% harder, growing with every tier.',
       'A Paladin’s aura, an Epic or Legendary pet and warded rings and armor all help. Protection still goes up to 80%.',
       'From NP+4 a party with no meal has 10% less damage and health, and 2% less again with every tier. Any cooked meal keeps it away.',
+    ] },
+    { v: 195, date: 'December 2026', title: 'A bigger pantry and auto-eat', items: [
+      'The pantry can be upgraded with Scales as your cooking level rises, from 30 servings to 60.',
+      'Each upgrade also lets you eat further ahead: from 2 hours to 8.',
+      'Auto-eat: your party eats the next serving when a meal runs out, even while you are away. Unlocked once with Sigils.',
+      'Gold earned while you are away now counts a meal for as long as it lasted.',
     ] },
     { v: 193, date: 'December 2026', title: 'Building ranks and night raids', items: [
       'The Hold’s five buildings can now rise to rank V with Embers to spend. A new rank opens at each tier from NP+2 to NP+5.',
