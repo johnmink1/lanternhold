@@ -1,4 +1,4 @@
-/* lh-build 202612290430 */
+/* lh-build 202612300045 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1673,7 +1673,7 @@
   const hazDepth = f => 0.6 + 0.4 * Math.max(0, Math.min(1, (f - HAZ_FLOOR) / (ACT_ONE_END - HAZ_FLOOR))) + 0.5 * Math.max(0, Math.min(1, (f - ACT_ONE_END) / (STORY_END - ACT_ONE_END)));
   // The hazard in force right now, or null.
   const hazardOn = s => (s.room && s.room.k && s.room.f === s.floor && !isBossFloor(s.floor) && !(s.foe && (s.foe.world || s.foe.xm)) && !(s.wb && s.wb.until > (s.clock || Date.now())) && !(s.xmas && s.xmas.on) && HAZ_BY[s.room.k]) || null;
-  // v192 (John, 29 Dec 2026: "NP +4 should have more occurances of the hazard levels and they should hit harder so players
+  // v194 (John, 29 Dec 2026: "NP +4 should have more occurances of the hazard levels and they should hit harder so players
   // focus on auras"): from NP+4 rooms come more often and hit harder, more with every tier after it. A share that is lost
   // (healing, mana, damage) stops at HAZ_MAX, so a room never shuts anything off.
   const HAZ_NP = 4, HAZ_NP_CHANCE = 0.35, HAZ_NP_CHANCE_UP = 0.05, HAZ_NP_HIT = 1.5, HAZ_NP_HIT_UP = 0.1, HAZ_MAX = 0.9;
@@ -2228,7 +2228,7 @@
   // What each bonus of a recipe is worth: cooking level, then the Tidecaller set.
   const mealV = (s, r) => r.v * (1 + COOK_PER * (cookLv(s) - 1)) * (fishSetN(s) >= 5 ? 1 + FISH_SET.five : 1);
   const fishMeal = (s, now) => { const m = s.fish && s.fish.meal, r = m && by(DISHES, m.id); now = now || Date.now(); return r && m.until > now && m.until < now + FISH_MEAL_MAX + 6e4 ? { m: r, v: mealV(s, r), left: m.until - now } : null; };
-  // v192 (John, 29 Dec 2026: every new mechanic makes a later New Playthrough harder, this one "at NP+4"): from NP+4 the
+  // v194 (John, 29 Dec 2026: every new mechanic makes a later New Playthrough harder, this one "at NP+4"): from NP+4 the
   // Deep is cold, and a party with no meal has less damage and health, more with every tier. Any meal keeps it away.
   const HUNGER_NP = 4, HUNGER = 0.1, HUNGER_UP = 0.02, hungerAt = t => t >= HUNGER_NP ? HUNGER + HUNGER_UP * (t - HUNGER_NP) : 0;
   const hunger = s => { const c = hungerAt(npFoeTier(s, s && s.floor)); return c && fishOpen(s) && !fishMeal(s) ? c : 0; };
@@ -2584,7 +2584,7 @@
   function canUse(s, id) { if (s && s.hc && HC_OFF.includes(id)) return false; const u = unlockOf(id); return !u || !!(s.grand && s.grand[id]) || heroLv(s) >= u.lv; }
   const nextUnlock = s => UNLOCKS.find(u => !canUse(s, u.id) && !(s.hc && HC_OFF.includes(u.id))) || null;
   function newUnlocks(s, before, after) { return UNLOCKS.filter(u => u.lv > before && u.lv <= after && !(s.grand && s.grand[u.id]) && !(s.hc && HC_OFF.includes(u.id))); }
-  function jobSlots(s) { const lv = heroLv(s); return Math.max((s.grand && s.grand.jslots) || 0, JOB_SLOT_LV.filter(x => lv >= x).length); }
+  function jobSlots(s) { const lv = heroLv(s), n = Math.max((s.grand && s.grand.jslots) || 0, JOB_SLOT_LV.filter(x => lv >= x).length); return n ? Math.min(JOBS.length, n + (holdOn(s, 'barracks') >= 3 ? 1 : 0)) : 0; }
   const regionNo = f => Math.min(REGIONS - 1, Math.floor((Math.max(1, f) - 1) / 10));
   function trialOf(s, r) { const g = !!(((s.mast || {})[r] || 0) & 1), e = Math.min(TRIAL_ELITES, (s.mastE || {})[r] || 0); return { guardian: g, elites: e, done: g && e >= TRIAL_ELITES }; }
   // 0 when floor f is open; otherwise the number (1-based) of the region whose trial still has to be finished.
@@ -2594,7 +2594,7 @@
   // Spots at the fire (resting companions). The four party seats beside your hero never count against it
   // (John, 2026-11-24), so the companions you can keep = party seats + fire spots.
   const PARTY_SEATS = PARTY_SIZE - 1;
-  function fireCap(s) { const lv = heroLv(s); return ROSTER_BASE + ROSTER_LV.filter(x => lv >= x).length + Math.min(ROSTER_BUY_MAX, s.rosterUps || 0) + (holdHas(s, 'barracks') ? 2 : 0); }
+  function fireCap(s) { const lv = heroLv(s); return ROSTER_BASE + ROSTER_LV.filter(x => lv >= x).length + Math.min(ROSTER_BUY_MAX, s.rosterUps || 0) + [0, 2, 4, 4, 6, 6][holdOn(s, 'barracks')]; }
   const rosterCap = s => PARTY_SEATS + fireCap(s);
   // Story recruits wait here when the campfire is full: keep them by dismissing someone for good, or turn them away.
   function dismissCompanion(s, id) {
@@ -4065,7 +4065,7 @@
   // costs half again as much Dust.
   const SHOP_FX = { mergeCut: 0.25, enchUp: 0.15 }, FIELD_FX = { tierDown: 1, dust: 1.5 };
   const atShop = (s, k) => visiting(s) && (s.shopK || 'ench') === k;
-  const enchCostAt = (s, x) => atShop(s, 'ench') ? (holdHas(s, 'tower') ? Math.ceil(enchCost(x) * 0.8) : enchCost(x)) : Math.ceil(enchCost(x) * FIELD_FX.dust);
+  const enchCostAt = (s, x) => atShop(s, 'ench') ? Math.ceil(enchCost(x) * (1 - HOLD_DUST[holdOn(s, 'tower')])) : Math.ceil(enchCost(x) * FIELD_FX.dust);
   const fieldTier = x => Math.max(1, x.t - FIELD_FX.tierDown);
   // Move enchant number `idx` of `src` into socket `slot` of `dst` (an empty socket, or one to overwrite). src is destroyed.
   function disenchant(s, srcUid, idx, dstUid, slot, events, rng) {
@@ -4081,6 +4081,22 @@
     qEv(s, 'ench', { t: x.t, boost, field: !shop }); if (cost > 0) qEv(s, 'dustspend', { n: cost });
     const xp = craftXp(s, CRAFT_XP.ench * x.t, events, 'enchant');
     return { item: b, moved: put, from: x, boost, field: !shop, replaced: old, lost: a, cost, xp };
+  }
+  // v193 Enchanter's Tower rank III: all of a spare piece's enchants move at once (strongest first, as many as the target has
+  // sockets for). The target's own strongest enchants keep any socket left over. Same Dust and touch of luck for each one.
+  function moveAllPlan(s, srcUid, dstUid) {
+    const a = itemOf(s, srcUid), b = itemOf(s, dstUid);
+    if (holdOn(s, 'tower') < 3 || !atShop(s, 'ench') || !a || !b || a === b || a.lk || a.cu || wornAt(s, a.uid)) return null;
+    const top = l => l.slice().sort((x, y) => y.t - x.t), n = sockets(b), take = top(enchList(a)).slice(0, n); if (take.length < 2) return null;
+    return { a, b, take, keep: top(enchList(b)).slice(0, n - take.length), cost: take.reduce((t, x) => t + enchCostAt(s, x), 0) };
+  }
+  function moveAllEnch(s, srcUid, dstUid, events, rng) {
+    const p = moveAllPlan(s, srcUid, dstUid); if (!p || (s.dust || 0) < p.cost) return null;
+    let up = 0, xp = 0;
+    const put = p.take.map(x => { const boost = x.t < 9 && (rng || Math.random)() < SHOP_FX.enchUp; if (boost) up++; qEv(s, 'ench', { t: x.t, boost, field: false }); xp += craftXp(s, CRAFT_XP.ench * x.t, events, 'enchant'); return { id: x.id, t: x.t + (boost ? 1 : 0) }; });
+    p.b.en = enchStr(put.concat(p.keep)); s.dust -= p.cost; s.bag = s.bag.filter(y => y !== p.a); enchDirty();
+    if (p.cost > 0) qEv(s, 'dustspend', { n: p.cost });
+    return { item: p.b, lost: p.a, n: put.length, up, cost: p.cost, xp };
   }
   // Merging (John, 2026-11-23): two copies of the same item fuse into one a level higher (+1), keeping the higher
   // item level and the better camp-job affix. Every merge can fail and destroy BOTH pieces. The risk climbs with the
@@ -4569,7 +4585,7 @@
     if (!jobId) return true;
     if (!JOBS.some(j => j.id === jobId) || !jobFree(s, id) || !canUse(s, 'jobs')) return false;
     if (!s.jobs[jobId] && Object.keys(s.jobs).length >= jobSlots(s)) return false;
-    s.jobs[jobId] = id; return true;
+    s.jobs[jobId] = id; offGuard(s, [id]); return true;
   }
   const jobText = (job, v) => job.stat === 'lamp' ? '+' + v.toFixed(1) + 's ' + job.fmt : '+' + Math.round(v * 100) + '% ' + job.fmt;
 
@@ -4633,7 +4649,8 @@
     if (x.at !== win) { x.at = win; x.offers = rollExpOffers(s, Math.random); }
     return x;
   }
-  const expRuns = s => EXP_RUNS + (holdHas(s, 'gate') ? 1 : 0);
+  const expRuns = s => EXP_RUNS + [0, 1, 2, 2, 3, 3][holdOn(s, 'gate')];
+  const expSpeed = s => [1, 1, 1, 0.9, 0.9, 0.75][holdOn(s, 'gate')];
   const expRank = (s, id) => { const w = (s.exp && s.exp.wins && s.exp.wins[id]) || 0; let r = EXP_RANKS[0]; for (const k of EXP_RANKS) if (w >= k.n) r = k; return r; };
   const onExp = (s, id) => !!(s.exp && s.exp.runs && s.exp.runs.some(r => r.team.includes(id)));
   const expResting = (s, id, now) => !!(s.exp && s.exp.rest && s.exp.rest[id] > (now || Date.now()));
@@ -4641,7 +4658,7 @@
   const expTopGear = s => Math.max(40, ...s.unlocked.filter(id => id !== 'you' && !isGuest(s, id)).map(id => gearRating(s, id)));
   function rollExpOffers(s, r) {
     const out = [], top = expTopGear(s), deep = Math.max(1, Math.min(s.maxFloorEver || 1, floorCap(s))), regs = Math.max(1, Math.min(REGIONS, Math.ceil(deep / 10)));
-    for (let i = 0; i < EXP_OFFERS; i++) {
+    for (let i = 0; i < EXP_OFFERS + (holdOn(s, 'maproom') >= 4 ? 1 : 0); i++) {
       const di = Math.min(4, Math.floor(Math.pow(r(), 1.6) * 5)), d = EXP_DIFF[di], k = EXP_KINDS.filter(q => !q.side)[Math.floor(r() * 5)];
       const reg = Math.floor(r() * regs), hrs = d.len[Math.floor(r() * d.len.length)];
       out.push({ id: 'e' + Date.now().toString(36) + i + Math.floor(r() * 1e4), k: k.id, d: d.id, reg, f: Math.min(deep, reg * 10 + 10), h: hrs, min: Math.max(10, Math.round(top * d.gr)) });
@@ -4670,7 +4687,7 @@
       p += w * ((fit ? 0.08 : 0) + (EXP_RAR_P[npcRarOf(s, id) || 'common'] || 0) + expRank(s, id).p);
     });
     if (ids.length > 1) p += 0.05 * (ids.length - 1);
-    if (holdHas(s, 'maproom')) p += 0.05;
+    p += HOLD_ODDS[holdOn(s, 'maproom')];
     return Math.max(0.05, Math.min(0.95, p));
   }
   // What a success brings back (gear is rolled on return).
@@ -4697,7 +4714,8 @@
     const fell = !ok && d.fall ? ids.filter(id => s.hires && s.hires[id] && !LEGENDS.includes(id) && r() < d.fall / ids.length) : [];
     if (s.jobs) for (const k in s.jobs) if (ids.includes(s.jobs[k])) delete s.jobs[k];
     const fast = ids.some(id => expRank(s, id).n >= 10) ? 0.9 : 1;
-    x.runs.push({ o, team: ids, at: now, end: now + o.h * 3600e3 * fast, ok, fell, p });
+    x.runs.push({ o, team: ids, at: now, end: now + o.h * 3600e3 * fast * expSpeed(s), ok, fell, p });
+    x.last = ids.slice(); offGuard(s, ids); // x.last: the Map Room's "same team" button
     x.offers = x.offers.filter(y => y !== o);
     s.stats.expSent = (s.stats.expSent || 0) + 1; qEv(s, 'expsend');
     return { ok: true, p };
@@ -6122,7 +6140,7 @@
     if (s.wb && (now >= s.wb.until || resting(s, now))) endAssault(s, events);
     if (s.unlocked.length && !(s.traits && s.unlocked.every(id => s.traits[id]))) for (const id of s.unlocked) traitsOf(s, id);
     if (!(s.pets && s.pets.first) && s.hero && hatchOpen(s)) petFirstEgg(s, events, now);
-    if (s.hero) { eggFest(s, events, now); fishTick(s, now, rng, events); }
+    if (s.hero) { eggFest(s, events, now); fishTick(s, now, rng, events); raidTick(s, now, rng, events); }
     if (s.xmas && s.xmas.on && !xmOpen(now)) { xmLeave(s); events && events.push({ type: 'xclosed' }); }
     if (visiting(s)) return;
     if (s.hc) hcTick(s, now, events);
@@ -6363,7 +6381,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, other gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'shards', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest', 'ttl', 'fish'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'shards', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest', 'ttl', 'fish', 'hw'];
   // v187 (Kyvia, 28 Dec 2026; John picked "Keep both"): Mythics go along into a New Playthrough, since a set takes over a
   // year of weekends. They keep upgrades and enchantments, but drop to the item level of floor 1 in the new tier: the
   // Armorer tempers them back up as the run gets deeper. A Hardcore Lost Pack is not part of the bag, so it stays lost.
@@ -6382,6 +6400,7 @@
     for (const k of Object.keys(s)) delete s[k];
     Object.assign(s, newState(), keep);
     s.np = tier; s.npAt = at || Date.now();
+    if (s.hw) s.hw = { r: s.hw.r || {} }; // building ranks stay; guards, damage and the raid clock start over
     s.npLog = (keep.npLog || []).concat([{ t: tier, at: s.npAt }]);
     s.stats = Object.assign(newState().stats, keep.stats || {}); s.stats.np = (s.stats.np || 0) + 1;
     s.story = { seen: {}, queue: [] };
@@ -6833,7 +6852,7 @@
   const TEMPER_H = 3, TEMPER_MIN_H = 0.5, TEMPER_GAP = 5;
   const temperTo = s => npIlvl(s, Math.max(1, (s && s.maxFloor) || 1));
   const canTemper = (s, it) => !!it && !it.cu && !it.gob && (it.ilvl || 0) + TEMPER_GAP <= temperTo(s);
-  const temperCost = (s, it) => { const to = temperTo(s); return priceH(s, Math.max(TEMPER_MIN_H, TEMPER_H * (to - ((it && it.ilvl) || 0)) / Math.max(1, to))); };
+  const temperCost = (s, it) => { const to = temperTo(s); return priceH(s, Math.max(TEMPER_MIN_H, TEMPER_H * (to - ((it && it.ilvl) || 0)) / Math.max(1, to)) * [1, 1, 1, 1, 0.75, 0.5][holdOn(s, 'forge')]); };
   function temper(s, uid) {
     const it = itemOf(s, uid); if (!canTemper(s, it)) return null;
     const cost = temperCost(s, it); if (s.gold < cost) return null;
@@ -6841,6 +6860,17 @@
     const was = it.ilvl; it.ilvl = temperTo(s); if (npT(s)) it.t = Math.max(it.t | 0, npT(s));
     enchDirty && enchDirty(); qEv(s, 'temper');
     return { cost, item: it, was, now: it.ilvl };
+  }
+  // v193 Forge rank III: every worn piece that can be tempered, in one tap. Party first, then the camp; stops when the gold runs out.
+  function temperList(s) {
+    const ids = s.party.filter(Boolean).concat(s.unlocked.filter(id => !s.party.includes(id))).filter(id => !isGuest(s, id)), out = [];
+    for (const id of ids) { const g = equipped(s, id); for (const p in g) { const it = itemOf(s, g[p]); if (canTemper(s, it)) out.push(it); } }
+    return out;
+  }
+  function temperAll(s) {
+    if (holdOn(s, 'forge') < 3) return null;
+    let n = 0, cost = 0; for (const it of temperList(s)) { const r = temper(s, it.uid); if (!r) break; n++; cost += r.cost; }
+    return n ? { n, cost, left: temperList(s).length } : null;
   }
 
   // ---------- The Forge and the satchel (v179, John, 24 Dec 2026) ----------
@@ -7077,7 +7107,7 @@
     d.e = 1; s.emberSpend = emberLeft(s) + QUEST_EMBERS; return QUEST_EMBERS;
   }
   const renoCost = (s, id) => { const x = RENOS.find(q => q.id === id) || DECOS.find(q => q.id === id); return x ? emberPrice(x.h) : Infinity; };
-  const renoVal = (s, k) => { if (!s) return 0; let v = k === 'hp' && holdHas(s, 'forge') ? 0.03 : 0; if (!s.reno) return v; for (const x of RENOS) if (x.k === k && s.reno[x.id]) v += x.v; return v; };
+  const renoVal = (s, k) => { if (!s) return 0; let v = k === 'hp' ? HOLD_HP[holdOn(s, 'forge')] : 0; if (!s.reno) return v; for (const x of RENOS) if (x.k === k && s.reno[x.id]) v += x.v; return v; };
   function buildReno(s, id) {
     if (!npPlus(s) || !s.hero) return false; s.reno = s.reno || {}; if (s.reno[id]) return false;
     const cost = renoCost(s, id); if (!spendEmbers(s, cost)) return false;
@@ -7096,6 +7126,7 @@
     { id: 'maproom', name: 'The Map Room', from: 'Guild Hall', h: 36, fx: '+5% expedition odds', line: 'Every passage your companions have walked, inked on one great table.' },
   ];
   const holdOpen = s => !!(s && s.hero && (s.maxFloorEver || 0) > ACT_ONE_END && actTwoOpen());
+  const HOLD_HP = [0, 0.03, 0.05, 0.05, 0.05, 0.05], HOLD_DUST = [0, 0.2, 0.3, 0.3, 0.4, 0.5], HOLD_ODDS = [0, 0.05, 0.05, 0.08, 0.08, 0.13]; // by rank
   const holdHas = (s, id) => !!(s && s.hold && s.hold[id]);
   const holdCost = (s, id) => { const x = HOLD_BUILD.find(q => q.id === id); return x ? emberPrice(x.h) : Infinity; };
   function buildHold(s, id, now) {
@@ -7103,6 +7134,81 @@
     const c = holdCost(s, id); if (!spendEmbers(s, c)) return false;
     s.hold = s.hold || {}; s.hold[id] = now || Date.now(); qEv(s, 'reno');
     return c;
+  }
+  // ---------- Building ranks (v193, John, 29 Dec 2026: picked "Building ranks and night raids") ----------
+  // Each building goes from rank I to V. Rank r opens at NP+r and costs 2^(r-1) times the building's own price, in Embers to
+  // spend. The new ranks mostly save taps, since Kyvia called small percentages and gear swaps the weak part (9 Dec 2026).
+  // Ranks live in s.hw.r (s.hold keeps its shape: the server's save check reads it).
+  const HOLD_MAX = 5;
+  const HOLD_RANK_FX = {
+    barracks: ['2 more spots at the fire', '2 more spots at the fire', 'One more camp job at once', '2 more spots at the fire', 'Guards hold raids better (+10%)'],
+    forge: ['+3% party health', '+2% party health', 'Temper everyone\u2019s gear in one tap', 'Tempering costs 25% less', 'Tempering costs half'],
+    tower: ['20% less Dust to enchant', '30% less Dust to enchant', 'Move all of a piece\u2019s enchants at once', '40% less Dust to enchant', '50% less Dust to enchant'],
+    gate: ['One more expedition out at once', 'One more expedition out at once', 'Expeditions are 10% faster', 'One more expedition out at once', 'Expeditions are 25% faster'],
+    maproom: ['+5% expedition odds', 'Send the same team again in one tap', '+3% expedition odds', 'One more job on the board', '+5% expedition odds'],
+  };
+  const hwOf = s => { const w = s.hw = s.hw && typeof s.hw === 'object' ? s.hw : {}; w.r = w.r || {}; w.gd = Array.isArray(w.gd) ? w.gd : []; w.br = w.br || {}; return w; };
+  const holdRank = (s, id) => !holdHas(s, id) ? 0 : Math.max(1, Math.min(HOLD_MAX, (s.hw && s.hw.r && s.hw.r[id] | 0) || 1));
+  const holdBroken = (s, id) => !!(s && s.hw && s.hw.br && s.hw.br[id]);
+  // The rank whose perks work right now: none while the building is broken by a raid.
+  const holdOn = (s, id) => holdBroken(s, id) ? 0 : holdRank(s, id);
+  const holdRankCost = (s, id) => { const x = HOLD_BUILD.find(q => q.id === id), r = holdRank(s, id); return x && r && r < HOLD_MAX ? emberPrice(x.h * Math.pow(2, r)) : Infinity; };
+  const holdRankOpen = (s, id) => { const r = holdRank(s, id); return r > 0 && r < HOLD_MAX && npTier(s) >= r + 1; };
+  function rankHold(s, id) {
+    if (!holdRankOpen(s, id) || holdBroken(s, id)) return false;
+    const c = holdRankCost(s, id); if (!spendEmbers(s, c)) return false;
+    hwOf(s).r[id] = holdRank(s, id) + 1; qEv(s, 'reno'); return c;
+  }
+  // ---------- Night raids (v193) ----------
+  // From NP+3 (and floor 25 there, so a fresh start has time to find companions) a warband comes once every RAID_EVERY. It lands while the game runs, and a long time
+  // away is still one raid. Up to RAID_GUARDS resting companions stand on the wall; their gear rating against a full Rare set
+  // at your deepest floor decides how much each one helps. A lost raid breaks one building: its perks are off
+  // until it is repaired for gold or RAID_MEND has passed. Each tier after NP+3 lowers the odds and raises the price.
+  const RAID_FROM = 3, RAID_FLOOR = 25, RAID_EVERY = 24 * 3600e3, RAID_MEND = 48 * 3600e3, RAID_GUARDS = 3, RAID_REPAIR_H = 0.5, RAID_WIN_H = 1 / 6;
+  const raidTier = s => Math.max(0, npTier(s) - RAID_FROM);
+  const raidOn = s => !!(s && s.hero) && npTier(s) >= RAID_FROM && (s.maxFloorEver || 0) >= RAID_FLOOR && HOLD_BUILD.some(x => holdHas(s, x.id));
+  const guardFree = (s, id) => jobFree(s, id) && !expResting(s, id);
+  const guardsOf = s => (s && s.hw && Array.isArray(s.hw.gd) ? s.hw.gd : []).filter(id => guardFree(s, id) && !jobOf(s, id)).slice(0, RAID_GUARDS);
+  const onGuard = (s, id) => guardsOf(s).includes(id);
+  function offGuard(s, ids) { if (s.hw && Array.isArray(s.hw.gd)) s.hw.gd = s.hw.gd.filter(x => !ids.includes(x)); }
+  // Puts a resting companion on the wall (they leave a camp job), or takes them off it.
+  function setGuard(s, id, on) {
+    const w = hwOf(s); w.gd = guardsOf(s).filter(x => x !== id); if (!on) return true;
+    if (!raidOn(s) || !guardFree(s, id) || w.gd.length >= RAID_GUARDS) return false;
+    if (s.jobs) for (const k in s.jobs) if (s.jobs[k] === id) delete s.jobs[k];
+    w.gd.push(id); return true;
+  }
+  const raidNeed = s => Math.round(8 * RARITY.find(r => r.id === 'rare').pct * (1 + 0.03 * npIlvl(s, Math.max(1, s.maxFloorEver || 1))) * 100 * (1 + 0.05 * raidTier(s)));
+  const guardWorth = (s, id) => 0.25 * Math.max(0.2, Math.min(1, gearRating(s, id) / raidNeed(s)));
+  function raidOdds(s, ids) {
+    let p = 0.1 - 0.04 * raidTier(s) + (s.reno && s.reno.tower ? 0.05 : 0); ids = ids || guardsOf(s);
+    for (const id of ids) p += guardWorth(s, id);
+    if (ids.length && holdOn(s, 'barracks') >= 5) p += 0.1;
+    return Math.max(0.05, Math.min(0.95, p));
+  }
+  const repairCost = s => priceH(s, RAID_REPAIR_H * (1 + 0.25 * raidTier(s)));
+  function repairHold(s, id) {
+    if (!holdBroken(s, id)) return false; const c = repairCost(s); if (s.gold < c) return false;
+    s.gold -= c; s.stats.goldSunk = (s.stats.goldSunk || 0) + c; delete s.hw.br[id]; return c;
+  }
+  function raidTick(s, now, rng, events) {
+    if (s.hw && s.hw.br) for (const id in s.hw.br) if (now >= s.hw.br[id] + RAID_MEND) { delete s.hw.br[id]; events && events.push({ type: 'mended', id }); }
+    if (!raidOn(s)) return;
+    const w = hwOf(s); if (!(w.at > 0) || w.at > now + RAID_EVERY) { w.at = now + RAID_EVERY; return; } // also a clock set back
+    if (now < w.at) return;
+    w.at = now + RAID_EVERY;
+    const up = HOLD_BUILD.filter(x => holdOn(s, x.id)).map(x => x.id); if (!up.length) return; // nothing left standing
+    const r = rng || Math.random, p = raidOdds(s), ok = r() < p, ev = { type: 'raid', ok, p };
+    if (ok) {
+      ev.gold = priceH(s, RAID_WIN_H); ev.dust = Math.round(20 + Math.max(1, s.maxFloorEver || 1) * 0.5);
+      s.gold += ev.gold; s.stats.goldEarned += ev.gold; s.dust = (s.dust || 0) + ev.dust; s.stats.raidsHeld = (s.stats.raidsHeld || 0) + 1;
+    } else {
+      const id = up[Math.floor(r() * up.length)]; w.br[id] = now; ev.hit = id;
+      s.stats.raidsLost = (s.stats.raidsLost || 0) + 1;
+      // a broken Barracks loses its extra camp job: the last one given goes back to the fire
+      const js = Object.keys(s.jobs || {}); if (js.length > jobSlots(s)) { ev.job = s.jobs[js[js.length - 1]]; delete s.jobs[js[js.length - 1]]; }
+    }
+    events && events.push(ev);
   }
   // The Enchanter's Dust Press: gold into Dust at a poor rate, capped each day.
   const PRESS_H = 2 / 60, PRESS_DAY = 200;
@@ -7641,7 +7747,7 @@
     }
     const jobs = []; for (const j of JOBS) { const v = campBonus(s, j.stat); if (v > 1e-9 && !jobs.some(x => x.k === j.stat)) jobs.push(j.stat === 'lamp' ? { n: 'Lantern oil per guardian', d: j.name, k: 'lamp', v, u: 'n' } : st(j.stat, v, null, j.name)); }
     add('camp', 'Camp jobs', 'hammer', jobs);
-    add('hold', 'Hold works', 'helm', RENOS.filter(x => s.reno && s.reno[x.id]).map(x => st(x.k, x.v, x.name, cap(PERK_KEY[PERK_STAT[x.k] || x.k] || x.k))).concat(holdHas(s, 'forge') ? [st('php', 0.03, 'The Forge', 'Party health')] : []));
+    add('hold', 'Hold works', 'helm', RENOS.filter(x => s.reno && s.reno[x.id]).map(x => st(x.k, x.v, x.name, cap(PERK_KEY[PERK_STAT[x.k] || x.k] || x.k))).concat(holdOn(s, 'forge') ? [st('php', HOLD_HP[holdOn(s, 'forge')], 'The Forge', 'Party health')] : []));
     { const w = petWalker(s), kd = w && PET_KINDS.find(x => x.id === w.k), cc = petCollCount(s), rows = [];
       if (w && !s.pets.off) rows.push(kd ? { n: w.name + ' the ' + kd.pet, d: PET_RAR[petRarI(w.r)].n + ' · ' + PET_STAGE[petStage(w)].n, k: kd.k, v: kd.v[petRarI(w.r)] * PET_STAGE[petStage(w)].k, u: kd.u === 's' ? 's' : '%' } : { n: w.name, t: 'Looks only' });
       if (petAura(s)) rows.push({ n: w.name + '’s aura', t: 'Blocks ' + (Math.round(petAura(s) * 1000) / 10) + '% of every hazard' });
@@ -7677,7 +7783,7 @@
     TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
-    FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
+    FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npMythics, npEarly, npFoeTier, canRejoin, rejoinStory,

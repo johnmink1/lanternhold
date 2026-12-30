@@ -1,4 +1,4 @@
-/* lh-build 202612290430 */
+/* lh-build 202612300045 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1548,6 +1548,8 @@
       } else if (e.type === 'egg') {
         sfx.relic(); const kd = L.petKind(e.egg.k);
         toast('egg', e.egg.src === 'first' ? 'The Hatchery is open!' : e.egg.src === 'gift' ? 'Festival gift: ' + kd.egg : 'Egg found: ' + petRarN(e.egg.r) + ' ' + kd.egg, e.egg.src === 'first' ? 'A warm Ember egg waits for you in the Hold. Open Town and tap Hatchery to warm it in a nest.' : 'It hatches into a ' + kd.pet + '. Warm it in a nest at the Hatchery in the Hold.', 'feat');
+      } else if (e.type === 'raid' || e.type === 'mended') {
+        raidToast(e);
       } else if (isFishEv(e)) {
         fishEvents([e], false);
       } else if (e.type === 'eggfull') {
@@ -2161,7 +2163,7 @@
       const tc = traitChips(id, true), chips = tc ? tc.replace('<div class="traits">', '<div class="traits">' + perk) : perk ? '<div class="traits">' + perk + '</div>' : '';
       return '<div class="seat bench ccard' + (more ? ' hasmore' : '') + '">' + portrait(id) + '<div class="info"><div class="nm"><a class="pname" data-prof="' + id + '">' + esc(m.name) + '</a> ' + rarTag(id) + '</div>' +
         '<div class="lv"><span class="ccls c-' + m.cls + '">' + L.CLASSES[m.cls].name + '</span> &middot; Power level <b>' + L.lvl(S, id) + '</b> &middot; ' + esc(m.title) + '</div>' +
-        '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b><span class="jv">' + L.jobText(job, L.jobValue(S, job, id)) + '</span>' + (jg > 0 ? '<span class="gearb" data-tip="Worn gear raises this job’s output (already counted)" tabindex="0">gear +' + Math.round(jg * 100) + '%</span>' : '') : 'No camp job yet') + '</div>' + chips + '</div>' +
+        '<div class="jobline' + (job ? ' on' : '') + '">' + (job ? icon(job.icon) + '<b>' + job.name + '</b><span class="jv">' + L.jobText(job, L.jobValue(S, job, id)) + '</span>' + (jg > 0 ? '<span class="gearb" data-tip="Worn gear raises this job’s output (already counted)" tabindex="0">gear +' + Math.round(jg * 100) + '%</span>' : '') : L.onGuard(S, id) ? icon('shield') + '<b>On guard</b>' : 'No camp job yet') + '</div>' + chips + '</div>' +
         // v144 (John): one tidy row (Train, then Job / Bring / ...). Away from the main camp the camp-only buttons hide (style.css) and one note says why.
         // v154 (John, 1 Dec 2026): camp companions keep gold Train; Auto is for party members only.
         '<div class="acts' + (more ? '' : ' nomore') + '"><button class="buy" data-train="' + id + '"' + (cost > S.gold || td > (S.dust || 0) ? ' disabled' : '') + '><b>Train +' + n + '</b><span>' + coin + '<em title="' + fmt(cost) + ' gold">' + fmtK(cost) + '</em></span>' + trainDustTag(td) + '</button><div class="minis">' +
@@ -2218,7 +2220,7 @@
     const j = L.JOBS.find(x => x.id === jid), cur = S.jobs && S.jobs[jid];
     const free = S.unlocked.filter(id => L.jobFree(S, id)).sort((a, b) => L.jobValue(S, j, b) - L.jobValue(S, j, a));
     modal('<div class="maphead"><div><h2>' + j.name + '</h2><small>' + esc(j.desc) + ' Gives ' + j.fmt + '. Higher level companions do it better' + ', and a ' + L.CLASSES[j.aff].name.toLowerCase() + ' does it half again as well.</small></div><button class="iconbtn" id="j-x" aria-label="Close">&times;</button></div>' +
-      (free.length ? '<div class="choice">' + free.map(id => { const m = L.memberById(id), o = L.jobOf(S, id); return '<button class="pick jpick' + (cur === id ? ' on' : '') + '" data-pick="' + id + '"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><span><b>' + esc(m.name) + (m.cls === j.aff ? ' <i class="aff">&#9733; ' + L.CLASSES[m.cls].name + '</i>' : '') + '</b><small>Power level ' + L.lvl(S, id) + ' ' + (o && o.id === jid ? '<span class="expst job">This job</span>' : o ? '<span class="expst job">Now ' + o.name + '</span>' : '<span class="expst idle">Idle</span>') + jobGearTag(id, jid) + (uqFits(id, jid) ? ' &middot; &#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>'
+      (free.length ? '<div class="choice">' + free.map(id => { const m = L.memberById(id), o = L.jobOf(S, id); return '<button class="pick jpick' + (cur === id ? ' on' : '') + '" data-pick="' + id + '"><img src="' + SP.spriteURL(m.cls, 2, lookHue(m)) + '" alt=""><span><b>' + esc(m.name) + (m.cls === j.aff ? ' <i class="aff">&#9733; ' + L.CLASSES[m.cls].name + '</i>' : '') + '</b><small>Power level ' + L.lvl(S, id) + ' ' + (o && o.id === jid ? '<span class="expst job">This job</span>' : o ? '<span class="expst job">Now ' + o.name + '</span>' : L.onGuard(S, id) ? '<span class="expst job">On guard</span>' : '<span class="expst idle">Idle</span>') + jobGearTag(id, jid) + (uqFits(id, jid) ? ' &middot; &#9733; ' + esc(L.UNIQ[id].perk) + ': ' + esc(L.UNIQ[id].text) : '') + '</small></span><em>' + L.jobText(j, L.jobValue(S, j, id)) + '</em></button>'; }).join('') + '</div>'
         : '<p class="note">Nobody is resting at the campfire. Send a companion back from your party to give them a job.</p>') +
       '<div class="row">' + (cur && L.jobFree(S, cur) ? '<button class="btn ghost" id="j-clear">Leave the job empty</button>' : '') + '<button class="btn ghost" id="j-close">Close</button></div>', md => {
         md.className = 'sheet wide';
@@ -2312,11 +2314,17 @@
   // ---------- Expedition Board (v146) ----------
   // Jobs for resting companions (L.expState). The team is picked in a window that shows the odds as you choose.
   const hrsTxt = h => h < 1 ? Math.round(h * 60) + ' min' : h + (h === 1 ? ' hour' : ' hours');
+  // v193 Map Room rank II: the last team again, if everyone in it is free and it can lead this job.
+  function sameP(o) { const t = L.holdOn(S, 'maproom') >= 2 && S.exp && S.exp.last; return t && t.length && S.exp.runs.length < L.expRuns(S) && t.every(id => L.expFree(S, id)) ? L.expOdds(S, o, t) : 0; }
+  function expSent(o, team) {
+    const r = L.expSend(S, o.id, team); if (!r.ok) { toast('lock', 'Could not send them', r.why + '.', 'warn'); return false; }
+    sfx.buy(); save(); toast('map', 'Expedition sent', team.map(id => L.memberById(id).name).join(', ') + ' set out. Back in ' + fmtTime((S.exp.runs[S.exp.runs.length - 1].end - Date.now()) / 1000) + '.', ''); updateSeats(true); paintBoard(); return true;
+  }
   function expOfferCard(o) {
     const d = L.expDiff(o), sk = L.EXP_SKILLS[L.expKind(o).skill];
     return '<div class="expc"><div class="exph"><b>' + esc(L.expTitle(o)) + '</b><span class="expd d-' + d.id + '">' + d.name + '</span></div>' +
       '<p>' + esc(L.expText(o)) + '</p><div class="expf"><span>' + hrsTxt(o.h) + '</span><span>Skill: <b>' + sk.name + '</b></span><span>Gear rating ' + fmt(o.min) + '+</span>' + (d.fall ? '<span class="warn">Hires can fall</span>' : '') + '</div>' +
-      '<button class="btn small" data-expgo="' + o.id + '">Choose a team</button></div>';
+      '<div class="row expbtns"><button class="btn small" data-expgo="' + o.id + '">Choose a team</button>' + (sameP(o) ? '<button class="btn small ghost" data-expsame="' + o.id + '" title="' + esc(S.exp.last.map(id => L.memberById(id).name).join(', ')) + '">Same team · ' + Math.round(sameP(o) * 100) + '%</button>' : '') + '</div></div>';
   }
   function expRunCard(r, i) {
     const left = (r.end - Date.now()) / 1000, names = r.team.map(id => { const m = L.memberById(id); return m ? esc(m.name) : '?'; }).join(', ');
@@ -2356,7 +2364,7 @@
       md.querySelector('#expteam').innerHTML = (free.length ? '<p class="expsum"><span class="expst idle">' + nIdle + ' idle</span><span class="expst job">' + nJob + ' on camp jobs</span></p>' : '') + (free.length ? free.map(id => {
         const m = L.memberById(id), gr = L.gearRating(S, id), ok = L.expFree(S, id), on = pick.includes(id), rk = L.expRank(S, id);
         const why = L.onExp(S, id) ? 'On an expedition' : L.expResting(S, id) ? 'Resting' : '';
-        const job = ok && L.jobOf(S, id), st = !ok ? '' : job ? '<span class="expst job" title="Sending them takes them off this camp job">' + job.name + '</span>' : '<span class="expst idle">Idle</span>';
+        const job = ok && L.jobOf(S, id), st = !ok ? '' : job ? '<span class="expst job" title="Sending them takes them off this camp job">' + job.name + '</span>' : L.onGuard(S, id) ? '<span class="expst job" title="Sending them takes them off the wall">On guard</span>' : '<span class="expst idle">Idle</span>';
         return '<button class="exppick' + (on ? ' on' : '') + (job ? ' hasjob' : '') + '" data-pk="' + id + '"' + (ok ? '' : ' disabled') + '>' + st + '<b>' + esc(m.name) + '</b> ' + classTag(m.cls) + (sk.cls.includes(m.cls) ? ' <span class="expfit">' + sk.name + '</span>' : '') +
           '<small>Gear rating ' + fmt(gr) + (gr < o.min ? ' (needs ' + fmt(o.min) + ' to lead)' : '') + ' · ' + rk.name + (why ? ' · ' + why : '') + (job && on ? ' · <span class="expleave">leaves the ' + job.name + ' job</span>' : '') + '</small></button>';
       }).join('') : '<p class="note">Nobody is resting at the Campfire. Companions in your party can’t go: move someone to the fire first.</p>');
@@ -2369,9 +2377,7 @@
       md.querySelector('#expno').onclick = closeModal;
       md.querySelector('#expsend').onclick = () => {
         // the leader is whoever has the best gear
-        const team = pick.slice().sort((a, b) => L.gearRating(S, b) - L.gearRating(S, a)), r = L.expSend(S, o.id, team);
-        if (!r.ok) { toast('lock', 'Could not send them', r.why + '.', 'warn'); return; }
-        closeModal(); sfx.buy(); save(); toast('map', 'Expedition sent', team.map(id => L.memberById(id).name).join(', ') + ' set out. Back in ' + hrsTxt(o.h) + '.', ''); updateSeats(true); paintBoard();
+        if (expSent(o, pick.slice().sort((a, b) => L.gearRating(S, b) - L.gearRating(S, a)))) closeModal();
       };
     });
   }
@@ -2396,6 +2402,7 @@
   function npcClick(t) {
     if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (a keepsake, no damage bonus).' + (r.egg ? ' And a ' + L.petKind(r.egg.k).egg + ' for the Hatchery!' : r.waits ? ' Your ' + r.waits.egg + ' comes once ' + (L.hatchOpen(S) ? 'your egg basket has room.' : 'the Hatchery opens at hero level ' + L.PET_HLV + '.') : ''), 'feat'); paintBoard(); updatePanel(true); } return true; }
     if (t.dataset.expgo) { expPick(t.dataset.expgo); return true; }
+    if (t.dataset.expsame) { const o = L.expState(S).offers.find(y => y.id === t.dataset.expsame); if (o && sameP(o)) expSent(o, S.exp.last.slice()); return true; }
     if (t.dataset.expclaim != null) { expClaimUi(+t.dataset.expclaim); return true; }
     if (t.dataset.exprescue) { const r = L.expRescue(S, t.dataset.exprescue); if (!r.ok) toast('lock', 'Could not bring them home', r.why + '.', 'warn'); else { sfx.relic(); save(); toast('cross', 'Home again', 'The Mercy Corps carried them back to the Campfire.', 'feat'); updateSeats(true); paintBoard(); } return true; }
     if (t.dataset.npcreroll != null) { if (L.npcReroll(S)) { sfx.buy(); save(); paintBoard(); } return true; }
@@ -3155,7 +3162,8 @@
     if (AW.mode === 'tp') {
       // v173 Temper: raise a favourite piece to today's item level, keeping its enchants, set and upgrades.
       const to = L.temperTo(S), tpTag = x => { const c = L.temperCost(S, x); return '<span class="ewcost gold' + (S.gold < c ? ' short' : '') + '">' + icon('coin') + fmt(c) + '</span>'; };
-      if (!A) return head + '<h3 class="ewq">Which item should the Armorer temper?</h3><p class="ewhint">Tempering raises a piece to item level <b>' + to + '</b>, what gear drops at on your deepest floor. Rarity, set, enchantments and upgrades all stay. The further it has to go, the more gold it costs.</p>' +
+      const all = !A && L.holdOn(S, 'forge') >= 3 ? L.temperList(S) : [], allC = all.reduce((t, x) => t + L.temperCost(S, x), 0);
+      if (!A) return head + (all.length ? '<div class="ewsum"><p><b>' + all.length + '</b> worn ' + (all.length === 1 ? 'piece' : 'pieces') + ' can be tempered for ' + icon('coin') + '<b>' + fmt(allC) + ' gold</b>' + (S.gold < allC ? '. Your gold covers some of them, party first.' : '.') + '</p><button class="btn" data-awgo="tpall"' + (S.gold < L.temperCost(S, all[0]) ? ' disabled' : '') + '>Temper everyone\u2019s gear</button></div>' : '') + '<h3 class="ewq">Which item should the Armorer temper?</h3><p class="ewhint">Tempering raises a piece to item level <b>' + to + '</b>, what gear drops at on your deepest floor. Rarity, set, enchantments and upgrades all stay. The further it has to go, the more gold it costs.</p>' +
         (l => sfList(l, sfApply(l).slice(0, 60).map(x => ewItemRow(x, 'data-awa="' + x.uid + '"', 'Item level ' + x.ilvl + ' &rarr; ' + to + ewWorn(x), tpTag(x))), 'Nothing to temper. Pieces at least ' + L.TEMPER_GAP + ' item levels below ' + to + ' show up here.'))(S.bag.filter(x => L.canTemper(S, x)).sort(byWorn));
       const c = L.temperCost(S, A), ok = L.canTemper(S, A), up = ok ? Math.round((1 + 0.03 * to) / (1 + 0.03 * A.ilvl) * 100 - 100) : 0;
       return head + ewPicked('Tempering', A, ewName(A), 'a') + '<div class="ewsum">' + (ok ? '<p>Item level <b>' + A.ilvl + ' &rarr; ' + to + '</b>: about <b>+' + up + '%</b> stronger. Enchantments, set and upgrades stay.</p><p>Costs ' + icon('coin') + '<b>' + fmt(c) + ' gold</b>' + (S.gold < c ? '. You have ' + fmt(S.gold) + '.' : '.') + '</p>' : '<p>This piece is already close to item level ' + to + '.</p>') +
@@ -3319,6 +3327,8 @@
         lands + '<p class="warn">' + ewName(A) + ' is used up' + (L.enchList(A).length > 1 ? ' with its other enchants' : '') + '.</p>' +
         '<p>Costs ' + icon('dust') + '<b>' + fmt(cost) + ' Dust</b>' + (have < cost ? '. You have ' + fmt(have) + '. Scrap spare gear for more.' : '.') + '</p>' +
         '<button class="btn" data-ewgo="move"' + (ok ? '' : ' disabled') + '>' + (!ready ? 'Pick the enchant to replace' : have < cost ? 'Not enough Dust' : 'Move it for ' + fmt(cost) + ' Dust') + '</button></div>';
+      const mp = L.moveAllPlan(S, A.uid, B.uid);
+      if (mp) body += '<div class="ewsum"><p>Or move <b>' + mp.take.length + ' enchants</b> at once: ' + mp.take.map(enchName).join(', ') + '.' + (lb.length > mp.keep.length ? ' ' + ewName(B) + ' keeps ' + (mp.keep.length ? mp.keep.map(enchName).join(', ') : 'none of its own') + '.' : '') + '</p><button class="btn" data-ewgo="moveall"' + (have < mp.cost ? ' disabled' : '') + '>Move all for ' + fmt(mp.cost) + ' Dust</button></div>';
     }
     const stepper = '<ol class="ewsteps">' + steps.map((s, i) => '<li class="' + (i < cur ? 'done' : i === cur ? 'cur' : '') + '"><i>' + (i < cur ? '&#10003;' : i + 1) + '</i>' + s + '</li>').join('') + '</ol>';
     return '<div class="ephead"><b>' + title + '</b>' + dust + '</div>' + tabs + perk + done + (startBy || stepper) + (picked ? '<div class="ewpicked">' + picked + '</div>' : '') + body;
@@ -3379,6 +3389,12 @@
       save(); updateGear(true); updateSeats(true); sfx.relic(); shopBurst();
       AW.done = esc(L.gearName(it)) + ' is now item level ' + r.now + '.'; AW.a = null; return paintEnchPanel(true);
     }
+    if (d.awgo === 'tpall') {
+      const r = L.temperAll(S); if (!r) return;
+      craftLog('hammer', 'Tempered at the Armorer', r.n + ' worn pieces were tempered.', ['Item level ' + L.temperTo(S)], [craftCost(r.cost, 'gold')]);
+      save(); updateGear(true); updateSeats(true); sfx.relic(); shopBurst();
+      AW.done = r.n + (r.n === 1 ? ' piece is' : ' pieces are') + ' now item level ' + L.temperTo(S) + '. -' + fmt(r.cost) + ' gold.' + (r.left ? ' ' + r.left + ' more when you have the gold.' : ''); return paintEnchPanel(true);
+    }
     if (d.awgo === 'rf') {
       const it = L.itemOf(S, AW.a); if (!it) return; const was = craftItem(it), r = L.reforge(S, it.uid); if (!r) return;
       craftLog('hammer', 'Reforged at the Armorer', L.gearName(it) + ' was reforged.', ['Now: ' + craftItem(it)], [craftCost(r.cost, 'gold'), 'Was: ' + was]);
@@ -3412,6 +3428,13 @@
       sfx.coin(); updateGear(true); save(); shopBurst();
       EW.done = 'Scrapped ' + l.length + (l.length === 1 ? ' piece' : ' pieces') + ' for ' + fmt(dd) + ' Dust and ' + fmt(g) + ' gold.';
       return paintEnchPanel(true);
+    }
+    if (d.ewgo === 'moveall') {
+      const di = L.itemOf(S, EW.dst), ld = di && craftItem(di), r = L.moveAllEnch(S, EW.src, EW.dst, events); if (!r) return;
+      craftLog('flare', 'Enchanted at the Enchanter', r.n + ' enchants moved onto ' + L.gearName(r.item) + '.', ['Now: ' + craftItem(r.item), '+' + fmt(r.xp) + ' hero XP'], [L.gearName(r.lost) + ' (used up)', craftCost(r.cost, 'Dust'), 'Was: ' + ld]);
+      save(); updateGear(true); updateSeats(true); sfx.relic(); shopBurst();
+      const msg = r.n + ' enchants are now on ' + esc(L.gearName(r.item)) + (r.up ? ', ' + r.up + ' of them one tier stronger' : '') + '. ' + esc(L.gearName(r.lost)) + ' was used up. -' + fmt(r.cost) + ' Dust.';
+      ewReset(EW.mode); EW.done = msg; paintEnchPanel(true); paintEnchOv(); return;
     }
     if (d.ewgo === 'move') {
       if (!L.visiting(S) && !campGate()) return;
@@ -5514,8 +5537,10 @@
   function worksCheck() {
     if (!S.hero || !L.npPlus(S) || !L.RENOS) return;
     const ready = L.RENOS.find(x => !(S.reno && S.reno[x.id]) && L.canSpendEmbers(S, L.renoCost(S, x.id)));
-    if (!ready) return;
+    const rk = !ready && L.HOLD_BUILD.find(x => L.holdRankOpen(S, x.id) && !L.holdBroken(S, x.id) && L.canSpendEmbers(S, L.holdRankCost(S, x.id)));
+    if (!ready && !rk) return;
     const day = new Date().toISOString().slice(0, 10); if (S.worksNote === day) return; S.worksNote = day;
+    if (rk) return nudgeToast('star', rk.name + ' can go up a rank', 'You have the Embers for it. Tap to open the Hold works.', 'works', openWorks);
     nudgeToast('star', 'A Hold renovation is ready', ready.name + ' can be built now. Tap to open the Hold works.', 'works', openWorks);
   }
   setTimeout(worksCheck, 20000); setInterval(worksCheck, 6e5);
@@ -8249,7 +8274,7 @@
   const holdFlags = o => Object.keys(o || {}).reduce((a, k) => { if (o[k]) a[k] = 1; return a; }, {});
   function holdState() {
     const me = L.memberById('you');
-    return { np: L.npPlus(S), holdOpen: L.holdOpen(S), hold: holdFlags(S.hold), reno: holdFlags(S.reno), hero: me ? me.cls : 'tank',
+    return { np: L.npPlus(S), holdOpen: L.holdOpen(S), hold: holdFlags(S.hold), rank: L.HOLD_BUILD.reduce((a, x) => { const r = L.holdRank(S, x.id); if (r > 1) a[x.id] = r; return a; }, {}), broke: holdFlags(S.hw && S.hw.br), reno: holdFlags(S.reno), hero: me ? me.cls : 'tank',
       party: S.party.filter(Boolean).map(id => L.memberById(id)).filter(Boolean).slice(0, 4).map(m => [m.cls, lookHue(m)]) };
   }
   function holdSceneUrl(st) {
@@ -8922,7 +8947,7 @@
         'Rather play solo? <b>Settings, Playing with others</b> turns party invites off. Your hero shows as Solo on the board.']],
       ['Expeditions', 'i:map', 'Send companions resting at the Campfire out on jobs from the Expedition Board (Town, Guild, hero level 10).', [
         'New jobs go up every <b>4 hours</b>. Each has a difficulty (Easy to Legendary), a length (30 minutes to a day) and a skill: <b>Might</b> (tanks, paladins), <b>Mending</b> (healers, paladins), <b>Stealth</b> (rogues), <b>Arcana</b> (mages) or <b>Spirit</b> (necromancers).',
-        'Send up to <b>3</b> companions per job and up to <b>3</b> jobs at once. Only companions resting at the fire can go; anyone on a camp job leaves it.',
+        'Send up to <b>3</b> companions per job and up to <b>3</b> jobs at once (more with the Expedition Gate). Only companions resting at the fire can go; anyone on a camp job leaves it.',
         'The team leader needs the job’s <b>gear rating</b>. Better gear, the right class, rarer companions, ranks and more team members raise the odds, shown before you send them.',
         '<b>Success</b>: gold, hero XP, Dust and sometimes gear (Deadly and Legendary jobs can bring a region set piece). <b>Failure</b>: they come home and rest a few hours.',
         'On <b>Deadly</b> and <b>Legendary</b> jobs a hired companion can fall and leave. Their gear stays in your bag, and for a day the <b>Mercy Corps</b> can carry them home. Story and Legendary companions never fall.',
@@ -9122,10 +9147,16 @@
         '<b>Meals</b> give damage, health, healing, hero XP or gear finds (some give more than one) for 30 minutes a serving, one meal at a time. Every cooking level makes them 1% stronger.',
         'The <b>Tidecaller</b> set is Mythic and made only from Deep Pearls (' + L.PEARL_COST + ' a piece, fishing level ' + L.PEARL_LV + '). Legendary fish, Epic trophies and finished pools give pearls. ' + L.FISH_SET.text.map(x => x[0] + ' pieces: ' + x[1]).join('. ') + '.',
         'Everything here stays through Rekindle and New Playthrough, and does nothing in the Ember Ring.']],
-      ['Hold works', 'i:hammer', 'From Act Two, the Hold’s tents become buildings. Open Town and tap Hold works.', [
-        '<b>The Barracks</b> (Campfire): 2 more spots at the fire. <b>The Forge</b> (Armorer): +3% party health. <b>The Enchanter’s Tower</b>: 20% less Dust to enchant at the Enchanter.',
-        '<b>The Expedition Gate</b>: one more expedition out at once. <b>The Map Room</b>: +5% expedition odds.',
-        'Each is a one-time buy with Embers to spend (' + L.HOLD_BUILD.map(x => L.emberPrice(x.h)).sort((a, b) => a - b).filter((v, i, a) => i === 0 || i === a.length - 1).join(' to ') + ' Embers), and is kept through Rekindles and New Playthroughs.']],
+      ['Hold works', 'i:hammer', 'Turn the Hold’s tents into buildings and raise them, rank by rank, with Embers to spend.', [
+        'Five buildings open once you pass floor ' + L.ACT_ONE_END + ', for ' + L.emberPrice(L.HOLD_BUILD[0].h) + ' to ' + L.emberPrice(Math.max(...L.HOLD_BUILD.map(x => x.h))) + ' Embers. Everything you build is kept through Rekindles and New Playthroughs.',
+        'Each building has <b>five ranks</b>. Rank II opens at NP+2, rank III at NP+3, up to rank V at NP+5, and each costs twice the one before. Tap the rank bar to see them all.',
+        ...L.HOLD_BUILD.map(x => '<b>' + x.name + '</b>: ' + L.HOLD_RANK_FX[x.id].map((t, i) => ['I', 'II', 'III', 'IV', 'V'][i] + ' ' + t.charAt(0).toLowerCase() + t.slice(1)).join('; ') + '.'),
+        'Renovations and decorations open with a New Playthrough.']],
+      ['Night raids', 'i:shield', 'From NP+' + L.RAID_FROM + ', once you reach floor ' + L.RAID_FLOOR + ', a warband comes for the Hold once a day. Post guards in Town.', [
+        'Up to <b>' + L.RAID_GUARDS + ' companions resting</b> at the Campfire can stand guard. Someone on a camp job leaves it, and guards who join your party or an expedition leave the wall.',
+        'A guard’s <b>gear rating</b> decides how much they help, up to +25% each. The Watchtower adds 5%, and a rank V Barracks 10%. Town shows the odds.',
+        '<b>If the wall holds</b> you get some gold and Dust. <b>If it breaks</b>, one building’s perks switch off. Repair it for gold, or it mends itself in ' + L.RAID_MEND / 3600e3 + ' hours. Nothing you built is ever lost.',
+        'Each tier after NP+' + L.RAID_FROM + ' brings stronger warbands and dearer repairs. However long you are away, only one raid waits for you.']],
       ['Wandering merchant', 'i:coin', 'Now and then a merchant stops beside the fight with one deal at half price.', [
         'Only while you are playing, from floor ' + L.MERCH_FLOOR + '. The merchant stays ' + Math.round(L.MERCH_LIFE / 60) + ' minutes.',
         'Tap the merchant to see the deal: two tonics, Campfire Draughts or Lantern Oil, or a pile of Dust, all at ' + Math.round(L.MERCH_OFF * 100) + '% off.',
@@ -9418,10 +9449,17 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 192, date: 'December 2026', title: 'Hazards and hunger in NP+4', items: [
+    { v: 194, date: 'December 2026', title: 'Hazards and hunger in NP+4', items: [
       'From NP+4, hazard rooms come more often and hit harder: 35% of floors and 50% harder, growing with every tier.',
       'A Paladin’s aura, an Epic or Legendary pet and warded rings and armor all help. Protection still goes up to 80%.',
       'From NP+4 a party with no meal has 10% less damage and health, and 2% less again with every tier. Any cooked meal keeps it away.',
+    ] },
+    { v: 193, date: 'December 2026', title: 'Building ranks and night raids', items: [
+      'The Hold’s five buildings can now rise to rank V with Embers to spend. A new rank opens at each tier from NP+2 to NP+5.',
+      'Higher ranks save you taps: temper everyone’s gear at once, move all of a piece’s enchants together, send the same expedition team again.',
+      'Night raids: from NP+3 a warband comes for the Hold once a day. Post resting companions as guards in Town.',
+      'A lost raid switches off a building’s perks until you repair it. Nothing you built is ever lost.',
+      'The Hold works window is shorter, and the street shows each building’s rank.',
     ] },
     { v: 191, date: 'December 2026', title: 'Fishing, cooking, and pets with auras', items: [
       'Fishing opens in Town at hero level 5. Your line fishes on its own, even while you are away, or cast by hand 30 times a day.',
@@ -10641,30 +10679,77 @@
   setTimeout(loadGulp, 5000);
   setInterval(() => { if (!document.hidden && L.npPlus(S)) loadGulp(); }, 60000);
   setInterval(paintGob, 1000);
-  // Hold renovations and decorations (NP+): one-time gold projects, opened from the Hold view.
+  // Hold works: buildings with ranks (v193), renovations and decorations. Opened from the Hold view.
+  const HW_PIC = { barracks: [40, 190, 150], forge: [255, 190, 140], tower: [395, 150, 130], gate: [945, 190, 110], maproom: [825, 200, 130] };
+  const HW_ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
+  const hwOpen = {}; // rank lists and folded sections the player opened, kept while the window redraws
+  const holdB = id => L.HOLD_BUILD.find(q => q.id === id), holdBN = id => holdB(id).name;
+  const mendIn = id => fmtTime(Math.max(60, (S.hw.br[id] + L.RAID_MEND - Date.now()) / 1000));
+  function repairUi(id) {
+    const c = L.repairHold(S, id); if (!c) { toast('coin', 'Not enough gold', 'Repairs cost ' + fmt(L.repairCost(S)) + ' gold.', 'warn'); return false; }
+    save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('hammer', holdBN(id) + ' is repaired', 'Its perks work again. -' + fmt(c) + ' gold.', 'feat'); updatePanel(true); updateSeats(true); paintTownPage(true); return true;
+  }
   function openWorks() {
-    const row = (x, perk) => { const has = S.reno && S.reno[x.id], cost = L.renoCost(S, x.id);
-      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>' + esc(x.line) + (perk ? ' · <b>' + esc(x.fx) + '</b>' : ' · looks only') + '</small></div>' +
-        (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-reno="' + x.id + '"' + (!L.canSpendEmbers(S, cost) ? ' disabled title="Not enough Embers to spend"' : '') + '>' + icon('flame') + fmt(cost) + '</button>') + '</div>'; };
-    const brow = x => { const has = L.holdHas(S, x.id), cost = L.holdCost(S, x.id);
-      return '<div class="rgrow"><div><b>' + esc(x.name) + '</b><small>The ' + esc(x.from) + ' rebuilt. ' + esc(x.line) + ' · <b>' + esc(x.fx) + '</b></small></div>' +
-        (has ? '<span class="pill ok">Built</span>' : '<button class="btn small" data-hold="' + x.id + '"' + (!L.canSpendEmbers(S, cost) ? ' disabled title="Not enough Embers to spend"' : '') + '>' + icon('flame') + fmt(cost) + '</button>') + '</div>'; };
-    modal('<div class="maphead"><div><h2>Hold works' + helpQ('camp', 'Hold works') + '</h2><small>Built once with Embers, kept through Rekindles and every New Playthrough.</small></div><button class="iconbtn" id="wk-x" aria-label="Close">&times;</button></div>' +
-      '<p class="note small"><span class="epdust">' + icon('flame') + '<b>' + fmt(L.emberLeft(S)) + '</b> Embers to spend</span> Your Ember bonus stays at ' + fmt(S.embers) + ' (+' + fmt(S.embers * 4) + '% damage and gold) however much you spend.</p>' +
-      // Hotfix 25 Dec 2026 (Kyvia, Discord: "Hold works seems to be missing some things in NP+3"): a New Playthrough
-      // resets maxFloorEver, so holdOpen went false and buildings she had already built vanished from this list (their
-      // perks still worked). Built ones always show; new ones still wait for floor 151 in this playthrough.
-      (L.holdOpen(S) ? '<h3 class="sub">Buildings</h3><p class="note small">Act Two is open: the tents can become real buildings.</p><div class="rglist">' + L.HOLD_BUILD.map(brow).join('') + '</div>'
-        : L.HOLD_BUILD.some(x => L.holdHas(S, x.id)) ? '<h3 class="sub">Buildings</h3><p class="note small">Yours to keep. The others can be built once you pass floor ' + L.ACT_ONE_END + ' in this playthrough.</p><div class="rglist">' + L.HOLD_BUILD.filter(x => L.holdHas(S, x.id)).map(brow).join('') + '</div>' : '') +
-      (L.npPlus(S) ? '<h3 class="sub">Renovations</h3><div class="rglist">' + L.RENOS.map(x => row(x, true)).join('') + '</div>' +
-      '<h3 class="sub">Decorations</h3><div class="rglist">' + L.DECOS.map(x => row(x, false)).join('') + '</div>' : '<p class="note small">Renovations and decorations open with a New Playthrough.</p>') +
-      '<p class="note small">Every Ember you earn by rekindling is also yours to spend, and finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more. Spending them never lowers your Ember bonus, and Embers to spend are kept through New Playthroughs.</p><div class="row"><button class="btn ghost" id="wk-hold">&larr; The Hold</button></div>', md => {
+    const st = holdState(), z = v => 46 / v;
+    const pic = id => { const [x, y, w] = HW_PIC[id]; return window.LHHold ? '<span class="hwpic" style="background-image:url(' + holdSceneUrl(st) + ');background-size:' + (1200 * z(w)).toFixed(1) + 'px ' + (420 * z(w)).toFixed(1) + 'px;background-position:' + (-x * z(w)).toFixed(1) + 'px ' + (-y * z(w)).toFixed(1) + 'px"></span>' : ''; };
+    const emb = (attr, c) => '<button class="btn small" ' + attr + (!L.canSpendEmbers(S, c) ? ' disabled title="Not enough Embers to spend"' : '') + '>' + icon('flame') + fmt(c) + '</button>';
+    const row = (x, perk) => { const has = S.reno && S.reno[x.id];
+      return '<div class="rgrow hwrow"><div><b>' + esc(x.name) + '</b><small>' + (perk ? esc(x.fx) : esc(x.line)) + '</small></div>' + (has ? '<span class="pill ok">Built</span>' : emb('data-reno="' + x.id + '"', L.renoCost(S, x.id))) + '</div>'; };
+    const brow = x => {
+      const r = L.holdRank(S, x.id), fx = L.HOLD_RANK_FX[x.id], broke = L.holdBroken(S, x.id), max = r >= L.HOLD_MAX;
+      const act = !r ? emb('data-hold="' + x.id + '"', L.holdCost(S, x.id)) : broke ? '<button class="btn small" data-fix="' + x.id + '"' + (S.gold < L.repairCost(S) ? ' disabled title="Not enough gold"' : '') + '>' + icon('coin') + fmt(L.repairCost(S)) + '</button>'
+        : max ? '<span class="pill ok">Rank V</span>' : L.holdRankOpen(S, x.id) ? emb('data-rank="' + x.id + '"', L.holdRankCost(S, x.id)) : '<span class="hwlock">Rank ' + HW_ROM[r + 1] + '<br>at NP+' + (r + 1) + '</span>';
+      return '<div class="rgrow hwrow' + (broke ? ' broke' : '') + '" data-b="' + x.id + '">' + pic(x.id) + '<div><b>' + esc(x.name) + '</b><small>' + (broke ? 'Broken by a raid, perks off. Mends itself in ' + mendIn(x.id) + '.' : (max ? 'Every perk is yours' : (r ? 'Next: ' + esc(fx[r].replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())) : esc(fx[0])))) + '</small>' +
+        (r ? '<details class="hwr" data-k="' + x.id + '"' + (hwOpen[x.id] ? ' open' : '') + '><summary aria-label="Rank ' + r + ' of ' + L.HOLD_MAX + ', see every rank"><span class="hwbar">' + fx.map((_, i) => '<i' + (i < r ? ' class="on"' : '') + '></i>').join('') + '</span></summary><ol>' + fx.map((t, i) => '<li' + (i < r ? ' class="on"' : '') + '>' + esc(t) + '</li>').join('') + '</ol></details>' : '') + '</div>' + act + '</div>';
+    };
+    const fold = (k, n, list, perk) => { const got = list.filter(x => S.reno && S.reno[x.id]).length; return '<details class="hwfold" data-k="' + k + '"' + (hwOpen[k] || (hwOpen[k] == null && got < list.length) ? ' open' : '') + '><summary><h3 class="sub">' + n + '</h3><small>' + got + ' of ' + list.length + ' built</small></summary><div class="rglist">' + list.map(x => row(x, perk)).join('') + '</div></details>'; };
+    // A New Playthrough resets maxFloorEver, so holdOpen goes false: buildings already built always show, new ones wait
+    // for floor 151 in this playthrough (hotfix 25 Dec 2026, Kyvia).
+    const open = L.holdOpen(S), bl = L.HOLD_BUILD.filter(x => open || L.holdHas(S, x.id));
+    modal('<div class="maphead"><div><h2>Hold works' + helpQ('camp', 'Hold works') + '</h2></div><button class="iconbtn" id="wk-x" aria-label="Close">&times;</button></div>' +
+      '<p class="note small hwtop"><span class="epdust">' + icon('flame') + '<b>' + fmt(L.emberLeft(S)) + '</b> Embers to spend</span> Spending never lowers your Ember bonus.</p>' +
+      (bl.length ? '<h3 class="sub">Buildings</h3><div class="rglist">' + bl.map(brow).join('') + '</div>' + (open || bl.length === L.HOLD_BUILD.length ? '' : '<p class="note small">The others can be built once you pass floor ' + L.ACT_ONE_END + ' in this playthrough.</p>') : '') +
+      (L.npPlus(S) ? fold('reno', 'Renovations', L.RENOS, true) + fold('deco', 'Decorations', L.DECOS, false) : '<p class="note small">Renovations and decorations open with a New Playthrough.</p>') +
+      '<div class="row"><button class="btn ghost" id="wk-hold">&larr; The Hold</button></div>', md => {
         md.querySelector('#wk-x').onclick = closeModal; md.querySelector('#wk-hold').onclick = openHold;
-        md.querySelectorAll('[data-hold]').forEach(b => b.onclick = () => { const x = L.HOLD_BUILD.find(q => q.id === b.dataset.hold), c = L.buildHold(S, x.id); if (!c) return;
-          save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('star', x.name + ' is built', x.fx + '. -' + fmt(c) + ' Embers.', 'feat'); updatePanel(true); updateSeats(true); openWorks(); });
-        md.querySelectorAll('[data-reno]').forEach(b => b.onclick = () => { const id = b.dataset.reno, x = L.RENOS.find(q => q.id === id) || L.DECOS.find(q => q.id === id), c = L.buildReno(S, id); if (!c) return;
-          save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('star', x.name + ' is built', (x.fx ? x.fx + '. ' : '') + '-' + fmt(c) + ' Embers.', 'feat'); updatePanel(true); openWorks(); });
+        md.querySelectorAll('details[data-k]').forEach(d => d.ontoggle = () => { hwOpen[d.dataset.k] = d.open; });
+        const again = () => { const sh = md.closest('.modal') || md, y = md.scrollTop, y2 = sh.scrollTop; openWorks(); md.scrollTop = y; sh.scrollTop = y2; };
+        const did = (c, t, sub) => { if (!c) return; save(); try { pushCloud(true); } catch (e) {} sfx.relic(); toast('star', t, sub + '. -' + fmt(c) + ' Embers.', 'feat'); updatePanel(true); updateSeats(true); again(); };
+        md.querySelectorAll('[data-hold]').forEach(b => b.onclick = () => { const x = holdB(b.dataset.hold); did(L.buildHold(S, x.id), x.name + ' is built', x.fx); });
+        md.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { const id = b.dataset.rank, c = L.rankHold(S, id), r = L.holdRank(S, id); did(c, holdBN(id) + ' is rank ' + HW_ROM[r], L.HOLD_RANK_FX[id][r - 1]); });
+        md.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { if (repairUi(b.dataset.fix)) again(); });
+        md.querySelectorAll('[data-reno]').forEach(b => b.onclick = () => { const id = b.dataset.reno, x = L.RENOS.find(q => q.id === id) || L.DECOS.find(q => q.id === id); did(L.buildReno(S, id), x.name + ' is built', x.fx || x.line.replace(/\.$/, '')); });
       });
+  }
+  // ---------- Night raids (v193) ----------
+  // Two short bars under the street: what a raid broke, and who stands guard for the next one.
+  function raidBars() {
+    if (!L.raidOn(S)) return '';
+    const br = L.HOLD_BUILD.filter(x => L.holdBroken(S, x.id)), n = L.guardsOf(S).length, at = S.hw && S.hw.at, h = at ? Math.max(0, at - Date.now()) / 3600e3 : 24;
+    return br.map(x => '<div class="raidbar hit"><span><b>A warband broke ' + esc(x.name.replace(/^The /, 'the ')) + '.</b><small>Its perks are off. Mends itself in ' + mendIn(x.id).replace(/ \d+s$/, '') + '.</small></span><button class="btn small" data-fix="' + x.id + '">Repair' + icon('coin') + fmt(L.repairCost(S)) + '</button></div>').join('') +
+      '<div class="raidbar"><span><b>Guards on the wall: ' + n + ' of ' + L.RAID_GUARDS + '</b><small>Next raid in ' + (h >= 1 ? Math.ceil(h) + 'h' : 'under an hour') + '. ' + Math.round(L.raidOdds(S) * 100) + '% to hold.</small></span><button class="btn small" data-guards>' + (n ? 'Guards' : 'Post guards') + '</button></div>';
+  }
+  function openGuards() {
+    modal('<div class="maphead"><div><h2>Guards' + helpQ('camp', 'Night raids') + '</h2><small>Resting companions hold the wall. Better gear holds better.</small></div><button class="iconbtn" id="gd-x" aria-label="Close">&times;</button></div><p class="expodds" id="gd-odds"></p><div class="expteam" id="gd-team"></div>', md => {
+      const draw = () => {
+        const on = L.guardsOf(S), full = on.length >= L.RAID_GUARDS;
+        md.querySelector('#gd-odds').innerHTML = 'Odds to hold the next raid: <b>' + Math.round(L.raidOdds(S) * 100) + '%</b> · ' + on.length + ' of ' + L.RAID_GUARDS + ' guards';
+        const ids = S.unlocked.filter(id => L.guardFree(S, id)).sort((a, b) => on.includes(b) - on.includes(a) || L.gearRating(S, b) - L.gearRating(S, a));
+        md.querySelector('#gd-team').innerHTML = ids.length ? ids.map(id => { const m = L.memberById(id), g = on.includes(id), job = L.jobOf(S, id);
+          return '<button class="exppick' + (g ? ' on' : '') + (job ? ' hasjob' : '') + '" data-gd="' + id + '"' + (!g && full ? ' disabled' : '') + '>' + (g ? '<span class="expst job">On guard</span>' : job ? '<span class="expst job">' + job.name + '</span>' : '<span class="expst idle">Idle</span>') + '<b>' + esc(m.name) + '</b> ' + classTag(m.cls) +
+            '<small>Gear rating ' + fmt(L.gearRating(S, id)) + ' · +' + Math.round(L.guardWorth(S, id) * 100) + '%' + (job ? ' · <span class="expleave">leaves the ' + job.name + ' job</span>' : '') + '</small></button>'; }).join('')
+          : '<p class="note">Nobody is free at the Campfire. Send a companion back from your party to stand guard.</p>';
+      };
+      draw(); md.querySelector('#gd-x').onclick = closeModal;
+      md.querySelector('#gd-team').onclick = ev => { const b = ev.target.closest('[data-gd]'); if (!b || b.disabled) return; L.setGuard(S, b.dataset.gd, !L.onGuard(S, b.dataset.gd)); sfx.buy(); save(); draw(); updateSeats(true); paintTownPage(true); };
+    });
+  }
+  function raidToast(e) {
+    const go = () => { closeModal(); openHold(); };
+    if (e.type === 'mended') { toast('hammer', holdBN(e.id) + ' is mended', 'Its perks work again.', ''); paintTownPage(true); return; }
+    if (e.ok) { sfx.relic(); toast('shield', 'The wall held', 'A warband came for the Hold and left with nothing. +' + fmt(e.gold) + ' gold, +' + fmt(e.dust) + ' Dust.', 'feat'); }
+    else { sfx.boss && sfx.boss(); const m = e.job && L.memberById(e.job); nudgeToast('shield', 'A warband broke through', holdBN(e.hit) + ' is broken and its perks are off.' + (m ? ' ' + m.name + ' lost their camp job.' : '') + ' Tap to repair.', 'raid', go); updateSeats(true); }
+    save(); paintTownPage(true);
   }
   // ---------- The Ember Ring (PvP) ----------
   // v185 (John, 26 Dec 2026): Ring gear decides the fight. Your hero and two teammates (picked by class) each wear four
@@ -11496,6 +11581,7 @@
     if (hp > 0) add(1, hp + ' stat point' + (hp === 1 ? '' : 's'), 'Make your hero stronger', 'Spend', () => view('stats'), 1, 'stats');
     if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1, 'kindling');
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
+    { const x = L.HOLD_BUILD.find(q => L.holdBroken(S, q.id)); if (x) add(1, x.name + ' is broken', 'A warband got in. Its perks are off until it is repaired', 'Repair', openWorks, 1, 'raid'); else if (full && L.raidOn(S) && L.guardsOf(S).length < L.RAID_GUARDS) add(1, 'Room on the wall', L.guardsOf(S).length + ' of ' + L.RAID_GUARDS + ' guards for the next raid', 'Guard', openGuards); }
     if (fishFull()) add(1, 'Your fish basket is full', 'The line waits until you make room', 'Fish', () => openFishing('bag'), 1, 'fish');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
     if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
@@ -11556,7 +11642,7 @@
     const box = $('townbox'); if (!box || tab !== 'town') return;
     const st = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
     const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '';
-    const key = JSON.stringify([st, eggs, mail, L.hatchOpen(S), L.fishOpen(S), fishFull(), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const raid = raidBars(), key = JSON.stringify([st, raid, eggs, mail, L.hatchOpen(S), L.fishOpen(S), fishFull(), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
     const place = (id, n, sub, pic, dot) => '<button class="tplace" data-hold="' + id + '">' + (pic || '<span class="tth">' + icon(id === 'hatch' ? 'egg' : id === 'works' ? 'hammer' : id === 'map' ? 'map' : 'lamp') + '</span>') + '<span><b>' + esc(n) + (dot ? ' <i class="tdot">' + dot + '</i>' : '') + '</b><small>' + esc(sub) + '</small></span></button>';
     const SHORT = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
@@ -11567,13 +11653,14 @@
     if (L.npPlus(S) || L.holdOpen(S)) tents.push(place('workswin', 'Hold works', 'Build and repair', holdThumb('works', st) || '<span class="tth">' + icon('hammer') + '</span>'));
     tents.push(place('map', 'Map', 'Floors you have reached'));
     const old = box.querySelector('.hstreet'), sx = old ? old.scrollLeft : 0;
-    box.innerHTML = '<div class="ltitle">The Hold' + helpQ('camp', '') + '</div>' + holdStreet() + '<div class="tplaces">' + tents.join('') + '</div><div class="ltitle">Around town</div><div class="tsigns">' +
+    box.innerHTML = '<div class="ltitle">The Hold' + helpQ('camp', '') + '</div>' + holdStreet() + raid + '<div class="tplaces">' + tents.join('') + '</div><div class="ltitle">Around town</div><div class="tsigns">' +
       signs.map(b => '<button class="tsign' + (b.classList.contains('locked') ? ' locked' : '') + '" data-tsign="' + b.dataset.tab + '">' + (b.classList.contains('locked') ? icon('lock') : '') + '<span>' + esc(b.querySelector('span').textContent.trim()) + '</span>' + (b.dataset.tab === 'market' && mail ? '<i class="tdot">' + esc(mail) + '</i>' : '') + '</button>').join('') + '</div>';
     const ns = box.querySelector('.hstreet'); if (ns) ns.scrollLeft = sx;
   }
   setInterval(() => paintTownPage(false), 1500);
   $('tab-town').addEventListener('click', e => {
     const s = e.target.closest('[data-tsign]'); if (s) { document.querySelector('.tabs [data-tab="' + s.dataset.tsign + '"]').click(); return; }
+    const f = e.target.closest('[data-fix]'); if (f) { repairUi(f.dataset.fix); return; } if (e.target.closest('[data-guards]')) { openGuards(); return; }
     const b = e.target.closest('[data-hold]'); if (b) holdGo(b.dataset.hold);
   });
   $('townback').addEventListener('click', () => switchTab('town'));
