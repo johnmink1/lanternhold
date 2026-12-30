@@ -16,6 +16,12 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - **Measured** (`v193-sim.js` in the project files, a year of raids): net income -1.7% with no guards to +0.4% with three in full Rare gear at NP+3; -5.3% to -2.9% at NP+10. A building works 97-99.6% of the time if repaired within 4 hours. Losing the Forge's 3% health stayed inside the noise in fights.
 - All prices and odds are Claude's numbers, John can change them. Call it a "night raid", never a siege: the Siege of the Hold is a separate community event. Tests: `tests/holdranks.test.js`, `tests/raid.test.js`, `tests/ui/holdranks.ui.js`.
 
+## Hotfix after v193: empty floor after a clock ran ahead (John, 29 Dec 2026: "creatures aren't loading for me")
+
+- John's save had `foeGap` (when the next foe steps up) 19 minutes in the future, with `pip.avg.at` and `forge.at` ahead by the same amount: it had been played while a clock ran fast. Nothing spawned and taps did nothing until real time caught up. `tick` now drops any gap over `FOE_GAP_MAX` (5 s; real gaps are 3 s at most).
+- To look at a player's own save without starting a second game: open `/version.json` on the game's domain and read `localStorage['lanternhold.save.v1']`.
+- Test: tests/foegap.test.js.
+
 ## Hotfix after v193: Guild Hall rerolls (Kyvia, 29 Dec 2026: "Rerolling hires never seems to change the three Legendary heroes on hire")
 
 - Offers with `keep` (story Legendaries from `npcLegendArrives`, visiting Unique ones) stay until hired or their `exp`, by design. They now sit in their own "Waiting for you" list under the six rolled hires, which says rerolls never replace them.

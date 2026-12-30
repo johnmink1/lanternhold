@@ -1,4 +1,4 @@
-/* lh-build 202612300124 */
+/* lh-build 202612300209 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -13,6 +13,7 @@
   const REVIVE_TIME = 15;
   const RETRY_AFTER = 75, WIPE_HOLD = 3;
   const FOE_GAP = 0.75;  // seconds before the next foe steps up, so an overpowered party cannot chain hundreds of kills a second
+  const FOE_GAP_MAX = 5000; // ms: any longer wait for the next foe is a clock mistake, never a real gap
 
   // ---------- classes ----------
   const CLASSES = {
@@ -6154,6 +6155,9 @@
     s.minions = s.minions.filter(m => m.until > now && m.hp > 0);
     if (!alive(s).length) return; // nobody to fight
     if (nexusOn(s)) return; // the Nexus Guardian holds the floor: the foe behind it waits and nothing lands
+    // A gap is 3 s at most. A longer one was stamped by a device whose clock ran ahead, and the room stood empty until
+    // this clock caught up (John, 29 Dec 2026: 19 minutes on floor 40).
+    if ((s.foeGap || 0) > now + FOE_GAP_MAX) s.foeGap = 0;
     if ((s.foeGap || 0) > now) return; // the next foe is still on its way
     if (!s.foe) { rollRoom(s, now, rng, events); s.foe = (!xmOn(s, now) && (thistleFoe(s, now, rng) || mercyFoe(s, now, rng))) || makeFoe(s, rng); if (s.foe.cage) events && events.push({ type: 'cage', name: s.foe.name }); if (s.foe.wounded || s.foe.rescue) events && events.push({ type: 'mercy', kind: s.foe.wounded ? 'wounded' : 'rescue', who: s.foe.who || s.foe.rescue }); if (s.foe.pack) events && events.push({ type: 'pack', n: s.foe.pack, name: s.foe.name }); }
     if (s.retryAt && !s.autoAdvance && now >= s.retryAt && !xmOn(s, now)) {
