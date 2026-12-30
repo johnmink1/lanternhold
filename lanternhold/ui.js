@@ -1,4 +1,4 @@
-/* lh-build 202612300209 */
+/* lh-build 202612300230 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -12,13 +12,16 @@
   // Date.now(), so moving the device clock forward opened Acts Two to Four early and finished Expeditions at once.
   // Each cloud save answers with the server's time; when the device is CLK_MAX or more off, the gap is kept in lh_clk
   // and the page reloads once so every timer starts on the server's clock (an honest clock is never touched).
-  const realNow = Date.now.bind(Date), CLK_MAX = 120e3;
+  const realNow = Date.now.bind(Date), CLK_MAX = 120e3, CLK_RTT = 20e3;
   let clkOff = 0;
   try { const c = Math.round(+localStorage.getItem('lh_clk') || 0); if (Math.abs(c) >= CLK_MAX && Math.abs(c) < 3e10) clkOff = c; } catch (e) {}
   if (clkOff) Date.now = () => realNow() + clkOff;
   // srv: the server's time in an answer; t0: realNow() when the request left. Returns true when the page will reload.
   function clockSeen(srv, t0) {
     if (!(srv > 0) || !(t0 > 0)) return false;
+    // The gap is only known to within half the round trip. A save caught mid-flight by a sleeping computer came back
+    // 40 minutes later and turned a correct clock 22 minutes fast (John, 29 Dec 2026): judge quick answers only.
+    if (Math.abs(realNow() - t0) > CLK_RTT) return false;
     const off = srv - (t0 + realNow()) / 2, want = Math.abs(off) >= CLK_MAX ? Math.round(off) : 0;
     if (Math.abs(want - clkOff) < CLK_MAX) return false;
     try { localStorage.setItem('lh_clk', String(want)); } catch (e) { return false; }
@@ -4898,7 +4901,7 @@
         // v142 hotfix: a Hardcore hero saved from another device shows here too, and loads without the new-run warning.
         if (!HCS && !h && CL && signedIn()) (async () => { try {
           const tok = await idToken(); if (!tok) return;
-          const r = await fetch(CL.api.replace(/\/$/, '') + '/save?hc=1&peek=1', { headers: { Authorization: tok } });
+          const r = await authFetch(CL.api.replace(/\/$/, '') + '/save?hc=1&peek=1', { headers: { Authorization: tok } });
           if (r.status !== 200) return;
           hcok = true; try { localStorage.setItem('lh_hcok', '1'); } catch (e) {}
           const b = md.querySelector('#sl-h'); if (!b) return;
@@ -5641,6 +5644,16 @@
     try { takeTokens(await cognito('InitiateAuth', { AuthFlow: 'REFRESH_TOKEN_AUTH', AuthParameters: { REFRESH_TOKEN: sess.refresh } })); return sess.id; }
     catch (e) { if (e.code === 'NotAuthorizedException') { sess = null; storeSess(); paintAccount(); } return null; }
   }
+  // Every signed-in call goes through here. A 401 means the sign-in ran out sooner than this device thought (its clock
+  // moved), so renew it once and send the call again. Before, chat and cloud saves failed until the device's own
+  // expiry time came round (John, 29 Dec 2026). The server refuses a 401 before doing anything, so nothing runs twice.
+  async function authFetch(url, opt) {
+    const r = await fetch(url, opt), used = opt.headers.Authorization;
+    if (r.status !== 401 || !signedIn()) return r;
+    if (sess.id === used) sess.exp = 0;
+    const tok = await idToken(); if (!tok || tok === used) return r;
+    return fetch(url, Object.assign({}, opt, { headers: Object.assign({}, opt.headers, { Authorization: tok }) }));
+  }
   // v153: keep = the page is closing or going to the background. A keepalive request still reaches the server after the
   // tab closes or a phone freezes the page (browsers allow up to 64 KB for it), so the last minute of play is not left behind.
   async function api(method, body, path, keep) {
@@ -5649,8 +5662,8 @@
     const url = CL.api.replace(/\/$/, '') + hcq(path || '/save'), opt = { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: js };
     let r;
     // a browser that refuses keepalive here (an older one, before the CORS check) sends it the usual way instead
-    if (keep && js && js.length < KEEP_MAX) { try { r = await fetch(url, Object.assign({ keepalive: true }, opt)); } catch (e) { r = null; } }
-    if (!r) r = await fetch(url, opt);
+    if (keep && js && js.length < KEEP_MAX) { try { r = await authFetch(url, Object.assign({ keepalive: true }, opt)); } catch (e) { r = null; } }
+    if (!r) r = await authFetch(url, opt);
     if (r.status === 404) return null;
     if (r.status === 409 && !path) { const j = await r.json().catch(() => ({})); if (j.error === 'reset') playerReset(); if (j.error === 'moved') elsewhere(); if (j.error === 'held') heldSave(); if (j.error === 'hcback' || j.error === 'hcslot') heldSave(j.error); }
     if (!r.ok) throw new Error('cloud ' + r.status);
@@ -5752,7 +5765,7 @@
   async function hcServerOk() {
     try {
       const tok = await idToken(); if (!tok) return null;
-      const r = await fetch(CL.api.replace(/\/$/, '') + '/save?hc=1&peek=1', { headers: { Authorization: tok } });
+      const r = await authFetch(CL.api.replace(/\/$/, '') + '/save?hc=1&peek=1', { headers: { Authorization: tok } });
       const j = await r.json().catch(() => ({}));
       return (r.ok || r.status === 404) ? j.hc === 1 : null;
     } catch (e) { return null; }
@@ -6147,7 +6160,7 @@
   let prof = null, warList = null, warAt = 0;
   async function papi(method, path, body) {
     const tok = await idToken(); if (!tok) throw Object.assign(new Error('Sign in first.'), { code: 'auth' });
-    const r = await fetch(CL.api.replace(/\/$/, '') + hcq(path), { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await authFetch(CL.api.replace(/\/$/, '') + hcq(path), { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error || ('server ' + r.status)), { code: j.error || r.status });
     return j;
@@ -7032,7 +7045,7 @@
   }
   async function adminApi(method, path, body) {
     const tok = await idToken(); if (!tok) throw new Error('Sign in first.');
-    const r = await fetch(CL.api.replace(/\/$/, '') + path, { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await authFetch(CL.api.replace(/\/$/, '') + path, { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.status === 403 ? 'This account is not an admin.' : j.error === 'self' ? 'You cannot ban yourself.' : j.error === 'player' ? 'That player has not played since bans were added, so their account cannot be found yet.' : j.error === 'name' ? 'The name you typed does not match the hero.' : 'The server said no (' + r.status + ').');
     return j;
@@ -7503,7 +7516,7 @@
   const roomKey = () => chat.ch + (chat.ch === 'party' ? ':' + (chat.leader || 'mine') : '');
   async function chatCall(method, path, body) {
     const tok = await idToken(); if (!tok) throw Object.assign(new Error('signed out'), { status: 401 });
-    const r = await fetch(CL.api.replace(/\/$/, '') + hcq(path), { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await authFetch(CL.api.replace(/\/$/, '') + hcq(path), { method, headers: { Authorization: tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error || 'chat'), { status: r.status, code: j.error });
     return j;

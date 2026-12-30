@@ -19,6 +19,8 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 ## Hotfix after v193: empty floor after a clock ran ahead (John, 29 Dec 2026: "creatures aren't loading for me")
 
 - John's save had `foeGap` (when the next foe steps up) 19 minutes in the future, with `pip.avg.at` and `forge.at` ahead by the same amount: it had been played while a clock ran fast. Nothing spawned and taps did nothing until real time caught up. `tick` now drops any gap over `FOE_GAP_MAX` (5 s; real gaps are 3 s at most).
+- Root cause: `clockSeen` guessed the server clock from the middle of the save request. A request that stalls (most likely the Mac slept mid-save) gives a gap of up to half the stall, so a correct clock was "corrected" about 22 minutes fast until the next save undid it (`lh_clk` back to 0). Answers slower than `CLK_RTT` (20 s) are now ignored.
+- Same cause, second symptom (John: chat said "Message not sent"): the sign-in's expiry (`sess.exp`) was stamped on the fast clock, so for about 21 minutes the game sent a dead token to chat, cloud saves and everything else. All signed-in calls now go through `authFetch`, which renews the sign-in once on a 401 and resends. Use it for any new signed-in call. Test: tests/ui/clock.ui.js.
 - To look at a player's own save without starting a second game: open `/version.json` on the game's domain and read `localStorage['lanternhold.save.v1']`.
 - Test: tests/foegap.test.js.
 
