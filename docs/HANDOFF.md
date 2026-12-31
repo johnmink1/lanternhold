@@ -6,6 +6,12 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix 31 Dec 2026 UTC: camp tip and feat count (Kyvia, Discord)
+
+- The camp's "Next to join the fire" tip (`nextCompanion`) names only story companions whose chapter is still to come (or who wait at a full campfire), not ones you let go.
+- The feat count on Codex > Records, the Dashboard and the profile now counts what the list shows, keepsakes included (`featsGot`). `L.featCount` still leaves keepsakes out: it drives the +1% bonus and the public count.
+- Test: tests/ui/nextjoin.ui.js.
+
 ## Hotfix 31 Dec 2026 UTC: the "go back" guardian quest and Captain of the Company (Kyvia, Discord 30 Dec 2026)
 
 - Quest `oldguard` now names its floors ("Go back and defeat 3 guardians on floors 5–270"). `qBack` = 30 before your deepest, never under 10: after a Rekindle the quest could not be finished until floor 41. Quest texts can now take the save as a second argument, `t: (q, s)`; `s` can be missing.
