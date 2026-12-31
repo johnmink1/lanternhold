@@ -6,6 +6,17 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v206 (31 Dec 2026, HELD for the next bundled update): better alliance sets (Kyvia; John picked "Build it with the trade")
+
+- Kyvia, Discord 31 Dec: alliance sets are weaker than region ("boss") sets. True: 18% base against 22%, 2-piece 25% against 39-52%, 4-piece 60% against 77-93%, limited to one armor weight, and no healing on a Healer.
+- Now: `gearPct` gives `aset` pieces `RSET_PCT`, `usersOf` lets any class wear them, `asetBonus` adds healing at 4 pieces on a Healer. The +60% stays.
+- Four pieces of one alliance on anyone seated (not a borrowed hero) is a party buff, `asetParty(s)`: 15% less damage taken (`ASET_GUARD`, in `soak`) and 5% more dealt (`ASET_PDPS`, in `partyMult`). One set counts. `buildCard` divides it out, so a borrowed hero does not carry it.
+- Trade: `asetTrade(s, region, slot)` takes `ASET_TRADE` (25) spares, lowest item level first, for one region piece from floor 311 on whose guardian was reached (`asetOffers`). Not spare: worn, locked, upgraded, in a loadout, tier X enchant. Opened from any alliance piece's card (`tradeModal`).
+- Measured on guardians, floors 320 to 400, everyone in the region set = 100: before, a hero in Roadworn did 79 damage at floor 320, and the set did nothing on a Tank or Healer companion. After: 105 damage and 110 to 118 survival on a Tank or Healer companion; 85 to 98 damage on the hero, so a damage region set stays better there. A healing party buff made no measurable difference, so there is none. The trade makes a full region set take about 25% fewer guardians (Nexus expedition pieces not counted).
+- `mergeKey` now includes `aset`: pieces of two alliances could merge before.
+- Server: `infra/deploy/v206/server.sh` (save Lambda, Hall of Fame gear rating counts `aset` at 22%). NOT RUN, John's CloudShell. It contains v193's rank check too, so it replaces `v193/ranks.sh` if that was never run. Before or after the game ships.
+- Tests: tests/allyset.test.js, tests/ui/allytrade.ui.js.
+
 ## Hotfix 31 Dec 2026 UTC: camp tip and feat count (Kyvia, Discord)
 
 - The camp's "Next to join the fire" tip (`nextCompanion`) names only story companions whose chapter is still to come (or who wait at a full campfire), not ones you let go.

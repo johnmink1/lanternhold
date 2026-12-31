@@ -1581,7 +1581,7 @@
     if (!s.party || !s.party.includes('you')) return 0;
     return (LEAD[heroCls(s)] || 0) * Math.max(0, Math.min(1, ((s.maxFloorEver || 1) - LEAD_FROM) / (LEAD_FULL - LEAD_FROM)));
   }
-  function partyMult(s) { return (1 - hunger(s)) * (1 + leadBonus(s)) * (1 + songVal(s, 'pdps')) * friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + petVal(s, 'pdps') + fishVal(s, 'pdps')) * (1 + titleVal(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)); }
+  function partyMult(s) { return (1 - hunger(s)) * (1 + (asetParty(s) ? ASET_PDPS : 0)) * (1 + leadBonus(s)) * (1 + songVal(s, 'pdps')) * friendMult(s) * keeperMult(s) * emberMult(s) * npBonus(s) * (1 + masteryVal(s, 'dps')) * (1 + kup(s, 'edge')) * (1 + FEAT_PER * featCount(s)) * (1 + relicVal(s, 'crown')) * sidePerk(s, 'dps') * (1 + campBonus(s, 'dps')) * (1 + sk(s, 'pdps')) * (1 + petVal(s, 'pdps') + fishVal(s, 'pdps')) * (1 + titleVal(s, 'pdps')) * (1 + curioColl(s) + renoVal(s, 'dps') + (fxOnW(s, 'g0') ? 0.05 : 0) + (fxOnW(s, 'xstar') ? 0.05 : 0)); }
   // Your own hero hits harder as a tank or healer, so every class can carry a run at a similar pace.
   const HERO_DPS = { tank: 3, healer: 5, paladin: 2, bard: 1.5 };
   // ---------- the Bard's songs (v199) ----------
@@ -3879,7 +3879,7 @@
   }
   const classLocked = it => !!(it.set || it.wb != null || it.gob || it.rar === 'goblin');
   // Which classes can use an item: null means everyone.
-  const usersOf = it => classLocked(it) ? [it.cls] : it.rset != null || (it.pw && RECIPE_BY[it.pw] && !RECIPE_BY[it.pw].cls) ? null : (ITYPES[tyOf(it)] || {}).cls || null; // region sets and any-class recipes fit everyone
+  const usersOf = it => classLocked(it) ? [it.cls] : it.rset != null || it.aset || (it.pw && RECIPE_BY[it.pw] && !RECIPE_BY[it.pw].cls) ? null : (ITYPES[tyOf(it)] || {}).cls || null; // region sets, alliance sets and any-class recipes fit everyone
   const usable = (cls, it) => { const u = usersOf(it); return !u || u.includes(cls); };
   // Old saves used weapon, armor and trinket.
   function normItem(it) {
@@ -4027,7 +4027,7 @@
   // v181: Fine and Rare forged gear carries Epic stats, so its power is not paid for with a weak piece (infra/lambda/save.js
   // still counts them as Fine and Rare for the gear rating on the Hall of Fame).
   const FORGE_AS = { fine: 'epic', rare: 'epic' };
-  const gearPct = it => (it.wb != null ? WB_PCT : it.rset != null ? RSET_PCT : RARITY.find(r => r.id === (it.pw && FORGE_AS[it.rar] || it.rar)).pct) * (1 + 0.03 * it.ilvl) * (1 + 0.2 * it.up);
+  const gearPct = it => (it.wb != null ? WB_PCT : it.rset != null || it.aset ? RSET_PCT : RARITY.find(r => r.id === (it.pw && FORGE_AS[it.rar] || it.rar)).pct) * (1 + 0.03 * it.ilvl) * (1 + 0.2 * it.up);
   // What an item adds, as [label, fraction] pairs.
   function itemStats(it) {
     const p = gearPct(it), w = weightOf(it), out = [];
@@ -4466,7 +4466,7 @@
   // Merging (John, 2026-11-23): two copies of the same item fuse into one a level higher (+1), keeping the higher
   // item level and the better camp-job affix. Every merge can fail and destroy BOTH pieces. The risk climbs with the
   // level you are merging up to; your hero's Luck and Intelligence points shave it down (by up to half).
-  const mergeKey = it => [it.cls, it.slot, tyOf(it), it.rar, it.set || '', it.jset || '', it.rset != null ? it.rset : '', it.pw || ''].join('|');
+  const mergeKey = it => [it.cls, it.slot, tyOf(it), it.rar, it.set || '', it.jset || '', it.rset != null ? it.rset : '', it.aset || '', it.pw || ''].join('|');
   const mergeable = (a, b) => !!a && !!b && a !== b && a.wb == null && b.wb == null && mergeKey(a) === mergeKey(b) && (!a.wr || !b.wr || a.wr === b.wr) && Math.max(a.up, b.up) < UP_MAX;
   function mergeRisk(s, a, b) {
     const to = Math.max(a.up, b.up) + 1, base = Math.min(0.9, 0.08 + 0.06 * (to - 1));
@@ -4570,8 +4570,12 @@
   // ---------- Alliance Legendary sets (roadmap Act IV, built v146) ----------
   // One four-piece set per alliance. From floor ASET_FROM, guardians (and Nexus expeditions) can drop a piece of your
   // own alliance's set. 2 pieces: the alliance's own strength (health, damage, gold or healing; all three a little for
-  // the Unsworn). 4 pieces: +60% damage and health. Bound to the Hold, like region sets.
+  // the Unsworn). 4 pieces: +60% damage and health (and healing on a Healer). Bound to the Hold, like region sets.
+  // v206 (Kyvia, 31 Dec 2026; John picked "Build it with the trade"): pieces have region-set stats and fit any class, a
+  // full set is also a party buff (ASET_GUARD, ASET_PDPS; one set counts), and ASET_TRADE spares buy a chosen region
+  // piece from floor ASET_FROM on. Tested so a hero still does better in a damage region set: tests/allyset.test.js.
   const ASET_FROM = 311, ASET_BOSS = 0.03, ASET_EXP = 0.1, ASET_TWO = 0.25, ASET_FOUR = 0.6;
+  const ASET_GUARD = 0.15, ASET_PDPS = 0.05, ASET_TRADE = 25;
   const ALLY_SETS = {
     covenant: { name: 'The Unbroken Line', word: 'Unbroken', k: 'hp' },
     radiant: { name: 'The Risen Light', word: 'Risen', k: 'dps' },
@@ -4591,9 +4595,33 @@
     for (const k in c) {
       const n = c[k], a = ALLY_SETS[k]; if (n < 2) continue;
       if (a.k === kind || (a.k === 'all' && (kind === 'dps' || kind === 'hp'))) v += a.k === 'all' ? ASET_TWO / 2 : ASET_TWO;
-      if (n >= 4 && (kind === 'dps' || kind === 'hp')) v += ASET_FOUR;
+      if (n >= 4 && (kind === 'dps' || kind === 'hp' || (kind === 'heal' && memberById(id).cls === 'healer'))) v += ASET_FOUR;
     }
     return v;
+  }
+  // Alliance pieces worn by one member: { side: count }.
+  function asetCounts(s, id) {
+    const g = equipped(s, id), out = {};
+    for (const p in g) { const it = itemOf(s, g[p]); if (it && it.aset && ALLY_SETS[it.aset]) out[it.aset] = (out[it.aset] || 0) + 1; }
+    return out;
+  }
+  // The party buff of a full alliance set on anyone seated. A second full set adds nothing.
+  const asetParty = s => fxOnW(s, 'aset4');
+  // The trade: spares are pieces nobody wears that are not locked, upgraded, saved in a loadout or holding a tier X enchant.
+  // The lowest item levels go first.
+  function asetSpares(s) {
+    const lo = new Set(); for (const l of s.loadouts || []) for (const id in (l && l.g) || {}) for (const p in l.g[id]) lo.add(l.g[id][p]);
+    return s.bag.filter(it => it.aset && ALLY_SETS[it.aset] && !it.lk && !it.up && !lo.has(it.uid) && !riftBound(it) && !npOld(s, it) && !wearer(s, it.uid)).sort((a, b) => a.ilvl - b.ilvl);
+  }
+  // Region sets on offer: from floor ASET_FROM on, once you have reached that region's guardian.
+  const asetOffers = s => REGION_SETS.map((_, i) => i).filter(i => i * 10 + 1 >= ASET_FROM && (s.maxFloorEver || 1) >= i * 10 + 10);
+  function asetTrade(s, i, slot, events, rng) {
+    if (!asetOffers(s).includes(i) || !RSET_SLOTS.includes(slot)) return null;
+    const pay = asetSpares(s).slice(0, ASET_TRADE); if (pay.length < ASET_TRADE) return null;
+    const gone = new Set(pay.map(it => it.uid)), it = rollEnch({ uid: Date.now().toString(36) + (uidSeq++), cls: heroCls(s) || 'tank', slot, rar: 'set', rset: i, ilvl: npIlvl(s, i * 10 + 10), up: 0, t: npT(s) }, rng || Math.random);
+    s.bag = s.bag.filter(x => !gone.has(x.uid)); s.bag.push(it);
+    s.lore['rset_' + i] = Date.now(); if (i < REGIONS) masteryMark(s, i, 4, events);
+    return { item: it, paid: pay };
   }
   // Legendary set pieces worn by one member: { bossIndex: count }, and the bonus they give one stat.
   function wbCounts(s, id) {
@@ -5204,7 +5232,7 @@
   function buildCard(s) {
     if (!s.hero || !lvl(s, 'you')) return null;
     const f = friendMult(s) * keeperMult(s), fed = 1 - hunger(s); // your own hunger stays home: the party you visit has its own
-    return { d: steadyDps(s, 'you') / f / fed / (1 + leadBonus(s)) / (1 + songVal(s, 'pdps')), h: maxHpOf(s, 'you') / fed, hl: CLASSES[heroCls(s)] && CLASSES[heroCls(s)].heal ? healPerSec0(s, 'you') / f / pathHeal(s) : 0, pc: pierceOf(s, 'you'), t: npTier(s) };
+    return { d: steadyDps(s, 'you') / f / fed / (1 + leadBonus(s)) / (1 + songVal(s, 'pdps')) / (1 + (asetParty(s) ? ASET_PDPS : 0)), h: maxHpOf(s, 'you') / fed, hl: CLASSES[heroCls(s)] && CLASSES[heroCls(s)].heal ? healPerSec0(s, 'you') / f / pathHeal(s) : 0, pc: pierceOf(s, 'you'), t: npTier(s) };
   }
   // A newer card or level for a hero already in your party (from the Players Guild). The game asks for fresh cards
   // every GUEST_REFRESH and on each camp return (John, 26 Nov 2026: no more dismiss and re-invite to update them).
@@ -6016,7 +6044,7 @@
     if (m.cls === 'tank' && abilityActive(s, t, now)) dmg *= wallK(s, t);
     dmg *= 1 - Math.min(0.5, sk(s, 'guard') + wearVal(s, t, 'guard'));
     dmg *= (1 - fxOn(s, 'shield', now)) * (1 - petFx(s, 'stone', now));
-    dmg *= (1 - songNow(s, 'guard', now)) * (1 - palGuard(s));
+    dmg *= (1 - songNow(s, 'guard', now)) * (1 - palGuard(s)) * (1 - (asetParty(s) ? ASET_GUARD : 0));
     return dmg * (1 + hazCut(s, t, 'crush'));
   }
   function hurtHero(s, t, dmg, now, events) {
@@ -7192,13 +7220,13 @@
   const curiosOf = s => s.curios || (s.curios = {});
   const curioCount = s => CURIOS.filter(c => curiosOf(s)[c.id]).length;
   const curioColl = s => { const n = curioCount(s); return n * CURIO_PER + (n >= CURIOS.length ? CURIO_ALL : 0); };
-  // What every Curio and Gilded ring worn by the seated party adds, cached for a second (critChance and friends run per hit).
+  // What every Curio, Gilded ring and full alliance set (aset4) worn by the seated party adds, cached for a second (critChance and friends run per hit).
   const wornFx = new WeakMap();
   function fxSet(s) {
     const t = Math.floor((s.clock || Date.now()) / 1000), c = wornFx.get(s);
     if (c && c.t === t && c.g === s.gear && c.n === s.bag.length) return c.v;
-    const v = {}, by = {}; for (const it of s.bag) if (it.cu || it.gr != null) by[it.uid] = it;
-    for (const id of s.party) if (id) { const g = equipped(s, id); for (const p in g) { const it = by[g[p]]; if (!it) continue; if (it.cu) v[it.cu] = 1; if (it.gr != null) v['g' + it.gr] = 1; } }
+    const v = {}, by = {}; for (const it of s.bag) if (it.cu || it.gr != null || it.aset) by[it.uid] = it;
+    for (const id of s.party) if (id) { const g = equipped(s, id), n = {}; for (const p in g) { const it = by[g[p]]; if (!it) continue; if (it.cu) v[it.cu] = 1; if (it.gr != null) v['g' + it.gr] = 1; if (it.aset && (n[it.aset] = (n[it.aset] || 0) + 1) >= 4 && !isGuest(s, id)) v.aset4 = it.aset; } }
     wornFx.set(s, { t, g: s.gear, n: s.bag.length, v }); return v;
   }
   const fxOnW = (s, k) => !!(s && s.bag && s.party && fxSet(s)[k]);
@@ -8193,7 +8221,8 @@
     add('ench', 'Enchants on worn gear', 'dust', Object.keys(en).filter(k => PERK_KEY[k]).map(k => st(k, en[k])));
     const cc = curioCount(s), worn = CURIOS.concat([XSTAR]).filter(q => fxOnW(s, q.id));
     add('gear', 'Gear, curios and rings', 'bag', [st('gold', gearGold(s), null, 'From gear')].concat(cc ? [st('pdps', curioColl(s), 'Curio collection', cc + ' of ' + CURIOS.length + ' found')] : [])
-      .concat(worn.map(q => ({ n: q.name, t: q.fx }))).concat(GG_RINGS.map((g, i) => fxOnW(s, 'g' + i) ? { n: g.name, t: g.fx } : null)));
+      .concat(worn.map(q => ({ n: q.name, t: q.fx }))).concat(GG_RINGS.map((g, i) => fxOnW(s, 'g' + i) ? { n: g.name, t: g.fx } : null))
+      .concat(asetParty(s) ? [st('pdps', ASET_PDPS, 'Alliance set', 'Four pieces worn'), { n: 'Alliance set', t: 'The party takes ' + Math.round(ASET_GUARD * 100) + '% less damage' }] : []));
     const tl = TONICS.concat(XTONICS).filter(x => s.tonic && (s.tonic[x.id] || 0) > now).map(x => ({ n: x.name, d: 'Ends in ' + Math.ceil((s.tonic[x.id] - now) / 60000) + ' min', k: x.k, v: x.v, u: '%' }));
     if (surgeOn(s)) tl.push(st('gold', SURGE_FX.gold, 'Lantern Surge', 'Gold'), st('xp', SURGE_FX.xp, 'Lantern Surge', 'Hero XP'));
     if (mercyXpOn(s, now)) tl.push(st('xp', RESCUE_FX.xp, 'Mercy Corps rescue', 'Hero XP'));
@@ -8218,7 +8247,7 @@
     TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
-    FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, rollAllySet, asetBonus, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
+    FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, ASET_GUARD, ASET_PDPS, ASET_TRADE, rollAllySet, asetBonus, asetCounts, asetParty, asetSpares, asetOffers, asetTrade, RSET_SLOTS, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npMythics, npEarly, npFoeTier, canRejoin, rejoinStory,
