@@ -1,4 +1,4 @@
-/* lh-build 202612310104 */
+/* lh-build 202612310111 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3273,10 +3273,10 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 @keyframes petUrge{to{transform:scale(1.18);box-shadow:0 0 20px var(--pc)}}
 @media (max-width:700px){.petatk{left:calc(1.5% + 50px)}}
 @media (prefers-reduced-motion:reduce){.petwalk.petleap,.petatk.urge{animation:none}}
-.petcard .patk{display:flex;gap:5px;align-items:flex-start}.petcard .patk svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--rc)}.petcard .patk b{font-size:inherit}
+.pbody .patk{display:flex;gap:5px;align-items:flex-start}.pbody .patk svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--rc)}.pbody .patk b{font-size:inherit}
 .pgslots{display:flex;gap:7px;margin:5px 0 2px}
 .pgslot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:64px;padding:5px 2px 3px;border-radius:9px;border:1.5px solid var(--rc,#594535);background:#1a120c;cursor:pointer}
-.pgslot svg{width:32px;height:32px}.pgslot.empty{border-style:dashed;padding-top:39px}.pgslot i{position:absolute;top:2px;right:4px;font:700 11.5px Inter,sans-serif;color:#f5c242}.pgslot small{font-size:12px}
+.pgslot svg{width:32px;height:32px}.pgslot.empty{border-style:dashed}.pgslot.empty svg{opacity:.28;filter:grayscale(1)}.pgslot i{position:absolute;top:2px;right:4px;font:700 11.5px Inter,sans-serif;color:#f5c242}.pgslot small{font-size:12px}
 .pgrow{display:flex;gap:10px;padding:9px 10px;border:1px solid var(--line2);border-radius:9px;background:var(--bg2);margin-top:7px}.pgrow.on{border-color:var(--rc)}
 .pgrow small.short{color:#ff9d8a}.pgacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pghead{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.pghead small{color:var(--muted)}
 @keyframes pethop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.08,.94)}70%{transform:translateY(0) scale(1.06,.92)}100%{transform:translateY(0) scale(1)}}
@@ -3290,6 +3290,20 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 .nest b{font-size:14px;color:var(--rc,var(--text))}.nest small{color:var(--muted);font-size:12.5px}
 .nest .qbar{width:100%}
 .nest .linkbtn{color:var(--gold);font-size:inherit;padding:6px 4px;margin:-6px -4px}
+/* v202 pet screen: tabs, kind buttons, one line a pet */
+.hatchery .ewtabs{margin-top:8px}.hatchery .ewtabs button{min-height:38px}
+.pbody b{color:var(--rc);font-size:15px}.pbody small{color:var(--muted);font-size:12.5px}
+.petkinds{display:flex;gap:5px;margin:8px 0}.petkinds button{flex:1 1 0;min-width:0;height:52px;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:9px;border:1.5px solid var(--line);background:var(--bg2);color:var(--text);cursor:pointer}
+.petkinds button.on{border-color:var(--gold);background:var(--panel2)}.petkinds button:disabled{opacity:.35;cursor:default}.petkinds img{height:26px;max-width:100%;object-fit:contain}.petkinds b{font:700 13px/26px Inter,sans-serif}.petkinds small{font-size:12px;color:var(--muted)}
+.pettools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:8px 0}.pettools label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-left:auto}
+.pettools select,.pgrow1{height:38px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2);color:var(--text);font:600 13px Inter,sans-serif}.pgrow1{cursor:pointer}.pgrow1.on{border-color:var(--gold);background:var(--panel2)}.pgrow1 small{color:var(--muted)}
+.petrows{display:flex;flex-direction:column;gap:6px}.petrow{border:1px solid var(--line);border-left:3px solid var(--rc,#5f4a3a);border-radius:10px;background:var(--bg2)}.petrow.open{border-color:var(--rc)}.petrow .pbody{padding:2px 10px 10px}
+.prtop{display:flex;align-items:center;gap:6px;padding-right:8px}.prmain{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:7px 4px 7px 8px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}.prmain>img{flex:none;width:42px;height:42px;object-fit:contain}
+.prtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.prtx b{color:var(--rc);font-size:14px}.prtx b em{font:700 11px/16px Inter,sans-serif;padding:0 6px;border-radius:8px;border:1px solid var(--gold);color:var(--gold);white-space:nowrap;display:inline-block;vertical-align:1px}.prtx small{color:var(--muted);font-size:12.5px}
+.prbar{display:flex;align-items:center;gap:4px}.prbar .qbar{flex:1;height:4px;margin:0 4px 0 0}.pip{width:9px;height:9px;border-radius:3px;border:1px solid var(--line2)}.pip[class*="r-"]{background:var(--rc);border-color:var(--rc)}
+.plinks{display:flex;gap:18px;margin-top:4px}.plinks .linkbtn{color:var(--gold);font-size:13px;padding:8px 0}
+.hxmsg{position:sticky;bottom:0;margin:10px 0 0;z-index:3}
+@media (max-width:520px){.hatchsheet .maphead small{display:none}.pbody .btn.small{padding-left:9px;padding-right:9px}.petcard .pimg{width:60px;height:60px}}
 /* Links nobody styled were the browser's dark blue, unreadable on the dark panels. :where() lets any other rule win. */
 :where(a[href]){color:var(--gold)}
 .nest.ready{border-color:var(--rc,var(--gold));box-shadow:0 0 14px color-mix(in srgb,var(--rc,#f5c242) 35%,transparent)}
@@ -3305,13 +3319,14 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 .egg{position:relative}.egg em{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:0 6px;border-radius:8px;background:var(--gold);color:#33251b;font:700 11px/16px Inter,sans-serif}.eggrow{padding-top:7px}.hxpick .eggneed{color:var(--gold)}
 .egg img{width:36px;height:auto}.egg small{font-size:11px;color:var(--rc)}
 .pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.petcard{display:flex;gap:10px;background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--rc,#5f4a3a);border-radius:12px;padding:10px;min-width:0}
+.petcard{display:flex;flex-direction:column;gap:8px;background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--rc,#5f4a3a);border-radius:12px;padding:10px;min-width:0}
 .petcard.walking{border-color:var(--rc);box-shadow:0 0 12px color-mix(in srgb,var(--rc) 25%,transparent)}
-.petcard .pimg{flex:none;width:84px;height:84px;display:grid;place-items:end center;border-radius:10px;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--rc) 22%,transparent),transparent 70%)}
+.pchead{display:flex;gap:10px;align-items:center}.pchead>div:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.petcard .pchead small.good{color:var(--good,#8fcf6a);font-weight:700}
+.petcard .pimg{flex:none;width:72px;height:72px;display:grid;place-items:end center;border-radius:10px;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--rc) 22%,transparent),transparent 70%)}
 .petcard .pimg img{height:auto}
-.petcard .pbody{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
-.petcard b{color:var(--rc);font-size:15px}.petcard small{color:var(--muted);font-size:12.5px}.petcard .pfx{color:var(--text)}.petcard .paura{display:flex;align-items:center;gap:5px}.petcard .paura svg{flex:none;width:14px;height:14px;color:var(--rc)}
-.petcard .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pbody{min-width:0;display:flex;flex-direction:column;gap:3px}
+.petcard b{color:var(--rc);font-size:15px}.petcard small{color:var(--muted);font-size:12.5px}.pbody .pfx{color:var(--text)}.pbody .paura{display:flex;align-items:center;gap:5px}.pbody .paura svg{flex:none;width:14px;height:14px;color:var(--rc)}
+.pbody .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .petlog{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .plrow{display:flex;align-items:center;gap:6px}.plk{width:96px;font-size:13px;color:var(--muted);flex:none}
 .plc{width:40px;height:40px;border-radius:9px;border:2px solid var(--rc);display:grid;place-items:center;background:var(--bg2);opacity:.9}

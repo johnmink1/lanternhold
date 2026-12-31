@@ -12,6 +12,18 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Captain of the Company counted only companions with you or in `s.gone`, and hiring clears `gone`, so sending a hire back lowered the count. `metComps` counts everyone ever met (with you, sent away, on the bench, or their story chapter seen); `checkTitles` notes them in `s.ttl.met`, kept through Rekindle and NP+. The Full Roster feat also accepts it.
 - Tests: tests/questfresh.test.js, tests/titles.test.js.
 
+## v202 (draft, 31 Dec 2026): a tidier Hatchery (Kyvia, 30 Dec 2026: no way to sort pets, gear is messy to equip, "a visual mess of one long scroll"; John: "that interface really does need to be cleaned up and easy")
+
+Display and convenience only: no change to pets, odds, bonuses or the save's shape. The sort is remembered on the device (`lh_petsort`).
+
+- **Tabs** (`HX.tab`): Pets, Eggs (nests, eggs, egg kinds), Gear, Pet Log. It opens on Eggs when an egg is ready or there are no pets yet, else on Pets. The dot on Eggs counts ready eggs, or 1 when a nest is free and an egg waits.
+- **Pets tab**: the walking pet in full, then the rest one line each (`petRowHtml`); a tap opens `petBody` in place. Kind buttons, "Not grown yet", and a sort (`PET_SORT`). The "Pet Log" mark = that kind and rarity was never grown (`petNeeded`).
+- **Best gear** (`pgBest`, `wearPetBest` in core.js): the strongest pieces, Mythic set bonuses counted, from loose gear and other pets of the same kind. Gear is still worn per pet.
+- Smaller screens (an egg, a gear slot, a name) open at the top and Back returns to the same spot (`sub` and `paint` in `openHatchery`).
+- **Measured** with 24 pets and 27 pieces of gear: the window was 10,368 px tall on an iPhone 13 and is now 2,489; 7,949 on desktop, now 2,254. Words on it: 1,398, now 361.
+- Hotfix before it (#242, live 31 Dec): the Pet Log counted an unhatched egg as an owned pet. `petLog` now has `egg` apart from `have`, and `eggNeed` marks eggs the Pet Log still needs.
+- Tests: tests/pets.test.js, tests/petatk.test.js, tests/ui/petlist.ui.js, tests/ui/hatchery.ui.js.
+
 ## v201 (shipped 31 Dec 2026 UTC, PR #239): Paladins, Rangers and Bards for hire (John, 30 Dec 2026: "make paladin, bard and ranger available as NPC's for the party and add them to the pool"; hiring is for "everyone, but the only way to play as them is buy buying them with sigils")
 
 Client only: the v199 server step already knows the three classes.

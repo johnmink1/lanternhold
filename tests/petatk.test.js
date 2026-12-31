@@ -54,4 +54,14 @@ for (const f of [1, 51, 101, 151, 231]) T.ok(near(L.pgOdds(f).reduce((a, b) => a
 { const s = mk('ember'); wear(s, true, 3, 'rare'); s.story.seen.act1 = 1; s.np = 0; L.startNP(s, 1, now, true); T.ok(L.petGearOf(s).length === 3 && L.pgWorn(s, s.pets.list[0], 'collar'), 'pet gear stays through NP+'); }
 { const go = (np, atk) => { const s = mk('gild', 'common', { floor: 50 }); s.np = np; s.maxFloor = s.maxFloorEver = 400; s.foe.boss = true; s.foe.gbT = 0; s.lantern = 0; let q = now; const ev = [], r = rng(3); for (let i = 0; i < 160; i++) { q += 100; L.tick(s, 0.1, q, r, ev); if (atk && i === 100) L.petAttack(s, q, r, ev); if (!s.foe || !s.foe.boss) break; } return { l: s.lantern, k: ev.filter(e => e.type === 'gbeast').map(e => e.k).join() }; };
   const a = go(4), b = go(5), c = go(5, true), d = go(10); T.ok(a.k === '', 'no beast at NP+4'); T.ok(b.k === 'warn,bit' && near(b.l - a.l, 4, 0.05), 'NP+5: it takes 4 s (' + (b.l - a.l).toFixed(1) + ')'); T.ok(c.k === 'warn,gone' && near(c.l, a.l, 0.05), 'a pet attack chases it off'); T.ok(near(d.l - a.l, 9, 0.05), 'NP+10: 9 s'); }
+// v202 Best gear (Kyvia, 30 Dec 2026: gear is worn per pet, so equipping is messy)
+{ const s = mk('ember', 'legend', { x: 2e6 }), P = s.pets, G = (id, o) => Object.assign({ id, k: 'ember', s: 'collar', r: 'rare', up: 0 }, o), ids = () => L.pgBest(s, 'p1').map(g => g.id).sort().join();
+  P.list.push({ id: 'p2', k: 'ember', r: 'rare', name: 'B', g: 1e9, x: 2e6, w: { harness: 'h1' } }, { id: 'p3', k: 'stone', r: 'rare', name: 'C', g: 1e9, x: 2e6, w: { charm: 'f1' } }, { id: 'p4', k: 'frost', r: 'common', name: 'I', g: 0 });
+  P.gear = [G('c1'), G('c2', { r: 'epic' }), G('c3', { k: 'stone', r: 'mythic' }), G('h1', { s: 'harness' }), G('f1', { k: '', fg: 1, s: 'charm', r: 'mythic' })];
+  T.ok(ids() === 'c2,h1', 'best gear: strongest that fits, also off a pet of the same kind, not another kind’s forged piece (' + ids() + ')');
+  T.ok(L.wearPetBest(s, 'p1') === 2 && !P.list[1].w.harness && P.list[2].w.charm === 'f1' && ids() === '', 'worn once, then nothing better');
+  T.ok(L.pgBest(s, 'p4').length === 0 && L.pgBest(s, 'zz').length === 0, 'none for a festival pet or no pet');
+  P.list[0].x = 0; P.gear.push(G('m1', { r: 'mythic' })); T.ok(ids() === '', 'not above its pet level'); P.list[0].x = 2e6;
+  P.gear = [G('m1', { r: 'mythic' }), G('m2', { r: 'mythic', s: 'harness' }), G('m3', { r: 'mythic', s: 'charm' }), G('l1', { r: 'legend', up: 10, s: 'harness' })]; P.list[0].w = { collar: 'm1', harness: 'm2', charm: 'm3' };
+  T.ok(ids() === '', 'does not break a Mythic set for a slightly bigger number'); }
 process.exit(T.done() ? 1 : 0);

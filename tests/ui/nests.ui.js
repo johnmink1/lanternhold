@@ -9,7 +9,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
   s.pets = { first: now, n: 20, got: {}, walk: 'p1', eggs: [{ id: 'e5', k: 'ember', r: 'common', at: now }, { id: 'e6', k: 'ember', r: 'common', at: now }],
     nest: [{ id: 'e8', k: 'ember', r: 'fine', at: now, warm: now, done: now + 3 * 36e5 }], list: [{ id: 'p1', k: 'ember', r: 'common', name: 'Drakeling', g: 7200, at: now }] };
   return s; };
-const open = async pg => { await pg.evaluate(() => { const x = document.querySelector('#hx-x'); if (x) x.click(); const b = document.createElement('button'); b.dataset.hold = 'hatch'; document.getElementById('townbox').appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(500); };
+const open = async pg => { await pg.evaluate(() => { const x = document.querySelector('#hx-x'); if (x) x.click(); const b = document.createElement('button'); b.dataset.hold = 'hatch'; document.getElementById('townbox').appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(500); await pg.evaluate(() => document.querySelector('[data-hxtab=eggs]').click()); };
 // WCAG contrast of an element's text on the darkest-to-lightest panel colour behind it.
 const contrast = pg => pg.evaluate(() => { const el = document.querySelector('[data-unnest]'), rgb = c => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
   let b = el; while (b && !rgb(getComputedStyle(b).backgroundColor)[3]) b = b.parentElement;

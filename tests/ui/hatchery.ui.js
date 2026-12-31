@@ -23,16 +23,19 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     const hb = await pg.evaluate(() => { const b = document.querySelector('#townbox [data-hold=hatch]'); return b ? b.textContent : ''; });
     T.ok(/Hatchery\s*1/.test(hb), `${size}: Hold has a Hatchery button with 1 egg ready (${hb})`);
     await pg.evaluate(() => document.querySelector('#townbox [data-hold=hatch]').click()); await pg.waitForTimeout(800);
-    const h = await pg.evaluate(() => { const m = document.getElementById('modal'), b = document.getElementById('hatchbody'); return { txt: m.textContent, nests: b.querySelectorAll('.nest').length, eggs: b.querySelectorAll('.egg').length, pets: b.querySelectorAll('.petcard').length, imgs: [...b.querySelectorAll('img')].filter(i => !i.naturalWidth).length, wide: b.scrollWidth > b.clientWidth + 2 }; });
+    // v202: four tabs. It opens on Eggs because one is ready.
+    const h = await pg.evaluate(() => { const m = document.getElementById('modal'), b = document.getElementById('hatchbody'), o = { on: b.querySelector('.ewtabs .on').textContent, txt: '', wide: false, imgs: 0 }, look = () => { o.txt += m.textContent; o.wide = o.wide || b.scrollWidth > b.clientWidth + 2; o.imgs += [...b.querySelectorAll('img')].filter(i => i.complete && !i.naturalWidth).length; }, tab = k => b.querySelector('[data-hxtab=' + k + ']').click();
+      look(); o.nests = b.querySelectorAll('.nest').length; o.eggs = b.querySelectorAll('.egg').length; tab('pets'); look(); o.pets = b.querySelectorAll('.petcard,.petrow').length; tab('gear'); look(); tab('log'); look(); tab('eggs'); return o; });
+    T.ok(/Eggs/.test(h.on), `${size}: opens on Eggs when one is ready (${h.on})`);
     T.ok(h.nests === 2 && h.eggs === 3 && h.pets === 3, `${size}: 2 nests (one locked), 3 eggs, 3 pets (${h.nests}/${h.eggs}/${h.pets})`);
     T.ok(!h.imgs, `${size}: every pet and egg picture loads (${h.imgs} broken)`);
     T.ok(!h.wide, `${size}: nothing runs off the side`);
-    T.ok(/Hatch it/.test(h.txt) && /Walking with you/.test(h.txt) && /Second nest/.test(h.txt) && /Pet Log · 1 of 30 grown/.test(h.txt), `${size}: window texts`);
+    T.ok(/Hatch it/.test(h.txt) && /Walking with you/.test(h.txt) && /Second nest/.test(h.txt) && /1 of 30 grown · \+0.3%/.test(h.txt), `${size}: window texts`);
     T.ok(!/\bLevel\b/.test(h.txt), `${size}: no bare "Level"`);
     if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/hatchery-' + size + '.png', fullPage: false });
     if (process.env.SHOTS) { await pg.evaluate(() => { document.querySelectorAll('#hatchbody details').forEach(d => d.open = true); const b = document.getElementById('modalbody'); b.scrollTop = b.scrollHeight; }); await pg.waitForTimeout(200); await pg.screenshot({ path: process.env.SHOTS + '/hatchery-log-' + size + '.png' }); await pg.evaluate(() => document.querySelectorAll('#hatchbody details').forEach(d => d.open = false)); }
     // Kyvia, 30 Dec 2026: eggs are not owned pets, and a needed egg says so before it can be scrapped
-    { const e = await pg.evaluate(() => { const c = [...document.querySelectorAll('.petlog .plc')], f = t => { const x = c.find(i => i.title.startsWith(t)); return x.className + '|' + x.title; }; const o = { egg: f('Legendary Glow-newt'), pet: f('Rare Lantern-moth'), need: document.querySelectorAll('.egg em').length }; document.querySelector('[data-egg="e7"]').click(); o.pick = document.querySelector('.hxpick').textContent; return o; });
+    { const e = await pg.evaluate(() => { const need = document.querySelectorAll('.egg em').length; document.querySelector('[data-hxtab=log]').click(); const c = [...document.querySelectorAll('.petlog .plc')], f = t => { const x = c.find(i => i.title.startsWith(t)); return x.className + '|' + x.title; }; const o = { egg: f('Legendary Glow-newt'), pet: f('Rare Lantern-moth'), need }; document.querySelector('[data-hxtab=eggs]').click(); document.querySelector('[data-egg="e7"]').click(); o.pick = document.querySelector('.hxpick').textContent; return o; });
       if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/eggpick-' + size + '.png' });
       T.ok(/egghere\|.*not hatched/.test(e.egg) && / have\|/.test(e.pet) && e.need === 3 && /still need this one/.test(e.pick), `${size}: the Pet Log tells eggs from pets, needed eggs are marked (${JSON.stringify(e)})`);
       await pg.evaluate(() => document.querySelector('.hxpick ~ .row [data-hxname=back]').click()); await pg.waitForTimeout(150); }
@@ -43,11 +46,13 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     const a = await pg.evaluate(() => { const p = window.LHDebug.S.pets; return { n: p.list.length, last: p.list[p.list.length - 1], nest: p.nest.length, msg: document.getElementById('hatchbody').textContent }; });
     T.ok(a.n === 4 && a.last.name === 'Hoot' && a.last.k === 'shade' && a.nest === 0 && /Hoot the Owlet joined you/.test(a.msg), `${size}: hatching names the pet (${JSON.stringify(a.last)})`);
     // warm an egg
+    await pg.evaluate(() => document.querySelector('[data-hxtab=eggs]').click());
     await pg.evaluate(() => document.querySelector('[data-egg="e5"]').click()); await pg.waitForTimeout(300);
     await pg.evaluate(() => document.querySelector('[data-eggnest="e5"]').click()); await pg.waitForTimeout(300);
     const w = await pg.evaluate(() => ({ nest: window.LHDebug.S.pets.nest.map(e => e.id), txt: document.getElementById('hatchbody').textContent }));
     T.ok(w.nest[0] === 'e5' && /Hatches in 5h 59m|Hatches in 6h/.test(w.txt), `${size}: a Rare egg warms for 6 hours (${w.nest})`);
     // walk another pet + treat
+    await pg.evaluate(() => document.querySelector('[data-hxtab=pets]').click());
     const crit0 = await pg.evaluate(() => window.LH.critChance(window.LHDebug.S));
     await pg.evaluate(() => { const id = window.LHDebug.S.pets.list.find(p => p.name === 'Hoot').id; document.querySelector('[data-petwalk="' + id + '"]').click(); }); await pg.waitForTimeout(300);
     const crit1 = await pg.evaluate(() => window.LH.critChance(window.LHDebug.S));
