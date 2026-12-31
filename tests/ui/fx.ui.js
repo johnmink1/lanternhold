@@ -49,6 +49,8 @@ const hold = pg => pg.evaluate(() => { const D = window.LHDebug, S = D.S; clearI
     T.ok(sw === 'off', `${size}: Settings switches them off (${sw})`); await clear(pg);
     const off = await pg.evaluate(async () => { window.LHDebug.events.push({ type: 'hit', dmg: 9, crit: true }, { type: 'ability', id: 'moss', cls: 'healer' }, { type: 'shieldbreak' }); await new Promise(r => setTimeout(r, 250)); return LHFx.count; });
     T.ok(off === 0, `${size}: the simple effects are back (${off})`);
+    // v202: a toppling monster's dust is queued a third of a second ahead, so it can come due after the switch
+    const late = await pg.evaluate(() => { LHFx.land(120, 40); LHFx.shock(120, true); const n = LHFx.count; LHFx.clear(); return n; }); T.ok(late === 0, `${size}: queued landing dust stays away once they are off (${late})`);
     await pg.evaluate(() => { const D = window.LHDebug; D.S.seenNotes = D.S.notesShown = 197; D.save(); });
     await pg.reload(); await pg.waitForTimeout(1200); T.ok(await pg.evaluate(() => !LHFx.on), `${size}: the choice is remembered`);
     await pg.waitForFunction(() => /New hit and spell effects/.test(document.getElementById('modal').innerText), null, { timeout: 15000 }).catch(() => {});
