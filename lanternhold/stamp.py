@@ -8,7 +8,7 @@ for js in ('core', 'ui'):  # a merge that keeps both sides of a build-stamp conf
     n = len(re.findall(r'src="' + js + r'\.js[?"]', s))
     if n != 1: raise SystemExit('index.html loads ' + js + '.js ' + str(n) + ' times, it must be once: fix the merge')
 s = re.sub(r'(href="style\.css)(\?v=\w+)?"', r'\1?v=' + build + '"', s)
-for js in ('core', 'sprites', 'vector', 'holdart', 'fishart', 'fx', 'ui', 'music', 'intro'):
+for js in ('core', 'sprites', 'vector', 'holdart', 'fishart', 'fx', 'look', 'ui', 'music', 'intro'):
     s = re.sub(r'(src="' + js + r'\.js)(\?v=\w+)?"', r'\1?v=' + build + '"', s)
 for js in ('discord/sdk', 'discord/boot'):  # Discord Activity files, written by an inline script in <head>
     s = re.sub(r'(src="' + js + r'\.js)(\?v=\w+)?"', r'\1?v=' + build + '"', s)
@@ -19,7 +19,7 @@ else: s = s.replace('<script>window.LH_SUPPORT_URL', '<script>window.LH_BUILD = 
 mark = re.compile(r'^(<!-- lh-build \w+ -->|/\* lh-build \w+ \*/)\n', re.M)
 s = mark.sub('', s); s = s.replace('<!doctype html>\n', '<!doctype html>\n<!-- lh-build ' + build + ' -->\n', 1)
 open(p, 'w').write(s)
-for f in ('core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'ui.js', 'music.js', 'intro.js', 'style.css'):
+for f in ('core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'ui.js', 'music.js', 'intro.js', 'style.css'):
     fp = os.path.join(here, f); t = mark.sub('', open(fp).read())
     open(fp, 'w').write('/* lh-build ' + build + ' */\n' + t)
 json.dump({'build': build}, open(os.path.join(here, 'version.json'), 'w'))
