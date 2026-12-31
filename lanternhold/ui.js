@@ -1,4 +1,4 @@
-/* lh-build 202612310256 */
+/* lh-build 202612310300 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -935,7 +935,7 @@
     // the shopkeeper at monster size behind the counter, facing the party
     const k = sprite(ench ? 'enchanter' : kind === 'store' ? 'quartermaster' : kind === 'portal' ? 'riftkeeper' : kind === 'dicer' ? 'dicer' : kind === 'gulp' ? 'gulp' : 'armorer', 0, false), kw = k.lw * 3, kh = k.lh * 3, br = Math.sin(tAnim * (kind === 'gulp' ? 3 : 1.4)) * (kind === 'gulp' ? 1.2 : 0.5);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, kind === 'gulp' ? fy + 4 : fy - 11); ctx.clip();
-    if (kind !== 'gulp' || !beast('gulp', 0, kw, kh, ex, fy - 4, { shadow: false })) { ctx.translate(ex, 0); ctx.scale(-1, 1); ctx.drawImage(k, -kw / 2, fy - 4 - kh + br, kw, kh); } ctx.restore();
+    if (kind !== 'gulp' || !beast('gulp', 0, kw, kh, ex, fy + 4, {})) { ctx.translate(ex, 0); ctx.scale(-1, 1); ctx.drawImage(k, -kw / 2, fy - 4 - kh + br, kw, kh); } ctx.restore();
     const top = drawShopCounter(ex, fy, kind);
     // what you picked sits on the counter
     const picks = (ench ? [EW.dst, EW.src] : kind === 'arm' ? [AW.a, AW.b] : []).map(u => u && L.itemOf(S, u));
