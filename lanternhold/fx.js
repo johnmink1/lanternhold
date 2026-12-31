@@ -1,4 +1,4 @@
-/* lh-build 202612310334 */
+/* lh-build 202612310356 */
 /* Hit and spell effects (v198, John 30 Dec 2026: "i like that. lets implement it and use that going forward").
    Pictures: Kenney Particle Pack, CC0 (kenney.nl), shrunk by infra/tools/fx-images.py and tinted here.
    Display only: nothing in this file reads or changes the save. ui.js calls it from the fight; HANDOFF v198 says how to
