@@ -1,4 +1,4 @@
-/* lh-build 202612311728 */
+/* lh-build 202612312318 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2031,7 +2031,7 @@
     let h = '<div class="road">' + (fu ? '<div class="roadlock">' + icon('lock') + '<div><b>' + esc(fu.name) + ' opens at hero level ' + fu.lv + '</b><small>' + esc(fu.desc) + ' Your hero earns XP from every fight, and more from deeper floors and guardians.</small></div></div>' : '') +
       '<div class="roadhead"><div><h3>The road ahead</h3><small>' + esc(heroName()) + ' is hero level <b>' + lv + '</b> &middot; ' + pct + '% to hero level ' + (lv + 1) + '</small></div></div>' +
       '<div class="bar roadxp"><i style="width:' + pct + '%"></i></div><ul class="roadlist">' +
-      L.UNLOCKS.map(u => { const on = L.canUse(S, u.id); return '<li class="' + (on ? 'open' : '') + (u.id === focus ? ' focus' : '') + '"><span class="ric">' + icon(on ? u.icon : 'lock') + '</span><div><b>' + esc(u.name) + '</b><small>' + esc(u.desc) + '</small></div><em>' + (on ? 'Open' : 'Hero level ' + u.lv) + '</em></li>'; }).join('') +
+      L.UNLOCKS.map(u => { const on = L.canUse(S, u.id); return '<li class="' + (on ? 'open' : '') + (u.id === focus ? ' focus' : '') + '"><span class="ric">' + icon(on ? u.icon : 'lock') + '</span><div><b>' + esc(u.name) + '</b><small>' + esc(u.desc) + '</small></div><em>' + (on ? icon('check') + 'Open' : 'Hero level ' + u.lv) + '</em></li>'; }).join('') +
       '</ul>' + (tr ? '<div class="roadlock">' + icon('map') + '<div><b>Region trial: ' + esc(trialName(curR)) + '</b><small>To reach floors ' + ((curR + 1) * 10 + 1) + ' and deeper: defeat ' + L.TRIAL_ELITES + ' alliance elites here (' + tr.elites + '/' + L.TRIAL_ELITES + ') and beat the guardian on floor ' + ((curR + 1) * 10) + (tr.guardian ? ' (done)' : '') + '.</small></div></div>' : '') +
       '<p class="note small">' +
       'Your campfire holds ' + L.fireCap(S) + ' companions now, not counting your party; it grows at hero levels ' + L.ROSTER_LV.join(', ') + '. Camp job slots open at hero levels ' + L.JOB_SLOT_LV.join(', ') + '.</p></div>';
@@ -2044,8 +2044,8 @@
     let h = '<div class="mastery"><h3 class="sub">Region mastery</h3><p class="note small">Each region has three goals. Every one you finish gives +' + Math.round(L.MASTERY_PER * 100) + '% to its stat for good: ' + L.MASTERY.map(g => g.name.toLowerCase() + ' to ' + g.fx).join(', ') + '. Every goal also adds +' + Math.round(L.MASTERY_XP * 100) + '% hero XP, and a region with all three adds +' + Math.round(L.MASTERY_FULL_XP * 100) + '% more.</p><div class="mlist">';
     for (let r = 0; r < top; r++) {
       const v = (S.mast || {})[r] || 0, el = Math.min(L.MASTERY_ELITES, (S.mastE || {})[r] || 0), b = L.BIOMES[r] || { name: 'Region ' + (r + 1) };
-      h += '<div class="mrow"><div class="mname"><b>' + esc(b.name) + '</b><small>Floors ' + (r * 10 + 1) + '-' + (r * 10 + 10) + '</small></div><div class="mgoals">' +
-        L.MASTERY.map(g => '<span class="mg' + (v & g.bit ? ' done' : '') + '" data-tip="' + esc(g.desc + ': +' + Math.round(L.MASTERY_PER * 100) + '% ' + g.fx) + '">' + icon(v & g.bit ? 'star' : 'lock') + esc(g.name) + (g.bit === 2 && !(v & 2) ? ' ' + el + '/' + L.MASTERY_ELITES : '') + '</span>').join('') + '</div><em>' + L.masteryStars(S, r) + '/3</em></div>';
+      h += '<div class="mrow' + (L.masteryStars(S, r) === 3 ? ' full' : '') + '"><div class="mname"><b>' + esc(b.name) + '</b><small>Floors ' + (r * 10 + 1) + '-' + (r * 10 + 10) + '</small></div><div class="mgoals">' +
+        L.MASTERY.map(g => '<span class="mg' + (v & g.bit ? ' done' : '') + '" data-tip="' + esc(g.desc + ': +' + Math.round(L.MASTERY_PER * 100) + '% ' + g.fx) + '">' + icon(v & g.bit ? 'check' : 'lock') + esc(g.name) + (g.bit === 2 && !(v & 2) ? ' ' + el + '/' + L.MASTERY_ELITES : '') + '</span>').join('') + '</div><em>' + L.masteryStars(S, r) + '/3</em></div>';
     }
     return h + '</div><p class="note small">Totals: +' + Math.round(L.masteryVal(S, 'dps') * 100) + '% damage, +' + Math.round(L.masteryVal(S, 'hp') * 100) + '% health, +' + Math.round(L.masteryVal(S, 'gold') * 100) + '% gold, +' + Math.round(L.masteryXp(S) * 100) + '% hero XP.</p></div>';
   }
@@ -9356,7 +9356,7 @@
         '<b>Daily quests</b>: three a day, 1 Sigil each and 2 more for all three. Finishing all three also adds ' + L.QUEST_EMBERS + ' Embers to spend.',
         '<b>Bounties</b>: three at a time, new every ' + L.BOUNTY_HOURS + ' hours, for gold, Dust and sometimes a tonic. <b>Go to floor</b> takes you to the right floor and stops Descend automatically.',
         '<b>Weekly goals</b>: three every Monday at midnight UTC, all possible on your own. Each pays gold and Dust, and all three add <b>' + L.WEEK_KIND + ' Kindling</b>.',
-        'You are only offered what your hero can do right now. Finished rewards you forget to claim are paid when the board changes.',
+        'You are only offered what your hero can do right now. A gold row with a tick is claimed. Finished rewards you forget to claim are paid when the board changes.',
         'Gear quests (merge, upgrade, smelt, salvage) only count pieces from near your deepest floor. The quest names the item level or floor a piece needs.',
         '<b>Today’s limits</b> in the same window shows each daily cap: guardian relics, chests, events and found Sigils. Gold, XP, gear and Dust from fights have no daily limit.']],
       ['While you are away', 'i:refresh', 'The game keeps earning when you close it.', [
@@ -9371,6 +9371,7 @@
       ['Settings, music and the story opening', 'i:lantern', 'Sound, layout, backups and your options, all in the Menu.', [
         '<b>Settings</b> holds sound, which pop-ups show in the corner, party invites, save slots, your backup, <b>Replay the tutorial</b> and <b>Open the wiki</b>.',
         '<b>Screen layout</b> moves or hides parts of the screen, pins the damage meter or fight log under the fight, and picks which tabs sit next to Party. <b>Reset</b> puts it back.',
+        '<b>Moving pictures</b>: Settings has a switch each for hit and spell effects, fight motion, light on the walls, fog and smoke, moving heroes and monsters, and moving rooms. Turn some off if your device runs slow or you want a calmer screen. They are looks only, and most of them pause themselves on a slow device.',
         '<b>Music</b> opens the player: eight original tracks, skip, shuffle, volume and mute.',
         '<b>Notifications</b> keeps your last 120 pop-ups, sorted into tabs, to read again.',
         'The <b>Why we fight</b> opening plays on your first visit. Replay it any time from Settings.',
@@ -9483,6 +9484,7 @@
       ['Hazard rooms', 'i:flame', 'From floor ' + L.HAZ_FLOOR + ', about 1 floor in ' + Math.round(1 / L.HAZ_CHANCE) + ' is a room with a rule of its own.', [
         'The rule lasts until you clear the floor, and gets stronger the deeper you are. Guardian floors never have one.',
         L.HAZARDS.map(h => '<b>' + h.name + '</b>: ' + h.say(h.v).replace(/^./, x => x.toLowerCase()) + ' (at floor ' + L.ACT_ONE_END + ')').join('. ') + '.',
+        'You can see the danger in the room itself, and its name sits over the fight. Tap the name to see how protected each hero is.',
         'Everything in the room pays <b>+' + Math.round(L.HAZ_PAY * 100) + '%</b> gold and hero XP. Travelling to a floor always finds it calm; rooms turn up as you walk on.',
         'From <b>NP+' + L.HAZ_NP + '</b> they come more often and hit harder: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors, ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder, and more with every tier. Auras and warded gear matter most there.',
         '<b>Paladin’s aura</b>: while a Paladin is standing, the whole party takes ' + Math.round(L.PAL_GUARD * 100) + '% less damage from hits in every fight, and is shielded from ' + Math.round(L.HAZ_AURA * 100) + '% of every hazard. No other class has one, so everyone else needs warded gear.',
@@ -9522,7 +9524,7 @@
         'A <b>green arrow</b> marks an upgrade. The corner number (Lv) is the power level needed.',
         'Upgrade with gold, or turn what you do not need into gold, Dust or forge parts.']],
       ['Rarity and sets', 'i:crown', 'Rare and epic gear is a real find, and gets likelier deeper down.', [
-        'Rarities, lowest first: <b>Common</b>, <b>Fine</b>, <b>Rare</b>, <b>Epic</b>, set pieces, <b>Legendary</b> and, above them all, <b>Mythic</b> from world boss weekends.',
+        'Rarities, lowest first: <b>Common</b>, <b>Fine</b>, <b>Rare</b>, <b>Epic</b>, set pieces, <b>Legendary</b> and, above them all, <b>Mythic</b>, from world boss weekends or, for the Tidecaller set, from fishing.',
         'From floor 15, guardians can drop <b>set pieces</b>. Two or three of a set add bonuses.',
         'A <b>Forager</b> at camp improves all drops.']],
       ['Keeping your pack tidy', 'i:bag', 'Your pack holds 40 items to start. Tidy up in the Gear tab keeps it clear.', [
@@ -9693,6 +9695,7 @@
         '<b>Guardian</b>: beat the region\'s last guardian (+1% damage).',
         '<b>Warbands</b>: defeat 20 alliance elites in the region (+1% health).',
         '<b>Relic gear</b>: find a piece of the region\'s set (+1% gold).',
+        'Codex, Progress lists them all: a goal in gold with a tick is done, a faint outline is still to do, and a gold row is a region you have finished.',
         'Every goal also gives <b>+1% hero XP</b>, and finishing all three in a region gives <b>+2% more</b> (+5% hero XP per fully mastered region).']],
       ['Your Perks', 'i:star', 'Every bonus you have, with its number, in one list.', [
         'Open your hero, then the <b>Perks</b> tab. Your biggest totals sit at the top: damage, health, gold, hero XP, critical chance and gear finds.',
@@ -9722,13 +9725,10 @@
         'Afterward tap <b>Claim</b>: 3 Sigils for taking part, 1 more per phase broken (up to 5), 5 more for the top three, and a purse of gold.',
         'Each boss guards a four-piece <b>Mythic</b> set, the strongest gear in the game. Drops are rare (under 3% a weekend), so most delvers earn pieces with Rift tokens (' + L.WB_TOKEN_COST + ' each at the Rift Gate) and upgrade them with boss shards.',
         'The board also shows each delver’s <b>personal best</b> assault, which never resets.']],
-      ['The Christmas Road', 'i:star', 'A rift leads to a snowy world. Open Dec 24 to 28, 2026 (Eastern time). Open To do and tap Christmas Road.', [
-        'Twelve stops of ' + L.XMAS_FOES + ' foes, with a boss on every fourth. The foes match your party, and your floor in the Deep is kept while you walk it. A stop gets a little easier each time you fall.',
-        'Foes drop candy canes, up to ' + L.XMAS_CANE_DAY + ' a day. Stops and bosses pay more the first time, and a free present waits each day.',
-        'Spend them at the stall on Christmas wear, 30-minute treats, Snowballs, Wrapped Presents and two looks-only pet eggs. The stall stays open through Dec 31.',
-        'Christmas wear goes over any outfit and gear, on any companion, and never changes stats. Put it on under Dress up.',
-        'Clearing stops opens mini-games, up to ' + L.XMAS_GAME_DAY + ' a day. Five Naughty or Nice choices decide which headwear you earn, and the twelve hidden ornaments earn the Golden Santa Hat.',
-        'Finishing the road gives an amulet with ' + L.XSTAR.fx + ' and a feat to keep (no damage bonus). Everything you earn is yours to keep. Hardcore heroes sit this one out.']],
+      ['The Christmas Road', 'i:star', 'A rift led to a snowy world from Dec 24 to 28, 2026 (Eastern time). The road is closed now, and what you earned is yours to keep.', [
+        'The candy cane stall takes your last canes through Dec 31, 2026 (Eastern time). Open it from To do.',
+        '<b>Christmas wear</b> goes over any outfit and gear, on any companion, and never changes stats. Tap <b>Christmas wear</b> beside a hero in the Gear tab.',
+        'Finishing the road gave an amulet (' + L.XSTAR.fx + ') and a feat with no bonus. Pets from the stall’s eggs are looks only.']],
       ['Festivals', 'i:star', 'Four week-long festivals through the year: the Longest Night (Dec 19 to 27), the Thaw (March), the Midsummer Ember Games (June) and the Harvest of the Bone Orchard (October).', [
         'While one runs, its three-step quest line shows in To do and at the top of the Guild. It counts from the first time you play during the festival.',
         'Finish it for a purse of gold and Dust and a festival feat, a keepsake under Codex, Records with no damage bonus. The Longest Night also gives a Frost egg: hatch it at the Hatchery for a Frost Owlet, a looks-only pet that walks with your party. During the Thaw, eels also drop spring gifts of Dust.',
@@ -9744,12 +9744,13 @@
       ['New Playthrough (NP+)', 'i:star', 'Once the story ends on floor ' + L.STORY_END + ', start it again at a harder tier for Sigils, a badge and lasting power.', [
         'Open it from <b>Skills</b>, Rekindle & NP+. Tiers go from <b>NP+1</b> to <b>NP+10</b>, at most one a week.',
         'Each start pays <b>+' + L.NP_SIGILS + ' Sigils</b>, and each tier gives <b>+2%</b> damage, health and gold for good. Gear drops at <b>+10%</b> item level per tier.',
-        'Monsters get tougher with each tier and the deeper you go. Compared with a first playthrough, NP+1 health is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 1 }, f)) + '</b> on floor ' + f).join(', ') + '; NP+3 is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 3 }, f)) + '</b>').join(', ') + '. Damage grows more slowly. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
+        'Monsters get tougher with each tier and the deeper you go. Compared with a first playthrough, NP+1 health is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 1 }, f)) + '</b> on floor ' + f).join(', ') + '; NP+3 is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 3 }, f)) + '</b>').join(', ') + '. Damage grows more slowly. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages, Necromancers and Bards past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
         '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics, companions, hires and the story.',
-        '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets, forge recipes, parts and satchels, your profile, journal lore, feats, Ember Ring rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
+        '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets and pet gear, fishing and cooking, forge recipes, parts and satchels, your profile, journal lore, feats, titles, Ember Ring gear and rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
         'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
         'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.',
-        'From NP+' + L.HAZ_NP + ', <b>hazard rooms</b> come more often and hit harder, and more so with every tier: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors and ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder at NP+' + L.HAZ_NP + ', up to ' + Math.round(L.hazChance(L.NP_MAX) * 100) + '% of floors and ' + Math.round((L.hazHit(L.NP_MAX) - 1) * 100) + '% harder at NP+' + L.NP_MAX + '.']],
+        'From NP+' + L.HAZ_NP + ', <b>hazard rooms</b> come more often and hit harder, and more so with every tier: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors and ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder at NP+' + L.HAZ_NP + ', up to ' + Math.round(L.hazChance(L.NP_MAX) * 100) + '% of floors and ' + Math.round((L.hazHit(L.NP_MAX) - 1) * 100) + '% harder at NP+' + L.NP_MAX + '.',
+        '<b>What each tier adds</b>: marks from NP+' + L.NP_MARK_TIER + ', night raids on the Hold from NP+' + L.RAID_FROM + ', worse hazard rooms and hunger for a party with no meal from NP+' + L.HAZ_NP + ', and guardians with a beast from NP+' + L.GB_NP + '. Hazard rooms, Night raids, Fishing and The Hatchery have the details.']],
       ['NP+: Pip, Gulp and gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
         '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
         '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
@@ -9768,7 +9769,7 @@
         '<b>Support the game</b> in the Sigil shop gives free one-time Sigils for linking your Discord or itch.io account.']],
       ['What Sigils buy', 'i:crown', 'Looks, convenience and speed-ups. Never combat power.', [
         '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for quests and bounties, ' + L.LOADOUT_PASS + ' gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
-        '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b> class (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ') and the <b>Ranger</b> and <b>Bard</b> classes (' + L.PAID_CLASS.ranger + ' each), once per account.',
+        '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b> class (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ') and the <b>Ranger</b> and <b>Bard</b> classes (' + L.PAID_CLASS.ranger + ' each), once per account. <b>Auto-eat</b> (' + L.AUTOEAT_COST + ', once) feeds your party the next meal by itself.',
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
         'Buy packs with <b>Get Sigils</b> (Menu, or the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
         '<b>Gift Lanternholder</b>: open another player’s profile from the Players Guild and give them 30 days for 500 Sigils.',

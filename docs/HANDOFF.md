@@ -12,6 +12,7 @@ Look only: nothing moved, no rules changed, no server step.
 
 - Panels and windows are parchment in a wooden frame on a block wall, with a lantern between the halves on a computer. Pictures: `lanternhold/paper/`.
 - **style.css stays written for dark panels.** `paper.py` reads it and writes `paper.css`: the same rules with every color as `light-dark(ink on parchment, the color in style.css)`. `stamp.py` runs it, so a new feature gets its parchment colors by itself. Never edit paper.css.
+- **Done against not done** (hotfix, 31 Dec 2026, John: "hard to read what I've achieved"): gold text and muted text both turn brown on parchment, so a color alone can't say "finished". Finished things are filled gold with a tick (`#i-check`), unfinished ones a faint dashed outline; the rule is in page.css (mastery goals, feats, titles, claimed quests). Give any new list the same look.
 - **page.css** (by hand) says where the parchment is (`color-scheme:light`: `.panel`, `.foe`, `#abilities`, `.sheet`, `#menubox`) and what stays dark on it (`color-scheme:dark`: dark buttons, tab groups, item tiles, skill cards, scenes, the Skill Web, the map, the Notice Board's wood). A new scene or picture with light text on it goes in that second list.
 - A text color the game hands over goes in as `style="--ic:#hex"`, never `style="color:#hex"`, so it can turn to ink.
 - Browsers without `light-dark()` or relative colors (before Chrome 123, Safari 18, Firefox 128) skip both files and keep the v178 look.

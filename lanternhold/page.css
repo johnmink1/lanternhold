@@ -1,4 +1,4 @@
-/* lh-build 202612311728 */
+/* lh-build 202612312318 */
 /* v207 the parchment page (John, 31 Dec 2026: "I like the parchment"). Panels and windows are an explorer's map in a wooden
    frame on a dungeon wall. The text and row colors come from paper.css, which paper.py makes from style.css; this file says
    where the parchment is (color-scheme:light), what stays dark on it (color-scheme:dark), and draws the wood, wall and lantern. */
@@ -23,6 +23,13 @@ body{background:radial-gradient(ellipse 60% 55% at 50% 0,rgba(255,170,70,.3),tra
 .itool.off,.tmfoe.done{opacity:.75}.tmf.fallen,.rdside.fallen{opacity:.65}
 .relic.unknown,.feat:not(.got):not(.toast),.item.none,.knode.lock,.picker .pkrow.no,.seat.down,.hstart.off{opacity:.8}.ewrar .ewchip{opacity:.9}.tile.dim{opacity:.72}.toast.feat{opacity:1}
 .panel input,.sheet input,.foe input{accent-color:light-dark(#8a4f16,#f5c242)}
+
+/* what you have finished is gold leaf with a tick; what is left is a faint dashed outline (John, 31 Dec 2026) */
+.mg.done,.mrow.full em,.ttrow.got .ttmed,.quest.got .qok{background:linear-gradient(#ffdf86,#e0a02f);color:#2a1604;border-color:#8a5a14;box-shadow:inset 0 1px #fff3c4,0 1px 2px rgba(60,35,10,.4)}
+.mg:not(.done){border-color:rgba(90,55,20,.55);background:none}
+.mrow.full em{padding:3px 8px;margin-right:-6px;border-radius:999px}
+.quest.got .qok{padding:3px 9px;border-radius:999px;font-size:13px}.quest.got .qok::before{content:"\2713\00a0"}.quest.got:has(.qok){opacity:1}
+.mrow.full,.feat.got:not(.toast,.secret),.quest.got:has(.qok){background:light-dark(#f6e6b4,var(--panel));border-color:#b07a1e}
 
 /* wood */
 .top{background:var(--wood);border-bottom:3px solid #a87738}
