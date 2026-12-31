@@ -1,4 +1,4 @@
-/* lh-build 202612310056 */
+/* lh-build 202612310104 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -973,7 +973,7 @@
     { id: 'c500',  name: 'Busy Hands',        desc: 'Strike 500 times',           test: s => s.stats.clicks >= 500 },
     { id: 'full',  name: 'A Full Table',      desc: 'Fill all five party seats',  test: s => s.party.filter(Boolean).length >= 5 },
     { id: 'h100',  name: 'Veteran',           desc: 'Train a companion to power level 100', test: s => Object.values(s.levels).some(l => l >= 100) },
-    { id: 'hall',  name: 'Full Roster',       desc: 'Meet all ten companions',    test: s => s.unlocked.length >= LORE_COUNT },
+    { id: 'hall',  name: 'Full Roster',       desc: 'Meet all ten companions',    test: s => s.unlocked.length >= LORE_COUNT || metComps(s).length >= LORE_COUNT },
     { id: 'guest', name: 'Strength in Numbers', desc: 'Recruit another player\u2019s hero', test: s => (s.guests || []).length >= 1 },
     { id: 'heal',  name: 'Not Today',         desc: 'Lift 25 fallen allies with the Lantern Hymn', test: s => s.stats.revives >= 25 },
     { id: 'r1',    name: 'Relighting',        desc: 'Rekindle the lantern once',  test: s => s.stats.rekindles >= 1 },
@@ -6876,7 +6876,7 @@
         ['sp', 'the Unshaken', 2, 'php', 'Face 500 special attacks', st('specials'), 500], ['sf', 'the Sure-Footed', 2, 'tap', 'Have your formation shuffled 50 times', st('shuffles'), 50],
       ],
       crew: [
-        ['cm', 'Captain of the Company', 2, 'php', 'Meet all ten story companions', s => MEMBERS.slice(0, LORE_COUNT).filter(m => (s.unlocked || []).includes(m.id) || (s.gone && s.gone[m.id])).length, LORE_COUNT],
+        ['cm', 'Captain of the Company', 2, 'php', 'Meet all ten story companions', s => metComps(s).length, LORE_COUNT],
         ['gst', 'Never Alone', 1, 'php', 'Recruit another player\u2019s hero', s => (s.guests || []).length, 1], ['rv1', 'Hymnsinger', 1, 'pheal', 'Lift 25 fallen allies with the Lantern Hymn', st('revives'), 25],
         ['rv2', 'Raiser of the Fallen', 3, 'pheal', 'Lift 500 fallen allies with the Lantern Hymn', st('revives'), 500], ['rs', 'Friend of the Medics', 1, 'pheal', 'Finish 10 Mercy Corps rescues', st('rescues'), 10],
         ['aid', 'Field Medic', 2, 'pheal', 'Heal 25 wounded companions', st('aided'), 25], ['ex1', 'Trailblazer', 1, 'loot', 'Win 10 Expeditions', st('expWon'), 10],
@@ -6939,10 +6939,19 @@
   function titleVal(s, k) { const t = titleOn(s); return t && t.k === k ? titleAmt(t) : 0; }
   const titleText = t => { const f = TITLE_FX[t.k], v = titleAmt(t); return '+' + (f.u === 's' ? v + 's ' : Math.round(v * 1000) / 10 + '% ') + f.n; };
   const titleProg = (s, t) => { let v = 0; try { v = t.v(s); } catch (e) {} return Math.max(0, Math.min(t.n, v || 0)); };
+  // The story companions this hero has ever met: with you now, sent away, on the bench, or their story chapter was seen.
+  // checkTitles notes them in s.ttl.met (kept through Rekindle and NP+), so letting one go never lowers the count
+  // (Kyvia, Discord 30 Dec 2026).
+  function metComps(s) {
+    const met = (s.ttl && s.ttl.met) || {}, seen = (s.story && s.story.seen) || {}, bench = (s.hall && s.hall.bench) || [];
+    return MEMBERS.slice(0, LORE_COUNT).map(m => m.id).filter(id => { const b = legendBeat(id);
+      return met[id] || (s.unlocked || []).includes(id) || (s.gone && s.gone[id]) || bench.some(x => x.id === id) || (b && seen[b.id]); });
+  }
   // Hands out every title whose goal is met. Old saves get theirs for what they already did, all on the first look.
   function checkTitles(s, now) {
     if (!s.hero) return [];
     const at = now || Date.now(), w = s.ttl = s.ttl && typeof s.ttl === 'object' ? s.ttl : {}, got = []; if (!w.got || typeof w.got !== 'object') w.got = {};
+    w.met = w.met && typeof w.met === 'object' ? w.met : {}; for (const id of metComps(s)) w.met[id] = 1;
     const d = new Date(at); if (d.getHours() === 3) s.stats.twNight = 1; if (d.getMonth() === 0 && d.getDate() === 1) s.stats.twYear = 1;
     for (const t of TITLES) if (!w.got[t.id] && titleProg(s, t) >= t.n) { w.got[t.id] = at; got.push(t); }
     return got;
@@ -7710,6 +7719,9 @@
   function questCtx(c) { Object.assign(QCTX, c || {}); }
   const QDEEP = 12, QH_MAX = 90, QDAILY_X = 2;
   const qTop = s => Math.max(1, s.maxFloor || 1);
+  // The deepest floor that counts as "going back" (30 before your deepest). Never under 10: a Rekindle resets the deepest
+  // floor, and the quest could not be finished until floor 41 (Kyvia, Discord 30 Dec 2026).
+  const qBack = s => Math.max(10, qTop(s) - 30);
   const qDeep = (s, f) => f >= Math.max(1, qTop(s) - QDEEP);
   const qFoe = d => d.foe && !d.foe.world && !d.foe.goblin && !d.foe.lock && !d.foe.wounded;
   const qMob = d => qFoe(d) && !d.foe.boss && !d.foe.chest;
@@ -7931,7 +7943,7 @@
   Q({ id: 'elitemod', c: 'war', ev: 'kill', n: 3, w: 6, g: qAt(32), m: qKill(f => f.elite && (f.mods || []).length > 0), t: q => 'Defeat ' + q.n + ' alliance elites that carry a monster trick' });
   Q({ id: 'shieldboss', c: 'guard', ev: 'kill', n: 2, w: 5, g: qAt(16), m: qKill(f => f.boss && (f.mods || []).includes('shield')), t: q => 'Defeat ' + q.n + ' shielded guardians' });
   Q({ id: 'elitepack', c: 'war', ev: 'kill', n: 1, w: 6, g: qAt(20), m: qKill(f => f.pack > 0 && f.elite), t: () => 'Beat an ambush led by an alliance elite' });
-  Q({ id: 'oldguard', c: 'guard', ev: 'kill', n: 3, w: 5, g: qAt(41), m: (d, s) => qFoe(d) && d.foe.boss && d.f <= qTop(s) - 30, t: q => 'Defeat ' + q.n + ' guardians at least 30 floors above your deepest' });
+  Q({ id: 'oldguard', c: 'guard', ev: 'kill', n: 3, w: 5, g: qAt(41), m: (d, s) => qFoe(d) && d.foe.boss && d.f <= qBack(s), t: (q, s) => 'Go back and defeat ' + q.n + ' guardians ' + (s ? 'on floors 5–' + qBack(s) : '30 or more floors before your deepest') });
   Q({ id: 'guestwin', c: 'guild', ev: 'kill', n: 3, w: 5, g: qOn('guild'), m: qKill((f, s) => f.boss && s.party.some(id => id && isGuest(s, id))), t: q => 'Defeat ' + q.n + ' guardians with another player’s hero in your party', go: 'guild' });
   Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, add: packN, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry NP+ marks' });
   Q({ id: 'ringtop', c: 'ring', ev: 'duel', n: 1, w: 5, g: qOn('ring'), m: d => d.top10, t: () => 'Fight a player from the top ten of the Ring standings', go: 'ring' });
@@ -7955,7 +7967,7 @@
   // item level a piece needs (the gear window shows "item level N" on NP+ gear, "found on floor N" otherwise).
   const Q_FRESH = ['upgrade', 'merge', 'mergeok', 'mergerare', 'merge3', 'shopmerge', 'smelt', 'salvage', 'salvrare'];
   const qFreshLv = s => npIlvl(s, Math.max(1, qTop(s) - 20));
-  const qText = (q, s) => { const d = QBY[q.id]; if (!d) return 'A bounty'; const t = typeof d.t === 'function' ? d.t(q) : d.t;
+  const qText = (q, s) => { const d = QBY[q.id]; if (!d) return 'A bounty'; const t = typeof d.t === 'function' ? d.t(q, s) : d.t;
     return s && Q_FRESH.includes(q.id) ? t + (npTier(s) ? ' (item level ' + qFreshLv(s) + '+)' : ' (found on floor ' + qFreshLv(s) + ' or deeper)') : t; };
   const qGate = (s, d) => { try { return !!d.g(s); } catch (e) { return false; } };
   // Gold-sized quests: 'sp' = spend that many minutes of steady income, 'gm' = earn that many minutes of it.
