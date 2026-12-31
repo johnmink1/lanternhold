@@ -24,8 +24,9 @@ const hold = pg => pg.evaluate(() => { const D = window.LHDebug, S = D.S; clearI
     T.ok(seen.strike && seen.strike[0] < -2 && seen.strike[1] > 15, `${size}: the Rogue winds up and leaps (${JSON.stringify(seen)})`);
     T.ok(seen.cast && seen.bash, `${size}: casters throw, tanks charge`);
     const fire = (ev, sprite) => pg.evaluate(([ev, sprite]) => { const { S, events } = window.LHDebug; if (sprite && S.foe) S.foe.sprite = sprite; events.push(...ev); }, [ev, sprite]);
-    await fire([{ type: 'special', sp: 'slam', kind: 'all', hits: ['you', 'oduya', 'wren', 'vael', 'moss'].map(id => ({ id, dmg: 400 })) }], 'golem'); await pg.waitForTimeout(130);
-    T.ok(await pg.evaluate(() => /scale/.test(document.getElementById('cv').style.transform)), `${size}: a slam shakes the room`); await shot('slam');
+    await fire([{ type: 'special', sp: 'slam', kind: 'all', hits: ['you', 'oduya', 'wren', 'vael', 'moss'].map(id => ({ id, dmg: 400 })) }], 'golem');
+    // the shake lasts about 0.6 s of drawn time: watch for it, since a busy machine can take over 130 ms for one frame
+    T.ok(await pg.waitForFunction(() => /scale/.test(document.getElementById('cv').style.transform), null, { timeout: 3000 }).then(() => true, () => false), `${size}: a slam shakes the room`); await shot('slam');
     await pg.waitForTimeout(1500); T.ok(await pg.evaluate(() => !document.getElementById('cv').style.transform), `${size}: and it settles again`);
     // a real wind-up: the slam starts before it lands, and lands on the rules' own time
     const wd = await pg.evaluate(async () => { const { S } = window.LHDebug, t = LHLook.track; let first = 9; LHLook.track = (n, tau, p, r) => { if (n === 'slam') first = Math.min(first, tau); return t(n, tau, p, r); }; window.__sp = 1; S.foe.sp = 'slam'; S.foe.atk = 5; S.foe.spWind = null; S.foe.spAt = Date.now() + 1500; await new Promise(r => setTimeout(r, 1300)); window.__sp = 0; LHLook.track = t; return first; });
