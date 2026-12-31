@@ -1,4 +1,4 @@
-/* lh-build 202612310143 */
+/* lh-build 202612310158 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -338,8 +338,17 @@
   const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
   HFX.on = fxWant();
   // Fight motion, light on the walls and fog (look.js, v202): three switches per device, off for people who ask for less motion.
-  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow']];
-  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes', 'Heroes swing, draw and cast with their own arms and weapons. Off: the still pictures. Pauses itself if this device runs slow']];
+  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // Layered heroes (rig.js, v204): the same switch, and the last thing a slow device gives up. Portraits still come from vector.js.
+  const RIG = window.LHRig, RK = 0.222, rigUp = () => !!RIG && LOOK.heroes && RIG.tired < 2;
+  // Draws one with its feet at (x, y) and says where its weapon tip is; false = not loaded yet or switched off, so draw the old sprite.
+  function rigHero(m, x, y, o, alpha) {
+    if (!rigUp() || !RIG.has(m.cls)) return false; o = Object.assign({ t: tAnim, seed: x % 7, calm: LOOK.motion ? 1 : 0.35 }, o);
+    const hue = o.hue == null ? lookHue(m) : o.hue; return alpha < 1 || RIG.tired ? RIG.film(ctx, m.id || m.cls, alpha || 1, m.cls, hue, x, y, RK, o) : RIG.draw(ctx, m.cls, hue, x, y, RK, o);
+  }
+  // which pose goes with which move; how far the run-in carries it still comes from look.js
+  const RIG_ACT = { strike: 'attack', bash: 'attack', cast: 'attack', ability: 'skill' }, RIG_RUN = { strike: 1, bash: 1 }, RIG_HIT = { hurt: 1, thrown: 1.5, dodge: -0.45 };
   const later = []; // attacks winding up: { t, f }, f runs when the blow lands
   let room = null; // what look.js needs to light the room now on screen
   const fxLive = () => partyLayout().filter(p => !S.down[p.id]);
@@ -385,12 +394,12 @@
   // One party attack as it is drawn: a swing on the monster, or something thrown at it.
   function blow(p) {
     const m = L.memberById(p.id), foe = S.foe; if (!m || !foeAnim.cx) return;
-    mAnim(p.id).lunge = tAnim + 0.12;
-    if (m.cls === 'ranger' && !(foe && foe.wounded)) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES.ranger.color, arrow: 1 });
-    else if (HFX.live) { const f = fxFoe(), k = foe && foe.wounded ? 'light' : HFX.BOLT[m.cls]; if (k) HFX.bolt(p.x + 22, p.y + 10, f.x, f.y, k); else HFX.swing(f.x + (Math.random() - 0.5) * f.w * 0.4, f.y + (Math.random() - 0.5) * f.h * 0.4, L.CLASSES[m.cls].color); }
-    else if (foe && foe.wounded) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: '#7ee0a5' });
+    mAnim(p.id).lunge = tAnim + 0.12; const [ox, oy] = mAnim(p.id).tip || [p.x + 22, p.y + 10]; // spells and arrows leave from the staff, bow or lute
+    if (m.cls === 'ranger' && !(foe && foe.wounded)) bolts.push({ x: ox, y: oy, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES.ranger.color, arrow: 1 });
+    else if (HFX.live) { const f = fxFoe(), k = foe && foe.wounded ? 'light' : HFX.BOLT[m.cls]; if (k) HFX.bolt(ox, oy, f.x, f.y, k); else HFX.swing(f.x + (Math.random() - 0.5) * f.w * 0.4, f.y + (Math.random() - 0.5) * f.h * 0.4, L.CLASSES[m.cls].color); }
+    else if (foe && foe.wounded) bolts.push({ x: ox, y: oy, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: '#7ee0a5' });
     else if (m.cls === 'mage' || m.cls === 'necro' || m.cls === 'healer' || m.cls === 'bard') {
-      bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color });
+      bolts.push({ x: ox, y: oy, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color });
     } else {
       slashes.push({ x: foeAnim.cx + (Math.random() - 0.5) * foeAnim.w * 0.5, y: foeAnim.cy + (Math.random() - 0.5) * foeAnim.h * 0.5, a: Math.random() * Math.PI, t: tAnim, c: L.CLASSES[m.cls].color });
     }
@@ -411,6 +420,16 @@
     const b = Math.sin(tAnim * 2.4); o.sy *= 1 + b * 0.022; o.sx *= 1 - b * 0.014; return o;
   }
   const spKind = id => (HFX.MOVE[id] || ['strike'])[0], spPose = id => LOOK.SPECIAL[spKind(id)] || 'foeStrike';
+  // A layered hero in the fight: the attack, ability or blow under way as poses, and the run-in and falls from look.js.
+  function drawRig(p, m, a, down, flash) {
+    if (!rigUp()) return false; const acts = [], o = LOOK.pose();
+    if (LOOK.motion && !down) {
+      if (a.act) { const t = tAnim - a.act.at; if (RIG_RUN[a.act.n]) LOOK.track(a.act.n, t, o, a.act.reach); acts.push([RIG_ACT[a.act.n], t]); }
+      if (a.react) { const t = tAnim - a.react.at; LOOK.track(a.react.n, t, o); acts.push(['hurt', t, RIG_HIT[a.react.n]]); }
+    } else if (!down && tAnim < a.lunge) o.x = 3;
+    const x = p.x + 12 + o.x, y = p.y + 32; a.dx = o.x;
+    return rigHero(m, x, y + o.y, { seed: p.x % 7, acts, down, flash }, down ? 0.5 : 1);
+  }
   function drawParty(now) {
     const lay = partyLayout();
     const floorY = Math.round(H * 0.7);
@@ -434,6 +453,7 @@
     for (let i = leavers.length - 1; i >= 0; i--) {
       const o = leavers[i], k = (tAnim - o.t) / 1.4;
       if (k >= 1) { leavers.splice(i, 1); continue; }
+      if (rigHero(o, o.x + 12 - k * 90, o.y + 32 + Math.abs(Math.sin(k * 18)) * -2, { flip: 1, hue: o.hue }, Math.min(0.999, 1 - k))) continue;
       const spr = sprite(o.cls, o.hue, false);
       ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(Math.round(o.x - k * 90) + spr.lw * 2, Math.round(o.y + Math.abs(Math.sin(k * 18)) * -2)); ctx.scale(-1, 1);
       ctx.drawImage(spr, 0, 0, spr.lw * 2, spr.lh * 2); ctx.restore();
@@ -446,7 +466,11 @@
     for (const p of LOOK.motion ? lay.slice().sort((a, b) => (poses[a.id].x > 6 ? 1 : 0) - (poses[b.id].x > 6 ? 1 : 0)) : lay) {
       const m = L.memberById(p.id), a = mAnim(p.id), down = !!S.down[p.id], o = poses[p.id];
       const flash = tAnim < a.hit;
-      const spr = sprite(m.cls, lookHue(m), flash);
+      const rig = drawRig(p, m, a, down, flash);
+      if (rig) { a.x = p.x + 12; a.y = p.y + 8; a.tip = rig.tip; }
+      const up = rig && !down ? Math.max(0, rig.top * RK - 36) : 0; // a tall hat pushes the marks above it up
+      const spr = rig ? null : sprite(m.cls, lookHue(m), flash);
+      if (spr) { a.tip = null;
       const lunge = o ? o.x : tAnim < a.lunge ? 3 : 0;
       const bob = o ? o.y : down ? 0 : Math.sin(tAnim * 3 + p.x) * 0.7;
       const x = p.x + lunge, y = p.y + bob + (down ? 6 : 0);
@@ -456,9 +480,9 @@
       ctx.globalAlpha = down ? 0.35 : 1;
       if (o) { ctx.save(); ctx.translate(x + spr.lw, y + spr.lh * 2); ctx.rotate(o.r); ctx.scale(o.sx, o.sy); ctx.drawImage(spr, -spr.lw, -spr.lh * 2, spr.lw * 2, spr.lh * 2); ctx.restore(); }
       else ctx.drawImage(spr, x, y, spr.lw * 2, spr.lh * 2);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; }
       // shield wall
-      if (m.cls === 'tank' && L.abilityActive(S, p.id, now)) { const a2 = 0.45 + 0.25 * Math.sin(tAnim * 8), bx = x + spr.lw, by = y + spr.lh * 0.95, bg = ctx.createRadialGradient(bx, by, 4, bx, by, 22); bg.addColorStop(0, 'rgba(159,214,236,0)'); bg.addColorStop(0.8, 'rgba(159,214,236,' + a2 * 0.25 + ')'); bg.addColorStop(1, 'rgba(200,240,255,' + a2 + ')'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(bx, by, 17, 21, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (m.cls === 'tank' && L.abilityActive(S, p.id, now)) { const a2 = 0.45 + 0.25 * Math.sin(tAnim * 8), bx = p.x + 12, by = p.y + 15.2, bg = ctx.createRadialGradient(bx, by, 4, bx, by, 22); bg.addColorStop(0, 'rgba(159,214,236,0)'); bg.addColorStop(0.8, 'rgba(159,214,236,' + a2 * 0.25 + ')'); bg.addColorStop(1, 'rgba(200,240,255,' + a2 + ')'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(bx, by, 17, 21, 0, 0, Math.PI * 2); ctx.fill(); }
       // health bar
       const hp = Math.max(0, S.hp[p.id] || 0) / L.maxHpOf(S, p.id);
       ctx.fillStyle = 'rgba(4,7,13,0.85)'; rrect(ctx, p.x + 2, p.y + 34.6, 20, 2.8, 1.4); ctx.fill();
@@ -472,26 +496,26 @@
         ctx.fillStyle = rk === 'mana' ? (dry ? 'rgba(122,170,255,' + (0.35 + 0.35 * Math.sin(tAnim * 9)) + ')' : '#5aa8ff') : '#e9b84a';
         if (rv > 0) { rrect(ctx, p.x + 2.4, p.y + 38.2, Math.max(1.4, 19.2 * rv), 1.4, 0.7); ctx.fill(); }
       }
-      if (p.id === 'you') { ctx.fillStyle = '#f5c242'; ctx.beginPath(); ctx.moveTo(p.x + 10, p.y - 5.5); ctx.lineTo(p.x + 14, p.y - 5.5); ctx.lineTo(p.x + 12, p.y - 3); ctx.fill(); }
+      if (p.id === 'you') { ctx.fillStyle = '#f5c242'; ctx.beginPath(); ctx.moveTo(p.x + 10, p.y - 5.5 - up); ctx.lineTo(p.x + 14, p.y - 5.5 - up); ctx.lineTo(p.x + 12, p.y - 3 - up); ctx.fill(); }
       // a special attack winding up: a red ring under whoever it will land on
       const wd = S.foe && S.foe.spWind, spd = wd && L.SPECIALS[S.foe.sp];
       if (spd && !down && (spd.kind === 'all' || (spd.kind === 'pos' && spTarget() === p.id))) {
         const k = 0.5 + 0.5 * Math.sin(tAnim * 14);
         ctx.strokeStyle = 'rgba(255,70,60,' + (0.55 + 0.4 * k) + ')'; ctx.lineWidth = spd.kind === 'pos' ? 1.4 : 0.9;
         ctx.beginPath(); ctx.ellipse(p.x + 12, p.y + 32, 11 + k * 2, 3 + k * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
-        if (spd.kind === 'pos') { ctx.fillStyle = 'rgba(255,80,70,' + (0.7 + 0.3 * k) + ')'; ctx.beginPath(); ctx.moveTo(p.x + 9, p.y - 17); ctx.lineTo(p.x + 15, p.y - 17); ctx.lineTo(p.x + 12, p.y - 13); ctx.fill(); }
+        if (spd.kind === 'pos') { ctx.fillStyle = 'rgba(255,80,70,' + (0.7 + 0.3 * k) + ')'; ctx.beginPath(); ctx.moveTo(p.x + 9, p.y - 17 - up); ctx.lineTo(p.x + 15, p.y - 17 - up); ctx.lineTo(p.x + 12, p.y - 13 - up); ctx.fill(); }
       }
       // stunned: little stars circle the head; disarmed: a broken-blade badge
       const ccx = !down && L.ccOf(S, p.id);
       if (ccx) {
-        const hx = p.x + 12, hy = p.y - (p.id === 'you' ? 12 : 8);
+        const hx = p.x + 12, hy = p.y - (p.id === 'you' ? 12 : 8) - up;
         if (ccx.k === 'stun') { for (let k = 0; k < 3; k++) { const an = tAnim * 5 + k * 2.1; ctx.fillStyle = k % 2 ? '#ffe27a' : '#fff6c9'; ctx.beginPath(); ctx.arc(hx + Math.cos(an) * 7, hy + Math.sin(an) * 2, 1.3, 0, Math.PI * 2); ctx.fill(); } }
         else { ctx.fillStyle = 'rgba(4,7,13,0.85)'; ctx.beginPath(); ctx.arc(hx - 8, hy, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#ff8a6a'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.beginPath(); ctx.moveTo(hx - 10, hy + 2); ctx.lineTo(hx - 6, hy - 2); ctx.moveTo(hx - 10, hy - 2); ctx.lineTo(hx - 6, hy + 2); ctx.stroke(); }
       }
       // burns and poisons: a small badge with the fights left
       const dt2 = S.dots && S.dots[p.id];
       if (dt2 && !down) {
-        const bx = p.x + 12, by = p.y - (p.id === "you" ? 10 : 6), col = dt2.k === 'burn' ? '#ff7a3d' : '#8fd16a';
+        const bx = p.x + 12, by = p.y - (p.id === "you" ? 10 : 6) - up, col = dt2.k === 'burn' ? '#ff7a3d' : '#8fd16a';
         ctx.fillStyle = 'rgba(4,7,13,0.85)'; ctx.beginPath(); ctx.arc(bx, by, 3.6, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = col; ctx.lineWidth = 0.7; ctx.stroke();
         ctx.fillStyle = col; ctx.font = '700 5px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(dt2.n), bx, by + 0.3);
@@ -502,7 +526,7 @@
     // the party's lantern hangs beside the lead hero, in the style chosen in the Wardrobe
     if (lay.length) {
       const p0 = lay[0], ls = sprite('lantern', '0~' + lanternOf(), false), sway = Math.sin(tAnim * 1.7) * 1.2;
-      ctx.drawImage(ls, Math.round(p0.x + 21 + sway), Math.round(p0.y - 3 + Math.sin(tAnim * 2.3) * 0.8), ls.lw * 2.4, ls.lh * 2.4);
+      ctx.drawImage(ls, Math.round(p0.x + (mAnim(p0.id).tip ? 27 : 21) + sway), Math.round(p0.y - 3 + Math.sin(tAnim * 2.3) * 0.8), ls.lw * 2.4, ls.lh * 2.4);
     }
     return lay;
   }
@@ -565,13 +589,13 @@
     const seats = who.map((id, i) => ({ id, x: fx + CAMP_SEATS[i][0], y: fy + CAMP_SEATS[i][1], flip: CAMP_SEATS[i][2] }));
     const sitter = p => {
       const m = L.memberById(p.id); if (!m) return;
-      const spr = sprite(m.cls, lookHue(m), false), w2 = spr.lw * 2, h2 = spr.lh * 2;
+      const w2 = 24, h2 = 32;
       const breathe = Math.round(Math.sin(tAnim * 1.6 + p.x) * 0.5);
       const bx = p.x - w2 / 2, by = p.y - h2 + 6 + breathe;
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 5, 11, 2.5, 0, 0, Math.PI * 2); ctx.fill();
       // sitting: the lower legs are hidden behind a log seat
-      ctx.save(); ctx.beginPath(); ctx.rect(bx - 2, by - 2, w2 + 4, h2 - 6); ctx.clip();
-      if (p.flip) { ctx.translate(bx + w2, by); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, w2, h2); } else ctx.drawImage(spr, bx, by, w2, h2);
+      ctx.save(); ctx.beginPath(); ctx.rect(bx - 14, by - 14, w2 + 28, h2 + 6); ctx.clip();
+      if (!rigHero(m, p.x, p.y + 6, { flip: p.flip, shadow: false })) { const spr = sprite(m.cls, lookHue(m), false); if (p.flip) { ctx.translate(bx + w2, by); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, w2, h2); } else ctx.drawImage(spr, bx, by, w2, h2); }
       ctx.restore();
       { const lg = ctx.createLinearGradient(0, p.y - 2, 0, p.y + 3); lg.addColorStop(0, '#6a4424'); lg.addColorStop(1, '#2a1a0e'); ctx.fillStyle = lg; rrect(ctx, p.x - 12, p.y - 2, 24, 5, 2.4); ctx.fill(); ctx.fillStyle = '#8a6a4a'; ctx.beginPath(); ctx.ellipse(p.x + 11.5, p.y + 0.5, 1.4, 2.4, 0, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#2a1a0e'; ctx.fillRect(p.x - 11, p.y + 2, 22, 1);
       if (p.id === 'you') { ctx.fillStyle = '#f5c242'; ctx.beginPath(); ctx.moveTo(p.x - 2, by - 5.5); ctx.lineTo(p.x + 2, by - 5.5); ctx.lineTo(p.x, by - 3); ctx.fill(); }
@@ -888,6 +912,7 @@
     // the party, exactly where it stands in a fight
     for (const p of partyLayout(ex, fy)) {
       const m = L.memberById(p.id); if (!m) continue;
+      if (rigHero(m, p.x + 12, p.y + 32)) continue;
       const spr = sprite(m.cls, lookHue(m), false), b = Math.sin(tAnim * 1.6 + p.x) * 0.4;
       ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(p.x + spr.lw, p.y + spr.lh * 2 - 1, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
       ctx.drawImage(spr, p.x, p.y + b, spr.lw * 2, spr.lh * 2);
@@ -1111,13 +1136,13 @@
   let roomN = 0;
   const lookIdle = () => { later.length = 0; LOOK.step(1, cv); };
   function render(now) {
-    const ms = now - lastFrame, dt = Math.min(0.1, ms / 1000); lastFrame = now; tAnim += dt;
+    const ms = now - lastFrame, dt = Math.min(0.1, ms / 1000); lastFrame = now; tAnim += dt; if (RIG) RIG.step();
     ctx.setTransform(R, 0, 0, R, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const nowMs = Date.now();
     // a shop visit wins over the camp scene: the Hold's tents can be visited from the main camp too (v103)
-    if (L.visiting(S)) { document.body.classList.remove('resting'); lookIdle(); HFX.clear(); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
+    if (L.visiting(S)) { document.body.classList.remove('resting'); lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
     document.body.classList.toggle('resting', L.resting(S, nowMs));
-    if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); drawCamp(nowMs); requestAnimationFrame(render); return; }
+    if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawCamp(nowMs); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
     const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
@@ -5607,7 +5632,7 @@
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
         '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
       '<label class="setrow setnotif"><span>Full hit and spell effects<small>Off: simpler ones, easier on an older phone. This device only.</small></span><input type="checkbox" id="s-fx"' + (HFX.on ? ' checked' : '') + '></label>' +
-      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
+      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
@@ -8519,7 +8544,8 @@
   const petRarN = r => (L.PET_RAR[L.petRarI(r)] || L.PET_RAR[0]).n;
   const petFull = pt => { const kd = L.petKind(pt.k); return esc(pt.name) + (kd && pt.name !== kd.pet ? ' the ' + kd.pet : ''); };
   const PET_SIZE = [0.62, 0.8, 1];
-  const HX = { msg: '' };
+  const HX = { msg: '', tab: 'pets', kind: '', grow: false, open: '', sort: 'kind', y: null };
+  try { HX.sort = localStorage.getItem('lh_petsort') || 'kind'; } catch (e) {}
   function eggTile(e, act) {
     const [sp, hue] = eggSpr(e.k), kd = L.petKind(e.k), need = L.eggNeed(S, e) === 'need';
     return '<button class="egg r-' + e.r + '" ' + act + ' title="' + esc(petRarN(e.r) + ' ' + kd.egg + (need ? ': needed for your Pet Log' : '')) + '">' + (need ? '<em>Needed</em>' : '') + '<img src="' + petImg(sp, hue) + '" alt=""><small>' + (L.PET_LOOKS[e.k] ? esc(kd.egg) : petRarN(e.r)) + '</small></button>';
@@ -8537,7 +8563,7 @@
   }
   function pgSlots(pt) {
     const st = L.pgSet(S, pt), tx = st.n ? L.pgSetText(pt.k, st.fg) : null;
-    return '<div class="pgslots">' + L.PG_SLOTS.map(x => { const g = L.pgWorn(S, pt, x.id); return '<button type="button" class="pgslot' + (g ? ' r-' + g.r : ' empty') + '" data-pgopen="' + pt.id + ':' + x.id + '" aria-label="' + (g ? esc(L.pgName(g)) : x.n + ': empty') + '">' + (g ? pgArt(g) + (g.up ? '<i>+' + g.up + '</i>' : '') : '') + '<small>' + x.n + '</small></button>'; }).join('') + '</div>' +
+    return '<div class="pgslots">' + L.PG_SLOTS.map(x => { const g = L.pgWorn(S, pt, x.id); return '<button type="button" class="pgslot' + (g ? ' r-' + g.r : ' empty') + '" data-pgopen="' + pt.id + ':' + x.id + '" aria-label="' + (g ? esc(L.pgName(g)) : x.n + ': empty') + '">' + (g ? pgArt(g) + (g.up ? '<i>+' + g.up + '</i>' : '') : pgArt({ s: x.id, fg: 1 })) + '<small>' + x.n + '</small></button>'; }).join('') + '</div>' +
       (st.n ? '<small class="pfx">' + L.pgSetName(pt.k, st.fg) + ' ' + st.n + '/3' + (st.n >= 2 ? ': ' + tx.slice(0, st.n - 1).join('. ') : ', next at 2: ' + tx[0]) + '</small>' : '');
   }
   const pgWho = g => g.fg ? 'any pet' : L.petKind(g.k).pet;
@@ -8557,13 +8583,17 @@
       '<p class="note small">Guardians, treasure chests and Alliance elites drop pet gear, up to ' + L.EV_DAY.pgear + ' a day. The Armorer’s Forge makes pieces any pet can wear.</p></div>';
   }
   function pgBoxHtml() {
-    const l = pgSort(L.petGearOf(S)), sp = L.pgSpare(S);
-    return '<p class="note small">Each piece fits one kind of pet; forged ones fit any. Tap a slot on a pet to change what it wears.</p>' + (sp.length ? '<button class="btn small ghost" data-pgspare="1">Scrap ' + sp.length + ' spare Common and Fine for ' + sp.reduce((a, g) => a + L.pgDust(g), 0) + ' Dust</button>' : '') + (l.length ? l.map(g => pgRowHtml(g, null)).join('') : '<p class="note">Nothing found yet.</p>');
+    const all = pgSort(L.petGearOf(S)), l = all.filter(g => !HX.kind || (HX.kind === 'any' ? g.fg : !g.fg && g.k === HX.kind)), sp = L.pgSpare(S), n = {}; all.forEach(g => { const k = g.fg ? 'any' : g.k; n[k] = (n[k] || 0) + 1; });
+    if (!all.length) return '<p class="note">No pet gear yet. Guardians, treasure chests and Alliance elites drop it, up to ' + L.EV_DAY.pgear + ' pieces a day, and the Armorer’s Forge makes pieces any pet can wear.</p>';
+    return '<p class="note small">' + all.length + ' of ' + L.PG_MAX + ' pieces. Each fits one kind of pet; forged ones fit any.</p>' + petKinds(n, all.length, n.any) +
+      (sp.length ? '<button class="btn small ghost" data-pgspare="1">Scrap ' + sp.length + ' spare Common and Uncommon for ' + sp.reduce((a, g) => a + L.pgDust(g), 0) + ' Dust</button>' : '') +
+      (l.length ? l.map(g => pgRowHtml(g, null)).join('') : '<p class="note">None for this kind yet.</p>');
   }
   function pgClick(d) {
     const two = x => x.split(':');
     if (d.pgopen) HX.pick = d.pgopen; else if (d.pgback) HX.pick = null;
     else if (d.pgwear) { if (L.wearPetGear(S, ...two(d.pgwear))) sfx.buy(); }
+    else if (d.pgbest) { const n = L.wearPetBest(S, d.pgbest); if (n) { sfx.buy(); HX.msg = n + (n > 1 ? ' better pieces' : ' better piece') + ' put on.'; } }
     else if (d.pgoff) L.takePetGear(S, ...two(d.pgoff));
     else if (d.pgup) { if (L.upPetGear(S, d.pgup)) sfx.buy(); }
     else if (d.pgscrap) { const n = L.scrapPetGear(S, d.pgscrap); if (n && !HX.pick) HX.msg = 'Scrapped for ' + n + ' Dust.'; }
@@ -8582,6 +8612,50 @@
     b.innerHTML = petIcon(w.k) + (left > 0 ? '<b>' + (left >= 60 ? Math.ceil(left / 60) + 'm' : Math.ceil(left)) + '</b>' : '');
     const t = x.n + (left > 0 ? ', ready in ' + fmtTime(left) : ': tap to use'); b.title = t + '. ' + L.petAtkText(S, w) + '.'; b.setAttribute('aria-label', t);
   }
+  // v203: the pet list. Kind buttons (n = how many of each), then a sort and "Not grown yet"; one line a pet, a tap opens it.
+  function petKinds(n, all, any) {
+    if (HX.kind && !n[HX.kind]) HX.kind = '';
+    const b = (k, tx, c, lbl) => '<button type="button" class="' + (HX.kind === k ? 'on' : '') + '" data-hxkind="' + k + '" aria-pressed="' + (HX.kind === k) + '" aria-label="' + lbl + ', ' + (c || 0) + '" title="' + lbl + '"' + (c || !k ? '' : ' disabled') + '>' + tx + '<small>' + (c || 0) + '</small></button>';
+    return '<div class="petkinds" role="group" aria-label="Kind of pet">' + b('', '<b>All</b>', all, 'All kinds') + L.PET_KINDS.map(k => b(k.id, '<img src="' + petImg('pet_' + k.id) + '" alt="">', n[k.id], k.pet)).join('') + (any ? b('any', '<b>Any</b>', any, 'Forged, for any pet') : '') + '</div>';
+  }
+  const petIsLook = pt => !L.PET_KINDS.some(x => x.id === pt.k), petNeeded = pt => !petIsLook(pt) && !L.petsOf(S).got[pt.k + '_' + pt.r];
+  const PET_SORT = { kind: 'Kind', rar: 'Rarity', hi: 'High pet level', lo: 'Low pet level', soon: 'Nearly grown', new: 'Newest' };
+  function petSorted(l) {
+    const ki = pt => { const i = L.PET_KINDS.findIndex(x => x.id === pt.k); return i < 0 ? 99 : i; }, ri = pt => petIsLook(pt) ? -1 : L.petRarI(pt.r), lv = pt => { const x = L.petLvNext(pt); return L.petLv(pt) + (x ? x.f : 0); }, left = pt => petIsLook(pt) ? 1e12 : L.petGrowPct(pt) >= 1 ? 1e9 - lv(pt) : L.PET_RAR[L.petRarI(pt.r)].grow * (1 - L.petGrowPct(pt)), nw = pt => +String(pt.id).slice(1) || 0;
+    const by = { kind: (a, b) => ki(a) - ki(b), rar: (a, b) => ri(b) - ri(a), hi: (a, b) => lv(b) - lv(a), lo: (a, b) => (petIsLook(a) - petIsLook(b)) || lv(a) - lv(b), soon: (a, b) => left(a) - left(b), new: (a, b) => nw(b) - nw(a) }[HX.sort] || ((a, b) => ki(a) - ki(b));
+    return l.slice().sort((a, b) => by(a, b) || ri(b) - ri(a) || lv(b) - lv(a) || nw(b) - nw(a));
+  }
+  function petRowHtml(pt) {
+    const look = petIsLook(pt), st = L.petStage(pt), [sp, hue] = petSpr(pt.k), nx = L.petLvNext(pt), open = HX.open === pt.id, g = L.petGrowPct(pt);
+    return '<div class="petrow r-' + pt.r + (open ? ' open' : '') + '"><div class="prtop"><button type="button" class="prmain" data-petopen="' + pt.id + '" aria-expanded="' + open + '"><img src="' + petImg(sp, hue) + '" alt=""><span class="prtx"><b>' + petFull(pt) + (petNeeded(pt) ? ' <em title="Still to grow for your Pet Log">Pet Log</em>' : '') + '</b><small>' + (look ? 'Festival pet · Looks only' : petRarN(pt.r) + ' · Pet level ' + L.petLv(pt)) + '</small>' +
+      (look ? '' : '<span class="prbar"><span class="qbar"><i style="width:' + (nx ? nx.f * 100 : 100).toFixed(1) + '%"></i></span>' + (g < 1 ? '<small title="Fighting time until it is Grown">' + (h => h > 1 ? Math.ceil(h) + 'h' : Math.max(1, Math.ceil(h * 60)) + 'm')(L.PET_RAR[L.petRarI(pt.r)].grow * (1 - g)) + ' left</small>' : '') + L.PG_SLOTS.map(x => { const w = L.pgWorn(S, pt, x.id); return '<i class="pip' + (w ? ' r-' + w.r : '') + '" title="' + (w ? esc(L.pgName(w)) : x.n + ': empty') + '"></i>'; }).join('') + '</span>') + '</span></button>' +
+      '<button class="btn small ghost" data-petwalk="' + pt.id + '" aria-label="Walk with ' + esc(pt.name) + '">Walk</button></div>' + (open ? petBody(pt) : '') + '</div>';
+  }
+  // Everything about one pet: what it does, its progress, gear and buttons.
+  function petBody(pt) {
+    const now = Date.now(), st = L.petStage(pt), g = L.petGrowPct(pt), walk = L.petsOf(S).walk === pt.id, look = petIsLook(pt), nx = L.petLvNext(pt), leftH = L.PET_RAR[L.petRarI(pt.r)].grow * (1 - g), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S), best = L.pgBest(S, pt.id).length;
+    return '<div class="pbody">' + (look ? '' : '<small class="pfx">' + petBonusNow(pt, st) + (st < 2 ? ' now, ' + L.petBonusText(pt.k, pt.r, 2) + ' grown' : '') + '</small>') +
+      (L.petAuraOf(pt, 2) ? '<small class="pfx paura">' + icon('shield') + '<span>' + L.petAuraText(L.petAuraOf(pt, st)) + (st < 2 ? ' now, ' + Math.round(L.petAuraOf(pt, 2) * 100) + '% grown' : '') + '</span></small>' : '') +
+      (look ? '' : '<small class="pfx patk">' + petIcon(pt.k) + '<span><b>' + L.PET_ATK[pt.k].n + '</b> ' + L.petAtkText(S, pt) + '. Every ' + Math.round(L.petAtkNum(S, pt).cd) + 's.</span></small>') +
+      (look ? '' : nx ? '<div class="qbar"><i style="width:' + (nx.f * 100).toFixed(1) + '%"></i></div><small>' + (g < 1 ? 'About ' + fmtTime(leftH * 3600) + ' of fighting to grow up' : 'Pet level ' + (L.petLv(pt) + 1) + ' in ' + fmtTime(nx.s) + ' of fighting') + (walk ? '' : ' (only while walking)') + '</small>' : '<small>Highest pet level reached</small>') +
+      (look ? '' : pgSlots(pt)) +
+      '<div class="row">' + (best ? '<button class="btn small" data-pgbest="' + pt.id + '" title="Wear the best gear this pet can use">Best gear · ' + best + '</button>' : '') +
+      (look || !nx ? '' : '<button class="btn small ghost" data-pettreat="' + pt.id + '"' + (tl <= 0 || (S.dust || 0) < tc ? ' disabled' : '') + ' title="' + tl + ' treats left today">' + icon('dust') + 'Treat · ' + fmt(tc) + ' Dust</button>') + '</div>' +
+      '<div class="plinks">' + (walk ? '<button type="button" class="linkbtn" data-petwalk="">Rest at the Hatchery</button>' : '') + '<button type="button" class="linkbtn" data-petname="' + pt.id + '">Rename</button><button type="button" class="linkbtn" data-petfree="' + pt.id + '">Release</button></div></div>';
+  }
+  function petsTabHtml() {
+    const p = L.petsOf(S), w = L.petWalker(S), rest = p.list.filter(x => x !== w), n = {}; let up = 0;
+    if (!p.list.length) return '<p class="note">Hatch an egg to raise your first pet.</p>';
+    rest.forEach(x => { n[x.k] = (n[x.k] || 0) + 1; if (!petIsLook(x) && L.petGrowPct(x) < 1) up++; }); if (!up) HX.grow = false;
+    let h = '';
+    if (w) { const [sp, hue] = petSpr(w.k), st = L.petStage(w); h += '<div class="petcard walking r-' + w.r + '"><div class="pchead"><div class="pimg"><img src="' + petImg(sp, hue) + '" style="width:' + Math.round(PET_SIZE[st] * 100) + '%" alt=""></div><div><small class="good">Walking with you</small><b>' + petFull(w) + '</b><small>' + (petIsLook(w) ? 'Festival pet · Looks only' : petRarN(w.r) + ' · Pet level ' + L.petLv(w) + ' · ' + L.PET_STAGE[st].n) + '</small></div></div>' + petBody(w) + '</div>'; }
+    else h += '<p class="note">No pet is walking with you. Tap <b>Walk</b> on one below to get its bonus and attack.</p>';
+    if (!rest.length) return h;
+    const kinds = rest.length > 3 ? petKinds(n, rest.length) : '', l = petSorted(rest.filter(x => (!HX.kind || x.k === HX.kind) && (!HX.grow || !petIsLook(x) && L.petGrowPct(x) < 1)));
+    return h + '<h3 class="sub">At the Hatchery <small>' + rest.length + '</small></h3>' + kinds +
+      (rest.length > 1 ? '<div class="pettools">' + (up ? '<button type="button" class="pgrow1' + (HX.grow ? ' on' : '') + '" data-hxgrow="1" aria-pressed="' + HX.grow + '">Not grown yet <small>' + up + '</small></button>' : '') + '<label><select id="petsort" aria-label="Sort pets by">' + Object.keys(PET_SORT).map(k => '<option value="' + k + '"' + (HX.sort === k ? ' selected' : '') + '>Sort: ' + PET_SORT[k] + '</option>').join('') + '</select></label></div>' : '') +
+      '<div class="petrows">' + (l.length ? l.map(petRowHtml).join('') : '<p class="note small">None of these.</p>') + '</div>';
+  }
   function hatcheryHtml() {
     if (HX.pick) { const h = pgPickHtml(); if (h) return h; }
     const p = L.petsOf(S), now = Date.now(), nests = L.petNests(S), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S);
@@ -8597,49 +8671,43 @@
     }
     if (Math.max(nests, p.nest.length) < 2) nh += '<div class="nest locked"><div class="nbowl"></div><b>Second nest</b><small>Opens in Act Two (floor ' + L.PET_NEST2 + ').</small></div>';
     const eggs = p.eggs.length ? '<div class="eggrow">' + p.eggs.map(e => eggTile(e, 'data-egg="' + e.id + '"')).join('') + '</div>' : '<p class="note small">No eggs waiting. Up to ' + L.EV_DAY.egg + ' a day turn up on guardians (2%), in treasure chests (1%) and on Hard, Deadly and Legendary expeditions (10%). Every world boss weekend you fought in also brings one.</p>';
-    const pets = p.list.map(pt => {
-      const kd = L.petKind(pt.k), st = L.petStage(pt), g = L.petGrowPct(pt), walk = p.walk === pt.id, [sp, hue] = petSpr(pt.k), look = !L.PET_KINDS.some(x => x.id === pt.k);
-      const nx = L.petLvNext(pt), needH = L.PET_RAR[L.petRarI(pt.r)].grow, leftH = needH * (1 - g);
-      return '<div class="petcard r-' + pt.r + (walk ? ' walking' : '') + '"><div class="pimg"><img src="' + petImg(sp, hue) + '" style="width:' + Math.round(PET_SIZE[st] * 100) + '%" alt=""></div><div class="pbody">' +
-        '<b>' + petFull(pt) + '</b><small>' + petRarN(pt.r) + ' · ' + (look ? 'Festival pet' : 'Pet level ' + L.petLv(pt) + ' · ' + L.PET_STAGE[st].n) + (walk ? ' · <span class="good">Walking with you</span>' : '') + '</small>' +
-        '<small class="pfx">' + (look ? 'Looks only' : petBonusNow(pt, st) + (st < 2 ? ' now, ' + L.petBonusText(pt.k, pt.r, 2) + ' grown' : '')) + '</small>' + (L.petAuraOf(pt, 2) ? '<small class="pfx paura">' + icon('shield') + '<span>' + L.petAuraText(L.petAuraOf(pt, st)) + (st < 2 ? ' now, ' + Math.round(L.petAuraOf(pt, 2) * 100) + '% grown' : '') + '</span></small>' : '') +
-        (look ? '' : '<small class="pfx patk">' + petIcon(pt.k) + '<span><b>' + L.PET_ATK[pt.k].n + '</b> ' + L.petAtkText(S, pt) + '. Every ' + Math.round(L.petAtkNum(S, pt).cd) + 's.</span></small>') +
-        (look ? '' : nx ? '<div class="qbar"><i style="width:' + (nx.f * 100).toFixed(1) + '%"></i></div><small>' + (g < 1 ? 'About ' + fmtTime(leftH * 3600) + ' of fighting to grow up' : 'Pet level ' + (L.petLv(pt) + 1) + ' in ' + fmtTime(nx.s) + ' of fighting') + (walk ? '' : ' (only while walking)') + '</small>' : '<small>Highest pet level reached</small>') +
-        (look ? '' : pgSlots(pt)) +
-        '<div class="row">' + (walk ? '<button class="btn small ghost" data-petwalk="">Rest at the Hatchery</button>' : '<button class="btn small" data-petwalk="' + pt.id + '">Walk with me</button>') +
-        (look || !nx ? '' : '<button class="btn small ghost" data-pettreat="' + pt.id + '"' + (tl <= 0 || (S.dust || 0) < tc ? ' disabled' : '') + '>' + icon('dust') + 'Treat · ' + fmt(tc) + ' Dust</button>') +
-        '<button class="btn small ghost" data-petname="' + pt.id + '">Rename</button><button class="btn small ghost" data-petfree="' + pt.id + '">Release</button></div></div></div>';
-    }).join('');
     const log = L.petLog(S), cc = L.petCollCount(S);
     const logHtml = '<div class="petlog">' + L.PET_KINDS.map(k => '<div class="plrow"><span class="plk">' + esc(k.pet) + '</span>' + L.PET_RAR.map(r => { const x = log.find(y => y.k === k.id && y.r === r.id), egg = x.egg && !x.have && !x.grown, [sp] = egg ? eggSpr(k.id) : petSpr(k.id);
       return '<i class="plc r-' + r.id + (x.grown ? ' grown' : x.have ? ' have' : egg ? ' egghere' : '') + '" title="' + esc(r.n + ' ' + k.pet + (x.grown ? ': grown' : x.have ? ': hatched, not grown yet' : egg ? ': egg waiting, not hatched yet' : ': not found yet')) + '"><img src="' + petImg(sp) + '" alt=""></i>'; }).join('') + '</div>').join('') + '</div>';
-    return (HX.msg ? '<div class="ewdone">' + icon('star') + '<span>' + HX.msg + '</span></div>' : '') +
-      '<h3 class="sub">Nests</h3><div class="nests">' + nh + '</div>' +
-      '<h3 class="sub">Eggs <small>' + p.eggs.length + ' / ' + L.PET_EGGS_MAX + '</small></h3>' + eggs +
-      '<h3 class="sub">Your pets</h3>' + (pets ? '<div class="pets">' + pets + '</div>' : '<p class="note small">Hatch an egg to raise your first pet.</p>') +
-      '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown (pet level ' + L.PET_LV_GROWN + '). Fighting beside you raises its pet level, up to ' + L.PET_LV_MAX + ', for a stronger attack and bonus. Epic and Legendary pets also have an aura that blocks part of every hazard room for the whole party. A treat counts as half an hour, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and New Playthrough, and do nothing in the Ember Ring.</p>' +
-      '<details class="fold"><summary>Pet Log · ' + cc + ' of ' + (L.PET_KINDS.length * L.PET_RAR.length) + ' grown · +' + (Math.round(cc * L.PET_COLL * 1000) / 10) + '% party damage</summary><p class="note small">Every different pet you raise to Grown (kind and rarity) adds +' + (L.PET_COLL * 100) + '% party damage, whichever pet walks with you. In color: grown. Gray: hatched. An egg: found, not hatched yet. Black: not found.</p>' + logHtml + '</details>' +
-      '<details class="fold"><summary>Pet gear · ' + L.petGearOf(S).length + ' / ' + L.PG_MAX + '</summary>' + pgBoxHtml() + '</details>' +
-      '<details class="fold"><summary>Egg kinds</summary><ul class="eggkinds">' + L.PET_KINDS.map(k => '<li><img src="' + petImg('pet_' + k.id) + '" alt=""><div><b>' + esc(k.egg) + ' · ' + esc(k.pet) + '</b><small>' + L.PET_RAR.map(r => r.n + ' ' + L.petBonusText(k.id, r.id).replace(' ' + k.what, '')).join(' · ') + ' ' + esc(k.what) + '. Attack: ' + L.PET_ATK[k.id].n + '. Hatches in ' + L.PET_RAR.map(r => r.h + 'h').join('/') + '.</small></div></li>').join('') + '</ul></details>';
+    const rdy = p.nest.filter(e => e.done <= now).length, dot = rdy || (p.eggs.length && p.nest.length < nests ? 1 : 0);
+    const tab = (k, n, c) => '<button type="button" role="tab" class="' + (HX.tab === k ? 'on' : '') + '" aria-selected="' + (HX.tab === k) + '" data-hxtab="' + k + '">' + n + (c ? ' <span class="hxdot">' + c + '</span>' : '') + '</button>';
+    return '<div class="ewtabs forge" role="tablist">' + tab('pets', 'Pets') + tab('eggs', 'Eggs', dot) + tab('gear', 'Gear') + tab('log', 'Pet Log') + '</div>' +
+      (HX.tab === 'eggs' ? '<h3 class="sub">Nests</h3><div class="nests">' + nh + '</div><h3 class="sub">Eggs <small>' + p.eggs.length + ' / ' + L.PET_EGGS_MAX + '</small></h3>' + eggs + '<details class="fold"><summary>Egg kinds</summary><ul class="eggkinds">' + L.PET_KINDS.map(k => '<li><img src="' + petImg('pet_' + k.id) + '" alt=""><div><b>' + esc(k.egg) + ' · ' + esc(k.pet) + '</b><small>' + L.PET_RAR.map(r => r.n + ' ' + L.petBonusText(k.id, r.id).replace(' ' + k.what, '')).join(' · ') + ' ' + esc(k.what) + '. Attack: ' + L.PET_ATK[k.id].n + '. Hatches in ' + L.PET_RAR.map(r => r.h + 'h').join('/') + '.</small></div></li>').join('') + '</ul></details>'
+      : HX.tab === 'gear' ? pgBoxHtml()
+      : HX.tab === 'log' ? '<p><b>' + cc + ' of ' + (L.PET_KINDS.length * L.PET_RAR.length) + ' grown · +' + (Math.round(cc * L.PET_COLL * 1000) / 10) + '% party damage</b></p>' + '<p class="note small">Every different pet you raise to Grown (kind and rarity) adds +' + (L.PET_COLL * 100) + '% party damage, whichever pet walks with you. In color: grown. Gray: hatched. An egg: found, not hatched yet. Black: not found.</p>' + logHtml
+      : petsTabHtml() + '<details class="fold"><summary>How pets work</summary>' + '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown (pet level ' + L.PET_LV_GROWN + '). Fighting beside you raises its pet level, up to ' + L.PET_LV_MAX + ', for a stronger attack and bonus. Epic and Legendary pets also have an aura that blocks part of every hazard room for the whole party. A treat counts as half an hour, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and New Playthrough, and do nothing in the Ember Ring.</p>' + '</details>') +
+      (HX.msg ? '<div class="ewdone hxmsg" role="status">' + icon('star') + '<span>' + HX.msg + '</span></div>' : '');
   }
   function openHatchery() {
-    HX.msg = ''; HX.pick = null;
-    const paint = () => { const b = $('hatchbody'); if (b) { const st = b.scrollTop; b.innerHTML = hatcheryHtml(); b.scrollTop = st; } };
+    { const p = L.petsOf(S); Object.assign(HX, { msg: '', pick: null, kind: '', grow: false, open: '', y: null, tab: p.nest.some(e => e.done <= Date.now()) || !p.list.length ? 'eggs' : 'pets' }); }
+    // Smaller screens inside the window (an egg, a gear slot, a name) start at the top; coming back returns to where you were.
+    const sub = html => { const m = $('modalbody'); if (HX.y == null) HX.y = m.scrollTop; $('hatchbody').innerHTML = html; m.scrollTop = 0; };
+    const paint = top => { const b = $('hatchbody'), m = $('modalbody'); if (!b) return; if (HX.pick && top) { sub(hatcheryHtml()); return; } const y = top ? 0 : HX.pick || HX.y == null ? m.scrollTop : HX.y; if (!HX.pick) HX.y = null; b.innerHTML = hatcheryHtml(); m.scrollTop = y; };
     modal('<div class="maphead"><div><h2>The Hatchery' + helpQ('camp', 'The Hatchery') + '</h2><small>A warm corner of the Hold where eggs from the Deep hatch into pets.</small></div><button class="iconbtn" id="hx-x" aria-label="Close">&times;</button></div><div class="hatchery" id="hatchbody">' + hatcheryHtml() + '</div>', md => {
       md.classList.add('hatchsheet');
       md.querySelector('#hx-x').onclick = () => { clearInterval(HX.t); closeModal(); };
-      clearInterval(HX.t); HX.t = setInterval(() => { if ($('modal').hidden || !$('hatchbody')) { clearInterval(HX.t); return; } if (!document.querySelector('.hatchery details[open],.hatchery input,.hxpick,.hxborn,.pgpick')) paint(); }, 5000);
+      clearInterval(HX.t); HX.t = setInterval(() => { if ($('modal').hidden || !$('hatchbody')) { clearInterval(HX.t); return; } if (!document.querySelector('.hatchery details[open],.hatchery input,.hatchery select:focus,.hxpick,.hxborn,.pgpick')) paint(); }, 5000);
       // On the body, which is new each time: the sheet is not, so taps counted twice after a second visit (29 Dec 2026).
+      md.querySelector('#hatchbody').addEventListener('change', e => { if (e.target.id !== 'petsort') return; HX.sort = e.target.value; try { localStorage.setItem('lh_petsort', HX.sort); } catch (x) {} e.target.blur(); paint(); });
       md.querySelector('#hatchbody').addEventListener('click', e => {
-        const t = e.target.closest('[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-petfree],[data-petgo],[data-eggscrap],[data-eggnest],[data-hxname],[data-pgopen],[data-pgback],[data-pgwear],[data-pgoff],[data-pgup],[data-pgscrap],[data-pgspare]'); if (!t) return; e.preventDefault();
+        const t = e.target.closest('[data-hxtab],[data-hxkind],[data-hxgrow],[data-petopen],[data-pgbest],[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-petfree],[data-petgo],[data-eggscrap],[data-eggnest],[data-hxname],[data-pgopen],[data-pgback],[data-pgwear],[data-pgoff],[data-pgup],[data-pgscrap],[data-pgspare]'); if (!t) return; e.preventDefault();
         const d = t.dataset; HX.msg = '';
-        if (Object.keys(d).some(k => k.slice(0, 2) === 'pg')) { const op = [...document.querySelectorAll('.hatchery details')].map(x => x.open); pgClick(d); save(); paint(); if (d.pgopen || d.pgback) $('hatchbody').scrollTop = 0; else document.querySelectorAll('.hatchery details').forEach((x, i) => { x.open = !!op[i]; }); return; }
+        if (d.hxtab) { HX.tab = d.hxtab; HX.kind = ''; paint(true); return; }
+        if (d.hxkind != null) { HX.kind = HX.kind === d.hxkind ? '' : d.hxkind; paint(); return; }
+        if (d.hxgrow) { HX.grow = !HX.grow; paint(); return; }
+        if (d.petopen) { HX.open = HX.open === d.petopen ? '' : d.petopen; paint(); return; }
+        if (Object.keys(d).some(k => k.slice(0, 2) === 'pg')) { pgClick(d); save(); paint(!!d.pgopen); return; }
         if (d.egg) {
           const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), nst = L.petsOf(S).nest, n1 = L.petNests(S), full = nst.length >= n1, one = n1 < 2 && nst.length < 2,
             dn = nst.map(x => x.done).sort((a, b) => a - b), wait = full ? dn[nst.length - n1] - Date.now() : 0; // two eggs in one open nest: both must go
-          $('hatchbody').innerHTML = '<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + (L.PET_AURA[eg.r] ? ' and an aura that blocks ' + Math.round(L.PET_AURA[eg.r] * 100) + '% of every hazard' : '') + '.' : 'A festival pet: looks only.') + '</small>' + ({ need: '<small class="eggneed">You still need this one for your Pet Log.</small>', have: '<small>You already have one, still growing.</small>', grown: '<small>Already grown in your Pet Log.</small>' }[L.eggNeed(S, eg)] || '') + '</div></div>' +
+          sub('<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + (L.PET_AURA[eg.r] ? ' and an aura that blocks ' + Math.round(L.PET_AURA[eg.r] * 100) + '% of every hazard' : '') + '.' : 'A festival pet: looks only.') + '</small>' + ({ need: '<small class="eggneed">You still need this one for your Pet Log.</small>', have: '<small>You already have one, still growing.</small>', grown: '<small>Already grown in your Pet Log.</small>' }[L.eggNeed(S, eg)] || '') + '</div></div>' +
             (full ? '<p class="note small">' + (dn[0] <= Date.now() ? 'An egg in a nest is ready to hatch. Hatch it first to make room.' : (one ? 'Your nest is' : 'A nest is') + ' free in ' + fmtTime(wait / 1000) + '. You can take an egg out sooner, but its warming starts over.') + (n1 < 2 ? ' A second nest opens in Act Two (floor ' + L.PET_NEST2 + ').' : '') + '</p>' : '') +
-            '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? (one ? 'Your nest is busy' : 'Every nest is busy') : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>';
+            '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? (one ? 'Your nest is busy' : 'Every nest is busy') : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>');
           return;
         }
         if (d.hxname === 'back') { paint(); return; }
@@ -8648,23 +8716,23 @@
         else if (d.unnest) { if (L.unnestEgg(S, d.unnest)) HX.msg = 'The egg is back with the others. Its warming starts over next time.'; else HX.msg = 'Your egg basket is full.'; }
         else if (d.hatch) {
           const eg = L.petsOf(S).nest.find(x => x.id === d.hatch); if (!eg) return; const kd = L.petKind(eg.k), [sp, hue] = petSpr(eg.k);
-          $('hatchbody').innerHTML = '<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>A ' + petRarN(eg.r) + ' ' + esc(kd.pet) + ' hatched!</h3><p class="note">Give it a name. Only you see it.</p><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(kd.pet) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="' + eg.id + '">Welcome home</button></div></div>';
+          sub('<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>A ' + petRarN(eg.r) + ' ' + esc(kd.pet) + ' hatched!</h3><p class="note">Give it a name. Only you see it.</p><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(kd.pet) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="' + eg.id + '">Welcome home</button></div></div>');
           sfx.relic && sfx.relic(); setTimeout(() => { const i = $('hxname'); if (i) { i.focus(); i.select(); } }, 50);
           return;
         }
-        else if (d.hxname) { const nmv = ($('hxname') || {}).value || ''; const pt = L.hatchEgg(S, d.hxname, nmv, Date.now()); if (pt) { HX.msg = petFull(pt) + ' joined you' + (L.petsOf(S).walk === pt.id ? ' and walks with your party.' : '. Tap Walk with me to bring it along.'); updatePanel && updatePanel(true); } }
-        else if (d.petwalk != null) { L.petWalk(S, d.petwalk || null); paintPetWalk(true); updatePanel && updatePanel(true); }
+        else if (d.hxname && d.hxname[0] !== 'r') { const nmv = ($('hxname') || {}).value || ''; const pt = L.hatchEgg(S, d.hxname, nmv, Date.now()); if (pt) { HX.tab = 'pets'; HX.y = 0; HX.open = L.petsOf(S).walk === pt.id ? '' : pt.id; HX.msg = petFull(pt) + ' joined you' + (L.petsOf(S).walk === pt.id ? ' and walks with your party.' : '. Tap Walk with me to bring it along.'); updatePanel && updatePanel(true); } }
+        else if (d.petwalk != null) { L.petWalk(S, d.petwalk || null); HX.open = ''; if (d.petwalk) HX.y = 0; paintPetWalk(true); updatePanel && updatePanel(true); }
         else if (d.pettreat) { const r = L.petTreat(S, d.pettreat, Date.now()); HX.msg = r.ok ? 'Treat eaten! Half an hour of fighting time for ' + fmt(r.cost) + ' Dust.' + (r.up ? ' It is ' + (r.up.up ? L.PET_STAGE[r.up.stage].n : 'pet level ' + r.up.lv) + ' now!' : '') : r.why; if (r.ok) paintPetWalk(true); }
         else if (d.petfree) {
           // Asks once: releasing cannot be undone.
           const pt = L.petsOf(S).list.find(x => x.id === d.petfree); if (!pt) return; const [sp, hue] = petSpr(pt.k);
-          $('hatchbody').innerHTML = '<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>Release ' + petFull(pt) + '?</h3><p class="note">It leaves for good and you get ' + L.scrapEggDust(pt) + ' Dust, the same as scrapping its egg. Your Pet Log keeps it' + (L.petsOf(S).got[pt.k + '_' + pt.r] ? ', and its Grown bonus stays' : '') + '.</p><div class="row"><button class="btn" data-petgo="' + pt.id + '">Release for ' + L.scrapEggDust(pt) + ' Dust</button><button class="btn ghost" data-hxname="back">Keep it</button></div></div>';
+          sub('<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>Release ' + petFull(pt) + '?</h3><p class="note">It leaves for good and you get ' + L.scrapEggDust(pt) + ' Dust, the same as scrapping its egg. Your Pet Log keeps it' + (L.petsOf(S).got[pt.k + '_' + pt.r] ? ', and its Grown bonus stays' : '') + '.</p><div class="row"><button class="btn" data-petgo="' + pt.id + '">Release for ' + L.scrapEggDust(pt) + ' Dust</button><button class="btn ghost" data-hxname="back">Keep it</button></div></div>');
           return;
         }
         else if (d.petgo) { const pt = L.petsOf(S).list.find(x => x.id === d.petgo), nm = pt ? petFull(pt) : ''; const n = L.releasePet(S, d.petgo); if (n) { HX.msg = nm + ' wandered off into the Deep. +' + n + ' Dust.'; paintPetWalk(true); updatePanel && updatePanel(true); } }
         else if (d.petname) {
           const pt = L.petsOf(S).list.find(x => x.id === d.petname); if (!pt) return;
-          $('hatchbody').innerHTML = '<div class="hxborn"><h3>Rename ' + petFull(pt) + '</h3><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(pt.name) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="r' + pt.id + '">Save</button><button class="btn ghost" data-hxname="back">Back</button></div></div>';
+          sub('<div class="hxborn"><h3>Rename ' + petFull(pt) + '</h3><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(pt.name) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="r' + pt.id + '">Save</button><button class="btn ghost" data-hxname="back">Back</button></div></div>');
           return;
         }
         if (d.hxname && d.hxname[0] === 'r' && d.hxname.length > 1 && d.hxname !== 'back') { L.petRename(S, d.hxname.slice(1), ($('hxname') || {}).value); }
@@ -8964,7 +9032,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9422,6 +9490,7 @@
         '<b>Pet level</b>: a pet is Grown at ' + L.PET_LV_GROWN + ' and can reach ' + L.PET_LV_MAX + ' from fighting time and treats. By then its attack is ' + Math.round(L.PET_LV_ATK * 100) + '% stronger and its bonus ' + Math.round(L.PET_LV_BONUS * 100) + '%.',
         '<b>Pet attack</b>: every pet has one of its own, ready every ' + L.PET_CD + ' seconds. Tap the round button beside it, or leave it to Auto skills. Changing pets does not reset the wait, and pets don’t attack the world boss.',
         L.PET_KINDS.map(k => '<b>' + k.pet + '</b> ' + L.PET_ATK[k.id].n).join(' · ') + '. The Hatchery shows what each one does.',
+        '<b>Finding a pet</b>: under Pets, tap a kind to see only those, tap <b>Not grown yet</b> for the ones still growing, or change the sort. The <b>Pet Log</b> mark is on a pet whose kind and rarity you have never grown.',
         '<b>Pet gear</b> has its own card.',
         'From <b>NP+' + L.GB_NP + '</b> a guardian brings a beast. It growls ' + L.GB_WARN + ' seconds in and bites ' + (L.GB_BITE - L.GB_WARN) + ' seconds later, taking ' + L.beastLoss(L.GB_NP) + ' seconds of lantern time, one more per tier. Any pet attack before the bite chases it off.',
         'The <b>Pet Log</b> adds +0.3% party damage for every different pet you raise to Grown, up to +9%.',
@@ -9430,6 +9499,7 @@
       ['Pet gear', 'i:egg', 'A collar, a harness and a charm for your pet, up to Mythic.', [
         'The <b>collar</b> makes the pet’s attack stronger, the <b>harness</b> its bonus, and the <b>charm</b> adds something of its own to the attack.',
         'Guardians (' + L.PG_CH.boss * 100 + '%), treasure chests (' + L.PG_CH.chest * 100 + '%) and Alliance elites (' + L.PG_CH.elite * 100 + '%) drop pieces for one kind of pet, up to ' + L.EV_DAY.pgear + ' a day. Each world boss weekend you fight in brings one more.',
+        '<b>Best gear</b> on a pet puts on the strongest pieces it can use, even off another pet of the same kind.',
         'Pet level needed: Rare ' + L.pgRar('rare').lv + ', Epic ' + L.pgRar('epic').lv + ', Legendary ' + L.pgRar('legend').lv + ', Mythic ' + L.pgRar('mythic').lv + '. Upgrades to +10 cost Dust, and forged pieces also take forge parts.',
         '<b>Mythic odds</b> per piece: ' + L.pgOdds(151)[5] + '% from floor 151, ' + L.pgOdds(L.PG_MYTHIC_FLOOR)[5] + '% from floor ' + L.PG_MYTHIC_FLOOR + ', and ' + (l => l(0) + '% to ' + l(10) + '%')(n => { const o = L.pgBossOdds(n); return Math.round(o[5] / o.reduce((a, b) => a + b, 0) * 100); }) + ' from the world boss, by phases broken. A Mythic always fills a slot you still miss for that pet.',
         '<b>Found Mythic sets</b>, one for each pet. 2 pieces: ' + L.pgSetText('ember', false)[0] + '. 3 pieces: ' + L.pgSetText('ember', false)[1].toLowerCase() + '.',
@@ -9749,6 +9819,20 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 204, date: 'December 2026', title: 'Heroes that move', items: [
+      'In fights, at camp and in the shops, all eight classes now have moving arms, legs, capes and weapons, lit by the torches.',
+      'Attacks and abilities are real moves now: swords swing, bows draw, staffs thrust and lutes play. Spells and arrows leave from the weapon.',
+      'Outfits, companion colors and Christmas wear all fit the new heroes. The fallen drop to one knee until they are back up.',
+      'Damage and timing have not changed. Settings has a switch called Moving heroes, and a slow device goes back to the old pictures by itself.',
+    ] },
+    { v: 203, date: 'December 2026', title: 'A tidier Hatchery', items: [
+      'The Hatchery has four tabs: Pets, Eggs, Gear and Pet Log. Your walking pet is always at the top.',
+      'Resting pets take one line each. Tap one to see everything about it.',
+      'Show one kind of pet, or only the ones not grown yet, and sort by kind, rarity, pet level, nearly grown or newest.',
+      'Pets you still need to grow for the Pet Log are marked.',
+      'Best gear puts the strongest pieces on a pet in one tap, moving them from another pet of the same kind if needed.',
+      'Pet gear can be shown for one kind of pet at a time.',
+    ] },
     { v: 202, date: 'December 2026', title: 'Fights with weight, light and fog', items: [
       'Heroes wind up and leap at their target. Monsters reel from hits and topple over when they fall. A guardian’s slam shakes the room.',
       'Torches, your lantern and your spells now light up the bricks around them.',
