@@ -41,7 +41,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'ranger', 'Tes
       await pg.evaluate(() => { LHLook.stage = true; LHLook.noStage = true; }); c = await calls(); T.ok(!c.live, n('a slow device stops the room')); await pg.evaluate(() => { LHLook.retry(); window.__hz = ''; });
       await pg.waitForTimeout(900); c = await calls(); T.ok(c.live > 2 && !c.hazard, n('the hazard lets go and the room moves again ' + JSON.stringify(c)));
       await pg.evaluate(() => { const D = LHDebug; D.S.seenNotes = D.S.notesShown = 205; D.save(); }); await pg.reload();
-      T.ok(await pg.waitForFunction(() => { const m = document.getElementById('modal'); return !m.hidden && /A room for every region/.test(m.innerText); }, null, { timeout: 15000 }).then(() => true, () => false), n('What\'s new opens on an old save'));
+      T.ok(await pg.waitForFunction(() => { const m = document.getElementById('modal'); return !m.hidden && /New rooms and better alliance sets/.test(m.innerText); }, null, { timeout: 15000 }).then(() => true, () => false), n('What\'s new opens on an old save'));
     }
     T.ok(!errs.length, n('no script errors ' + errs.slice(0, 2).join(' '))); await ctx.close();
   }));

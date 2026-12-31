@@ -70,7 +70,7 @@ function gearRating(s) {
   const ch = of(g.chest), robe = ch && ch.slot === 'robe'; let t = 0;
   for (const p in g) {
     const it = of(g[p]); if (!it || (p === 'legs' && robe)) continue;
-    t += (it.wb != null ? 0.5 : it.rset != null ? 0.22 : RAR[it.rar] || 0) * (1 + 0.03 * (it.ilvl || 0)) * (1 + 0.2 * (it.up || 0));
+    t += (it.wb != null ? 0.5 : it.rset != null || it.aset ? 0.22 : RAR[it.rar] || 0) * (1 + 0.03 * (it.ilvl || 0)) * (1 + 0.2 * (it.up || 0));
   }
   return Math.round(t * 100);
 }

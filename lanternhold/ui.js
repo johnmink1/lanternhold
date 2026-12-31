@@ -1,4 +1,4 @@
-/* lh-build 202612310413 */
+/* lh-build 202612310416 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1657,7 +1657,7 @@
         if (f.boss) { sfx.boss(); if (e.first && !(S.maxFloor % 10 === 0 && L.regionNeed(S, S.maxFloor + 1))) toast('crown', f.name + ' defeated', 'The way down is open.', ''); }
       } else if (e.type === 'loot') {
         const it = e.item;
-        if (it.aset && L.ALLY_SETS[it.aset]) { toast('gear-trinket', L.gearName(it), 'A piece of ' + L.ALLY_SETS[it.aset].name + ', your alliance’s Legendary set, for a ' + L.CLASSES[it.cls].name + '.', 'loot set'); sfx.relic(); }
+        if (it.aset && L.ALLY_SETS[it.aset]) { toast('gear-trinket', L.gearName(it), 'A piece of ' + L.ALLY_SETS[it.aset].name + ', your alliance’s Legendary set. Any class can wear it.', 'loot set'); sfx.relic(); }
         else if (it.rar !== 'common') { toast('gear-trinket', L.gearName(it), L.RARITY.find(r => r.id === it.rar).name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' for a ' + L.CLASSES[it.cls].name, 'loot ' + it.rar); sfx.relic(); }
         floatText(L.gearName(it), 'skill', FOE_X, 0.2);
       } else if (e.type === 'recipe') {
@@ -2865,6 +2865,9 @@
   const setTwoText = (v, k) => k === 'gold' ? 'Party buff: +' + pct100(v) + ' gold' : '+' + pct100(v) + ' ' + SET_KIND[k] + ' for the wearer';
   const rsetTwoText = i => setTwoText(L.rsetTwo(i), L.REGION_SETS[i].k);
   const rsetFourText = i => '+' + pct100(L.rsetFour(i)) + ' damage and health' + (L.REGION_SETS[i].k === 'heal' ? ' (and healing for healers)' : '') + ' for the wearer';
+  const allyTwoText = k => { const A = L.ALLY_SETS[k]; return A.k === 'all' ? '+' + pct100(L.ASET_TWO / 2) + ' damage and health for the wearer' : A.k === 'heal' ? '+' + pct100(L.ASET_TWO) + ' healing for the wearer' : setTwoText(L.ASET_TWO, A.k); };
+  const allyFourText = () => '+' + pct100(L.ASET_FOUR) + ' damage and health (and healing for healers) for the wearer';
+  const allyBuffText = () => 'Party buff: the party takes ' + pct100(L.ASET_GUARD) + ' less damage and deals ' + pct100(L.ASET_PDPS) + ' more. One full set counts';
   const regionName = i => L.BIOMES[i].name;
   // Where a set drops (John, 2026-11-24), with a button that takes the party there to farm it.
   function setWhere(kind, i) {
@@ -2902,7 +2905,7 @@
   // Everything a search can match: name, rarity, type, effect, enchants (name and what they do, Kyvia 2 Dec 2026), set and
   // job set names, who can use it and who wears it.
   const invText = it => { const w = L.wearer(S, it.uid), set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
-    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.jset && 'job set', it.aff && 'job bonus', it.wr && L.HAZ_BY[it.wr] && 'ward ' + L.HAZ_BY[it.wr].name,
+    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.aset && L.ALLY_SETS[it.aset] && L.ALLY_SETS[it.aset].name + ' alliance set', it.jset && 'job set', it.aff && 'job bonus', it.wr && L.HAZ_BY[it.wr] && 'ward ' + L.HAZ_BY[it.wr].name,
       (L.usersOf(it) || L.HERO_CLASSES).map(c => L.CLASSES[c].name).join(' '), w ? 'worn ' + L.memberById(w).name : 'pack', it.lk && 'locked', it.up && '+' + it.up].filter(Boolean).join(' ').replace(/<[^>]*>/g, '').toLowerCase(); };
   const invMatch = (it, q) => !q || q.toLowerCase().split(/\s+/).filter(Boolean).every(w => invText(it).includes(w));
   const invKind = it => it.slot === 'main' ? 'weapon' : it.slot === 'off' ? 'off' : it.slot === 'ring' || it.slot === 'neck' ? 'jewel' : 'armor';
@@ -3088,6 +3091,7 @@
       '<div class="setinfo' + (sc ? ' on' : '') + '"><b>' + set.name + '</b> <span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < sc ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + set.two + '. 3 pieces: ' + set.three + '.</small>' + setWhere('class') + '</div>' +
       (() => { const n = L.forgeCount(S, gearWho), [a, b] = fsetText(m.cls); return n || Object.keys(L.forgeOf(S).k).length ? '<div class="setinfo fset' + (n >= 2 ? ' on' : '') + '"><b>' + L.FSET_NAME + '</b> <span class="pips">' + [0, 1, 2].map(k => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 forged pieces: ' + a + '. 3 forged pieces: ' + b + '. Each from a different recipe.</small></div>' : ''; })() +
       Object.entries(L.rsetCounts(S, gearWho)).map(([i, n]) => '<div class="setinfo rset' + (n >= 2 ? ' on' : '') + '"><b>' + L.REGION_SETS[i].name + '</b> <span class="pips">' + [0, 1, 2, 3].map(k => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + rsetTwoText(+i) + '. 4 pieces: ' + rsetFourText(+i) + '.</small>' + setWhere('rset', +i) + '</div>').join('') +
+      Object.entries(L.asetCounts(S, gearWho)).map(([k, n]) => '<div class="setinfo rset aset' + (n >= 2 ? ' on' : '') + '"><b>' + esc(L.ALLY_SETS[k].name) + '</b> <span class="pips">' + [0, 1, 2, 3].map(q => '<i class="' + (q < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + allyTwoText(k) + '. 4 pieces: ' + allyFourText() + '. ' + allyBuffText() + '.</small></div>').join('') +
       '<div class="dollbar"><small>Tap a slot to change it. Each item says which classes can use it. Worn gear stays on the character, not in the pack.' + (L.lockedSlots(S, gearWho) ? ' Locked slots keep their piece when you use Equip best.' : '') + '</small><button class="btn small" id="g-best"' + (nb ? '' : ' disabled') + '>' + (nb ? 'Equip best (' + nb + ')' : whyNone ? 'Nothing to wear' : 'Best gear on') + '</button></div>';
     $('gearslots').innerHTML = h;
     { const sb = $('g-satchel'); if (sb) { sb.onclick = openSatchels; sb.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSatchels(); } }; } }
@@ -3167,7 +3171,7 @@
       (it.jset ? (() => { const js = L.JOB_SETS[it.jset], n = wearer ? L.jobSetCount(S, w, it.jset) : 0; return '<div class="iset"><b>' + js.name + (wearer ? ' <em>' + n + '/3 worn</em>' : '') + '</b><small>A job set for the ' + jobName(it.jset) + '. It helps whoever wears it while they work that job at camp.</small><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% ' + jobName(it.jset) + ' output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% ' + jobName(it.jset) + ' output</small></div>'; })() : '') +
       (it.pw && L.recipeOf(it) ? (() => { const n = wearer ? L.forgeCount(S, w) : 0, [a, b] = fsetText(wearer ? wearer.cls : it.cls); return '<div class="iset"><b>' + L.FSET_NAME + (wearer ? ' <em>' + Math.min(3, n) + '/3 worn</em>' : '') + '</b><small><em>2 forged pieces</em> ' + a + '</small><small><em>3 forged pieces</em> ' + b + '</small><small>Any forged pieces count, each from a different recipe.</small></div>'; })() : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small><small class="lore">' + esc(set.lore) + '</small>' + setWhere('class') + '</div>' : '') +
-      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], two = A.k === 'all' ? '+' + pct100(L.ASET_TWO / 2) + ' damage and health for the wearer' : A.k === 'heal' ? '+' + pct100(L.ASET_TWO) + ' healing for the wearer' : setTwoText(L.ASET_TWO, A.k); return '<div class="iset rset"><b>' + esc(A.name) + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. 2 pieces: ' + two + '. 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health for the wearer. Bound to your Hold.</small></div>'; })() : '') +
+      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], n = wearer ? (L.asetCounts(S, w)[it.aset] || 0) : 0; return '<div class="iset rset"><b>' + esc(A.name) + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. Head, chest, legs and feet, for any class.</small><small><em>2 pieces</em> ' + allyTwoText(it.aset) + '</small><small><em>4 pieces</em> ' + allyFourText() + '</small><small><em>4 pieces</em> ' + allyBuffText() + '</small></div>'; })() : '') +
       (rs ? (() => { const n = wearer ? (L.rsetCounts(S, w)[it.rset] || 0) : 0; return '<div class="iset rset"><b>' + rs.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>A region set from ' + esc(regionName(it.rset)) + '. Head, chest, legs and feet, for any class. The bonuses multiply all of the wearer’s gear.</small><small><em>2 pieces</em> ' + rsetTwoText(it.rset) + '</small><small><em>4 pieces</em> ' + rsetFourText(it.rset) + '</small><small class="lore">' + esc(rs.lore) + '</small>' + setWhere('rset', it.rset) + '</div>'; })() : '') +
       (leg ? (() => { const n = wearer ? (L.wbCounts(S, w)[it.wb] || 0) : 0; return '<div class="iset legset"><b>' + leg.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>World boss Mythic gear, above Legendary. Weapon, chest, ring and amulet. Bound to you. Upgrade it with ' + leg.word + ' shards, not gold.</small><small><em>2 pieces</em> ' + setTwoText(L.WB_TWO[leg.k], leg.k) + '</small><small><em>4 pieces</em> +' + Math.round(L.WB_FOUR * 100) + '% damage and health (healing for healers) for the wearer</small><small class="lore">' + esc(leg.lore) + '</small></div>'; })() : '') +
       (it.rar === 'goblin' ? '<div class="iset gobset"><b>The Loot Goblin’s Sack</b><small>Party buff: +' + pct100(L.GOBLIN_SACK_GOLD) + ' gold while worn. Roughly one Loot Goblin in ' + Math.round(1 / L.GOBLIN_SACK_CHANCE).toLocaleString('en-US') + ' drops it.</small><small class="lore">Still lumpy with whatever he stole last. Nobody has been brave enough to empty it.</small></div>' : '') +
@@ -3181,6 +3185,7 @@
       (L.sockets(it) && S.bag.some(x => x !== it && L.enchList(x).length && !x.lk && !L.wearer(S, x.uid)) ? tool('i-ench', 'star', 'Enchant') : '') +
       (L.enchList(it).length ? tool('i-dis', 'flare', 'Move enchant', it.lk || w ? 'off' : '') : '') +
       (CL ? (bound(it) ? '' : tool('i-mkt', 'coin', 'Sell', it.lk ? 'off' : '') + tool('i-send', 'users', 'Send', it.lk ? 'off' : '')) + tool('i-link', 'chat', 'Link') : '') +
+      (it.aset ? tool('i-trade', 'refresh', 'Trade spares') : '') +
       (L.canBreak(S, it) ? tool('i-break', 'hammer', 'Break down: ' + partNum(L.partsOf(S, it)) + ' parts', L.partsRoom(S) > 0 ? '' : 'off') : '') +
       tool('i-sell', 'flame', it.cu ? 'Discard' : 'Salvage ' + fmt(L.salvageValue(it)), 'danger' + (it.lk ? ' off' : '')) + '</div>' +
       (bound(it) ? '<p class="note ibound">' + icon('lock') + 'Bound to your Hold. It cannot be sold on the market or sent by mail.</p>' : '') +
@@ -3193,6 +3198,7 @@
         const mg = md.querySelector('#i-merge'); if (mg) mg.onclick = () => { if (it.lk) return toast('lock', 'This item is locked', 'Unlock it first to merge it.', 'warn'); mergePicker(uid); };
         const mk = md.querySelector('#i-mkt'); if (mk) mk.onclick = gate(sellItem);
         const sd = md.querySelector('#i-send'); if (sd) sd.onclick = gate(sendItem);
+        const tr = md.querySelector('#i-trade'); if (tr) tr.onclick = () => tradeModal();
         const lk = md.querySelector('#i-link'); if (lk) lk.onclick = () => { closeModal(); linkItem(it); };
         const re = () => { updateGear(true); updateSeats(true); itemModal(uid); };
         const on = md.querySelector('#i-on'); if (on) on.onclick = () => { if (!campGate()) return; if (!L.equip(S, gearWho, uid)) return toast('lock', 'Slot is locked', 'Every slot this fits holds a locked piece, or this piece is locked on someone else. Unlock it first.', 'warn'); sfx.buy(); re(); };
@@ -3211,6 +3217,34 @@
 
 
 
+
+  // ---------- alliance set trade (v206): spare alliance pieces for one region set piece you choose ----------
+  let trSet = null, trSlot = 'chest';
+  function tradeModal() {
+    const draw = () => {
+      const have = L.asetSpares(S).length, need = L.ASET_TRADE, on = L.asetOffers(S);
+      if (!on.includes(trSet)) trSet = on.length ? on[on.length - 1] : null;
+      const own = trSet == null ? 0 : S.bag.filter(it => it.rset === trSet && it.slot === trSlot).length, ok = trSet != null && have >= need;
+      modal('<div class="icard astrade"><button class="iconbtn icx" id="tr-x" aria-label="Close">&times;</button><h2>Trade spares</h2>' +
+        '<p>' + need + ' spare alliance pieces buy one region set piece you choose. You have <b>' + have + '</b>.</p>' +
+        '<p class="note small">Spare means nobody wears it and it is not locked, upgraded, saved in a loadout or holding a tier X enchant. The lowest item levels go first.</p>' +
+        (trSet == null ? '<p class="note">' + icon('lock') + 'Reach a guardian from floor ' + (Math.ceil(L.ASET_FROM / 10) * 10) + ' down to open this.</p>' :
+          '<label class="trsel"><span>Floors</span><select id="tr-set" aria-label="Region set">' + on.map(i => '<option value="' + i + '"' + (i === trSet ? ' selected' : '') + '>' + (i * 10 + 1) + '\u2013' + (i * 10 + 10) + ': ' + esc(L.REGION_SETS[i].name) + '</option>').join('') + '</select></label>' +
+          '<div class="fgchips" role="group" aria-label="Piece">' + L.RSET_SLOTS.map(k => '<button class="ewchip' + (k === trSlot ? ' sel' : '') + '" data-trs="' + k + '" aria-pressed="' + (k === trSlot) + '"><b>' + L.SLOT_NAME[k] + '</b></button>').join('') + '</div>' +
+          '<div class="iset rset"><b>' + esc(L.REGION_SETS[trSet].name) + '</b><small><em>2 pieces</em> ' + rsetTwoText(trSet) + '</small><small><em>4 pieces</em> ' + rsetFourText(trSet) + '</small><small>You own ' + own + ' of this piece.</small></div>') +
+        '<div class="row"><button class="btn" id="tr-go"' + (ok ? '' : ' disabled') + '>' + (ok || trSet == null ? 'Trade ' + need + ' pieces' : 'Need ' + (need - have) + ' more') + '</button></div></div>', md => {
+          md.querySelector('#tr-x').onclick = closeModal;
+          const st = md.querySelector('#tr-set'); if (st) st.onchange = () => { trSet = +st.value; draw(); };
+          md.querySelectorAll('[data-trs]').forEach(b => b.onclick = () => { trSlot = b.dataset.trs; draw(); });
+          const go = md.querySelector('#tr-go'); go.onclick = () => {
+            if (!go.classList.contains('confirm')) { go.classList.add('confirm'); go.textContent = 'Tap again to trade ' + need + ' pieces'; return; }
+            const q = L.asetTrade(S, trSet, trSlot, events); if (!q) return draw();
+            sfx.relic(); save(); handleEvents(); updateGear(true); craftLog('refresh', 'Traded ' + q.paid.length + ' alliance pieces', 'You got ' + L.gearName(q.item) + '.', [craftItem(q.item)], q.paid.map(craftItem), true); itemModal(q.item.uid);
+          };
+        });
+    };
+    draw();
+  }
 
   // ---------- enchantments: sockets on each item, and moving an enchant from one item to another ----------
   const ROMAN9 = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -9545,7 +9579,10 @@
         'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. The <b>Rift-glass</b> tab there lists every tier IX enchant you own. Your wallet (tap your gold) shows how much you have.',
         'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
       ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
-        '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
+        '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health, and healing on a Healer.',
+        'Four pieces are also a <b>Party buff</b>: the party takes ' + Math.round(L.ASET_GUARD * 100) + '% less damage and deals ' + Math.round(L.ASET_PDPS * 100) + '% more. Only one full set counts, so give it to a Tank or Healer and keep your damage dealers in a damage set.',
+        'Any class can wear them, and their stats match region set pieces of the same item level.',
+        '<b>Trade spares</b>: tap any alliance piece in your pack to swap ' + L.ASET_TRADE + ' spares for one region set piece you choose, from any region past floor ' + (L.ASET_FROM - 1) + ' whose guardian you have reached.',
         'Chance: <b>' + Math.round(L.ASET_BOSS * 100) + '%</b> per guardian before your gear-find bonuses, and <b>' + Math.round(L.ASET_EXP * 100) + '%</b> per successful Nexus expedition. The map lists your own odds under <b>Possible loot</b>.',
         'They show as <b>Set</b> gear, so auto-scrap never takes them. Mass scrap can, if you tick Set. Like region sets, they are bound to your Hold.']],
     ] },
@@ -9912,10 +9949,14 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 206, date: 'December 2026', title: 'A room for every region', items: [
+    { v: 206, date: 'December 2026', title: 'New rooms and better alliance sets', items: [
       'Every region now has a room of its own, with its own walls, floor and doorway.',
       'Hazard rooms now show their danger: fire, thorns, draining crystals, grasping shadows or a spiked ceiling. What they do has not changed.',
       'New switch in Settings: Moving rooms. It stills the flames, water and hazards.',
+      'Alliance set pieces are stronger: their stats now match region set pieces, and any class can wear them.',
+      'Four pieces on one hero are now also a party buff: the party takes 15% less damage and deals 5% more. One full set counts.',
+      'The four-piece bonus now raises healing on a Healer too.',
+      'Trade 25 spare alliance pieces for one region set piece you choose. Tap any alliance piece and choose Trade spares.',
     ] },
     { v: 205, date: 'December 2026', title: 'Monsters and pets that move', items: [
       'Every monster, guardian and festive foe now moves its own arms, wings, tails and jaws, and so do Gulp and the skeletons a Necromancer raises.',

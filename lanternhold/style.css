@@ -1,4 +1,4 @@
-/* lh-build 202612310413 */
+/* lh-build 202612310416 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3899,3 +3899,7 @@ body.atench .roomglow{display:none}
 .expbtns{gap:8px;flex-wrap:wrap;margin:0}
 .expbtns .btn+.btn{margin-left:8px}
 @media(max-width:720px){.hwrow{padding:8px;gap:8px}.hwpic{width:40px;height:40px;background-origin:border-box}}
+
+/* v206 alliance set trade */
+.astrade .fgchips{margin:10px 0}.astrade .row{margin-top:12px}
+.trsel{display:flex;align-items:center;gap:10px;margin:10px 0;font-weight:700}.trsel select{flex:1;min-width:0;background:#17130f;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 8px;font:inherit;font-size:14px}
