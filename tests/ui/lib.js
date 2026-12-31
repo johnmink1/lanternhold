@@ -2,7 +2,7 @@
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '../../lanternhold');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 function serve() {
   return new Promise(ok => {
     const srv = http.createServer((q, r) => {
@@ -39,6 +39,11 @@ async function boot(br, base, size, make, { ls = {}, api, slot = '' } = {}) {
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(e.message));
   await p2.goto(base); await pg.close(); pg = p2;
   await pg.waitForFunction(() => window.LHDebug && window.LHDebug.S && window.LHDebug.S.hero, null, { timeout: 15000 });
+  if (process.env.CONTRAST) { // hard-to-read text on every screen this check opens
+    const seen = new Set(), put = (_, l) => { for (const x of l) if (!seen.has(x.k)) { seen.add(x.k); fs.appendFileSync(process.env.CONTRAST, JSON.stringify(Object.assign({ size, by: path.basename(process.argv[1]) }, x)) + '\n'); } };
+    await ctx.exposeBinding('__contrast', put); const go = src => { const f = (0, eval)('(' + src + ')'); clearInterval(window.__ct); window.__ct = setInterval(() => { try { const r = f(); if (r.length) window.__contrast(r); } catch (e) { console.error(e); } }, 250); };
+    const src = require('./contrast').toString(); await ctx.addInitScript(s => addEventListener('load', () => { const f = (0, eval)('(' + s + ')'); setInterval(() => { try { const r = f(); if (r.length) window.__contrast(r); } catch (e) {} }, 250); }), src); await pg.evaluate(go, src);
+  }
   return { ctx, pg, errs };
 }
 // Closes any pop-up and coach mark so the screen under it can be measured.

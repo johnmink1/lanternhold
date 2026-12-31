@@ -1,6 +1,6 @@
 #!/bin/sh
 # Edge-case sweep (30 Nov 2026). Run before every release, from the repo root:  sh tests/run.sh
-# Add --ui to also run the browser checks (Playwright, about 4 minutes).
+# Add --ui to also run the browser checks (Playwright, about 10 minutes).
 cd "$(dirname "$0")/.." || exit 1
 fail=0
 for t in tests/party.test.js tests/bag.test.js tests/curio.test.js tests/guardian.test.js tests/goblin.test.js tests/questpack.test.js tests/questfresh.test.js tests/pierce.test.js tests/train.test.js tests/holdprice.test.js tests/embers.test.js tests/setnames.test.js tests/descend.test.js tests/quarter.test.js tests/pets.test.js tests/petatk.test.js tests/ascend.test.js tests/feattext.test.js tests/rekindlewage.test.js tests/wagecap.test.js tests/mktquest.test.js tests/temper.test.js tests/npmythic.test.js tests/equipbest.test.js tests/web.test.js tests/npembers.test.js tests/headstart.test.js tests/weekly.test.js tests/paths.test.js tests/xmas.test.js tests/forge.test.js tests/lead.test.js tests/titles.test.js tests/hazard.test.js tests/fishing.test.js tests/allyset.test.js tests/nptext.test.js tests/holdranks.test.js tests/raid.test.js tests/reroll.test.js tests/foegap.test.js tests/abiltext.test.js tests/ranger-bard.test.js tests/hireclass.test.js tests/wearer.test.js; do node "$t" || fail=1; done

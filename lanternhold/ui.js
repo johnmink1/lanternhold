@@ -1,4 +1,4 @@
-/* lh-build 202612310448 */
+/* lh-build 202612311709 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1474,16 +1474,16 @@
       case 'wipehold': flog('party', '<b class="bad">Holding one floor up</b> after ' + L.WIPE_HOLD + ' defeats in a row on floor ' + e.f); toast('shield', 'Holding on floor ' + Math.max(1, e.f - 1), 'Your party was beaten ' + L.WIPE_HOLD + ' times in a row on floor ' + e.f + ', so it stays here and keeps earning. Train, change gear or try other companions, then switch Descend back on.', 'warn'); break;
       case 'bossfail': flog('fight', '<b class="bad">The lantern ran out</b> before the guardian fell'); break;
       case 'newfloor': flog('fight', 'Reached a new depth: <b>floor ' + e.floor + '</b>'); break;
-      case 'rset': flog('loot', 'Region set piece: <b class="r-set" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
-      case 'goblinsack': flog('loot', '<b class="r-goblin" style="color:var(--rc)">The Loot Goblin dropped his Sack!</b>'); break;
-      case 'loot': flog('loot', (e.item.aset ? 'Alliance Legendary piece: ' : 'Found ') + '<b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
-      case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + (e.parts ? partNum(e.parts) + ' parts' : fmt(e.gold) + ' gold, ' + e.dust + ' Dust')); break;
-      case 'recipe': flog('loot', 'Found a recipe: <b class="r-' + L.RECIPE_BY[e.id].rar + '" style="color:var(--rc)">' + esc(L.RECIPE_BY[e.id].name) + '</b>'); break;
-      case 'satchel': flog('loot', 'Found a satchel: <b class="r-' + L.satchelById(e.id).rar + '" style="color:var(--rc)">' + esc(L.satchelById(e.id).name) + '</b>'); break;
+      case 'rset': flog('loot', 'Region set piece: <b class="r-set" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
+      case 'goblinsack': flog('loot', '<b class="r-goblin" style="--ic:var(--rc)">The Loot Goblin dropped his Sack!</b>'); break;
+      case 'loot': flog('loot', (e.item.aset ? 'Alliance Legendary piece: ' : 'Found ') + '<b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
+      case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + (e.parts ? partNum(e.parts) + ' parts' : fmt(e.gold) + ' gold, ' + e.dust + ' Dust')); break;
+      case 'recipe': flog('loot', 'Found a recipe: <b class="r-' + L.RECIPE_BY[e.id].rar + '" style="--ic:var(--rc)">' + esc(L.RECIPE_BY[e.id].name) + '</b>'); break;
+      case 'satchel': flog('loot', 'Found a satchel: <b class="r-' + L.satchelById(e.id).rar + '" style="--ic:var(--rc)">' + esc(L.satchelById(e.id).name) + '</b>'); break;
       case 'bagfull': flog('loot', 'Your bag is full: left ' + esc(L.gearName(e.item)) + ' behind'); if (Date.now() - (window.__lhBagFull || 0) > 6e5) { window.__lhBagFull = Date.now(); toast('bag', 'Your bag is full', 'A set piece was left behind. Scrap or sell something to make room.', 'warn'); } break;
       case 'autosell': flog('loot', e.kept ? 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '') + ' to keep ' + esc(L.gearName(e.kept)) : 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '')); if (!S.boh && nudgeOk('bag')) nudgeToast('bag', 'Your pack is full', 'New finds are being sold. Lanternholder adds ' + L.PASS_BAG + ' slots; the Bag of Holding removes the limit. Tap to see.', 'bag'); break;
       case 'sigil': flog('loot', 'Found <b>' + e.n + ' Sigils</b>'); break;
-      case 'egg': flog('loot', 'Found an <b class="r-' + e.egg.r + '" style="color:var(--rc)">' + petRarN(e.egg.r) + ' ' + esc(L.petKind(e.egg.k).egg) + '</b>'); break;
+      case 'egg': flog('loot', 'Found an <b class="r-' + e.egg.r + '" style="--ic:var(--rc)">' + petRarN(e.egg.r) + ' ' + esc(L.petKind(e.egg.k).egg) + '</b>'); break;
       case 'relic': flog('loot', 'Relic: <b>' + esc(e.relic.name) + '</b>' + (e.level > 1 ? ' (level ' + e.level + ')' : '')); break;
       case 'goblinflee': flog('loot', '<b class="bad">The ' + L.gobName() + ' escaped</b>' + (e.item ? ' with ' + esc(L.gearName(e.item)) : '')); break;
       case 'lock': flog('fight', e.rogue ? nm(e.rogue) + ' kneels at a <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> and starts picking the lock' : 'A <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> bars the way, but nobody in the party can pick it. Bring a Rogue.'); break;
@@ -3331,7 +3331,7 @@
       return '<div class="ltitle">Pet gear <em>any pet can wear it</em></div>' + l.map(([rc, w]) => fgRow(rc.r, pgArt({ s: rc.s, fg: 1 }), rc.name, '<em>' + rarName(rc.r) + '</em> ' + rc.s + '<span class="fgpw">' + L.pgText({ s: rc.s, r: rc.r, fg: 1, up: 0 }) + '</span>', '<b>' + partNum(L.PG_PARTS[rc.r]) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.PG_FDUST[rc.r]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'lv' ? '<small>Needs a pet at pet level ' + L.pgRar(rc.r).lv + '</small>' : '<button class="btn small" data-fgpet="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready')).join('') +
         '<p class="ewhint">Longroad set, 2 pieces: ' + L.pgSetText('', true)[0] + '. 3 pieces: ' + L.pgSetText('', true)[1] + '.</p>'; };
     return satchelBar('<button class="btn ghost small" data-fg="satchels">Satchels</button>') +
-      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="color:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
+      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="--ic:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
       '<button class="btn small" data-fg="break"' + (l.length && room > 0 ? '' : ' disabled') + '>' + (room <= 0 ? 'Satchel is full' : l.length ? 'Break down ' + l.length + ' for ' + partNum(Math.min(sum, room)) + ' parts' : 'No spare gear') + '</button></div>' +
       '<p class="ewhint">Common to Epic gear gives parts, guardian drops included. Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. New finds give far more than gear from before the Forge opened.</p>' +
       '<div class="ltitle">Recipes you know</div>' + (known.length > 5 && kc.length > 1 ? '<div class="fgchips fgcls" role="group" aria-label="Show recipes for">' + [['', 'All']].concat(kc.map(c => [c, L.CLASSES[c].name])).map(([c, n]) => '<button class="ewchip' + (pick === c ? ' sel' : '') + '" data-fgcls="' + c + '" aria-pressed="' + (pick === c) + '"><b>' + n + '</b></button>').join('') + '</div>' : '') + (known.length ? show.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
@@ -3430,7 +3430,7 @@
     if (AW.mode === 'smelt') {
       const list = shopScrap(), g = list.reduce((a, it) => a + L.smeltValue(it), 0);
       return head + '<h3 class="ewq">Which gear should the Armorer melt down for gold?</h3><p class="ewhint">The forge pays ' + L.SMELT_MULT + '× the gold of a normal scrap, but gives no Dust. Worn and locked items are never melted.</p>' + sfBar(scrapList(), { noSort: 1, noRar: 1 }) +
-        '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="color:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
+        '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece becomes' : 'pieces become') + ' <b>' + fmt(g) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
@@ -3544,7 +3544,7 @@
     if (EW.mode === 'scrap') {
       const list = shopScrap(), gold = list.reduce((a, it) => a + L.salvageValue(it), 0), dd = list.reduce((a, it) => a + L.dustValue(it), 0);
       body = '<h3 class="ewq">Which gear should the Enchanter break down for Dust?</h3><p class="ewhint">Worn and locked items are never scrapped. You also get gold.</p>' + sfBar(scrapList(), { noSort: 1, noRar: 1 }) +
-        '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="color:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
+        '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' become <b>' + fmt(dd) + ' Dust</b> and <b>' + fmt(gold) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
@@ -3968,7 +3968,7 @@
           : '<p class="note">Ascend to ' + L.npcRar(an.to).name + ': beat floor ' + an.floor + ', spend ' + an.embers + ' Embers. Much stronger for the same gold. The power level number drops, but gear and training stay. Lasts through Rekindles and NP+.</p>' +
             (ascAsk && aw === '' ? '<div class="row"><button class="btn" id="p-ascgo">Ascend for ' + an.embers + ' Embers</button><button class="btn ghost" id="p-ascno">Not now</button></div>'
               : '<div class="row"><button class="btn small"' + (aw === '' ? '' : ' disabled') + ' id="p-asc">Ascend to ' + L.npcRar(an.to).name + '</button>' + (aw ? '<small>' + esc(aw) + '</small>' : '') + '</div>');
-        h += sec('<span>Rarity: <b style="color:' + rn.color + '">' + rn.name + '</b></span>', ab, ascOpen);
+        h += sec('<span>Rarity: <b style="--ic:' + rn.color + '">' + rn.name + '</b></span>', ab, ascOpen);
         const st = S.stats || {}, lore = Object.keys(S.lore).filter(k => L.LORE.find(l => l.id === k)).length;
         h += sec('Journey', '<div class="pstats">' + ptile('Floor now', S.floor || 1) + ptile('Deepest floor', S.maxFloorEver || 1) + (L.npTier(S) ? ptile('New Playthrough', 'NP+' + L.npTier(S)) : '') + ptile('Rekindles', fmt(st.rekindles || 0)) +
           ptile('Monsters', fmt(st.kills || 0)) + ptile('Guardians', fmt(st.bossKills || 0)) + ptile('Chests', fmt(st.chests || 0)) + ptile('Gold earned', fmt(st.goldEarned || 0)) +
@@ -4150,7 +4150,7 @@
       const pt = scrapFor === 'parts', all = scrapList(), list = pt ? all.filter(it => L.canBreak(S, it)).sort((a, b) => L.partsOf(S, b) - L.partsOf(S, a)) : all, room = L.partsRoom(S), psum = pt ? list.reduce((a, it) => a + L.partsOf(S, it), 0) : 0, gold = list.reduce((a, it) => a + L.salvageValue(it), 0);
       const chk = (k, label, sub) => '<label class="chk"><input type="checkbox" data-opt="' + k + '"' + (scrapOpts[k] ? ' checked' : '') + '><span><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></label>';
       modal('<h2>Mass scrap</h2><div class="fgchips scrapfor" role="group" aria-label="What you get">' + [['gold', 'Gold and Dust'], ['parts', 'Forge parts']].map(([k, n]) => '<button class="ewchip' + (scrapFor === k ? ' sel' : '') + '" data-sfor="' + k + '" aria-pressed="' + (scrapFor === k) + '"><b>' + n + '</b></button>').join('') + '</div><p>' + (pt ? 'Break many pieces down into parts for the Forge. Common to Epic gear gives parts; set pieces and Legendary gear do not. It stops when your satchel is full.' : 'Salvage many pieces at once for gold and Dust.') + ' Gear someone is wearing and items you have locked are never scrapped.' + (S.bag.some(x => x.lk) ? ' You have <b>' + S.bag.filter(x => x.lk).length + '</b> locked.' : '') + '</p>' +
-        '<div class="scrapgrid">' + L.RARITY.filter(r => !pt || L.FORGE_PARTS[r.id]).map(r => chk(r.id, '<span class="r-' + r.id + '" style="color:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !L.wearer(S, x.uid)).length + ' unworn')).join('') + '</div>' +
+        '<div class="scrapgrid">' + L.RARITY.filter(r => !pt || L.FORGE_PARTS[r.id]).map(r => chk(r.id, '<span class="r-' + r.id + '" style="--ic:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !L.wearer(S, x.uid)).length + ' unworn')).join('') + '</div>' +
         chk('keepBest', 'Keep the best of each kind', 'Saves your strongest spare piece for every class and slot.') +
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
         '<p class="scrapsum">' + (pt ? (room <= 0 ? 'Your satchel is full. Forge something, or wear a bigger one.' : list.length ? 'Breaks down <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for up to <b>' + partNum(Math.min(psum, room)) + ' parts</b>. You have room for ' + partNum(Math.floor(room)) + '. Gear found before the Forge opened gives very little.' : 'Nothing here gives parts. Tick more rarities above.') : list.length ? 'Scraps <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> and <b>' + fmt(list.reduce((a, it) => a + L.dustValue(it), 0)) + ' Dust</b>.' : 'Nothing matches. Tick more rarities above.') + '</p>' +
@@ -4537,7 +4537,7 @@
     const h = L.hazardOn(S); if (!h) return;
     const p = v => Math.round(v * 100) + '%', full = L.hazFull(S, h), au = L.hazAura(S);
     const rows = S.party.filter(Boolean).map(id => { const m = L.memberById(id); return '<div class="rmrow"><span>' + esc(m.name) + '</span><small>' + L.CLASSES[m.cls].name + '</small><b>' + p(L.hazProt(S, id, h.id)) + ' protected</b></div>'; }).join('');
-    modal('<div class="center"><h2 class="hch" style="color:' + h.color + '">' + icon(h.icon) + h.name + '</h2><p>' + h.say(full) + '. It lasts until this floor is cleared.</p><p class="good">+' + p(L.HAZ_PAY) + ' gold and hero XP in here, and a chance at ' + h.ward + ' gear.</p></div>' +
+    modal('<div class="center"><h2 class="hch" style="--ic:' + h.color + '">' + icon(h.icon) + h.name + '</h2><p>' + h.say(full) + '. It lasts until this floor is cleared.</p><p class="good">+' + p(L.HAZ_PAY) + ' gold and hero XP in here, and a chance at ' + h.ward + ' gear.</p></div>' +
       '<div class="rmrows">' + rows + '</div>' +
       '<p class="note small">' + h.ward + ' rings and armor protect whoever wears them. ' + (au ? 'Your Paladin’s aura blocks ' + p(au) + ' for the whole party. ' : 'A Paladin’s aura blocks ' + p(L.HAZ_AURA) + ' for the whole party. ') + (L.petAura(S) ? esc(L.petWalker(S).name) + '’s aura blocks ' + (Math.round(L.petAura(S) * 1000) / 10) + '%. ' : 'Epic and Legendary pets have a small aura too. ') + 'At most ' + p(L.HAZ_CAP) + ' in all.</p>' +
       '<div class="row" style="justify-content:center"><button class="btn" id="rm-x">Got it</button></div>', md => { md.querySelector('#rm-x').onclick = closeModal; });
@@ -4569,7 +4569,7 @@
     else if (st === 'points') act = '<em class="klock">Needs ' + k.cost + ' Kindling</em>';
     else if (path) act = '<button class="btn small' + ((S.kindling || 0) >= pc ? '' : ' ghost') + '" data-learnpath="' + k.id + '"' + ((S.kindling || 0) >= pc ? '' : ' disabled') + '>Learn path · ' + path.length + ' nodes <span class="kcost">' + icon('flame') + pc + '</span></button>';
     else act = '<em class="klock">' + icon('lock') + 'No path yet</em>';
-    return '<div class="winfo wi-' + k.t + '"><div class="kic" style="color:' + (WCOL[k.cls] || 'var(--gold)') + '">' + icon(k.ab ? 'star' : SK_ICON[k.k] || (k.t === 'k' ? 'flare' : 'star')) + '</div><div class="ktx"><b>' + esc(k.n) + '</b><small class="wkind">' + WKIND[k.t] + ' · ' + esc(area) + '</small><small>' + esc(webNodeText(k)) + (k.only ? ' <em class="wonly">(' + L.CLASSES[k.only].name + ' only)</em>' : '') + '</small>' + act + '</div></div>';
+    return '<div class="winfo wi-' + k.t + '"><div class="kic" style="--ic:' + (WCOL[k.cls] || 'var(--gold)') + '">' + icon(k.ab ? 'star' : SK_ICON[k.k] || (k.t === 'k' ? 'flare' : 'star')) + '</div><div class="ktx"><b>' + esc(k.n) + '</b><small class="wkind">' + WKIND[k.t] + ' · ' + esc(area) + '</small><small>' + esc(webNodeText(k)) + (k.only ? ' <em class="wonly">(' + L.CLASSES[k.only].name + ' only)</em>' : '') + '</small>' + act + '</div></div>';
   }
   function webHtml(cls, onBar) {
     if (webV.cls !== cls || webV.x == null) { webHome(cls); webV.cls = cls; }
@@ -5797,7 +5797,7 @@
           };
         };
         m.querySelector('#s-reset').onclick = () => {
-          m.querySelector('#s-extra').innerHTML = '<p style="color:#ff9c88">This erases everything, including your hero, gear, Embers and relics' + (signedIn() ? ' and the save stored with your account' : '') + '. It cannot be undone.</p><div class="row"><button class="btn danger" id="s-doreset">Yes, erase it all</button></div>';
+          m.querySelector('#s-extra').innerHTML = '<p style="--ic:#ff9c88">This erases everything, including your hero, gear, Embers and relics' + (signedIn() ? ' and the save stored with your account' : '') + '. It cannot be undone.</p><div class="row"><button class="btn danger" id="s-doreset">Yes, erase it all</button></div>';
           m.querySelector('#s-doreset').onclick = async () => { await eraseCloud(); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} S = L.newState(); location.reload(); };
         };
       });
@@ -8448,7 +8448,7 @@
       '<div class="dos-bar"><i style="width:' + x.floors * 10 + '%"></i></div><small class="dos-st">' + (x.cleared ? 'Conquered. The guardian is down.' : x.floors + ' of 10 floors charted') + '</small>' +
       '<p class="dos-lore">' + (hasLore ? esc(lore.text) : '<i>Push deeper into this region to uncover its history in the Journal.</i>') + '</p>' +
       '<dl class="dos-facts">' +
-        '<dt>Held by</dt><dd><b style="color:' + sd.color + '">' + esc(sd.name) + '</b> warbands: ' + b.war.units.map(esc).join(', ') + '</dd>' +
+        '<dt>Held by</dt><dd><b style="--ic:' + sd.color + '">' + esc(sd.name) + '</b> warbands: ' + b.war.units.map(esc).join(', ') + '</dd>' +
         (b.foe ? '<dt>Native foe</dt><dd>' + esc(b.foe.name) + '</dd>' : '') +
         (mod ? '<dt>Monster trick</dt><dd><b>' + esc(mod.name) + '.</b> ' + esc(mod.desc) + '</dd>' : '') +
         '<dt>Guardian</dt><dd><b>' + esc(b.boss) + '</b>, floor ' + x.last + (x.cleared ? ' <span class="dos-ok">defeated</span>' : '') + (hasG ? '<br><small>' + esc(gl.text) + '</small>' : '') + '</dd>' +
@@ -8475,7 +8475,7 @@
       'Odds are per kill of that kind. In fights here: chests ' + (R.rates.chest * 100).toFixed(1) + '%, elites ' + Math.round(R.rates.elite * 100) + '%, ambushes ' + Math.round(R.rates.pack * 100) + '%. ' +
       'Lantern Surge and region mastery add gold and XP, not drops. Relic and Goblin Sack odds are fixed.';
     return '<details class="dos-loot"' + (lootOpen ? ' open' : '') + '><summary><span>Possible loot</span><small>' + (up ? '<b>+' + up + '%</b> drop bonus' : 'no drop bonus') + '</small></summary>' +
-      R.rows.map(r => '<div class="lt"><div class="lt-h"><b style="color:' + (LOOT_COLOR[r.rar] || 'inherit') + '">' + esc(r.name) + '</b><small>' + esc(r.note) + '</small></div>' +
+      R.rows.map(r => '<div class="lt"><div class="lt-h"><b style="--ic:' + (LOOT_COLOR[r.rar] || 'inherit') + '">' + esc(r.name) + '</b><small>' + esc(r.note) + '</small></div>' +
         '<div class="lt-s">' + r.src.map(x => '<span><small>' + esc(x[0]) + '</small> ' + lootPct(x[1]) + '</span>').join('') + '</div></div>').join('') +
       '<p class="lt-f">Per kill, for your party right now. Bosses guard floors ' + (first + 4) + ' and ' + (first + 9) + '. ' + tipI(why) + '</p></details>';
   }
@@ -9064,7 +9064,7 @@
   // Pop-ups for fishing: from the idle line (tick) and from casts by hand (quiet: the window already shows the fish).
   function fishEvents(ev, hand) {
     for (const e of ev) {
-      if (e.type === 'fish') { flog('loot', (e.c.g === 3 ? 'Trophy catch: ' : 'Caught ') + '<b class="r-' + FRAR[e.c.sp.r] + '" style="color:var(--rc)">' + esc(e.c.sp.n) + '</b>, ' + fLen(e.c.len) + ', ' + fWt(e.c.w) + (e.c.isNew ? ' (new to your Fish Log)' : '')); if (e.c.sp.r === 4 && !hand) toast('fish', 'Legendary catch: ' + e.c.sp.n, fLen(e.c.len) + ', ' + fWt(e.c.w) + '. It held a Deep Pearl.', 'feat'); }
+      if (e.type === 'fish') { flog('loot', (e.c.g === 3 ? 'Trophy catch: ' : 'Caught ') + '<b class="r-' + FRAR[e.c.sp.r] + '" style="--ic:var(--rc)">' + esc(e.c.sp.n) + '</b>, ' + fLen(e.c.len) + ', ' + fWt(e.c.w) + (e.c.isNew ? ' (new to your Fish Log)' : '')); if (e.c.sp.r === 4 && !hand) toast('fish', 'Legendary catch: ' + e.c.sp.n, fLen(e.c.len) + ', ' + fWt(e.c.w) + '. It held a Deep Pearl.', 'feat'); }
       else if (e.type === 'fishloot') flog('loot', 'Pulled up while fishing: <b>' + esc(L.gearName(e.item)) + '</b>');
       else if (e.type === 'fishgear') toast('fish', 'Found on the line: ' + e.gear.n, fStatText(e.gear.s) + '. Legendary fishing gear, under Tackle.', 'feat');
       else if (e.type === 'fishpool') toast('fish', e.pool.n + ' is complete', 'You have caught all 8 kinds. +' + L.PEARL_POOL + ' Deep Pearls.', 'feat');
@@ -9159,7 +9159,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9949,6 +9949,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 207, date: 'January 2027', title: 'A dungeon look for the whole page', items: [
+      'Panels and windows are now an explorer\'s map: parchment in a wooden frame, on a stone wall lit by a hanging lantern.',
+      'Text is dark ink on every screen, and rarity and class colors are deeper so they read well.',
+      'Every button is where it was.',
+    ] },
     { v: 206, date: 'December 2026', title: 'New rooms and better alliance sets', items: [
       'Every region now has a room of its own, with its own walls, floor and doorway.',
       'Hazard rooms now show their danger: fire, thorns, draining crystals, grasping shadows or a spiked ceiling. What they do has not changed.',
@@ -10863,7 +10868,7 @@
       const all = bulkList(sellOpts).filter(it => !bound(it)).sort((a, b) => unit(b) - unit(a)), list = all.slice(0, free), gold = list.reduce((a, it) => a + unit(it), 0);
       const chk = (k, label, sub) => '<label class="chk"><input type="checkbox" data-opt="' + k + '"' + (sellOpts[k] ? ' checked' : '') + '><span><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></label>';
       modal('<h2>Mass sell</h2><p>List many pieces on the market at once, each at its current value. Other players can buy them for a week, and you get mail with the gold when each one sells. Worn and locked items are never listed.</p>' +
-        '<div class="scrapgrid">' + L.RARITY.filter(r => r.id !== 'goblin').map(r => chk(r.id, '<span class="r-' + r.id + '" style="color:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !x.lk && !L.wearer(S, x.uid)).length + ' to sell')).join('') + '</div>' +
+        '<div class="scrapgrid">' + L.RARITY.filter(r => r.id !== 'goblin').map(r => chk(r.id, '<span class="r-' + r.id + '" style="--ic:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !x.lk && !L.wearer(S, x.uid)).length + ' to sell')).join('') + '</div>' +
         chk('keepBest', 'Keep the best of each kind', 'Saves your strongest spare piece for every class and slot.') +
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
         '<p class="scrapsum">' + (used === null ? 'Checking your market slots…' : !free ? 'All ' + MKT_CAP + ' of your market slots are in use. Take something down under My listings first.' : list.length ? 'Lists <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> in total.' + (all.length > list.length ? ' ' + (all.length - list.length) + ' more will not fit.' : '') + ' <small>' + free + ' of ' + MKT_CAP + ' market slots free.</small>' : 'Nothing matches. Tick more rarities above.') + '</p>' +
