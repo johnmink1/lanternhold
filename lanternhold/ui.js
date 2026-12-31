@@ -1,4 +1,4 @@
-/* lh-build 202612310358 */
+/* lh-build 202612310408 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -296,7 +296,7 @@
       }
     }
     x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, floorY - 0.5, W, 1.5);
-    if (stage) { stage.step('props'); if (!roomMoves()) stage.live(x, 1.5, false, 0, 0); }
+    if (stage) { stage.step('props'); stage.live(x, 1.5, false, roomMoves() ? 'rest' : '', 0); }
     // iron sconces
     [W * 0.17, W * 0.83].forEach(tx => {
       const ty = floorY * 0.42;
@@ -346,7 +346,7 @@
   // Rooms of their own and visible hazards (stage.js, v206). The room itself is always painted; the switch, a wish for less motion and a
   // slow device only stop its moving parts, which are then painted into the room once.
   const STAGE = window.LHStage, stageUp = () => !!STAGE, roomMoves = () => stageUp() && LOOK.staged;
-  const haz = { id: '', g: 0, pic: null, key: '' };
+  const haz = { id: '', g: 0, pic: null, key: '' }; let roomT = 1.5;
   // The hazard on this floor, growing in over a second and letting go when the floor is cleared.
   function hazStep(dt) { const h = stageUp() && L.hazardOn(S), id = h ? h.id : ''; if (id && haz.id !== id) { haz.id = id; haz.g = 0; } haz.g = Math.max(0, Math.min(1, haz.g + (id ? dt : -dt * 1.6))); if (!id && !haz.g) haz.id = ''; }
   // What lights the room, at most eight: torches and lantern first, then the room's own fires and its hazard, then spells.
@@ -1221,7 +1221,7 @@
     LOOK.step(dt, cv); for (let i = later.length - 1; i >= 0; i--) if (tAnim >= later[i].t) later.splice(i, 1)[0].f();
     const litRoom = xm < 0 && room ? LOOK.lightUp(room, roomLamps(LOOK.fires(tAnim, torches, { x: lx + 25, y: floorY - 24 }, lgc), floorY), R) : null;
     ctx.drawImage(litRoom || bgCanvas, 0, 0, W, H);
-    if (xm < 0 && roomMoves()) STAGE.live(ctx, tAnim, false, 1, LOOK.jolt());
+    if (xm < 0 && roomMoves()) { roomT += dt * 0.6 * (1 - 0.85 * haz.g); STAGE.live(ctx, roomT, false, 'move', LOOK.jolt()); } // slow, and nearly at rest while a hazard has the room
     hazStep(dt); if (xm < 0) drawHazard(false, floorY);
     const breach = drawBreach(floorY), nxUp = !!(S.nx && S.nx.ph === 1);
 
@@ -1305,7 +1305,7 @@
     if (!LOOK.motion) drawDying(floorY);
 
     if (breach && S.nx.ph) drawGuardian(floorY);
-    const lay = drawParty(nowMs); drawPet(); if (xm < 0) { if (roomMoves()) STAGE.live(ctx, tAnim, true, 1, LOOK.jolt()); LOOK.air(ctx, b.name, true, W, H, floorY, HFX); drawHazard(true, floorY); }
+    const lay = drawParty(nowMs); drawPet(); if (xm < 0) { if (roomMoves()) STAGE.live(ctx, roomT, true, 'move', LOOK.jolt()); LOOK.air(ctx, b.name, true, W, H, floorY, HFX); drawHazard(true, floorY); }
 
     // party attacks: a member lunges and a slash in their colour lands on the foe
     if ((foe || nxUp || fastUp()) && lay.length) {
@@ -9913,9 +9913,9 @@
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
     { v: 206, date: 'December 2026', title: 'Rooms that move', items: [
-      'Every region now has a room of its own, with its own walls, floor, doorway and moving parts, from swinging lanterns to running water.',
+      'Every region now has a room of its own, with its own walls, floor, doorway, and a touch of movement, like a swinging lantern or running water.',
       'Hazard rooms now show their danger: fire, thorns, draining crystals, grasping shadows or a spiked ceiling. What they do has not changed.',
-      'Chains, banners and lanterns swing when a guardian shakes the room.',
+      'Lanterns and banners swing when a guardian shakes the room.',
       'New switch in Settings: Moving rooms. A slow device lets the rooms stand still by itself.',
     ] },
     { v: 205, date: 'December 2026', title: 'Monsters and pets that move', items: [
