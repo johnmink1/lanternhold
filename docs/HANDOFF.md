@@ -92,7 +92,7 @@ John set the two classes and that Sigils unlock them. John set the price too: 50
 - **Lights:** at most eight in the shader: torches and lantern, two of the room's own, the hazard's, then spells (`roomLamps`).
 - **Slow devices:** new switch Moving rooms (`lh_look_stage`). `LOOK.pace` gives up light, fog, then the rooms' movement, then hero detail. Switched off, the same room stands still, with its moving parts painted in once.
 - Christmas Road, camp and shops keep their own scenes.
-- Measured in the real game, frames a second, automatic pausing held off, rooms still and moving: computer 60 and 60, with light and fog about 57 and 54. Phone size without a graphics chip at a quarter of the speed, light and fog off: about 15 and 14 in a plain room, 17 and 12 in the Nightbloom Fen, the heaviest. No real phone was measured.
+- Measured in the real game, frames a second, automatic pausing held off, rooms still and moving: computer 60 and 60, with light and fog about 57 and 54. Phone size without a graphics chip at a quarter of the speed, light and fog off: no difference, about 14 both ways (Nightbloom Fen). No real phone was measured.
 - Tests: `SHOTS=dir node tests/ui/stage.ui.js`.
 
 ## v205 (shipped 31 Dec 2026 UTC): moving monsters and pets (John, 31 Dec 2026, on the mockup: "I like it.. roll it out")
