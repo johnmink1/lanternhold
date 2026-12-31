@@ -1,4 +1,4 @@
-/* lh-build 202612310158 */
+/* lh-build 202612310300 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3282,6 +3282,8 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 @keyframes pethop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.08,.94)}70%{transform:translateY(0) scale(1.06,.92)}100%{transform:translateY(0) scale(1)}}
 @keyframes pettrot{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media (max-width:700px){.petwalk{width:calc(44px * var(--ps,1))}}
+/* v205: the moving pet is drawn on the fight itself; the button stays for taps, without its still picture */
+.petwalk.live,.petwalk.live.pethop,.petwalk.live.petleap{object-position:0 -999px;animation:none;filter:none}
 .hxdot{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#33251b;font-size:12px;font-weight:800;margin-left:4px}
 #hold-hatch svg{width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-right:4px;color:#f0c27a}
 .hatchery h3.sub small{color:var(--muted);font-weight:500;font-size:13px;margin-left:6px}

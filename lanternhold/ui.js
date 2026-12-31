@@ -1,4 +1,4 @@
-/* lh-build 202612310158 */
+/* lh-build 202612310300 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -338,15 +338,45 @@
   const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
   HFX.on = fxWant();
   // Fight motion, light on the walls and fog (look.js, v202): three switches per device, off for people who ask for less motion.
-  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes', 'Heroes swing, draw and cast with their own arms and weapons. Off: the still pictures. Pauses itself if this device runs slow']];
+  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes and monsters', 'Heroes, monsters and pets move their own arms, wings and tails. Off: the still pictures. Pauses itself if this device runs slow']];
   for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  // Layered heroes (rig.js, v204): the same switch, and the last thing a slow device gives up. Portraits still come from vector.js.
+  // Layered heroes (rig.js, v204; monsters and pets since v205): the same switch, and the last thing a slow device gives up. Portraits still come from vector.js.
   const RIG = window.LHRig, RK = 0.222, rigUp = () => !!RIG && LOOK.heroes && RIG.tired < 2;
   // Draws one with its feet at (x, y) and says where its weapon tip is; false = not loaded yet or switched off, so draw the old sprite.
   function rigHero(m, x, y, o, alpha) {
     if (!rigUp() || !RIG.has(m.cls)) return false; o = Object.assign({ t: tAnim, seed: x % 7, calm: LOOK.motion ? 1 : 0.35 }, o);
     const hue = o.hue == null ? lookHue(m) : o.hue; return alpha < 1 || RIG.tired ? RIG.film(ctx, m.id || m.cls, alpha || 1, m.cls, hue, x, y, RK, o) : RIG.draw(ctx, m.cls, hue, x, y, RK, o);
   }
+  // Moving monsters and pets (beast.js, v205): the same switch and the same steps down on a slow device.
+  const BEAST = window.LHBeast, BEAST_W = { golem: 200, lich: 200, wyrm: 200, colossus: 240, coalking: 240 };
+  // Draws one where its old sprite (sw by sh, middle x, bottom y) would stand, facing left unless o.flip is 0. Null = not loaded yet or switched off, so draw the old sprite.
+  function beast(n, hue, sw, sh, x, y, o) {
+    if (!BEAST || !rigUp() || !BEAST.has(n)) return null; BEAST.tired = RIG.tired; o = Object.assign({ t: tAnim, flip: 1, calm: LOOK.motion ? 1 : 0.35, shadow: true }, o);
+    const g = BEAST.C[n].grid || [80, 150, 1], aw = BEAST_W[n] || (n.startsWith('pet_') ? 100 : 160), u = sw / aw;
+    return BEAST.draw(ctx, n, hue, x + (g[0] - aw / 2) * u * (o.flip ? -1 : 1), n === 'minion' ? y - sh * 0.04 : y - sh + g[1] * u, u / g[2], o);
+  }
+  // Seconds from the blow for a move that has to land `left` seconds from now but started late: the wind-up is squeezed into what time there was.
+  const windUp = (n, mv, left, had) => left > 0 ? BEAST.length(n, mv)[0] * Math.min(1, left / had) : -left;
+  // The monster's moves under way. Its plain attack follows the rules' own swing timer, so the wind-up shows before the blow lands.
+  function foeActs(foe, nowMs) {
+    const acts = [], n = foe.sprite, A = foeAnim, big = A.act && A.act.n !== 'foeStrike';
+    if (!LOOK.motion) return acts;
+    if (foe.spWind && foe.sp && foe.spAt > nowMs) acts.push(['skill', (nowMs - foe.spAt) / 1000]);
+    else if (big && tAnim - A.act.at < BEAST.length(n, 'skill')[1]) acts.push(['skill', tAnim - A.act.at]);
+    else {
+      const end = BEAST.length(n, 'attack')[1], left = 1.6 - (S.foeSwing || 0); // FOE_SWING in core.js
+      if (A.due != null && tAnim >= A.due - 0.03) { A.blow = A.due; A.due = null; }
+      if (A.blow != null && tAnim - A.blow < end) acts.push(['attack', tAnim - A.blow]);
+      else if (foe.atk > 0 && left < -BEAST.length(n, 'attack')[0]) { if (A.due == null || Math.abs(tAnim + left - A.due) > 0.2) A.due = tAnim + left; acts.push(['attack', Math.min(0, tAnim - A.due)]); }
+      else A.due = null;
+    }
+    if (A.hurt && tAnim - A.hurt.at < 0.45) acts.push(['hurt', tAnim - A.hurt.at, A.hurt.k * (acts.length ? 0.4 : 1)]);
+    return acts;
+  }
+  // A blow the timer did not foresee still gets its follow-through; a flurry of small hits doesn't restart the flinch each time.
+  const blowLands = () => { const A = foeAnim; if (A.blow == null || tAnim - A.blow > 0.35) A.blow = tAnim; A.due = null; };
+  const hurtFoe = k => { const h = foeAnim.hurt; if (!h || tAnim - h.at > 0.28 || k > h.k + 0.3) foeAnim.hurt = { at: tAnim, k }; };
+  const beastUp = () => !!BEAST && rigUp();
   // which pose goes with which move; how far the run-in carries it still comes from look.js
   const RIG_ACT = { strike: 'attack', bash: 'attack', cast: 'attack', ability: 'skill' }, RIG_RUN = { strike: 1, bash: 1 }, RIG_HIT = { hurt: 1, thrown: 1.5, dodge: -0.45 };
   const later = []; // attacks winding up: { t, f }, f runs when the blow lands
@@ -354,7 +384,7 @@
   const fxLive = () => partyLayout().filter(p => !S.down[p.id]);
   const fxFoe = () => ({ x: foeAnim.cx || W * FOE_X, y: foeAnim.cy || H * 0.55, w: foeAnim.w || 48, h: foeAnim.h || 48 });
   // where a move comes from: the monster's front, upper half
-  const fxMouth = () => { const f = fxFoe(); return { x: f.x - f.w * 0.36, y: f.y - f.h * 0.08 }; };
+  const fxMouth = () => { const f = fxFoe(), t = foeAnim.tip; if (t) return { x: Math.max(f.x - f.w * 0.8, Math.min(f.x, t[0])), y: Math.max(f.y - f.h * 0.5, Math.min(f.y + f.h * 0.3, t[1])) }; return { x: f.x - f.w * 0.36, y: f.y - f.h * 0.08 }; };
   let tapAt = null;
   function burst(x, y, n, colors, speed) {
     if (HFX.live) { HFX.burst(x, y, n, colors); return; }
@@ -412,8 +442,9 @@
   }
   const react = (id, n) => { mAnim(id).react = { n, at: tAnim }; };
   // The same for the monster. A special move winds up with its own timer, so the blow lands when the rules say it does.
-  function foePose(foe, nowMs, age) {
+  function foePose(foe, nowMs, age, live) {
     const o = LOOK.pose(), act = foeAnim.act;
+    if (live) { LOOK.reel(o); o.x *= 0.7; if (age > 0.25 && age < 1) { const k = Math.exp((0.25 - age) * 9) * Math.cos((age - 0.25) * 26); o.sy *= 1 - 0.1 * k; o.sx *= 1 + 0.08 * k; } return o; } // its own joints do the rest
     if (foe.spWind && foe.sp && foe.spAt > nowMs) LOOK.track(spPose(foe.sp), (nowMs - foe.spAt) / 1000, o, 1.5);
     else if (act) LOOK.track(act.n, tAnim - act.at, o, act.reach);
     LOOK.reel(o); if (age > 0.25 && age < 1) { const k = Math.exp((0.25 - age) * 9) * Math.cos((age - 0.25) * 26); o.sy *= 1 - 0.14 * k; o.sx *= 1 + 0.12 * k; } // lands on arrival
@@ -441,8 +472,11 @@
       const wind = ph > 0.78 ? (ph - 0.78) / 0.22 : 0, strike = ph < 0.16 ? 1 - ph / 0.16 : 0;
       const dx = Math.round(strike * 6 - wind * 2), dy = -Math.round(strike * 2);
       const w2 = spr.lw * 2, h2 = spr.lh * 2, cx = bx + dx + w2 / 2, cy = by + dy + h2;
-      ctx.save(); ctx.globalAlpha = 0.92; ctx.translate(cx, cy); ctx.rotate(strike * 0.22 - wind * 0.12);
-      ctx.drawImage(spr, -w2 / 2, -h2, w2, h2); ctx.restore();
+      const u = (ph > 0.5 ? ph - 1 : ph) / rate; // seconds from this one's next or last blow
+      if (!beast('minion', 0, w2, h2, bx + w2 / 2, by + h2, { flip: 0, seed: i * 1.3, shadow: false, reach: 0.7, acts: LOOK.motion ? [['attack', u]] : [] })) {
+        ctx.save(); ctx.globalAlpha = 0.92; ctx.translate(cx, cy); ctx.rotate(strike * 0.22 - wind * 0.12);
+        ctx.drawImage(spr, -w2 / 2, -h2, w2, h2); ctx.restore();
+      }
       const key = Math.floor(tAnim * rate + i * 0.29);
       if (S.foe && foeAnim.cx && minionSwing[i] !== key && ph < 0.05) {
         minionSwing[i] = key;
@@ -900,7 +934,8 @@
     }
     // the shopkeeper at monster size behind the counter, facing the party
     const k = sprite(ench ? 'enchanter' : kind === 'store' ? 'quartermaster' : kind === 'portal' ? 'riftkeeper' : kind === 'dicer' ? 'dicer' : kind === 'gulp' ? 'gulp' : 'armorer', 0, false), kw = k.lw * 3, kh = k.lh * 3, br = Math.sin(tAnim * (kind === 'gulp' ? 3 : 1.4)) * (kind === 'gulp' ? 1.2 : 0.5);
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, kind === 'gulp' ? fy + 4 : fy - 11); ctx.clip(); ctx.translate(ex, 0); ctx.scale(-1, 1); ctx.drawImage(k, -kw / 2, fy - 4 - kh + br, kw, kh); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, kind === 'gulp' ? fy + 4 : fy - 11); ctx.clip();
+    if (kind !== 'gulp' || !beast('gulp', 0, kw, kh, ex, fy + 4, {})) { ctx.translate(ex, 0); ctx.scale(-1, 1); ctx.drawImage(k, -kw / 2, fy - 4 - kh + br, kw, kh); } ctx.restore();
     const top = drawShopCounter(ex, fy, kind);
     // what you picked sits on the counter
     const picks = (ench ? [EW.dst, EW.src] : kind === 'arm' ? [AW.a, AW.b] : []).map(u => u && L.itemOf(S, u));
@@ -1040,10 +1075,10 @@
   const swarmFloor = () => !L.isBossFloor(S.floor) && S.floor <= (S.maxFloorEver || 0) - SWARM_GAP;
   const fastUp = () => !!(ghost || swarm.show);
   function foeDies(f, cx, cy, w, h, len) {
-    const topple = LOOK.motion && !f.chest && f.sprite !== 'door' && f.sprite !== 'lockbox', spr = sprite(f.sprite, f.chest ? 0 : foeHue(f), !topple);
-    LOOK.calm(); foeAnim.act = null;
+    const topple = LOOK.motion && !f.chest && f.sprite !== 'door' && f.sprite !== 'lockbox', hue = f.chest ? 0 : foeHue(f), spr = sprite(f.sprite, hue, !topple);
+    LOOK.calm(); foeAnim.act = foeAnim.hurt = foeAnim.blow = foeAnim.due = null;
     if (topple) { len = f.boss || f.world ? 1.1 : 0.7; if (HFX.live) later.push({ t: tAnim + 0.36, f: () => HFX.land(cx + 14, w) }); }
-    foeAnim.dying.push({ topple, spr, t: tAnim, len, x: cx - w / 2, y: cy - h / 2, w, h }); if (foeAnim.dying.length > 12) foeAnim.dying.shift();
+    foeAnim.dying.push({ topple, spr, n: f.sprite, hue, t: tAnim, len, x: cx - w / 2, y: cy - h / 2, w, h }); if (foeAnim.dying.length > 12) foeAnim.dying.shift();
     if (HFX.live) HFX.death(cx, cy, w, f.boss || f.chest);
     else burst(cx, cy, f.boss ? 50 : f.chest ? 40 : 14, f.chest || f.boss ? ['#f2c14e', '#fff0a0', '#c8952a'] : ['#f2c14e', '#fff0a0', '#9b8a70'], f.boss ? 70 : 45);
   }
@@ -1087,14 +1122,16 @@
     if (ghost) {
       const gh = ghost, k = (tAnim - gh.t0) / gh.hold, f = gh.f;
       if (k >= 1) { ghostFall(); return; }
-      const spr = sprite(f.sprite, f.chest ? 0 : foeHue(f), tAnim < foeAnim.flash || Math.sin(tAnim * 40) > 0.6);
+      const hot = tAnim < foeAnim.flash || Math.sin(tAnim * 40) > 0.6, hue = f.chest ? 0 : foeHue(f), spr = sprite(f.sprite, hue, hot && !beastUp());
       const sw = Math.round(spr.lw * 3 * (f.sc || 1)), sh = Math.round(spr.lh * 3 * (f.sc || 1));
       const flier = f.sprite === 'bat' || f.sprite === 'ghost' || f.sprite === 'moth';
       const drop = gh.seen < 0.25 ? Math.max(0, 1 - (tAnim - gh.t0 + gh.seen) / 0.25) * -12 : 0;
       const shake = Math.random() < 0.5 ? -1 : 1;
       const fx = Math.round(fxC - sw / 2 + shake), fy = Math.round(floorY + 4 - sh + drop) - (flier ? 10 : 0);
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(fxC, floorY + 4, sw * 0.42, 3, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.save(); ctx.globalAlpha = Math.min(1, (tAnim - gh.t0 + gh.seen) / 0.12 + 0.3); ctx.translate(fx + sw, fy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, sw, sh); ctx.restore();
+      ctx.save(); ctx.globalAlpha = Math.min(1, (tAnim - gh.t0 + gh.seen) / 0.12 + 0.3);
+      if (!beast(f.sprite, hue, sw, sh, fx + sw / 2, fy + sh, { flash: hot, shadow: false, acts: LOOK.motion ? [['hurt', (tAnim - gh.t0) % 0.45]] : [] })) { ctx.translate(fx + sw, fy); ctx.scale(-1, 1); ctx.drawImage(sprite(f.sprite, hue, hot), 0, 0, sw, sh); }
+      ctx.restore();
       gh.cx = fxC; gh.cy = fy + sh / 2; gh.w = sw; gh.h = sh;
       foeAnim.cx = gh.cx; foeAnim.cy = gh.cy; foeAnim.w = sw; foeAnim.h = sh;
       return;
@@ -1107,7 +1144,7 @@
     let minX = Infinity, maxX = -Infinity, top = Infinity;
     for (const i of order) {
       const m = sh0.list[i].f, p = sh0.slots[i];
-      const spr = sprite(m.sprite, m.chest ? 0 : foeHue(m), tAnim < foeAnim.flash && i % 2 === Math.floor(tAnim * 10) % 2);
+      const hot = tAnim < foeAnim.flash && i % 2 === Math.floor(tAnim * 10) % 2, hue = m.chest ? 0 : foeHue(m), spr = sprite(m.sprite, hue, hot && !beastUp());
       const sw = Math.round(spr.lw * 3 * (m.sc || 1) * sc), sh = Math.round(spr.lh * 3 * (m.sc || 1) * sc);
       const flier = m.sprite === 'bat' || m.sprite === 'ghost' || m.sprite === 'moth';
       const arrive = Math.min(1, Math.max(0, (age - i * 0.06) / 0.25)), drop = (1 - arrive) * -12;
@@ -1115,8 +1152,9 @@
       const cx = Math.round(fxC + p.x * sw * 0.62 * Math.min(1, W / 420)), base = floorY + 4 + p.y * 7;
       const fx = Math.round(cx - sw / 2 + (tAnim < foeAnim.shake ? (Math.random() < 0.5 ? -1 : 1) : 0)), fy = Math.round(base - sh + bob + drop) - (flier ? 10 : 0);
       ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(cx, base, sw * 0.4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.save(); ctx.globalAlpha = arrive; ctx.translate(fx + sw, fy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, sw, sh); ctx.restore();
-      sh0.pos[i] = { cx, cy: fy + sh / 2, w: sw, h: sh };
+      ctx.save(); ctx.globalAlpha = arrive;
+      if (!beast(m.sprite, hue, sw, sh, fx + sw / 2, fy + sh, { flash: hot, shadow: false, seed: p.ph, acts: LOOK.motion && tAnim < foeAnim.shake ? [['hurt', 0.12, 0.6]] : [] })) { ctx.translate(fx + sw, fy); ctx.scale(-1, 1); ctx.drawImage(sprite(m.sprite, hue, hot), 0, 0, sw, sh); }
+      ctx.restore(); sh0.pos[i] = { cx, cy: fy + sh / 2, w: sw, h: sh };
       minX = Math.min(minX, fx); maxX = Math.max(maxX, fx + sw); top = Math.min(top, fy);
     }
     foeAnim.cx = fxC; foeAnim.cy = top + (floorY - top) / 2; foeAnim.w = maxX - minX; foeAnim.h = floorY - top;
@@ -1126,8 +1164,12 @@
       const d = foeAnim.dying[i], k = (tAnim - d.t) / (d.len || 0.25), a = d.topple ? Math.min(1, (1 - k) * 2.6) : 0.7 * (1 - k);
       if (a <= 0) { foeAnim.dying.splice(i, 1); continue; }
       ctx.globalAlpha = a;
+      const base0 = d.y + d.h, fell = d.topple ? Math.max(0, floorY + 4 - base0) * Math.min(1, (tAnim - d.t) / 0.36) : 0;
+      if (d.topple) ctx.globalAlpha = 1;
+      if (d.topple && beast(d.n, d.hue, d.w, d.h, d.x + d.w / 2, base0 + fell, { calm: 0, acts: [['fall', (tAnim - d.t) * 0.95 / d.len]] })) continue; // folds up by its own joints and fades
+      ctx.globalAlpha = a;
       if (d.topple) { // knocked back, over it goes, and it fades where it lies
-        const o = LOOK.track('fall', tAnim - d.t, LOOK.pose()), base = d.y + d.h, drop = Math.max(0, floorY + 4 - base) * Math.min(1, (tAnim - d.t) / 0.36);
+        const o = LOOK.track('fall', tAnim - d.t, LOOK.pose()), base = base0, drop = fell;
         ctx.save(); ctx.translate(d.x + d.w / 2 + o.x, base + o.y + drop); ctx.rotate(o.r); ctx.scale(-o.sx, o.sy); ctx.drawImage(d.spr, -d.w / 2, -d.h, d.w, d.h); ctx.restore();
       } else ctx.drawImage(d.spr, d.x - (1 - a) * 4, d.y + (1 - a) * 6, d.w * (1 + (1 - a) * 0.15), d.h * (1 - (1 - a) * 0.3));
       ctx.globalAlpha = 1;
@@ -1142,7 +1184,7 @@
     // a shop visit wins over the camp scene: the Hold's tents can be visited from the main camp too (v103)
     if (L.visiting(S)) { document.body.classList.remove('resting'); lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
     document.body.classList.toggle('resting', L.resting(S, nowMs));
-    if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawCamp(nowMs); requestAnimationFrame(render); return; }
+    if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawCamp(nowMs); drawPet(); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
     const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
@@ -1183,19 +1225,19 @@
     if (LOOK.motion) drawDying(floorY); // a falling monster lies behind the next one
     if (foe && !nxUp) {
       const fk = foe.name + foe.max + S.floor + (foe.xm ? 'x' + S.xmas.n : S.foeIdx);
-      if (foeAnim.key !== fk) { foeAnim.key = fk; foeAnim.born = tAnim; foeAnim.act = null; }
+      if (foeAnim.key !== fk) { foeAnim.key = fk; foeAnim.born = tAnim; foeAnim.act = foeAnim.hurt = foeAnim.blow = foeAnim.due = null; }
       foeAnim.obj = foe; if (ghost) ghostFall(); if (swarm.show) swarmFall();
-      const spr = sprite(foe.sprite, foe.chest ? 0 : foeHue(foe), tAnim < foeAnim.flash);
+      const hot = tAnim < foeAnim.flash, hue = foe.chest ? 0 : foeHue(foe), live = beastUp() && !foe.wounded && BEAST.ready(foe.sprite, hue), spr = sprite(foe.sprite, hue, hot && !live);
       const sw = Math.round(spr.lw * 3 * (foe.sc || 1)), sh = Math.round(spr.lh * 3 * (foe.sc || 1));
       const age = tAnim - foeAnim.born;
       const drop = age < 0.25 ? (1 - age / 0.25) * -12 : 0;
       const flier = foe.sprite === 'bat' || foe.sprite === 'ghost' || foe.sprite === 'moth';
       const bob = Math.sin(tAnim * 2.4) * (flier ? 2.2 : 0.6);
-      const po = LOOK.motion && !foe.wounded ? foePose(foe, nowMs, age) : null;
+      const po = LOOK.motion && !foe.wounded ? foePose(foe, nowMs, age, live) : null;
       const shake = !po && tAnim < foeAnim.shake ? (Math.random() < 0.5 ? -1 : 1) : 0;
       const lungeF = !po && tAnim < foeAnim.lunge ? -4 : 0;
       const fx = Math.round(fxC - sw / 2 + shake + lungeF), fy = Math.round(floorY + 4 - sh + bob + drop) - (flier ? 10 : 0), lift = po ? Math.max(0.4, Math.min(1, 1 + po.y / 40)) : 1;
-      ctx.fillStyle = 'rgba(0,0,0,' + 0.45 * lift + ')'; ctx.beginPath(); ctx.ellipse(fxC + (po ? po.x : 0), floorY + 4, sw * 0.42 * lift, 3 * lift, 0, 0, Math.PI * 2); ctx.fill();
+      if (!live) { ctx.fillStyle = 'rgba(0,0,0,' + 0.45 * lift + ')'; ctx.beginPath(); ctx.ellipse(fxC + (po ? po.x : 0), floorY + 4, sw * 0.42 * lift, 3 * lift, 0, 0, Math.PI * 2); ctx.fill(); }
       if (foe.boss || foe.world) {
         const gg = ctx.createRadialGradient(fxC, fy + sh / 2, 4, fxC, fy + sh / 2, sw), gc = foe.world ? '170,90,255,' : '255,80,40,';
         gg.addColorStop(0, 'rgba(' + gc + (foe.world ? '0.3)' : '0.18)')); gg.addColorStop(1, 'rgba(' + gc + '0)');
@@ -1212,7 +1254,10 @@
       if (foe.wounded) drawWounded(foe, fxC, floorY);
       else {
         // foes face left, toward the party
-        if (po) { ctx.save(); ctx.translate(fx + sw / 2 + po.x, fy + sh + po.y); ctx.rotate(po.r); ctx.scale(-po.sx, po.sy); ctx.drawImage(spr, -sw / 2, -sh, sw, sh); ctx.restore(); }
+        const tip = live && beast(foe.sprite, hue, sw, sh, fx + sw / 2, fy + sh, { flash: hot, pose: po, reach: foe.boss || foe.world ? 1.2 : 1, acts: foeActs(foe, nowMs) });
+        foeAnim.tip = tip ? tip.tip : null;
+        if (tip) { /* drawn */ }
+        else if (po) { ctx.save(); ctx.translate(fx + sw / 2 + po.x, fy + sh + po.y); ctx.rotate(po.r); ctx.scale(-po.sx, po.sy); ctx.drawImage(spr, -sw / 2, -sh, sw, sh); ctx.restore(); }
         else { ctx.save(); ctx.translate(fx + sw, fy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, sw, sh); ctx.restore(); }
         if (foe.rescue) drawCaptive(fxC + sw * 0.55, floorY);
       }
@@ -1236,7 +1281,7 @@
     if (!LOOK.motion) drawDying(floorY);
 
     if (breach && S.nx.ph) drawGuardian(floorY);
-    const lay = drawParty(nowMs); if (xm < 0) LOOK.air(ctx, b.name, true, W, H, floorY, HFX);
+    const lay = drawParty(nowMs); drawPet(); if (xm < 0) LOOK.air(ctx, b.name, true, W, H, floorY, HFX);
 
     // party attacks: a member lunges and a slash in their colour lands on the foe
     if ((foe || nxUp || fastUp()) && lay.length) {
@@ -1467,10 +1512,11 @@
       } else if (e.type === 'hit') {
         if (!e.auto || Math.random() < 0.4) floatText(fmt(e.dmg), e.crit ? 'crit' : e.auto ? 'auto' : '', FOE_X + (Math.random() - 0.5) * 0.2, 0.42 + (Math.random() - 0.5) * 0.2);
         foeAnim.flash = tAnim + 0.06; foeAnim.shake = tAnim + 0.08; LOOK.kick((e.crit && !e.auto ? 1.4 : e.auto ? 0.3 : 0.7) * (S.foe && (S.foe.boss || S.foe.world) ? 0.45 : 1));
+        if (!e.auto || !foeAnim.hurt || Math.random() < 0.3) hurtFoe(e.crit && !e.auto ? 1.2 : e.auto ? 0.45 : 0.8);
         if (e.crit && !e.auto && HFX.live) { const f = fxFoe(), t = tapAt && tAnim - tapAt.t < 0.3 ? tapAt : f; HFX.crit(t.x, t.y); }
         sfx.hit(e.crit);
       } else if (e.type === 'foehit') {
-        foeAnim.lunge = tAnim + 0.15; if (!LOOK.busy(foeAnim.act, tAnim)) foeAnim.act = { n: 'foeStrike', at: tAnim + 0.08 }; if (e.target !== 'minion') react(e.target, 'hurt');
+        foeAnim.lunge = tAnim + 0.15; if (!LOOK.busy(foeAnim.act, tAnim)) foeAnim.act = { n: 'foeStrike', at: tAnim + 0.08 }; blowLands(); if (e.target !== 'minion') react(e.target, 'hurt');
         if (e.target !== 'minion') { const a = mAnim(e.target); a.hit = tAnim + 0.1; floatText('-' + fmt(e.dmg), 'hurt', a.x / W, (a.y - 4) / H); if (HFX.live) HFX.claw(a.x, a.y + 6); else if (e.behind) slashes.push({ x: a.x - 6, y: a.y, a: Math.random() * Math.PI, t: tAnim, c: '#ff5a4a', big: false }); }
         sfx.thud();
       } else if (e.type === 'ambush') {
@@ -1481,6 +1527,7 @@
           S.stats.ambushes = (S.stats.ambushes || 0) + 1;
         }
       } else if (e.type === 'block') {
+        blowLands();
         const a = mAnim(e.target); floatText('Block', 'dodge', a.x / W, (a.y - 6) / H);
       } else if (e.type === 'cc') {
         const a = mAnim(e.id); statusFloat(e.k === 'stun' ? 'Stunned!' : 'Disarmed!', 'crit', a.x / W, (a.y - 16) / H);
@@ -1495,7 +1542,7 @@
       } else if (e.type === 'nores') {
         const a = mAnim(e.id); floatText('Not enough ' + (e.k || 'mana'), 'dodge', a.x / W, (a.y - 14) / H);
       } else if (e.type === 'dodge') {
-        react(e.target, 'dodge');
+        react(e.target, 'dodge'); blowLands();
         const a = mAnim(e.target); floatText('Dodge', 'dodge', a.x / W, (a.y - 6) / H);
       } else if (e.type === 'fall') {
         const a = mAnim(e.id); floatText(L.memberById(e.id).name + ' falls', 'hurt', a.x / W, (a.y - 10) / H);
@@ -5384,7 +5431,7 @@
     } else if (e.type === 'xdone') { bgKey = ''; toast('crown', 'The rift takes you home', 'Your party is back on floor ' + S.floor + '. You can walk the road again any time it is open.', 'feat'); }
     else if (e.type === 'xwipe') { sfx.fail(); toast('lock', 'Your party fell', 'They warm up and try stop ' + e.stop + ' again.', 'warn'); }
     else if (e.type === 'xclosed') { bgKey = ''; toast('star', 'The rift has closed', 'Your party is back on floor ' + S.floor + '. The stall stays open through ' + xmDate(L.XMAS.shopTo) + '.', ''); }
-    else if (e.type === 'snowball') { sfx.hit(); foeAnim.flash = tAnim + 0.15; foeAnim.shake = tAnim + 0.2; floatText('Snowball!', 'skill', FOE_X, 0.25); burst(W * FOE_X, H * 0.55, 22, ['#ffffff', '#dcefff', '#a9d4f0'], 45); }
+    else if (e.type === 'snowball') { sfx.hit(); foeAnim.flash = tAnim + 0.15; foeAnim.shake = tAnim + 0.2; hurtFoe(1); floatText('Snowball!', 'skill', FOE_X, 0.25); burst(W * FOE_X, H * 0.55, 22, ['#ffffff', '#dcefff', '#a9d4f0'], 45); }
     else return false;
     return true;
   }
@@ -8635,7 +8682,7 @@
   }
   // The attack button beside the walking pet: tap it when it glows. With Auto skills on, the pet picks its own moment.
   const petAt = () => { const e = $('petwalk'), a = $('arena').getBoundingClientRect(), b = e.getBoundingClientRect(); return a.width && b.width ? { x: (b.right - a.left) / a.width * W - 4, y: (b.top + b.height * 0.4 - a.top) / a.height * H } : { x: 24, y: H * 0.8 }; };
-  function petLeap() { const e = $('petwalk'); if (!e || e.hidden) return; e.classList.remove('petleap'); void e.offsetWidth; e.classList.add('petleap'); setTimeout(() => e.classList.remove('petleap'), 600); }
+  function petLeap() { const e = $('petwalk'); if (!e || e.hidden) return; petGo.at = tAnim; e.classList.remove('petleap'); void e.offsetWidth; e.classList.add('petleap'); setTimeout(() => e.classList.remove('petleap'), 600); }
   let petAtkKey = '';
   function paintPetAtk() {
     const b = $('petatk'); if (!b) return; const now = Date.now(), w = L.petWalker(S), why = L.petAtkWhy(S, now), show = !!w && why !== 'none' && why !== 'rest' && why !== 'world' && !$('petwalk').hidden;
@@ -8781,7 +8828,29 @@
     const w = L.petWalker(S), k = w && !L.visiting(S) ? w.k + w.r + L.petStage(w) : '';
     if (!force && k === petWalkKey) return; petWalkKey = k;
     if (!k) { el.hidden = true; return; }
-    const [sp, hue] = petSpr(w.k); el.src = petImg(sp, hue); el.style.setProperty('--ps', PET_SIZE[L.petStage(w)]); el.title = w.name + ' · Tap to visit the Hatchery'; el.setAttribute('aria-label', el.title); el.hidden = false;
+    const [sp, hue] = petSpr(w.k); el.src = petImg(sp, hue); el.style.setProperty('--ps', PET_SIZE[L.petStage(w)]); petBox = null; el.title = w.name + ' · Tap to visit the Hatchery'; el.setAttribute('aria-label', el.title); el.hidden = false;
+  }
+  // The moving pet (beast.js, v205) is drawn on the fight's own canvas, in the button's box. The button keeps its place, its tap and its
+  // label, and only its still picture is hidden (class live). Its box is read now and then, because reading it each frame is slow.
+  // Gets the art for this floor's likely monsters ready one at a time, so they don't arrive as still pictures first.
+  let warmed = '';
+  setInterval(() => {
+    if (document.hidden || !S.hero || !beastUp() || L.visiting(S)) return; const f = S.floor; if (warmed === f) return;
+    const list = L.isBossFloor(f) ? [] : L.CREATURES.map(c => [L.creatureOdds(c, Math.floor((f - 1) / 10) % L.ROSTERS.length), c]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, c]) => [c.fam, foeHue({ hue: L.creatureHue(c), ov: c.ov })]);
+    if (!list.some(([n, h]) => BEAST.has(n) && !BEAST.ready(n, h))) warmed = f;
+  }, 400);
+  let petBox = null, petBoxT = -9, petHop = -9; const petGo = { at: -9 };
+  function drawPet() {
+    const el = $('petwalk'); if (!el) return; const w = !el.hidden && L.petWalker(S); let ok = null;
+    if (w && beastUp()) {
+      if (tAnim - petBoxT > 0.4 || !petBox) { petBoxT = tAnim; const a = cv.clientWidth, h = cv.clientHeight; petBox = a && h && el.offsetWidth ? { x: (el.offsetLeft + el.offsetWidth / 2) / a * W, y: (el.offsetTop + el.offsetWidth) / h * H, w: el.offsetWidth / a * W } : null; }
+      const [sp, hue] = petSpr(w.k), b = petBox, u = tAnim - petGo.at, hop = tAnim - petHop, acts = [];
+      if (b) {
+        if (LOOK.motion && u < 2) acts.push(['skill', windUp(sp, 'skill', 0.3 - u, 0.3)]); // the effect flies about a third of a second in
+        ok = beast(sp, hue, b.w, b.w, b.x, b.y - (hop < 0.38 ? Math.sin(hop / 0.38 * Math.PI) * b.w * 0.22 : 0), { flip: 0, reach: 1.8, acts });
+      }
+    }
+    el.classList.toggle('live', !!ok);
   }
   setInterval(() => paintPetWalk(false), 1000); setInterval(paintPetAtk, 250);
   (() => { const b = $('petatk'); if (!b) return; ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation()));
@@ -8791,7 +8860,7 @@
   (() => { const el = $('petwalk'); if (!el) return; let hopT = 0;
     ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
     const go = e => { e.preventDefault(); e.stopPropagation(); if (!L.petWalker(S) || !$('modal').hidden) return;
-      el.classList.remove('pethop'); void el.offsetWidth; el.classList.add('pethop'); tone(880, 0.06, 'triangle', 0.03); setTimeout(() => tone(1175, 0.08, 'triangle', 0.03), 70);
+      el.classList.remove('pethop'); void el.offsetWidth; el.classList.add('pethop'); petHop = tAnim; tone(880, 0.06, 'triangle', 0.03); setTimeout(() => tone(1175, 0.08, 'triangle', 0.03), 70);
       clearTimeout(hopT); hopT = setTimeout(() => { el.classList.remove('pethop'); openHatchery(); }, 380); };
     el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); }); })();
   // ---------- Fishing (v191) ----------
@@ -9066,7 +9135,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9861,6 +9930,13 @@
       'Four pieces on one hero are now also a party buff: the party takes 15% less damage and deals 5% more. One full set counts.',
       'The four-piece bonus now raises healing on a Healer too.',
       'Trade 25 spare alliance pieces for one region set piece you choose. Tap any alliance piece and choose Trade spares.',
+    ] },
+    { v: 205, date: 'December 2026', title: 'Monsters and pets that move', items: [
+      'Every monster, guardian and festive foe now moves its own arms, wings, tails and jaws, and so do Gulp and the skeletons a Necromancer raises.',
+      'You can see a monster wind up before its blow lands. It flinches when hit and falls apart when beaten.',
+      'Your walking pet breathes, blinks and leaps at the foe for its attack. Tap it as before to visit the Hatchery.',
+      'Creature colors and extras, like moss, crowns and lanterns, all fit the new look. Sizes, damage and timing have not changed.',
+      'The switch in Settings is now called Moving heroes and monsters. A slow device goes back to the old pictures by itself.',
     ] },
     { v: 204, date: 'December 2026', title: 'Heroes that move', items: [
       'In fights, at camp and in the shops, all eight classes now have moving arms, legs, capes and weapons, lit by the torches.',
