@@ -1,4 +1,4 @@
-/* lh-build 202612311728 */
+/* lh-build 202612312118 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2031,7 +2031,7 @@
     let h = '<div class="road">' + (fu ? '<div class="roadlock">' + icon('lock') + '<div><b>' + esc(fu.name) + ' opens at hero level ' + fu.lv + '</b><small>' + esc(fu.desc) + ' Your hero earns XP from every fight, and more from deeper floors and guardians.</small></div></div>' : '') +
       '<div class="roadhead"><div><h3>The road ahead</h3><small>' + esc(heroName()) + ' is hero level <b>' + lv + '</b> &middot; ' + pct + '% to hero level ' + (lv + 1) + '</small></div></div>' +
       '<div class="bar roadxp"><i style="width:' + pct + '%"></i></div><ul class="roadlist">' +
-      L.UNLOCKS.map(u => { const on = L.canUse(S, u.id); return '<li class="' + (on ? 'open' : '') + (u.id === focus ? ' focus' : '') + '"><span class="ric">' + icon(on ? u.icon : 'lock') + '</span><div><b>' + esc(u.name) + '</b><small>' + esc(u.desc) + '</small></div><em>' + (on ? 'Open' : 'Hero level ' + u.lv) + '</em></li>'; }).join('') +
+      L.UNLOCKS.map(u => { const on = L.canUse(S, u.id); return '<li class="' + (on ? 'open' : '') + (u.id === focus ? ' focus' : '') + '"><span class="ric">' + icon(on ? u.icon : 'lock') + '</span><div><b>' + esc(u.name) + '</b><small>' + esc(u.desc) + '</small></div><em>' + (on ? icon('check') + 'Open' : 'Hero level ' + u.lv) + '</em></li>'; }).join('') +
       '</ul>' + (tr ? '<div class="roadlock">' + icon('map') + '<div><b>Region trial: ' + esc(trialName(curR)) + '</b><small>To reach floors ' + ((curR + 1) * 10 + 1) + ' and deeper: defeat ' + L.TRIAL_ELITES + ' alliance elites here (' + tr.elites + '/' + L.TRIAL_ELITES + ') and beat the guardian on floor ' + ((curR + 1) * 10) + (tr.guardian ? ' (done)' : '') + '.</small></div></div>' : '') +
       '<p class="note small">' +
       'Your campfire holds ' + L.fireCap(S) + ' companions now, not counting your party; it grows at hero levels ' + L.ROSTER_LV.join(', ') + '. Camp job slots open at hero levels ' + L.JOB_SLOT_LV.join(', ') + '.</p></div>';
@@ -2044,8 +2044,8 @@
     let h = '<div class="mastery"><h3 class="sub">Region mastery</h3><p class="note small">Each region has three goals. Every one you finish gives +' + Math.round(L.MASTERY_PER * 100) + '% to its stat for good: ' + L.MASTERY.map(g => g.name.toLowerCase() + ' to ' + g.fx).join(', ') + '. Every goal also adds +' + Math.round(L.MASTERY_XP * 100) + '% hero XP, and a region with all three adds +' + Math.round(L.MASTERY_FULL_XP * 100) + '% more.</p><div class="mlist">';
     for (let r = 0; r < top; r++) {
       const v = (S.mast || {})[r] || 0, el = Math.min(L.MASTERY_ELITES, (S.mastE || {})[r] || 0), b = L.BIOMES[r] || { name: 'Region ' + (r + 1) };
-      h += '<div class="mrow"><div class="mname"><b>' + esc(b.name) + '</b><small>Floors ' + (r * 10 + 1) + '-' + (r * 10 + 10) + '</small></div><div class="mgoals">' +
-        L.MASTERY.map(g => '<span class="mg' + (v & g.bit ? ' done' : '') + '" data-tip="' + esc(g.desc + ': +' + Math.round(L.MASTERY_PER * 100) + '% ' + g.fx) + '">' + icon(v & g.bit ? 'star' : 'lock') + esc(g.name) + (g.bit === 2 && !(v & 2) ? ' ' + el + '/' + L.MASTERY_ELITES : '') + '</span>').join('') + '</div><em>' + L.masteryStars(S, r) + '/3</em></div>';
+      h += '<div class="mrow' + (L.masteryStars(S, r) === 3 ? ' full' : '') + '"><div class="mname"><b>' + esc(b.name) + '</b><small>Floors ' + (r * 10 + 1) + '-' + (r * 10 + 10) + '</small></div><div class="mgoals">' +
+        L.MASTERY.map(g => '<span class="mg' + (v & g.bit ? ' done' : '') + '" data-tip="' + esc(g.desc + ': +' + Math.round(L.MASTERY_PER * 100) + '% ' + g.fx) + '">' + icon(v & g.bit ? 'check' : 'lock') + esc(g.name) + (g.bit === 2 && !(v & 2) ? ' ' + el + '/' + L.MASTERY_ELITES : '') + '</span>').join('') + '</div><em>' + L.masteryStars(S, r) + '/3</em></div>';
     }
     return h + '</div><p class="note small">Totals: +' + Math.round(L.masteryVal(S, 'dps') * 100) + '% damage, +' + Math.round(L.masteryVal(S, 'hp') * 100) + '% health, +' + Math.round(L.masteryVal(S, 'gold') * 100) + '% gold, +' + Math.round(L.masteryXp(S) * 100) + '% hero XP.</p></div>';
   }
