@@ -1,4 +1,4 @@
-/* lh-build 202612310153 */
+/* lh-build 202612310158 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8544,7 +8544,8 @@
   const petRarN = r => (L.PET_RAR[L.petRarI(r)] || L.PET_RAR[0]).n;
   const petFull = pt => { const kd = L.petKind(pt.k); return esc(pt.name) + (kd && pt.name !== kd.pet ? ' the ' + kd.pet : ''); };
   const PET_SIZE = [0.62, 0.8, 1];
-  const HX = { msg: '' };
+  const HX = { msg: '', tab: 'pets', kind: '', grow: false, open: '', sort: 'kind', y: null };
+  try { HX.sort = localStorage.getItem('lh_petsort') || 'kind'; } catch (e) {}
   function eggTile(e, act) {
     const [sp, hue] = eggSpr(e.k), kd = L.petKind(e.k), need = L.eggNeed(S, e) === 'need';
     return '<button class="egg r-' + e.r + '" ' + act + ' title="' + esc(petRarN(e.r) + ' ' + kd.egg + (need ? ': needed for your Pet Log' : '')) + '">' + (need ? '<em>Needed</em>' : '') + '<img src="' + petImg(sp, hue) + '" alt=""><small>' + (L.PET_LOOKS[e.k] ? esc(kd.egg) : petRarN(e.r)) + '</small></button>';
@@ -8562,7 +8563,7 @@
   }
   function pgSlots(pt) {
     const st = L.pgSet(S, pt), tx = st.n ? L.pgSetText(pt.k, st.fg) : null;
-    return '<div class="pgslots">' + L.PG_SLOTS.map(x => { const g = L.pgWorn(S, pt, x.id); return '<button type="button" class="pgslot' + (g ? ' r-' + g.r : ' empty') + '" data-pgopen="' + pt.id + ':' + x.id + '" aria-label="' + (g ? esc(L.pgName(g)) : x.n + ': empty') + '">' + (g ? pgArt(g) + (g.up ? '<i>+' + g.up + '</i>' : '') : '') + '<small>' + x.n + '</small></button>'; }).join('') + '</div>' +
+    return '<div class="pgslots">' + L.PG_SLOTS.map(x => { const g = L.pgWorn(S, pt, x.id); return '<button type="button" class="pgslot' + (g ? ' r-' + g.r : ' empty') + '" data-pgopen="' + pt.id + ':' + x.id + '" aria-label="' + (g ? esc(L.pgName(g)) : x.n + ': empty') + '">' + (g ? pgArt(g) + (g.up ? '<i>+' + g.up + '</i>' : '') : pgArt({ s: x.id, fg: 1 })) + '<small>' + x.n + '</small></button>'; }).join('') + '</div>' +
       (st.n ? '<small class="pfx">' + L.pgSetName(pt.k, st.fg) + ' ' + st.n + '/3' + (st.n >= 2 ? ': ' + tx.slice(0, st.n - 1).join('. ') : ', next at 2: ' + tx[0]) + '</small>' : '');
   }
   const pgWho = g => g.fg ? 'any pet' : L.petKind(g.k).pet;
@@ -8582,13 +8583,17 @@
       '<p class="note small">Guardians, treasure chests and Alliance elites drop pet gear, up to ' + L.EV_DAY.pgear + ' a day. The Armorer’s Forge makes pieces any pet can wear.</p></div>';
   }
   function pgBoxHtml() {
-    const l = pgSort(L.petGearOf(S)), sp = L.pgSpare(S);
-    return '<p class="note small">Each piece fits one kind of pet; forged ones fit any. Tap a slot on a pet to change what it wears.</p>' + (sp.length ? '<button class="btn small ghost" data-pgspare="1">Scrap ' + sp.length + ' spare Common and Fine for ' + sp.reduce((a, g) => a + L.pgDust(g), 0) + ' Dust</button>' : '') + (l.length ? l.map(g => pgRowHtml(g, null)).join('') : '<p class="note">Nothing found yet.</p>');
+    const all = pgSort(L.petGearOf(S)), l = all.filter(g => !HX.kind || (HX.kind === 'any' ? g.fg : !g.fg && g.k === HX.kind)), sp = L.pgSpare(S), n = {}; all.forEach(g => { const k = g.fg ? 'any' : g.k; n[k] = (n[k] || 0) + 1; });
+    if (!all.length) return '<p class="note">No pet gear yet. Guardians, treasure chests and Alliance elites drop it, up to ' + L.EV_DAY.pgear + ' pieces a day, and the Armorer’s Forge makes pieces any pet can wear.</p>';
+    return '<p class="note small">' + all.length + ' of ' + L.PG_MAX + ' pieces. Each fits one kind of pet; forged ones fit any.</p>' + petKinds(n, all.length, n.any) +
+      (sp.length ? '<button class="btn small ghost" data-pgspare="1">Scrap ' + sp.length + ' spare Common and Uncommon for ' + sp.reduce((a, g) => a + L.pgDust(g), 0) + ' Dust</button>' : '') +
+      (l.length ? l.map(g => pgRowHtml(g, null)).join('') : '<p class="note">None for this kind yet.</p>');
   }
   function pgClick(d) {
     const two = x => x.split(':');
     if (d.pgopen) HX.pick = d.pgopen; else if (d.pgback) HX.pick = null;
     else if (d.pgwear) { if (L.wearPetGear(S, ...two(d.pgwear))) sfx.buy(); }
+    else if (d.pgbest) { const n = L.wearPetBest(S, d.pgbest); if (n) { sfx.buy(); HX.msg = n + (n > 1 ? ' better pieces' : ' better piece') + ' put on.'; } }
     else if (d.pgoff) L.takePetGear(S, ...two(d.pgoff));
     else if (d.pgup) { if (L.upPetGear(S, d.pgup)) sfx.buy(); }
     else if (d.pgscrap) { const n = L.scrapPetGear(S, d.pgscrap); if (n && !HX.pick) HX.msg = 'Scrapped for ' + n + ' Dust.'; }
@@ -8607,6 +8612,50 @@
     b.innerHTML = petIcon(w.k) + (left > 0 ? '<b>' + (left >= 60 ? Math.ceil(left / 60) + 'm' : Math.ceil(left)) + '</b>' : '');
     const t = x.n + (left > 0 ? ', ready in ' + fmtTime(left) : ': tap to use'); b.title = t + '. ' + L.petAtkText(S, w) + '.'; b.setAttribute('aria-label', t);
   }
+  // v203: the pet list. Kind buttons (n = how many of each), then a sort and "Not grown yet"; one line a pet, a tap opens it.
+  function petKinds(n, all, any) {
+    if (HX.kind && !n[HX.kind]) HX.kind = '';
+    const b = (k, tx, c, lbl) => '<button type="button" class="' + (HX.kind === k ? 'on' : '') + '" data-hxkind="' + k + '" aria-pressed="' + (HX.kind === k) + '" aria-label="' + lbl + ', ' + (c || 0) + '" title="' + lbl + '"' + (c || !k ? '' : ' disabled') + '>' + tx + '<small>' + (c || 0) + '</small></button>';
+    return '<div class="petkinds" role="group" aria-label="Kind of pet">' + b('', '<b>All</b>', all, 'All kinds') + L.PET_KINDS.map(k => b(k.id, '<img src="' + petImg('pet_' + k.id) + '" alt="">', n[k.id], k.pet)).join('') + (any ? b('any', '<b>Any</b>', any, 'Forged, for any pet') : '') + '</div>';
+  }
+  const petIsLook = pt => !L.PET_KINDS.some(x => x.id === pt.k), petNeeded = pt => !petIsLook(pt) && !L.petsOf(S).got[pt.k + '_' + pt.r];
+  const PET_SORT = { kind: 'Kind', rar: 'Rarity', hi: 'High pet level', lo: 'Low pet level', soon: 'Nearly grown', new: 'Newest' };
+  function petSorted(l) {
+    const ki = pt => { const i = L.PET_KINDS.findIndex(x => x.id === pt.k); return i < 0 ? 99 : i; }, ri = pt => petIsLook(pt) ? -1 : L.petRarI(pt.r), lv = pt => { const x = L.petLvNext(pt); return L.petLv(pt) + (x ? x.f : 0); }, left = pt => petIsLook(pt) ? 1e12 : L.petGrowPct(pt) >= 1 ? 1e9 - lv(pt) : L.PET_RAR[L.petRarI(pt.r)].grow * (1 - L.petGrowPct(pt)), nw = pt => +String(pt.id).slice(1) || 0;
+    const by = { kind: (a, b) => ki(a) - ki(b), rar: (a, b) => ri(b) - ri(a), hi: (a, b) => lv(b) - lv(a), lo: (a, b) => (petIsLook(a) - petIsLook(b)) || lv(a) - lv(b), soon: (a, b) => left(a) - left(b), new: (a, b) => nw(b) - nw(a) }[HX.sort] || ((a, b) => ki(a) - ki(b));
+    return l.slice().sort((a, b) => by(a, b) || ri(b) - ri(a) || lv(b) - lv(a) || nw(b) - nw(a));
+  }
+  function petRowHtml(pt) {
+    const look = petIsLook(pt), st = L.petStage(pt), [sp, hue] = petSpr(pt.k), nx = L.petLvNext(pt), open = HX.open === pt.id, g = L.petGrowPct(pt);
+    return '<div class="petrow r-' + pt.r + (open ? ' open' : '') + '"><div class="prtop"><button type="button" class="prmain" data-petopen="' + pt.id + '" aria-expanded="' + open + '"><img src="' + petImg(sp, hue) + '" alt=""><span class="prtx"><b>' + petFull(pt) + (petNeeded(pt) ? ' <em title="Still to grow for your Pet Log">Pet Log</em>' : '') + '</b><small>' + (look ? 'Festival pet · Looks only' : petRarN(pt.r) + ' · Pet level ' + L.petLv(pt)) + '</small>' +
+      (look ? '' : '<span class="prbar"><span class="qbar"><i style="width:' + (nx ? nx.f * 100 : 100).toFixed(1) + '%"></i></span>' + (g < 1 ? '<small title="Fighting time until it is Grown">' + (h => h > 1 ? Math.ceil(h) + 'h' : Math.max(1, Math.ceil(h * 60)) + 'm')(L.PET_RAR[L.petRarI(pt.r)].grow * (1 - g)) + ' left</small>' : '') + L.PG_SLOTS.map(x => { const w = L.pgWorn(S, pt, x.id); return '<i class="pip' + (w ? ' r-' + w.r : '') + '" title="' + (w ? esc(L.pgName(w)) : x.n + ': empty') + '"></i>'; }).join('') + '</span>') + '</span></button>' +
+      '<button class="btn small ghost" data-petwalk="' + pt.id + '" aria-label="Walk with ' + esc(pt.name) + '">Walk</button></div>' + (open ? petBody(pt) : '') + '</div>';
+  }
+  // Everything about one pet: what it does, its progress, gear and buttons.
+  function petBody(pt) {
+    const now = Date.now(), st = L.petStage(pt), g = L.petGrowPct(pt), walk = L.petsOf(S).walk === pt.id, look = petIsLook(pt), nx = L.petLvNext(pt), leftH = L.PET_RAR[L.petRarI(pt.r)].grow * (1 - g), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S), best = L.pgBest(S, pt.id).length;
+    return '<div class="pbody">' + (look ? '' : '<small class="pfx">' + petBonusNow(pt, st) + (st < 2 ? ' now, ' + L.petBonusText(pt.k, pt.r, 2) + ' grown' : '') + '</small>') +
+      (L.petAuraOf(pt, 2) ? '<small class="pfx paura">' + icon('shield') + '<span>' + L.petAuraText(L.petAuraOf(pt, st)) + (st < 2 ? ' now, ' + Math.round(L.petAuraOf(pt, 2) * 100) + '% grown' : '') + '</span></small>' : '') +
+      (look ? '' : '<small class="pfx patk">' + petIcon(pt.k) + '<span><b>' + L.PET_ATK[pt.k].n + '</b> ' + L.petAtkText(S, pt) + '. Every ' + Math.round(L.petAtkNum(S, pt).cd) + 's.</span></small>') +
+      (look ? '' : nx ? '<div class="qbar"><i style="width:' + (nx.f * 100).toFixed(1) + '%"></i></div><small>' + (g < 1 ? 'About ' + fmtTime(leftH * 3600) + ' of fighting to grow up' : 'Pet level ' + (L.petLv(pt) + 1) + ' in ' + fmtTime(nx.s) + ' of fighting') + (walk ? '' : ' (only while walking)') + '</small>' : '<small>Highest pet level reached</small>') +
+      (look ? '' : pgSlots(pt)) +
+      '<div class="row">' + (best ? '<button class="btn small" data-pgbest="' + pt.id + '" title="Wear the best gear this pet can use">Best gear · ' + best + '</button>' : '') +
+      (look || !nx ? '' : '<button class="btn small ghost" data-pettreat="' + pt.id + '"' + (tl <= 0 || (S.dust || 0) < tc ? ' disabled' : '') + ' title="' + tl + ' treats left today">' + icon('dust') + 'Treat · ' + fmt(tc) + ' Dust</button>') + '</div>' +
+      '<div class="plinks">' + (walk ? '<button type="button" class="linkbtn" data-petwalk="">Rest at the Hatchery</button>' : '') + '<button type="button" class="linkbtn" data-petname="' + pt.id + '">Rename</button><button type="button" class="linkbtn" data-petfree="' + pt.id + '">Release</button></div></div>';
+  }
+  function petsTabHtml() {
+    const p = L.petsOf(S), w = L.petWalker(S), rest = p.list.filter(x => x !== w), n = {}; let up = 0;
+    if (!p.list.length) return '<p class="note">Hatch an egg to raise your first pet.</p>';
+    rest.forEach(x => { n[x.k] = (n[x.k] || 0) + 1; if (!petIsLook(x) && L.petGrowPct(x) < 1) up++; }); if (!up) HX.grow = false;
+    let h = '';
+    if (w) { const [sp, hue] = petSpr(w.k), st = L.petStage(w); h += '<div class="petcard walking r-' + w.r + '"><div class="pchead"><div class="pimg"><img src="' + petImg(sp, hue) + '" style="width:' + Math.round(PET_SIZE[st] * 100) + '%" alt=""></div><div><small class="good">Walking with you</small><b>' + petFull(w) + '</b><small>' + (petIsLook(w) ? 'Festival pet · Looks only' : petRarN(w.r) + ' · Pet level ' + L.petLv(w) + ' · ' + L.PET_STAGE[st].n) + '</small></div></div>' + petBody(w) + '</div>'; }
+    else h += '<p class="note">No pet is walking with you. Tap <b>Walk</b> on one below to get its bonus and attack.</p>';
+    if (!rest.length) return h;
+    const kinds = rest.length > 3 ? petKinds(n, rest.length) : '', l = petSorted(rest.filter(x => (!HX.kind || x.k === HX.kind) && (!HX.grow || !petIsLook(x) && L.petGrowPct(x) < 1)));
+    return h + '<h3 class="sub">At the Hatchery <small>' + rest.length + '</small></h3>' + kinds +
+      (rest.length > 1 ? '<div class="pettools">' + (up ? '<button type="button" class="pgrow1' + (HX.grow ? ' on' : '') + '" data-hxgrow="1" aria-pressed="' + HX.grow + '">Not grown yet <small>' + up + '</small></button>' : '') + '<label><select id="petsort" aria-label="Sort pets by">' + Object.keys(PET_SORT).map(k => '<option value="' + k + '"' + (HX.sort === k ? ' selected' : '') + '>Sort: ' + PET_SORT[k] + '</option>').join('') + '</select></label></div>' : '') +
+      '<div class="petrows">' + (l.length ? l.map(petRowHtml).join('') : '<p class="note small">None of these.</p>') + '</div>';
+  }
   function hatcheryHtml() {
     if (HX.pick) { const h = pgPickHtml(); if (h) return h; }
     const p = L.petsOf(S), now = Date.now(), nests = L.petNests(S), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S);
@@ -8622,49 +8671,43 @@
     }
     if (Math.max(nests, p.nest.length) < 2) nh += '<div class="nest locked"><div class="nbowl"></div><b>Second nest</b><small>Opens in Act Two (floor ' + L.PET_NEST2 + ').</small></div>';
     const eggs = p.eggs.length ? '<div class="eggrow">' + p.eggs.map(e => eggTile(e, 'data-egg="' + e.id + '"')).join('') + '</div>' : '<p class="note small">No eggs waiting. Up to ' + L.EV_DAY.egg + ' a day turn up on guardians (2%), in treasure chests (1%) and on Hard, Deadly and Legendary expeditions (10%). Every world boss weekend you fought in also brings one.</p>';
-    const pets = p.list.map(pt => {
-      const kd = L.petKind(pt.k), st = L.petStage(pt), g = L.petGrowPct(pt), walk = p.walk === pt.id, [sp, hue] = petSpr(pt.k), look = !L.PET_KINDS.some(x => x.id === pt.k);
-      const nx = L.petLvNext(pt), needH = L.PET_RAR[L.petRarI(pt.r)].grow, leftH = needH * (1 - g);
-      return '<div class="petcard r-' + pt.r + (walk ? ' walking' : '') + '"><div class="pimg"><img src="' + petImg(sp, hue) + '" style="width:' + Math.round(PET_SIZE[st] * 100) + '%" alt=""></div><div class="pbody">' +
-        '<b>' + petFull(pt) + '</b><small>' + petRarN(pt.r) + ' · ' + (look ? 'Festival pet' : 'Pet level ' + L.petLv(pt) + ' · ' + L.PET_STAGE[st].n) + (walk ? ' · <span class="good">Walking with you</span>' : '') + '</small>' +
-        '<small class="pfx">' + (look ? 'Looks only' : petBonusNow(pt, st) + (st < 2 ? ' now, ' + L.petBonusText(pt.k, pt.r, 2) + ' grown' : '')) + '</small>' + (L.petAuraOf(pt, 2) ? '<small class="pfx paura">' + icon('shield') + '<span>' + L.petAuraText(L.petAuraOf(pt, st)) + (st < 2 ? ' now, ' + Math.round(L.petAuraOf(pt, 2) * 100) + '% grown' : '') + '</span></small>' : '') +
-        (look ? '' : '<small class="pfx patk">' + petIcon(pt.k) + '<span><b>' + L.PET_ATK[pt.k].n + '</b> ' + L.petAtkText(S, pt) + '. Every ' + Math.round(L.petAtkNum(S, pt).cd) + 's.</span></small>') +
-        (look ? '' : nx ? '<div class="qbar"><i style="width:' + (nx.f * 100).toFixed(1) + '%"></i></div><small>' + (g < 1 ? 'About ' + fmtTime(leftH * 3600) + ' of fighting to grow up' : 'Pet level ' + (L.petLv(pt) + 1) + ' in ' + fmtTime(nx.s) + ' of fighting') + (walk ? '' : ' (only while walking)') + '</small>' : '<small>Highest pet level reached</small>') +
-        (look ? '' : pgSlots(pt)) +
-        '<div class="row">' + (walk ? '<button class="btn small ghost" data-petwalk="">Rest at the Hatchery</button>' : '<button class="btn small" data-petwalk="' + pt.id + '">Walk with me</button>') +
-        (look || !nx ? '' : '<button class="btn small ghost" data-pettreat="' + pt.id + '"' + (tl <= 0 || (S.dust || 0) < tc ? ' disabled' : '') + '>' + icon('dust') + 'Treat · ' + fmt(tc) + ' Dust</button>') +
-        '<button class="btn small ghost" data-petname="' + pt.id + '">Rename</button><button class="btn small ghost" data-petfree="' + pt.id + '">Release</button></div></div></div>';
-    }).join('');
     const log = L.petLog(S), cc = L.petCollCount(S);
     const logHtml = '<div class="petlog">' + L.PET_KINDS.map(k => '<div class="plrow"><span class="plk">' + esc(k.pet) + '</span>' + L.PET_RAR.map(r => { const x = log.find(y => y.k === k.id && y.r === r.id), egg = x.egg && !x.have && !x.grown, [sp] = egg ? eggSpr(k.id) : petSpr(k.id);
       return '<i class="plc r-' + r.id + (x.grown ? ' grown' : x.have ? ' have' : egg ? ' egghere' : '') + '" title="' + esc(r.n + ' ' + k.pet + (x.grown ? ': grown' : x.have ? ': hatched, not grown yet' : egg ? ': egg waiting, not hatched yet' : ': not found yet')) + '"><img src="' + petImg(sp) + '" alt=""></i>'; }).join('') + '</div>').join('') + '</div>';
-    return (HX.msg ? '<div class="ewdone">' + icon('star') + '<span>' + HX.msg + '</span></div>' : '') +
-      '<h3 class="sub">Nests</h3><div class="nests">' + nh + '</div>' +
-      '<h3 class="sub">Eggs <small>' + p.eggs.length + ' / ' + L.PET_EGGS_MAX + '</small></h3>' + eggs +
-      '<h3 class="sub">Your pets</h3>' + (pets ? '<div class="pets">' + pets + '</div>' : '<p class="note small">Hatch an egg to raise your first pet.</p>') +
-      '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown (pet level ' + L.PET_LV_GROWN + '). Fighting beside you raises its pet level, up to ' + L.PET_LV_MAX + ', for a stronger attack and bonus. Epic and Legendary pets also have an aura that blocks part of every hazard room for the whole party. A treat counts as half an hour, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and New Playthrough, and do nothing in the Ember Ring.</p>' +
-      '<details class="fold"><summary>Pet Log · ' + cc + ' of ' + (L.PET_KINDS.length * L.PET_RAR.length) + ' grown · +' + (Math.round(cc * L.PET_COLL * 1000) / 10) + '% party damage</summary><p class="note small">Every different pet you raise to Grown (kind and rarity) adds +' + (L.PET_COLL * 100) + '% party damage, whichever pet walks with you. In color: grown. Gray: hatched. An egg: found, not hatched yet. Black: not found.</p>' + logHtml + '</details>' +
-      '<details class="fold"><summary>Pet gear · ' + L.petGearOf(S).length + ' / ' + L.PG_MAX + '</summary>' + pgBoxHtml() + '</details>' +
-      '<details class="fold"><summary>Egg kinds</summary><ul class="eggkinds">' + L.PET_KINDS.map(k => '<li><img src="' + petImg('pet_' + k.id) + '" alt=""><div><b>' + esc(k.egg) + ' · ' + esc(k.pet) + '</b><small>' + L.PET_RAR.map(r => r.n + ' ' + L.petBonusText(k.id, r.id).replace(' ' + k.what, '')).join(' · ') + ' ' + esc(k.what) + '. Attack: ' + L.PET_ATK[k.id].n + '. Hatches in ' + L.PET_RAR.map(r => r.h + 'h').join('/') + '.</small></div></li>').join('') + '</ul></details>';
+    const rdy = p.nest.filter(e => e.done <= now).length, dot = rdy || (p.eggs.length && p.nest.length < nests ? 1 : 0);
+    const tab = (k, n, c) => '<button type="button" role="tab" class="' + (HX.tab === k ? 'on' : '') + '" aria-selected="' + (HX.tab === k) + '" data-hxtab="' + k + '">' + n + (c ? ' <span class="hxdot">' + c + '</span>' : '') + '</button>';
+    return '<div class="ewtabs forge" role="tablist">' + tab('pets', 'Pets') + tab('eggs', 'Eggs', dot) + tab('gear', 'Gear') + tab('log', 'Pet Log') + '</div>' +
+      (HX.tab === 'eggs' ? '<h3 class="sub">Nests</h3><div class="nests">' + nh + '</div><h3 class="sub">Eggs <small>' + p.eggs.length + ' / ' + L.PET_EGGS_MAX + '</small></h3>' + eggs + '<details class="fold"><summary>Egg kinds</summary><ul class="eggkinds">' + L.PET_KINDS.map(k => '<li><img src="' + petImg('pet_' + k.id) + '" alt=""><div><b>' + esc(k.egg) + ' · ' + esc(k.pet) + '</b><small>' + L.PET_RAR.map(r => r.n + ' ' + L.petBonusText(k.id, r.id).replace(' ' + k.what, '')).join(' · ') + ' ' + esc(k.what) + '. Attack: ' + L.PET_ATK[k.id].n + '. Hatches in ' + L.PET_RAR.map(r => r.h + 'h').join('/') + '.</small></div></li>').join('') + '</ul></details>'
+      : HX.tab === 'gear' ? pgBoxHtml()
+      : HX.tab === 'log' ? '<p><b>' + cc + ' of ' + (L.PET_KINDS.length * L.PET_RAR.length) + ' grown · +' + (Math.round(cc * L.PET_COLL * 1000) / 10) + '% party damage</b></p>' + '<p class="note small">Every different pet you raise to Grown (kind and rarity) adds +' + (L.PET_COLL * 100) + '% party damage, whichever pet walks with you. In color: grown. Gray: hatched. An egg: found, not hatched yet. Black: not found.</p>' + logHtml
+      : petsTabHtml() + '<details class="fold"><summary>How pets work</summary>' + '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown (pet level ' + L.PET_LV_GROWN + '). Fighting beside you raises its pet level, up to ' + L.PET_LV_MAX + ', for a stronger attack and bonus. Epic and Legendary pets also have an aura that blocks part of every hazard room for the whole party. A treat counts as half an hour, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and New Playthrough, and do nothing in the Ember Ring.</p>' + '</details>') +
+      (HX.msg ? '<div class="ewdone hxmsg" role="status">' + icon('star') + '<span>' + HX.msg + '</span></div>' : '');
   }
   function openHatchery() {
-    HX.msg = ''; HX.pick = null;
-    const paint = () => { const b = $('hatchbody'); if (b) { const st = b.scrollTop; b.innerHTML = hatcheryHtml(); b.scrollTop = st; } };
+    { const p = L.petsOf(S); Object.assign(HX, { msg: '', pick: null, kind: '', grow: false, open: '', y: null, tab: p.nest.some(e => e.done <= Date.now()) || !p.list.length ? 'eggs' : 'pets' }); }
+    // Smaller screens inside the window (an egg, a gear slot, a name) start at the top; coming back returns to where you were.
+    const sub = html => { const m = $('modalbody'); if (HX.y == null) HX.y = m.scrollTop; $('hatchbody').innerHTML = html; m.scrollTop = 0; };
+    const paint = top => { const b = $('hatchbody'), m = $('modalbody'); if (!b) return; if (HX.pick && top) { sub(hatcheryHtml()); return; } const y = top ? 0 : HX.pick || HX.y == null ? m.scrollTop : HX.y; if (!HX.pick) HX.y = null; b.innerHTML = hatcheryHtml(); m.scrollTop = y; };
     modal('<div class="maphead"><div><h2>The Hatchery' + helpQ('camp', 'The Hatchery') + '</h2><small>A warm corner of the Hold where eggs from the Deep hatch into pets.</small></div><button class="iconbtn" id="hx-x" aria-label="Close">&times;</button></div><div class="hatchery" id="hatchbody">' + hatcheryHtml() + '</div>', md => {
       md.classList.add('hatchsheet');
       md.querySelector('#hx-x').onclick = () => { clearInterval(HX.t); closeModal(); };
-      clearInterval(HX.t); HX.t = setInterval(() => { if ($('modal').hidden || !$('hatchbody')) { clearInterval(HX.t); return; } if (!document.querySelector('.hatchery details[open],.hatchery input,.hxpick,.hxborn,.pgpick')) paint(); }, 5000);
+      clearInterval(HX.t); HX.t = setInterval(() => { if ($('modal').hidden || !$('hatchbody')) { clearInterval(HX.t); return; } if (!document.querySelector('.hatchery details[open],.hatchery input,.hatchery select:focus,.hxpick,.hxborn,.pgpick')) paint(); }, 5000);
       // On the body, which is new each time: the sheet is not, so taps counted twice after a second visit (29 Dec 2026).
+      md.querySelector('#hatchbody').addEventListener('change', e => { if (e.target.id !== 'petsort') return; HX.sort = e.target.value; try { localStorage.setItem('lh_petsort', HX.sort); } catch (x) {} e.target.blur(); paint(); });
       md.querySelector('#hatchbody').addEventListener('click', e => {
-        const t = e.target.closest('[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-petfree],[data-petgo],[data-eggscrap],[data-eggnest],[data-hxname],[data-pgopen],[data-pgback],[data-pgwear],[data-pgoff],[data-pgup],[data-pgscrap],[data-pgspare]'); if (!t) return; e.preventDefault();
+        const t = e.target.closest('[data-hxtab],[data-hxkind],[data-hxgrow],[data-petopen],[data-pgbest],[data-egg],[data-hatch],[data-unnest],[data-petwalk],[data-pettreat],[data-petname],[data-petfree],[data-petgo],[data-eggscrap],[data-eggnest],[data-hxname],[data-pgopen],[data-pgback],[data-pgwear],[data-pgoff],[data-pgup],[data-pgscrap],[data-pgspare]'); if (!t) return; e.preventDefault();
         const d = t.dataset; HX.msg = '';
-        if (Object.keys(d).some(k => k.slice(0, 2) === 'pg')) { const op = [...document.querySelectorAll('.hatchery details')].map(x => x.open); pgClick(d); save(); paint(); if (d.pgopen || d.pgback) $('hatchbody').scrollTop = 0; else document.querySelectorAll('.hatchery details').forEach((x, i) => { x.open = !!op[i]; }); return; }
+        if (d.hxtab) { HX.tab = d.hxtab; HX.kind = ''; paint(true); return; }
+        if (d.hxkind != null) { HX.kind = HX.kind === d.hxkind ? '' : d.hxkind; paint(); return; }
+        if (d.hxgrow) { HX.grow = !HX.grow; paint(); return; }
+        if (d.petopen) { HX.open = HX.open === d.petopen ? '' : d.petopen; paint(); return; }
+        if (Object.keys(d).some(k => k.slice(0, 2) === 'pg')) { pgClick(d); save(); paint(!!d.pgopen); return; }
         if (d.egg) {
           const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), nst = L.petsOf(S).nest, n1 = L.petNests(S), full = nst.length >= n1, one = n1 < 2 && nst.length < 2,
             dn = nst.map(x => x.done).sort((a, b) => a - b), wait = full ? dn[nst.length - n1] - Date.now() : 0; // two eggs in one open nest: both must go
-          $('hatchbody').innerHTML = '<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + (L.PET_AURA[eg.r] ? ' and an aura that blocks ' + Math.round(L.PET_AURA[eg.r] * 100) + '% of every hazard' : '') + '.' : 'A festival pet: looks only.') + '</small>' + ({ need: '<small class="eggneed">You still need this one for your Pet Log.</small>', have: '<small>You already have one, still growing.</small>', grown: '<small>Already grown in your Pet Log.</small>' }[L.eggNeed(S, eg)] || '') + '</div></div>' +
+          sub('<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + (L.PET_AURA[eg.r] ? ' and an aura that blocks ' + Math.round(L.PET_AURA[eg.r] * 100) + '% of every hazard' : '') + '.' : 'A festival pet: looks only.') + '</small>' + ({ need: '<small class="eggneed">You still need this one for your Pet Log.</small>', have: '<small>You already have one, still growing.</small>', grown: '<small>Already grown in your Pet Log.</small>' }[L.eggNeed(S, eg)] || '') + '</div></div>' +
             (full ? '<p class="note small">' + (dn[0] <= Date.now() ? 'An egg in a nest is ready to hatch. Hatch it first to make room.' : (one ? 'Your nest is' : 'A nest is') + ' free in ' + fmtTime(wait / 1000) + '. You can take an egg out sooner, but its warming starts over.') + (n1 < 2 ? ' A second nest opens in Act Two (floor ' + L.PET_NEST2 + ').' : '') + '</p>' : '') +
-            '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? (one ? 'Your nest is busy' : 'Every nest is busy') : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>';
+            '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? (one ? 'Your nest is busy' : 'Every nest is busy') : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>');
           return;
         }
         if (d.hxname === 'back') { paint(); return; }
@@ -8673,23 +8716,23 @@
         else if (d.unnest) { if (L.unnestEgg(S, d.unnest)) HX.msg = 'The egg is back with the others. Its warming starts over next time.'; else HX.msg = 'Your egg basket is full.'; }
         else if (d.hatch) {
           const eg = L.petsOf(S).nest.find(x => x.id === d.hatch); if (!eg) return; const kd = L.petKind(eg.k), [sp, hue] = petSpr(eg.k);
-          $('hatchbody').innerHTML = '<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>A ' + petRarN(eg.r) + ' ' + esc(kd.pet) + ' hatched!</h3><p class="note">Give it a name. Only you see it.</p><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(kd.pet) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="' + eg.id + '">Welcome home</button></div></div>';
+          sub('<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>A ' + petRarN(eg.r) + ' ' + esc(kd.pet) + ' hatched!</h3><p class="note">Give it a name. Only you see it.</p><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(kd.pet) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="' + eg.id + '">Welcome home</button></div></div>');
           sfx.relic && sfx.relic(); setTimeout(() => { const i = $('hxname'); if (i) { i.focus(); i.select(); } }, 50);
           return;
         }
-        else if (d.hxname) { const nmv = ($('hxname') || {}).value || ''; const pt = L.hatchEgg(S, d.hxname, nmv, Date.now()); if (pt) { HX.msg = petFull(pt) + ' joined you' + (L.petsOf(S).walk === pt.id ? ' and walks with your party.' : '. Tap Walk with me to bring it along.'); updatePanel && updatePanel(true); } }
-        else if (d.petwalk != null) { L.petWalk(S, d.petwalk || null); paintPetWalk(true); updatePanel && updatePanel(true); }
+        else if (d.hxname && d.hxname[0] !== 'r') { const nmv = ($('hxname') || {}).value || ''; const pt = L.hatchEgg(S, d.hxname, nmv, Date.now()); if (pt) { HX.tab = 'pets'; HX.y = 0; HX.open = L.petsOf(S).walk === pt.id ? '' : pt.id; HX.msg = petFull(pt) + ' joined you' + (L.petsOf(S).walk === pt.id ? ' and walks with your party.' : '. Tap Walk with me to bring it along.'); updatePanel && updatePanel(true); } }
+        else if (d.petwalk != null) { L.petWalk(S, d.petwalk || null); HX.open = ''; if (d.petwalk) HX.y = 0; paintPetWalk(true); updatePanel && updatePanel(true); }
         else if (d.pettreat) { const r = L.petTreat(S, d.pettreat, Date.now()); HX.msg = r.ok ? 'Treat eaten! Half an hour of fighting time for ' + fmt(r.cost) + ' Dust.' + (r.up ? ' It is ' + (r.up.up ? L.PET_STAGE[r.up.stage].n : 'pet level ' + r.up.lv) + ' now!' : '') : r.why; if (r.ok) paintPetWalk(true); }
         else if (d.petfree) {
           // Asks once: releasing cannot be undone.
           const pt = L.petsOf(S).list.find(x => x.id === d.petfree); if (!pt) return; const [sp, hue] = petSpr(pt.k);
-          $('hatchbody').innerHTML = '<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>Release ' + petFull(pt) + '?</h3><p class="note">It leaves for good and you get ' + L.scrapEggDust(pt) + ' Dust, the same as scrapping its egg. Your Pet Log keeps it' + (L.petsOf(S).got[pt.k + '_' + pt.r] ? ', and its Grown bonus stays' : '') + '.</p><div class="row"><button class="btn" data-petgo="' + pt.id + '">Release for ' + L.scrapEggDust(pt) + ' Dust</button><button class="btn ghost" data-hxname="back">Keep it</button></div></div>';
+          sub('<div class="hxborn"><img src="' + petImg(sp, hue) + '" alt=""><h3>Release ' + petFull(pt) + '?</h3><p class="note">It leaves for good and you get ' + L.scrapEggDust(pt) + ' Dust, the same as scrapping its egg. Your Pet Log keeps it' + (L.petsOf(S).got[pt.k + '_' + pt.r] ? ', and its Grown bonus stays' : '') + '.</p><div class="row"><button class="btn" data-petgo="' + pt.id + '">Release for ' + L.scrapEggDust(pt) + ' Dust</button><button class="btn ghost" data-hxname="back">Keep it</button></div></div>');
           return;
         }
         else if (d.petgo) { const pt = L.petsOf(S).list.find(x => x.id === d.petgo), nm = pt ? petFull(pt) : ''; const n = L.releasePet(S, d.petgo); if (n) { HX.msg = nm + ' wandered off into the Deep. +' + n + ' Dust.'; paintPetWalk(true); updatePanel && updatePanel(true); } }
         else if (d.petname) {
           const pt = L.petsOf(S).list.find(x => x.id === d.petname); if (!pt) return;
-          $('hatchbody').innerHTML = '<div class="hxborn"><h3>Rename ' + petFull(pt) + '</h3><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(pt.name) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="r' + pt.id + '">Save</button><button class="btn ghost" data-hxname="back">Back</button></div></div>';
+          sub('<div class="hxborn"><h3>Rename ' + petFull(pt) + '</h3><input id="hxname" maxlength="' + L.PET_NAME_MAX + '" value="' + esc(pt.name) + '" autocomplete="off"><div class="row"><button class="btn" data-hxname="r' + pt.id + '">Save</button><button class="btn ghost" data-hxname="back">Back</button></div></div>');
           return;
         }
         if (d.hxname && d.hxname[0] === 'r' && d.hxname.length > 1 && d.hxname !== 'back') { L.petRename(S, d.hxname.slice(1), ($('hxname') || {}).value); }
@@ -9447,6 +9490,7 @@
         '<b>Pet level</b>: a pet is Grown at ' + L.PET_LV_GROWN + ' and can reach ' + L.PET_LV_MAX + ' from fighting time and treats. By then its attack is ' + Math.round(L.PET_LV_ATK * 100) + '% stronger and its bonus ' + Math.round(L.PET_LV_BONUS * 100) + '%.',
         '<b>Pet attack</b>: every pet has one of its own, ready every ' + L.PET_CD + ' seconds. Tap the round button beside it, or leave it to Auto skills. Changing pets does not reset the wait, and pets don’t attack the world boss.',
         L.PET_KINDS.map(k => '<b>' + k.pet + '</b> ' + L.PET_ATK[k.id].n).join(' · ') + '. The Hatchery shows what each one does.',
+        '<b>Finding a pet</b>: under Pets, tap a kind to see only those, tap <b>Not grown yet</b> for the ones still growing, or change the sort. The <b>Pet Log</b> mark is on a pet whose kind and rarity you have never grown.',
         '<b>Pet gear</b> has its own card.',
         'From <b>NP+' + L.GB_NP + '</b> a guardian brings a beast. It growls ' + L.GB_WARN + ' seconds in and bites ' + (L.GB_BITE - L.GB_WARN) + ' seconds later, taking ' + L.beastLoss(L.GB_NP) + ' seconds of lantern time, one more per tier. Any pet attack before the bite chases it off.',
         'The <b>Pet Log</b> adds +0.3% party damage for every different pet you raise to Grown, up to +9%.',
@@ -9455,6 +9499,7 @@
       ['Pet gear', 'i:egg', 'A collar, a harness and a charm for your pet, up to Mythic.', [
         'The <b>collar</b> makes the pet’s attack stronger, the <b>harness</b> its bonus, and the <b>charm</b> adds something of its own to the attack.',
         'Guardians (' + L.PG_CH.boss * 100 + '%), treasure chests (' + L.PG_CH.chest * 100 + '%) and Alliance elites (' + L.PG_CH.elite * 100 + '%) drop pieces for one kind of pet, up to ' + L.EV_DAY.pgear + ' a day. Each world boss weekend you fight in brings one more.',
+        '<b>Best gear</b> on a pet puts on the strongest pieces it can use, even off another pet of the same kind.',
         'Pet level needed: Rare ' + L.pgRar('rare').lv + ', Epic ' + L.pgRar('epic').lv + ', Legendary ' + L.pgRar('legend').lv + ', Mythic ' + L.pgRar('mythic').lv + '. Upgrades to +10 cost Dust, and forged pieces also take forge parts.',
         '<b>Mythic odds</b> per piece: ' + L.pgOdds(151)[5] + '% from floor 151, ' + L.pgOdds(L.PG_MYTHIC_FLOOR)[5] + '% from floor ' + L.PG_MYTHIC_FLOOR + ', and ' + (l => l(0) + '% to ' + l(10) + '%')(n => { const o = L.pgBossOdds(n); return Math.round(o[5] / o.reduce((a, b) => a + b, 0) * 100); }) + ' from the world boss, by phases broken. A Mythic always fills a slot you still miss for that pet.',
         '<b>Found Mythic sets</b>, one for each pet. 2 pieces: ' + L.pgSetText('ember', false)[0] + '. 3 pieces: ' + L.pgSetText('ember', false)[1].toLowerCase() + '.',
@@ -9779,6 +9824,14 @@
       'Attacks and abilities are real moves now: swords swing, bows draw, staffs thrust and lutes play. Spells and arrows leave from the weapon.',
       'Outfits, companion colors and Christmas wear all fit the new heroes. The fallen drop to one knee until they are back up.',
       'Damage and timing have not changed. Settings has a switch called Moving heroes, and a slow device goes back to the old pictures by itself.',
+    ] },
+    { v: 203, date: 'December 2026', title: 'A tidier Hatchery', items: [
+      'The Hatchery has four tabs: Pets, Eggs, Gear and Pet Log. Your walking pet is always at the top.',
+      'Resting pets take one line each. Tap one to see everything about it.',
+      'Show one kind of pet, or only the ones not grown yet, and sort by kind, rarity, pet level, nearly grown or newest.',
+      'Pets you still need to grow for the Pet Log are marked.',
+      'Best gear puts the strongest pieces on a pet in one tap, moving them from another pet of the same kind if needed.',
+      'Pet gear can be shown for one kind of pet at a time.',
     ] },
     { v: 202, date: 'December 2026', title: 'Fights with weight, light and fog', items: [
       'Heroes wind up and leap at their target. Monsters reel from hits and topple over when they fall. A guardian’s slam shakes the room.',

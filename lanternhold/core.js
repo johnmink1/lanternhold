@@ -1,4 +1,4 @@
-/* lh-build 202612310153 */
+/* lh-build 202612310158 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2037,6 +2037,19 @@
     const w = pgWearer(s, gid); if (w) delete w.w[g.s];
     if (!pt.w || typeof pt.w !== 'object') pt.w = {}; pt.w[g.s] = gid; return true;
   }
+  // v203: the strongest gear this pet could wear now, set bonuses counted, as the pieces to put on (empty = nothing better).
+  // It draws on loose pieces and on what other pets of the same kind wear, never on a different kind's forged pieces.
+  function pgBest(s, petId) {
+    const pt = petsOf(s).list.find(x => x.id === petId); if (!pt || PET_LOOKS[pt.k]) return [];
+    const own = PG_SLOTS.map(x => pgWorn(s, pt, x.id)), pool = petGearOf(s).filter(g => { if (!pgFits(g, pt)) return false; const w = pgWearer(s, g.id); return !w || w.k === pt.k; });
+    const score = c => { const m = c.filter(g => g && g.r === 'mythic'), f = m.filter(g => g.fg).length, d = m.length - f; return c.reduce((a, g) => a + (g ? pgVal(g) : 0), 0) + (f >= 2 ? PG_SET.f2 : 0) + (f >= 3 ? PG_SET.f3 : 0) + (d >= 2 ? PG_SET.d2 : 0) + (d >= 3 ? pgVal(c[2]) * (PG_SET.d3 - 1) : 0); };
+    const top = l => l.sort((a, b) => pgVal(b) - pgVal(a))[0] || null;
+    const opts = PG_SLOTS.map((x, i) => { const l = pool.filter(g => g.s === x.id); return [own[i], top(l.slice()), top(l.filter(g => g.r === 'mythic' && g.fg)), top(l.filter(g => g.r === 'mythic' && !g.fg))].filter((g, j, a) => g && a.indexOf(g) === j).concat(l.length || own[i] ? [] : [null]); });
+    let best = own, bs = score(own);
+    for (const a of opts[0]) for (const b of opts[1]) for (const c of opts[2]) { const v = score([a, b, c]); if (v > bs + 1e-9) { bs = v; best = [a, b, c]; } }
+    return best.filter((g, i) => g && g !== own[i]);
+  }
+  function wearPetBest(s, petId) { const l = pgBest(s, petId); let n = 0; for (const g of l) if (wearPetGear(s, petId, g.id)) n++; return n; }
   function takePetGear(s, petId, slot) { const pt = petsOf(s).list.find(x => x.id === petId); if (!pt || !pt.w || !pt.w[slot]) return false; delete pt.w[slot]; return true; }
   const pgDust = g => pgRar(g.r).scrap;
   function scrapPetGear(s, id) { const l = petGearOf(s), i = l.findIndex(g => g.id === id); if (i < 0 || l[i].fg || pgWearer(s, id)) return 0; const d = pgDust(l[i]); l.splice(i, 1); s.dust = (s.dust || 0) + d; return d; }
@@ -8199,7 +8212,7 @@
     PET_AURA, petAura, petAuraOf, petAuraText, PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
     FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, PANTRIES, AUTOEAT_ITEM, AUTOEAT_COST, FISH_MEAL_MS, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
     fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, HUNGER_NP, HUNGER, HUNGER_UP, hungerAt, hunger, pantry, pantryUp, autoEats, autoEat, nextDish, awayMeals, awayGold, mealV, servings, fishMeal, fishKinds, fishVal,
-    PET_LV_GROWN, PET_LV_MAX, PET_LV_ATK, PET_LV_BONUS, PET_LV_S, petLv, petLvNext, petBonusK, PG_SLOTS, PG_RAR, PG_CH, PG_MAX, PG_FORGE, PG_PARTS, PG_FDUST, PG_SET, pgSet, pgSetName, pgSetText, PG_MYTHIC_FLOOR, pgRar, petGearOf, pgById, pgName, pgVal, pgText, pgFits, pgWearer, pgWorn, wearPetGear, takePetGear, pgDust, scrapPetGear, pgSpare, scrapPetSpare, pgUpDust, pgUpParts, upPetGear, pgForgeWhy, forgePetGear, addPetGear, petGearFind, petGearBoss, pgOdds, pgBossOdds,
+    PET_LV_GROWN, PET_LV_MAX, PET_LV_ATK, PET_LV_BONUS, PET_LV_S, petLv, petLvNext, petBonusK, PG_SLOTS, PG_RAR, PG_CH, PG_MAX, PG_FORGE, PG_PARTS, PG_FDUST, PG_SET, pgSet, pgSetName, pgSetText, PG_MYTHIC_FLOOR, pgRar, petGearOf, pgById, pgName, pgVal, pgText, pgFits, pgWearer, pgWorn, wearPetGear, pgBest, wearPetBest, takePetGear, pgDust, scrapPetGear, pgSpare, scrapPetSpare, pgUpDust, pgUpParts, upPetGear, pgForgeWhy, forgePetGear, addPetGear, petGearFind, petGearBoss, pgOdds, pgBossOdds,
     PET_CD, PET_ATK, petAtkNum, petAtkText, petFx, petTwist, petBase, petCdLeft, petAtkWhy, petAttack, petWants, GB_NP, GB_WARN, GB_BITE, beastLoss,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, eggNeed, petBonusText,
     TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,

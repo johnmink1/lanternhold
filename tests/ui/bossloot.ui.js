@@ -17,7 +17,7 @@ const SAVE = hx => 'L => { const s = L.newState(); L.startGame(s, "multi", "rogu
     const n = `${size}, ${r.egg ? 'egg' : 'no egg'}, ${leg ? 'Mythic' : 'no Mythic'}`;
     T.ok(r.claimed && r.sh === 21 && r.tok === 21, `${n}: 21 shards and 21 tokens are added (${r.sh}, ${r.tok})`);
     T.ok(/21 Sovereign shards and 21 Rift tokens/.test(r.t), `${n}: the pop-up lists them (${r.t.slice(0, 300)})`);
-    T.ok(leg === /MYTHIC/.test(r.t) && leg !== /No Mythic this time/.test(r.t), `${n}: it says the right thing about the Mythic`);
+    T.ok(leg === /MYTHIC(?! pet gear)/.test(r.t) && leg !== /No Mythic this time/.test(r.t), `${n}: it says the right thing about the Mythic`);
     T.ok((hx > 0) === (r.egg > 0) && (r.egg > 0) === /World boss egg/.test(r.t), `${n}: the egg shows only when it drops`);
     T.ok(/21 Sovereign shards/.test(r.first), `${n}: the line with the shards stays on screen`);
     T.ok(!errs.length, `${n}: no page errors (${errs.join('; ')})`); await ctx.close();
