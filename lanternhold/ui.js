@@ -1,4 +1,4 @@
-/* lh-build 202612310143 */
+/* lh-build 202612310153 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -338,8 +338,17 @@
   const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
   HFX.on = fxWant();
   // Fight motion, light on the walls and fog (look.js, v202): three switches per device, off for people who ask for less motion.
-  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow']];
-  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes', 'Heroes swing, draw and cast with their own arms and weapons. Off: the still pictures. Pauses itself if this device runs slow']];
+  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // Layered heroes (rig.js, v204): the same switch, and the last thing a slow device gives up. Portraits still come from vector.js.
+  const RIG = window.LHRig, RK = 0.222, rigUp = () => !!RIG && LOOK.heroes && RIG.tired < 2;
+  // Draws one with its feet at (x, y) and says where its weapon tip is; false = not loaded yet or switched off, so draw the old sprite.
+  function rigHero(m, x, y, o, alpha) {
+    if (!rigUp() || !RIG.has(m.cls)) return false; o = Object.assign({ t: tAnim, seed: x % 7, calm: LOOK.motion ? 1 : 0.35 }, o);
+    const hue = o.hue == null ? lookHue(m) : o.hue; return alpha < 1 || RIG.tired ? RIG.film(ctx, m.id || m.cls, alpha || 1, m.cls, hue, x, y, RK, o) : RIG.draw(ctx, m.cls, hue, x, y, RK, o);
+  }
+  // which pose goes with which move; how far the run-in carries it still comes from look.js
+  const RIG_ACT = { strike: 'attack', bash: 'attack', cast: 'attack', ability: 'skill' }, RIG_RUN = { strike: 1, bash: 1 }, RIG_HIT = { hurt: 1, thrown: 1.5, dodge: -0.45 };
   const later = []; // attacks winding up: { t, f }, f runs when the blow lands
   let room = null; // what look.js needs to light the room now on screen
   const fxLive = () => partyLayout().filter(p => !S.down[p.id]);
@@ -385,12 +394,12 @@
   // One party attack as it is drawn: a swing on the monster, or something thrown at it.
   function blow(p) {
     const m = L.memberById(p.id), foe = S.foe; if (!m || !foeAnim.cx) return;
-    mAnim(p.id).lunge = tAnim + 0.12;
-    if (m.cls === 'ranger' && !(foe && foe.wounded)) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES.ranger.color, arrow: 1 });
-    else if (HFX.live) { const f = fxFoe(), k = foe && foe.wounded ? 'light' : HFX.BOLT[m.cls]; if (k) HFX.bolt(p.x + 22, p.y + 10, f.x, f.y, k); else HFX.swing(f.x + (Math.random() - 0.5) * f.w * 0.4, f.y + (Math.random() - 0.5) * f.h * 0.4, L.CLASSES[m.cls].color); }
-    else if (foe && foe.wounded) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: '#7ee0a5' });
+    mAnim(p.id).lunge = tAnim + 0.12; const [ox, oy] = mAnim(p.id).tip || [p.x + 22, p.y + 10]; // spells and arrows leave from the staff, bow or lute
+    if (m.cls === 'ranger' && !(foe && foe.wounded)) bolts.push({ x: ox, y: oy, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES.ranger.color, arrow: 1 });
+    else if (HFX.live) { const f = fxFoe(), k = foe && foe.wounded ? 'light' : HFX.BOLT[m.cls]; if (k) HFX.bolt(ox, oy, f.x, f.y, k); else HFX.swing(f.x + (Math.random() - 0.5) * f.w * 0.4, f.y + (Math.random() - 0.5) * f.h * 0.4, L.CLASSES[m.cls].color); }
+    else if (foe && foe.wounded) bolts.push({ x: ox, y: oy, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: '#7ee0a5' });
     else if (m.cls === 'mage' || m.cls === 'necro' || m.cls === 'healer' || m.cls === 'bard') {
-      bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color });
+      bolts.push({ x: ox, y: oy, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color });
     } else {
       slashes.push({ x: foeAnim.cx + (Math.random() - 0.5) * foeAnim.w * 0.5, y: foeAnim.cy + (Math.random() - 0.5) * foeAnim.h * 0.5, a: Math.random() * Math.PI, t: tAnim, c: L.CLASSES[m.cls].color });
     }
@@ -411,6 +420,16 @@
     const b = Math.sin(tAnim * 2.4); o.sy *= 1 + b * 0.022; o.sx *= 1 - b * 0.014; return o;
   }
   const spKind = id => (HFX.MOVE[id] || ['strike'])[0], spPose = id => LOOK.SPECIAL[spKind(id)] || 'foeStrike';
+  // A layered hero in the fight: the attack, ability or blow under way as poses, and the run-in and falls from look.js.
+  function drawRig(p, m, a, down, flash) {
+    if (!rigUp()) return false; const acts = [], o = LOOK.pose();
+    if (LOOK.motion && !down) {
+      if (a.act) { const t = tAnim - a.act.at; if (RIG_RUN[a.act.n]) LOOK.track(a.act.n, t, o, a.act.reach); acts.push([RIG_ACT[a.act.n], t]); }
+      if (a.react) { const t = tAnim - a.react.at; LOOK.track(a.react.n, t, o); acts.push(['hurt', t, RIG_HIT[a.react.n]]); }
+    } else if (!down && tAnim < a.lunge) o.x = 3;
+    const x = p.x + 12 + o.x, y = p.y + 32; a.dx = o.x;
+    return rigHero(m, x, y + o.y, { seed: p.x % 7, acts, down, flash }, down ? 0.5 : 1);
+  }
   function drawParty(now) {
     const lay = partyLayout();
     const floorY = Math.round(H * 0.7);
@@ -434,6 +453,7 @@
     for (let i = leavers.length - 1; i >= 0; i--) {
       const o = leavers[i], k = (tAnim - o.t) / 1.4;
       if (k >= 1) { leavers.splice(i, 1); continue; }
+      if (rigHero(o, o.x + 12 - k * 90, o.y + 32 + Math.abs(Math.sin(k * 18)) * -2, { flip: 1, hue: o.hue }, Math.min(0.999, 1 - k))) continue;
       const spr = sprite(o.cls, o.hue, false);
       ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(Math.round(o.x - k * 90) + spr.lw * 2, Math.round(o.y + Math.abs(Math.sin(k * 18)) * -2)); ctx.scale(-1, 1);
       ctx.drawImage(spr, 0, 0, spr.lw * 2, spr.lh * 2); ctx.restore();
@@ -446,7 +466,11 @@
     for (const p of LOOK.motion ? lay.slice().sort((a, b) => (poses[a.id].x > 6 ? 1 : 0) - (poses[b.id].x > 6 ? 1 : 0)) : lay) {
       const m = L.memberById(p.id), a = mAnim(p.id), down = !!S.down[p.id], o = poses[p.id];
       const flash = tAnim < a.hit;
-      const spr = sprite(m.cls, lookHue(m), flash);
+      const rig = drawRig(p, m, a, down, flash);
+      if (rig) { a.x = p.x + 12; a.y = p.y + 8; a.tip = rig.tip; }
+      const up = rig && !down ? Math.max(0, rig.top * RK - 36) : 0; // a tall hat pushes the marks above it up
+      const spr = rig ? null : sprite(m.cls, lookHue(m), flash);
+      if (spr) { a.tip = null;
       const lunge = o ? o.x : tAnim < a.lunge ? 3 : 0;
       const bob = o ? o.y : down ? 0 : Math.sin(tAnim * 3 + p.x) * 0.7;
       const x = p.x + lunge, y = p.y + bob + (down ? 6 : 0);
@@ -456,9 +480,9 @@
       ctx.globalAlpha = down ? 0.35 : 1;
       if (o) { ctx.save(); ctx.translate(x + spr.lw, y + spr.lh * 2); ctx.rotate(o.r); ctx.scale(o.sx, o.sy); ctx.drawImage(spr, -spr.lw, -spr.lh * 2, spr.lw * 2, spr.lh * 2); ctx.restore(); }
       else ctx.drawImage(spr, x, y, spr.lw * 2, spr.lh * 2);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; }
       // shield wall
-      if (m.cls === 'tank' && L.abilityActive(S, p.id, now)) { const a2 = 0.45 + 0.25 * Math.sin(tAnim * 8), bx = x + spr.lw, by = y + spr.lh * 0.95, bg = ctx.createRadialGradient(bx, by, 4, bx, by, 22); bg.addColorStop(0, 'rgba(159,214,236,0)'); bg.addColorStop(0.8, 'rgba(159,214,236,' + a2 * 0.25 + ')'); bg.addColorStop(1, 'rgba(200,240,255,' + a2 + ')'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(bx, by, 17, 21, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (m.cls === 'tank' && L.abilityActive(S, p.id, now)) { const a2 = 0.45 + 0.25 * Math.sin(tAnim * 8), bx = p.x + 12, by = p.y + 15.2, bg = ctx.createRadialGradient(bx, by, 4, bx, by, 22); bg.addColorStop(0, 'rgba(159,214,236,0)'); bg.addColorStop(0.8, 'rgba(159,214,236,' + a2 * 0.25 + ')'); bg.addColorStop(1, 'rgba(200,240,255,' + a2 + ')'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(bx, by, 17, 21, 0, 0, Math.PI * 2); ctx.fill(); }
       // health bar
       const hp = Math.max(0, S.hp[p.id] || 0) / L.maxHpOf(S, p.id);
       ctx.fillStyle = 'rgba(4,7,13,0.85)'; rrect(ctx, p.x + 2, p.y + 34.6, 20, 2.8, 1.4); ctx.fill();
@@ -472,26 +496,26 @@
         ctx.fillStyle = rk === 'mana' ? (dry ? 'rgba(122,170,255,' + (0.35 + 0.35 * Math.sin(tAnim * 9)) + ')' : '#5aa8ff') : '#e9b84a';
         if (rv > 0) { rrect(ctx, p.x + 2.4, p.y + 38.2, Math.max(1.4, 19.2 * rv), 1.4, 0.7); ctx.fill(); }
       }
-      if (p.id === 'you') { ctx.fillStyle = '#f5c242'; ctx.beginPath(); ctx.moveTo(p.x + 10, p.y - 5.5); ctx.lineTo(p.x + 14, p.y - 5.5); ctx.lineTo(p.x + 12, p.y - 3); ctx.fill(); }
+      if (p.id === 'you') { ctx.fillStyle = '#f5c242'; ctx.beginPath(); ctx.moveTo(p.x + 10, p.y - 5.5 - up); ctx.lineTo(p.x + 14, p.y - 5.5 - up); ctx.lineTo(p.x + 12, p.y - 3 - up); ctx.fill(); }
       // a special attack winding up: a red ring under whoever it will land on
       const wd = S.foe && S.foe.spWind, spd = wd && L.SPECIALS[S.foe.sp];
       if (spd && !down && (spd.kind === 'all' || (spd.kind === 'pos' && spTarget() === p.id))) {
         const k = 0.5 + 0.5 * Math.sin(tAnim * 14);
         ctx.strokeStyle = 'rgba(255,70,60,' + (0.55 + 0.4 * k) + ')'; ctx.lineWidth = spd.kind === 'pos' ? 1.4 : 0.9;
         ctx.beginPath(); ctx.ellipse(p.x + 12, p.y + 32, 11 + k * 2, 3 + k * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
-        if (spd.kind === 'pos') { ctx.fillStyle = 'rgba(255,80,70,' + (0.7 + 0.3 * k) + ')'; ctx.beginPath(); ctx.moveTo(p.x + 9, p.y - 17); ctx.lineTo(p.x + 15, p.y - 17); ctx.lineTo(p.x + 12, p.y - 13); ctx.fill(); }
+        if (spd.kind === 'pos') { ctx.fillStyle = 'rgba(255,80,70,' + (0.7 + 0.3 * k) + ')'; ctx.beginPath(); ctx.moveTo(p.x + 9, p.y - 17 - up); ctx.lineTo(p.x + 15, p.y - 17 - up); ctx.lineTo(p.x + 12, p.y - 13 - up); ctx.fill(); }
       }
       // stunned: little stars circle the head; disarmed: a broken-blade badge
       const ccx = !down && L.ccOf(S, p.id);
       if (ccx) {
-        const hx = p.x + 12, hy = p.y - (p.id === 'you' ? 12 : 8);
+        const hx = p.x + 12, hy = p.y - (p.id === 'you' ? 12 : 8) - up;
         if (ccx.k === 'stun') { for (let k = 0; k < 3; k++) { const an = tAnim * 5 + k * 2.1; ctx.fillStyle = k % 2 ? '#ffe27a' : '#fff6c9'; ctx.beginPath(); ctx.arc(hx + Math.cos(an) * 7, hy + Math.sin(an) * 2, 1.3, 0, Math.PI * 2); ctx.fill(); } }
         else { ctx.fillStyle = 'rgba(4,7,13,0.85)'; ctx.beginPath(); ctx.arc(hx - 8, hy, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#ff8a6a'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.beginPath(); ctx.moveTo(hx - 10, hy + 2); ctx.lineTo(hx - 6, hy - 2); ctx.moveTo(hx - 10, hy - 2); ctx.lineTo(hx - 6, hy + 2); ctx.stroke(); }
       }
       // burns and poisons: a small badge with the fights left
       const dt2 = S.dots && S.dots[p.id];
       if (dt2 && !down) {
-        const bx = p.x + 12, by = p.y - (p.id === "you" ? 10 : 6), col = dt2.k === 'burn' ? '#ff7a3d' : '#8fd16a';
+        const bx = p.x + 12, by = p.y - (p.id === "you" ? 10 : 6) - up, col = dt2.k === 'burn' ? '#ff7a3d' : '#8fd16a';
         ctx.fillStyle = 'rgba(4,7,13,0.85)'; ctx.beginPath(); ctx.arc(bx, by, 3.6, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = col; ctx.lineWidth = 0.7; ctx.stroke();
         ctx.fillStyle = col; ctx.font = '700 5px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(dt2.n), bx, by + 0.3);
@@ -502,7 +526,7 @@
     // the party's lantern hangs beside the lead hero, in the style chosen in the Wardrobe
     if (lay.length) {
       const p0 = lay[0], ls = sprite('lantern', '0~' + lanternOf(), false), sway = Math.sin(tAnim * 1.7) * 1.2;
-      ctx.drawImage(ls, Math.round(p0.x + 21 + sway), Math.round(p0.y - 3 + Math.sin(tAnim * 2.3) * 0.8), ls.lw * 2.4, ls.lh * 2.4);
+      ctx.drawImage(ls, Math.round(p0.x + (mAnim(p0.id).tip ? 27 : 21) + sway), Math.round(p0.y - 3 + Math.sin(tAnim * 2.3) * 0.8), ls.lw * 2.4, ls.lh * 2.4);
     }
     return lay;
   }
@@ -565,13 +589,13 @@
     const seats = who.map((id, i) => ({ id, x: fx + CAMP_SEATS[i][0], y: fy + CAMP_SEATS[i][1], flip: CAMP_SEATS[i][2] }));
     const sitter = p => {
       const m = L.memberById(p.id); if (!m) return;
-      const spr = sprite(m.cls, lookHue(m), false), w2 = spr.lw * 2, h2 = spr.lh * 2;
+      const w2 = 24, h2 = 32;
       const breathe = Math.round(Math.sin(tAnim * 1.6 + p.x) * 0.5);
       const bx = p.x - w2 / 2, by = p.y - h2 + 6 + breathe;
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 5, 11, 2.5, 0, 0, Math.PI * 2); ctx.fill();
       // sitting: the lower legs are hidden behind a log seat
-      ctx.save(); ctx.beginPath(); ctx.rect(bx - 2, by - 2, w2 + 4, h2 - 6); ctx.clip();
-      if (p.flip) { ctx.translate(bx + w2, by); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, w2, h2); } else ctx.drawImage(spr, bx, by, w2, h2);
+      ctx.save(); ctx.beginPath(); ctx.rect(bx - 14, by - 14, w2 + 28, h2 + 6); ctx.clip();
+      if (!rigHero(m, p.x, p.y + 6, { flip: p.flip, shadow: false })) { const spr = sprite(m.cls, lookHue(m), false); if (p.flip) { ctx.translate(bx + w2, by); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, w2, h2); } else ctx.drawImage(spr, bx, by, w2, h2); }
       ctx.restore();
       { const lg = ctx.createLinearGradient(0, p.y - 2, 0, p.y + 3); lg.addColorStop(0, '#6a4424'); lg.addColorStop(1, '#2a1a0e'); ctx.fillStyle = lg; rrect(ctx, p.x - 12, p.y - 2, 24, 5, 2.4); ctx.fill(); ctx.fillStyle = '#8a6a4a'; ctx.beginPath(); ctx.ellipse(p.x + 11.5, p.y + 0.5, 1.4, 2.4, 0, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#2a1a0e'; ctx.fillRect(p.x - 11, p.y + 2, 22, 1);
       if (p.id === 'you') { ctx.fillStyle = '#f5c242'; ctx.beginPath(); ctx.moveTo(p.x - 2, by - 5.5); ctx.lineTo(p.x + 2, by - 5.5); ctx.lineTo(p.x, by - 3); ctx.fill(); }
@@ -888,6 +912,7 @@
     // the party, exactly where it stands in a fight
     for (const p of partyLayout(ex, fy)) {
       const m = L.memberById(p.id); if (!m) continue;
+      if (rigHero(m, p.x + 12, p.y + 32)) continue;
       const spr = sprite(m.cls, lookHue(m), false), b = Math.sin(tAnim * 1.6 + p.x) * 0.4;
       ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(p.x + spr.lw, p.y + spr.lh * 2 - 1, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
       ctx.drawImage(spr, p.x, p.y + b, spr.lw * 2, spr.lh * 2);
@@ -1111,13 +1136,13 @@
   let roomN = 0;
   const lookIdle = () => { later.length = 0; LOOK.step(1, cv); };
   function render(now) {
-    const ms = now - lastFrame, dt = Math.min(0.1, ms / 1000); lastFrame = now; tAnim += dt;
+    const ms = now - lastFrame, dt = Math.min(0.1, ms / 1000); lastFrame = now; tAnim += dt; if (RIG) RIG.step();
     ctx.setTransform(R, 0, 0, R, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const nowMs = Date.now();
     // a shop visit wins over the camp scene: the Hold's tents can be visited from the main camp too (v103)
-    if (L.visiting(S)) { document.body.classList.remove('resting'); lookIdle(); HFX.clear(); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
+    if (L.visiting(S)) { document.body.classList.remove('resting'); lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
     document.body.classList.toggle('resting', L.resting(S, nowMs));
-    if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); drawCamp(nowMs); requestAnimationFrame(render); return; }
+    if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawCamp(nowMs); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
     const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
@@ -5607,7 +5632,7 @@
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
         '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
       '<label class="setrow setnotif"><span>Full hit and spell effects<small>Off: simpler ones, easier on an older phone. This device only.</small></span><input type="checkbox" id="s-fx"' + (HFX.on ? ' checked' : '') + '></label>' +
-      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
+      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
@@ -8964,7 +8989,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9749,6 +9774,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 204, date: 'December 2026', title: 'Heroes that move', items: [
+      'In fights, at camp and in the shops, all eight classes now have moving arms, legs, capes and weapons, lit by the torches.',
+      'Attacks and abilities are real moves now: swords swing, bows draw, staffs thrust and lutes play. Spells and arrows leave from the weapon.',
+      'Outfits, companion colors and Christmas wear all fit the new heroes. The fallen drop to one knee until they are back up.',
+      'Damage and timing have not changed. Settings has a switch called Moving heroes, and a slow device goes back to the old pictures by itself.',
+    ] },
     { v: 202, date: 'December 2026', title: 'Fights with weight, light and fog', items: [
       'Heroes wind up and leap at their target. Monsters reel from hits and topple over when they fall. A guardian’s slam shakes the room.',
       'Torches, your lantern and your spells now light up the bricks around them.',

@@ -70,6 +70,17 @@ John set the two classes and that Sigils unlock them. John set the price too: 50
 - **Server:** `infra/deploy/v199/server.sh` (looks, heroes, hof, mail, market, arena). RUN by John, confirmed 31 Dec 2026 00:27 UTC (all six functions on the v199 code). It downloads from commit 7538b6f, so keep branch claude/project-thread-vfbx9z. The Hall of Fame function had been running the first v165 build until then.
 - Two weeks after it ships: how many players bought either, and where their floors and Ring win rates land.
 
+## v204 (built 31 Dec 2026): layered heroes that swing, draw and cast (John, 31 Dec 2026, on the mockup: "build it")
+
+- `lanternhold/rig.js` (`window.LHRig`, `RIG` in ui.js; about 20 KB zipped). Display only: no save, damage or timing. Each hero is separate drawings (cape, arms, legs, robe, torso, head, hat, weapon) on a small skeleton; hands and feet reach for points and the elbows and knees follow. No library, no picture files.
+- **Where:** fights, companions walking off, the camp fire and the shops. Portraits everywhere else (party cards, Wardrobe, gear, Ring, store) still come from vector.js, and `sprite()` stands in while a look is loading, when the switch is off or on a slow device.
+- **A new class needs** `ART.<class>` (the drawings, (0,0) = the joint), `HERO.<class>` (where the hands rest, what they hold, glows), `MOVE.<class>.attack` and `.skill` (poses timed from the hit, same clock as look.js `MOVES`) and `AT.<class>` (where a hat, nose and scarf sit). tests/ui/heroes.ui.js fails until it has them. vector.js still needs its portrait.
+- **Outfits, companion colours, festive wear:** the same `hue~outfit~wear` text and the same code as vector.js (`SP.kit`), so a new outfit or wear piece works here without extra work. Only `cloth()` and capes take a companion's colour.
+- `RIG_ACT` in ui.js says which look.js move plays which pose; the run-in of swords, daggers and hammers still comes from look.js. `mAnim(id).tip` is the weapon's tip, where bolts and arrows start.
+- **Slow devices:** `LOOK.pace` now gives up light, then fog, then the fine points (each hero repainted every third frame, no glow or warm edge), then goes back to the still pictures, for that visit. Switch: Settings, Moving heroes (`lh_look_heroes`), on for everyone; people who ask for less motion get calmer breathing and no attack poses.
+- Measured in the real game, frames a second, automatic pausing held off, before (still pictures) and after: computer 60 and 60. Phone size without a graphics chip, light and fog off: 60 and 60; the same at a quarter of the speed: about 29 and 20 (22 with the fine points gone). With light and fog on, 18 and 16. No real phone was measured.
+- Tests: `SHOTS=dir node tests/ui/heroes.ui.js`. Mockup: project files layered-heroes/.
+
 ## v202 (shipped 31 Dec 2026 UTC, PR #241): fight motion, light on the walls and fog (John, 30 Dec 2026, on the mockup: "all 3")
 
 - `lanternhold/look.js` (`window.LHLook`, `LOOK` in ui.js). Display only: no save, damage or timing. No library, no new pictures. Three switches in Settings, per device (`lh_look_motion`, `lh_look_light`, `lh_look_fog`), off at first for people who ask for reduced motion.
