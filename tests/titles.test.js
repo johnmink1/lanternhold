@@ -57,4 +57,15 @@ T.ok(Object.values(L.TITLE_FX).every(f => f.u === 's' ? f.v[3] <= 3 : f.v.every(
   const c = (d, id) => { const s = mk(); L.checkTitles(s, d.getTime()); return !!s.ttl.got[id]; };
   T.ok(c(new Date(2027, 2, 3, 3, 30), 'x2') && !c(new Date(2027, 2, 3, 4, 1), 'x2'), 'small hours'); T.ok(c(new Date(2027, 0, 1, 12), 'x8') && !c(new Date(2027, 0, 2, 12), 'x8'), 'New Year\u2019s Day');
 }
+{ // Captain of the Company (Kyvia, 30 Dec 2026): companions you have met stay counted after you let them go
+  const ten = L.MEMBERS.slice(0, L.LORE_COUNT).map(m => m.id), t = L.TITLE_BY.cm, cut = s => { s.unlocked = ['you']; s.party = ['you', null, null, null, null]; s.gone = {}; s.hires = {}; s.story.seen = {}; if (s.hall) s.hall.bench = []; };
+  const s = mk(); cut(s); const base = L.titleProg(s, t); T.ok(base === 0, 'nobody met yet (' + base + ')');
+  ten.forEach((id, i) => { s.unlocked = ['you', id]; L.checkTitles(s, NOON); T.ok(L.titleProg(s, t) === i + 1, 'one at a time, ' + id + ' is number ' + (i + 1)); });
+  T.ok(s.ttl.got.cm, 'the title comes with the tenth, never having had all ten at once');
+  L.checkFeats(s); T.ok(s.feats.hall, 'and so does the Full Roster feat');
+  const h = mk(); cut(h); h.unlocked = ['you', 'ashe']; h.hires = { ashe: { rar: 'legendary', kind: 'sign', at: 1, until: 0, m: null } }; L.checkTitles(h, NOON); L.npcRelease(h, 'ashe', 'sent', NOON);
+  T.ok(!h.unlocked.includes('ashe') && L.titleProg(h, t) === 1, 'a hired Legendary sent back still counts');
+  const v = mk(); cut(v); v.story.seen[L.STORY.find(b => b.join === 'brann').id] = 1; T.ok(L.titleProg(v, t) === 1, 'meeting one in the story counts without hiring');
+  T.ok(L.startNP(h, 1, 1e12, true) && L.titleProg(h, t) >= 1 && h.ttl.met.ashe, 'kept through NP+');
+}
 process.exit(T.done() ? 1 : 0);
