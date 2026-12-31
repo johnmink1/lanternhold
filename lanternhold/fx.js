@@ -1,4 +1,4 @@
-/* lh-build 202612310127 */
+/* lh-build 202612310143 */
 /* Hit and spell effects (v198, John 30 Dec 2026: "i like that. lets implement it and use that going forward").
    Pictures: Kenney Particle Pack, CC0 (kenney.nl), shrunk by infra/tools/fx-images.py and tinted here.
    Display only: nothing in this file reads or changes the save. ui.js calls it from the fight; HANDOFF v198 says how to
@@ -106,8 +106,8 @@
   };
 
   // A toppled monster hits the floor, and a slam rolls out across it (v202, with fight motion on).
-  FX.land = (x, w) => { const s = Math.max(12, Math.min(30, (w || 40) * 0.5)), y = FX.floor + 2; smoke(x, y, 3, '#8a7458', s, 0.26); sparks(x, y - 4, 4, '#f2c14e', 70); };
-  FX.shock = (x, big) => {
+  FX.land = (x, w) => { if (!FX.live) return; const s = Math.max(12, Math.min(30, (w || 40) * 0.5)), y = FX.floor + 2; smoke(x, y, 3, '#8a7458', s, 0.26); sparks(x, y - 4, 4, '#f2c14e', 70); };
+  FX.shock = (x, big) => { if (!FX.live) return;
     const y = FX.floor + 4; add('circle_02', x, y, { under: 1, flat: 0.22, s0: 20, s1: big ? 210 : 130, life: 0.5, a: 0.7, col: '#ffdca8', core: '' }); glow(x, y - 8, big ? 90 : 60, '#ffd9a0', 0.4, 0.2, 1);
     for (let i = some(big ? 12 : 7); i > 0; i--) { const d = i % 2 ? 1 : -1; add(i % 3 ? 'smoke_05' : 'dirt_02', x + d * (14 + rnd() * 12), y - 1, { vx: d * (40 + rnd() * 90), vy: -8 - rnd() * 22, g: 20, drag: 3, rot: rnd() * 6, s0: 12, s1: 34, life: 0.6 + rnd() * 0.5, a: 0.5, col: '#a08c74', core: '', add: false }); }
   };
