@@ -252,7 +252,7 @@ John: "is the 30 slots in the pantry upgradable?", "lets make it upgradable.. an
 
 - "take out" was an unstyled link, so it showed in the browser's dark blue (contrast 1.95 on the panel, now 11). `:where(a[href])` in style.css now makes any link nobody styled gold.
 - A full nest's egg pop-up says when a nest frees up and, before floor 151, when the second one opens.
-- `petNests` reads `maxFloorEver`, which a Rekindle keeps and `startNP` puts back to 1, so a New Playthrough closes the second nest until floor 151 again. An egg already in it kept warming but was not drawn until the first one left. It now stays in sight. The closing itself is unchanged (a mechanic, John's call).
+- An egg in the second nest was not drawn after a New Playthrough put `maxFloorEver` back to 1. A warming egg is now always drawn. From the release with "second nest stays open" (John, 31 Dec 2026: "you choose and make it so"), `petNests` also counts any New Playthrough tier as having earned the second nest, since each one needs floor 150 beaten first.
 - Test: tests/ui/nests.ui.js.
 
 ## Hotfix after v193: Guild Hall rerolls (Kyvia, 29 Dec 2026: "Rerolling hires never seems to change the three Legendary heroes on hire")
@@ -649,7 +649,7 @@ Audit doc "Lanternhold cleanup ideas" (Claude Doc, https://claude.ai/artifact/6Y
 John asked (3 Dec 2026) for "a hatchery where they can collect animal eggs and raise them... a bonus depending on the egg class". Design + sim: Claude Doc "Lanternhold Hatchery design" (https://claude.ai/artifact/EUDVByEZtsrApYSrNY825Y). John approved the redrawn art and said "no trading eggs yet".
 - Core (`core.js` "The Hatchery"): `PET_KINDS` ember/stone/bloom/shade/gild/glow give pdps/php/pheal/crit/loot/lamp by rarity (`PET_RAR` common..legend, hatch 1/3/6/12/24 h, grow 2/6/12/24/72 h of fighting). `PET_STAGE` Hatchling 40% / Young 70% / Grown 100%. `petVal(s, k)` feeds partyMult, maxHpOf, healing, critChance, lanternTime and dropGear; no gold ever. `PET_COLL` +0.3% party damage per different Grown pet (`s.pets.got`, capped at 30).
 - Eggs: first Ember egg at hero level 10 (`petFirstEgg` in tick), guardians 2%, chests 1%, Hard+ expeditions 10%, all under `EV_DAY.egg` = 3 (Today's limits row). World boss weekend: one egg per claim (`eggBoss`, ui.js lootBoss, rarity by phases). Festival: Longest Night gives a looks-only Frost egg (`PET_LOOKS`). Region leans to `PET_KINDS[regionNo % 6]`.
-- State `s.pets` {eggs, nest, list, walk, got, treat, first, n}; kept by Rekindle and in `NP_KEEP`. Hardcore has its own (its own save). Bound: no Market/Mail/gift (John: "no trading eggs yet"). Second nest from floor 151. Dust treats `petTreatCost`, 6 a day, half an hour each.
+- State `s.pets` {eggs, nest, list, walk, got, treat, first, n}; kept by Rekindle and in `NP_KEEP`. Hardcore has its own (its own save). Bound: no Market/Mail/gift (John: "no trading eggs yet"). Second nest from floor 151, then open for good. Dust treats `petTreatCost`, 6 a day, half an hour each.
 - Ember Ring: `ringBuild` sets `S.pets` aside, so pets never touch PvP.
 - UI: Hold > Hatchery button (ready count), `openHatchery()` (nests, eggs, pets, Pet Log, egg kinds), the walking pet trots in the arena (`#petwalk`), Perks tab card "Hatchery pets", Guide topic, toasts. Art: `vector.js` ART.pet_* (100x100) and ART.egg_* (70x90).
 - Not built: egg trading, pet looks in the Sigil shop, pets on public profiles, a server save check for pets (edited saves are capped at Legendary Grown + 30 log entries in `petVal`).
