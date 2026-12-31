@@ -5736,6 +5736,7 @@
       '<label class="setrow"><span>Sound effects</span><input type="checkbox" id="s-sound"' + (S.settings.sound ? ' checked' : '') + '></label>' +
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
         '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
+      '<label class="setrow setnotif"><span>Dark mode<small>Dark leather and light text instead of parchment. This device only.</small></span><input type="checkbox" id="s-dark"' + (document.documentElement.classList.contains('dark') ? ' checked' : '') + '></label>' +
       '<label class="setrow setnotif"><span>Full hit and spell effects<small>Off: simpler ones, easier on an older phone. This device only.</small></span><input type="checkbox" id="s-fx"' + (HFX.on ? ' checked' : '') + '></label>' +
       LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) || (k === 'stage' && LOOK.stage && LOOK.noStage) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
@@ -5758,6 +5759,7 @@
         foldHeads(m, 'h3.sethead', 's:');
         m.querySelector('#s-sound').onchange = e => { S.settings.sound = e.target.checked; };
         m.querySelectorAll('[data-look]').forEach(i => i.onchange = () => { const k = i.dataset.look; LOOK[k] = i.checked; LOOK.retry(); later.length = 0; foeAnim.dying.length = 0; try { localStorage.setItem('lh_look_' + k, i.checked ? 'on' : 'off'); } catch (x) {} });
+        m.querySelector('#s-dark').onchange = e => { document.documentElement.classList.toggle('dark', e.target.checked); try { localStorage.setItem('lh_dark', e.target.checked ? 'on' : 'off'); } catch (x) {} };
         m.querySelector('#s-fx').onchange = e => { HFX.on = e.target.checked; HFX.tired = false; HFX.q = 1; HFX.clear(); try { localStorage.setItem('lh_fx', HFX.on ? 'on' : 'off'); } catch (x) {} };
         const sl = m.querySelector('#s-slots'); if (sl) sl.onclick = openSlots;
         const hca = m.querySelector('#s-hccau'); if (hca) hca.onchange = () => { S.hc.caution = hca.checked ? 1 : 0; save(); };

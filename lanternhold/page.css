@@ -52,4 +52,14 @@ body{background:radial-gradient(ellipse 60% 55% at 50% 0,rgba(255,170,70,.3),tra
   body:not(.inpage) .panel{box-shadow:none;background:none}
   #fstrip{background:var(--wood)}
 }
+
+/* dark mode (Settings, John, 31 Dec 2026): the parchment turns to dark leather and every color shows its dark side */
+:root.dark{--dim:#a8987a;--parch:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(8,5,3,.4)),linear-gradient(rgba(27,18,12,.93),rgba(27,18,12,.93)),url(paper/parch.webp) 0 0/420px}
+:root.dark :is(.panel,.stage .foe,#abilities,.modal .sheet,#menubox){color-scheme:dark}
+:root.dark body{background:radial-gradient(ellipse 60% 55% at 50% 0,rgba(255,170,70,.16),transparent 70%),linear-gradient(rgba(8,5,3,.42),rgba(8,5,3,.78)),url(paper/wall.webp) 0 0/560px 420px;background-attachment:fixed}
+@media (min-width:721px){
+  :root.dark .panel .tabs{background:rgba(0,0,0,.28)}
+  :root.dark .panel .tabs :is(button,.townbtn){color:#c9ad83;border-right-color:rgba(168,119,56,.35)}
+  :root.dark .panel .tabs button.on{background:rgba(255,190,90,.14);color:#ffe3a6;border-bottom-color:#ffb54a}:root.dark .panel .tabs button.on svg{color:#ffb54a}
+}
 }
