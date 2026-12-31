@@ -38,5 +38,13 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'necro', 'Late
     const n = await p.pg.evaluate(() => { const r = document.querySelector('#seats .seat.mine') || document.querySelector('#seats .seat'); const t = document.createTreeWalker(r, 4); let x; while (x = t.nextNode()) if (/Latey/.test(x.data)) break; const e = x.parentElement; return { sw: e.scrollWidth, cw: e.clientWidth, cls: e.className + '/' + e.tagName}; });
     if (process.env.V && w === 390) await p.pg.screenshot({ path: '/tmp/rc/name.png' });
     T.ok(n.sw <= n.cw + 1, `phone ${w}px: the hero's name is not cut (${n.sw} of ${n.cw}px)`); await p.ctx.close(); }
+  // phones: every region name clear of the floor number and the arrows, whole, and the header one height (31 Dec 2026)
+  { const p = await boot(br, url, 'phone', mk); await p.pg.waitForTimeout(800); await clear(p.pg);
+    for (const w of [360, 390, 430]) { await p.pg.setViewportSize({ width: w, height: 740 }); await p.pg.waitForTimeout(200);
+      const r = await p.pg.evaluate(() => { const L = window.LHDebug.L, box = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, $ = id => document.getElementById(id), bad = [], hs = new Set(), fl = $('floor').textContent, bi = $('biome').textContent;
+        L.BIOMES.forEach((b, i) => { $('floor').textContent = i * 10 + 9; $('biome').textContent = b.name; const n = box($('biome')); if (n.left < box($('floor')).right + 2 || n.right > $('next').getBoundingClientRect().left || $('biome').scrollHeight > $('biome').clientHeight + 2) bad.push(b.name); hs.add(document.querySelector('.stagehead').offsetHeight); });
+        $('floor').textContent = fl; $('biome').textContent = bi; return { bad, hs: [...hs] }; });
+      T.ok(!r.bad.length, `phone ${w}px: every region name has its own space (${r.bad.slice(0, 4).join(', ') || 'all 40'})`); T.ok(r.hs.length === 1, `phone ${w}px: the header keeps one height (${r.hs.join('/')}px)`); }
+    await p.pg.setViewportSize({ width: 390, height: 740 }); await p.pg.evaluate(() => { const S = window.LHDebug.S; S.maxFloor = S.maxFloorEver = 29; S.floor = 29; S.foe = null; }); await p.pg.waitForTimeout(1200); await clear(p.pg); if (process.env.SHOTS) await p.pg.screenshot({ path: process.env.SHOTS + '/head-phone.png' }); await p.ctx.close(); }
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
