@@ -1,4 +1,4 @@
-/* lh-build 202612310448 */
+/* lh-build 202612311728 */
 /* Lanternhold music player. Original score, streamed one track at a time (nothing downloads until it plays).
    Settings live in localStorage "lh_music": {on, vol, idx, shuffle, muted}. window.LHMusic is the small API ui.js uses. */
 (function () {

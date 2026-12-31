@@ -1,0 +1,48 @@
+/* lh-build 202612311728 */
+/* v207 the parchment page (John, 31 Dec 2026: "I like the parchment"). Panels and windows are an explorer's map in a wooden
+   frame on a dungeon wall. The text and row colors come from paper.css, which paper.py makes from style.css; this file says
+   where the parchment is (color-scheme:light), what stays dark on it (color-scheme:dark), and draws the wood, wall and lantern. */
+@supports (color:light-dark(#000,#fff)) and (color:oklch(from #000 .4 c h)){
+:root{color-scheme:dark;--wood:linear-gradient(rgba(10,6,3,.3),rgba(10,6,3,.48)),url(paper/sign.webp) 0 0/340px;--parch:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(96,58,20,.34)),url(paper/parch.webp) 0 0/420px;--fr:8px;
+  --frame:0 0 0 2px #7d5a30,0 0 0 var(--fr) #3a2415,0 0 0 calc(var(--fr) + 1px) #a87738,0 8px 22px 8px rgba(0,0,0,.6)}
+body{background:radial-gradient(ellipse 60% 55% at 50% 0,rgba(255,170,70,.3),transparent 70%),linear-gradient(rgba(8,5,3,.1),rgba(8,5,3,.62)),url(paper/wall.webp) 0 0/560px 420px;background-attachment:fixed}
+
+/* parchment */
+.panel,.stage .foe,#abilities,.modal .sheet,#menubox{color-scheme:light;color:var(--text)}
+.panel,.stage .foe,#abilities{background:var(--parch);border:0;border-radius:3px;box-shadow:var(--frame)}
+.modal .sheet,#menubox{background:var(--parch);border:0;border-radius:4px;box-shadow:var(--frame)}
+.modal .sheet{background-attachment:scroll,scroll}
+
+/* dark on parchment: buttons, item tiles, pictures, scenes */
+:is(.panel,.foe,#abilities,.sheet,#menubox) :is(.btn.ghost,.iconbtn,.seg,.subseg,.toggles .auto,.skill,.tsign,.tile,.hstreet,.fpond,.bar,.wmap,.mapscroll,.mapstage),#menubox :is(.account,.support,.sigils,.warstrip,.onlinect),.sheet.todoboard{color-scheme:dark;color:var(--text)}
+
+/* old light text that sat on brass, and counts on a picked tab */
+.shophead .leave{color:#2a1604}.tabs em{color:inherit}#menubox #notedot,#chatdock .dk{background:#c8402c}.seg button.on em,.subseg button.on em{color:inherit}
+
+/* faded things fade less: on parchment a half-clear text is gone */
+.itool.off,.tmfoe.done{opacity:.75}.tmf.fallen,.rdside.fallen{opacity:.65}
+.relic.unknown,.feat:not(.got):not(.toast),.item.none,.knode.lock,.picker .pkrow.no,.seat.down,.hstart.off{opacity:.8}.ewrar .ewchip{opacity:.9}.tile.dim{opacity:.72}.toast.feat{opacity:1}
+.panel input,.sheet input,.foe input{accent-color:light-dark(#8a4f16,#f5c242)}
+
+/* wood */
+.top{background:var(--wood);border-bottom:3px solid #a87738}
+.stage .stagehead{background:var(--wood);border:0;border-radius:3px 3px 0 0;box-shadow:0 0 0 var(--fr) #3a2415,0 0 0 calc(var(--fr) + 1px) #a87738}
+.stage .arena{border:0;border-radius:0;box-shadow:0 0 0 var(--fr) #3a2415,0 0 0 calc(var(--fr) + 1px) #a87738,0 8px 22px 8px rgba(0,0,0,.6)}
+.stage{--stgap:21px;gap:21px}
+.stage .stagehead{margin-bottom:0;padding:2px 14px}.stage .stagehead+.arena{margin-top:calc(var(--fr) - var(--stgap))} /* the frame's bar between them */
+@media (min-width:721px){
+  .panel .tabs{border-radius:0;border-bottom:2px solid #7d5a30;background:rgba(80,48,18,.2)}
+  .panel .tabs button,.panel .tabs .townbtn{color:#553716;border-right:1px solid rgba(90,55,20,.4)}
+  .panel .tabs button.on{background:rgba(255,248,225,.55);color:#33200f;border-bottom-color:#b02a18}.panel .tabs button.on svg{color:#b02a18}
+}
+@media (min-width:1000px){
+  .layout{column-gap:46px}.stage{position:relative}
+  .stage::after{content:"";position:absolute;pointer-events:none;top:-20px;left:calc(100% + 23px);width:120px;height:240px;transform:translateX(-50%);background:url(paper/lantern.svg) 50% 0/34px 150px no-repeat,radial-gradient(circle at 50% 116px,rgba(255,176,74,.5),transparent 60px)}
+}
+@media (max-width:720px){
+  :root{--fr:5px}.stage{--stgap:13px;gap:13px}.stage .stagehead{padding:2px 10px}
+  .tabs,.panel .tabs{color-scheme:dark;background:var(--wood)!important;border-top:3px solid #a87738!important}
+  body:not(.inpage) .panel{box-shadow:none;background:none}
+  #fstrip{background:var(--wood)}
+}
+}

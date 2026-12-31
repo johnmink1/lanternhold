@@ -1,4 +1,4 @@
-/* lh-build 202612310448 */
+/* lh-build 202612311728 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3909,3 +3909,5 @@ body.atench .roomglow{display:none}
   .stage .flsub .biome{font-size:13px;white-space:normal;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center;max-width:100%}
   .stage .stagehead .nav,.stage .floorname{flex:none}.stage .pips{max-width:100%}}
 @media (max-width:380px){.stage .floorbar{gap:6px}.stage .flsub .biome{font-size:11.5px;letter-spacing:0}}
+/* a text color handed over by the game (rarity, class, side): style="--ic:#hex", never style="color:#hex", so it can turn to ink on parchment */
+[style*="--ic:"]{color:var(--ic)}
