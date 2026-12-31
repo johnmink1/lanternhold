@@ -23,7 +23,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     const hb = await pg.evaluate(() => { const b = document.querySelector('#townbox [data-hold=hatch]'); return b ? b.textContent : ''; });
     T.ok(/Hatchery\s*1/.test(hb), `${size}: Hold has a Hatchery button with 1 egg ready (${hb})`);
     await pg.evaluate(() => document.querySelector('#townbox [data-hold=hatch]').click()); await pg.waitForTimeout(800);
-    // v202: four tabs. It opens on Eggs because one is ready.
+    // v203: four tabs. It opens on Eggs because one is ready.
     const h = await pg.evaluate(() => { const m = document.getElementById('modal'), b = document.getElementById('hatchbody'), o = { on: b.querySelector('.ewtabs .on').textContent, txt: '', wide: false, imgs: 0 }, look = () => { o.txt += m.textContent; o.wide = o.wide || b.scrollWidth > b.clientWidth + 2; o.imgs += [...b.querySelectorAll('img')].filter(i => i.complete && !i.naturalWidth).length; }, tab = k => b.querySelector('[data-hxtab=' + k + ']').click();
       look(); o.nests = b.querySelectorAll('.nest').length; o.eggs = b.querySelectorAll('.egg').length; tab('pets'); look(); o.pets = b.querySelectorAll('.petcard,.petrow').length; tab('gear'); look(); tab('log'); look(); tab('eggs'); return o; });
     T.ok(/Eggs/.test(h.on), `${size}: opens on Eggs when one is ready (${h.on})`);

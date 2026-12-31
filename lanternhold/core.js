@@ -1,4 +1,4 @@
-/* lh-build 202612310111 */
+/* lh-build 202612310119 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2037,7 +2037,7 @@
     const w = pgWearer(s, gid); if (w) delete w.w[g.s];
     if (!pt.w || typeof pt.w !== 'object') pt.w = {}; pt.w[g.s] = gid; return true;
   }
-  // v202: the strongest gear this pet could wear now, set bonuses counted, as the pieces to put on (empty = nothing better).
+  // v203: the strongest gear this pet could wear now, set bonuses counted, as the pieces to put on (empty = nothing better).
   // It draws on loose pieces and on what other pets of the same kind wear, never on a different kind's forged pieces.
   function pgBest(s, petId) {
     const pt = petsOf(s).list.find(x => x.id === petId); if (!pt || PET_LOOKS[pt.k]) return [];

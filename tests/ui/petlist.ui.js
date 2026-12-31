@@ -1,5 +1,5 @@
 // node tests/ui/petlist.ui.js   (SHOTS=dir to save screenshots)
-// v202 (Kyvia, 30 Dec 2026: no way to sort pets, gear is messy to equip, "a visual mess of one long scroll"): the pet list
+// v203 (Kyvia, 30 Dec 2026: no way to sort pets, gear is messy to equip, "a visual mess of one long scroll"): the pet list
 // filters and sorts, a row opens in place, Best gear wears in one tap, and Back returns to the same spot. Desktop, iPhone 13.
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');

@@ -1,4 +1,4 @@
-/* lh-build 202612310111 */
+/* lh-build 202612310119 */
 /* Hit and spell effects (v198, John 30 Dec 2026: "i like that. lets implement it and use that going forward").
    Pictures: Kenney Particle Pack, CC0 (kenney.nl), shrunk by infra/tools/fx-images.py and tinted here.
    Display only: nothing in this file reads or changes the save. ui.js calls it from the fight; HANDOFF v198 says how to
@@ -31,6 +31,10 @@
     clear() { ps.length = 0; pour = null; },
   };
   const some = n => { const v = n * FX.q; return Math.floor(v) + (rnd() < v % 1 ? 1 : 0); };
+  FX.pic = tint; // one picture in one colour, for look.js
+  // What is glowing now, brightest first, for the light on the walls (look.js): every glow() and every thrown bolt counts by itself.
+  FX.lamps = n => { if (!FX.live) return []; const o = []; for (const p of ps) if (p.lamp && p.age >= 0) { const k = p.age / p.life, a = p.lamp * (p.hold > 9 ? 1 : Math.pow(1 - k, 1.4)); if (a > 0.05) o.push({ x: p.x, y: p.y, z: 18, r: 80 + p.lamp * 32, c: rgbOf(p.col), a }); } return o.sort((a, b) => b.a - a.a).slice(0, n); };
+  const rgbs = {}, rgbOf = h => rgbs[h] || (rgbs[h] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
   // How many of something to make this frame, at `rate` a second.
   FX.every = (key, rate, dt) => { acc[key] = Math.min(4, (acc[key] || 0) + rate * FX.q * dt); const n = Math.floor(acc[key]); acc[key] -= n; return n; };
 
@@ -47,7 +51,7 @@
       add('trace_01', x, y, { vx: Math.cos(a) * k, vy: Math.sin(a) * k - 12, g: 150, drag: 2.2, align: 1, s0: 11 + rnd() * 8, s1: 3, sx: 1.5, life: 0.3 + rnd() * 0.35, col, land: 1 }); }
   }
   function embers(x, y, n, col, w) { for (let i = some(n); i > 0; i--) add('circle_05', x + (rnd() - 0.5) * (w || 16), y + (rnd() - 0.5) * 12, { vx: (rnd() - 0.5) * 22, vy: -10 - rnd() * 26, drag: 0.8, s0: 3.2 + rnd() * 2, s1: 0.8, life: 0.6 + rnd() * 0.6, col, wait: rnd() * 0.12 }); }
-  function glow(x, y, s, col, life, a, under) { add('circle_05', x, y, { s0: s, s1: s * 1.25, life, a, col, core: '', in: 0.03, under }); }
+  function glow(x, y, s, col, life, a, under) { add('circle_05', x, y, { s0: s, s1: s * 1.25, life, a, col, core: '', in: 0.03, under, lamp: Math.min(2.4, s / 42) * Math.min(1, a / 0.35) }); }
   function ring(x, y, s, col, a) { add('circle_02', x, y, { s0: s * 0.15, s1: s, life: 0.32, a: a || 0.6, col, core: '' }); }
   function smoke(x, y, n, col, s, a) { for (let i = some(n); i > 0; i--) add(rnd() < 0.5 ? 'smoke_07' : 'smoke_05', x + (rnd() - 0.5) * s * 0.7, y + (rnd() - 0.5) * s * 0.4, { vx: (rnd() - 0.5) * 12, vy: -8 - rnd() * 12, drag: 1, rot: rnd() * TAU, vr: (rnd() - 0.5) * 1.2, s0: s * 0.7, s1: s * 1.5, life: 0.6 + rnd() * 0.4, a, in: 0.1, col, core: '', add: false }); }
   function circle(x, y, s, col, life, wait) { add('light_02', x, y, { under: 1, flat: 0.3, vr: 1, s0: s * 0.35, s1: s, life: life || 1, wait: wait || 0, col }); }
@@ -85,7 +89,7 @@
   FX.impact = (x, y, p) => { add('fire_02', x, y, { rot: rnd() * 6, vr: 1.5, s0: 18, s1: 42, life: 0.34, col: p.hot, core: p.core }); ring(x, y, 42, p.hot, 0.5); glow(x, y, 80, p.hot, 0.35, 0.35); sparks(x, y, 6, p.hot, 90); embers(x, y, 5, p.hot, 22); if (p.smoke) smoke(x, y - 6, 1, p.smoke, 22, 0.3); };
   FX.bolt = (x, y, tx, ty, kind) => {
     const p = PAL[kind] || PAL.fire, T = 0.25; add('star_07', x, y, { s0: 8, s1: 20, life: 0.16, col: p.hot }); let n = 0;
-    add('circle_05', x, y, { vx: (tx - x) / T, vy: (ty - y) / T - 60, g: 480, s0: 16, s1: 16, life: T, hold: 30, col: p.hot,
+    add('circle_05', x, y, { vx: (tx - x) / T, vy: (ty - y) / T - 60, g: 480, s0: 16, s1: 16, life: T, hold: 30, col: p.hot, lamp: 1.6,
       each: (q, dt) => { for (n += dt * 45 * FX.q; n >= 1; n--) add('fire_01', q.x, q.y, { rot: rnd() * TAU, vr: 3, vx: -14, vy: -6, s0: 16, s1: 6, life: 0.24, a: 0.8, col: p.hot, core: p.core }); }, end: () => FX.impact(tx, ty, p) });
   };
   // Any plain burst of specks (shield broken, ward, chest open...) in its own colours. Two or fewer stay as drifting embers.
@@ -101,10 +105,17 @@
     ring(x, y, 110, '#f2c14e', 0.75); glow(x, y, 150, '#ffb347', 0.6, 0.4); embers(x, y, 14, '#ffd26a', 50); rise(x, y + 16, 8, '#ffe39a');
   };
 
+  // A toppled monster hits the floor, and a slam rolls out across it (v202, with fight motion on).
+  FX.land = (x, w) => { const s = Math.max(12, Math.min(30, (w || 40) * 0.5)), y = FX.floor + 2; smoke(x, y, 3, '#8a7458', s, 0.26); sparks(x, y - 4, 4, '#f2c14e', 70); };
+  FX.shock = (x, big) => {
+    const y = FX.floor + 4; add('circle_02', x, y, { under: 1, flat: 0.22, s0: 20, s1: big ? 210 : 130, life: 0.5, a: 0.7, col: '#ffdca8', core: '' }); glow(x, y - 8, big ? 90 : 60, '#ffd9a0', 0.4, 0.2, 1);
+    for (let i = some(big ? 12 : 7); i > 0; i--) { const d = i % 2 ? 1 : -1; add(i % 3 ? 'smoke_05' : 'dirt_02', x + d * (14 + rnd() * 12), y - 1, { vx: d * (40 + rnd() * 90), vy: -8 - rnd() * 22, g: 20, drag: 3, rot: rnd() * 6, s0: 12, s1: 34, life: 0.6 + rnd() * 0.5, a: 0.5, col: '#a08c74', core: '', add: false }); }
+  };
+
   // ---------- abilities ----------
   // party: every standing hero as { x, y } at their feet. me: the caster. foe: { x, y, w }.
   function blessing(party, me, p, small) {
-    if (!small) { add('magic_02', me.x, me.y, { under: 1, flat: 0.32, vr: 1.2, s0: 20, s1: 62, life: 1.4, col: p.hot, core: p.core }); add('star_08', me.x + 9, me.y - 30, { s0: 12, s1: 34, life: 0.35, col: p.core }); }
+    if (!small) { add('magic_02', me.x, me.y, { under: 1, flat: 0.32, vr: 1.2, s0: 20, s1: 62, life: 1.4, col: p.hot, core: p.core, lamp: 1.5 }); add('star_08', me.x + 9, me.y - 30, { s0: 12, s1: 34, life: 0.35, col: p.core }); }
     party.forEach((h, i) => { const w = 0.05 + i * 0.07; circle(h.x, h.y, 32, p.hot, 1, w); pillar(h.x, h.y, p.hot, w); rise(h.x, h.y, 5, p.hot, w); });
   }
   const star = (x, y, col) => add('star_08', x, y, { s0: 10, s1: 34, life: 0.25, col });

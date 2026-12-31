@@ -1,4 +1,4 @@
-/* lh-build 202612310111 */
+/* lh-build 202612310119 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3290,7 +3290,7 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 .nest b{font-size:14px;color:var(--rc,var(--text))}.nest small{color:var(--muted);font-size:12.5px}
 .nest .qbar{width:100%}
 .nest .linkbtn{color:var(--gold);font-size:inherit;padding:6px 4px;margin:-6px -4px}
-/* v202 pet screen: tabs, kind buttons, one line a pet */
+/* v203 pet screen: tabs, kind buttons, one line a pet */
 .hatchery .ewtabs{margin-top:8px}.hatchery .ewtabs button{min-height:38px}
 .pbody b{color:var(--rc);font-size:15px}.pbody small{color:var(--muted);font-size:12.5px}
 .petkinds{display:flex;gap:5px;margin:8px 0}.petkinds button{flex:1 1 0;min-width:0;height:52px;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:9px;border:1.5px solid var(--line);background:var(--bg2);color:var(--text);cursor:pointer}
