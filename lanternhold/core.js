@@ -1,4 +1,4 @@
-/* lh-build 202612310030 */
+/* lh-build 202612310032 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -28,7 +28,7 @@
     necro:  { name: 'Necromancer', hp: 20, dps: 1.0, drain: 0.12, color: '#b58cff',
               ability: { id: 'raise', name: 'Raise Dead',   cd: 30, dur: 20, desc: 'Raises 3 skeletons for 20s. They fight and soak up blows.' } },
     // v139 (John, 27 Nov 2026): the first Sigil class. A sidegrade, not an upgrade: a little of tank, healer and fighter,
-    // tuned in the sim to reach floor 75 within 5% of the other classes. Your own hero only; companions never roll it.
+    // tuned in the sim to reach floor 75 within 5% of the other classes.
     paladin: { name: 'Paladin',    hp: 30, dps: 0.9, armor: 0.2, heal: 0.35, color: '#f3ead0',
               ability: { id: 'oath',  name: 'Oath of Dawn', cd: 30, dur: 6,  desc: 'Heals the party for 25% and the party takes 30% less damage for 6s.' } },
     // v199 (John, 30 Dec 2026: "a ranger (archer), and a bard (party buffs). These need to be unlocked via sigils"): two more
@@ -39,10 +39,14 @@
     bard:   { name: 'Bard',        hp: 22, dps: 1.0, color: '#ff9fc4',
               ability: { id: 'crescendo', name: 'Crescendo', cd: 30, dur: 8, desc: 'Your song grows to 3 times its strength for 8s, and the party heals for 10%.' } },
   };
-  // CLASS_ORDER: the classes companions, kin, NPC hires and random loot roll from. HERO_CLASSES adds the Sigil classes,
-  // which only your own hero can be. PAID_CLASS: Sigil price to unlock each one for the account (wallet item 'cls_<id>').
+  // CLASS_ORDER: the first five classes (story companions, kin traits, loot for an empty party). HERO_CLASSES adds the Sigil
+  // classes. PAID_CLASS: Sigil price to PLAY one as your own hero, once per account (wallet item 'cls_<id>'). Since v201
+  // anyone can hire them at the Guild Hall: HIRE_CLASSES is what the Hall rolls from, each class equally often.
   const CLASS_ORDER = ['tank', 'healer', 'rogue', 'mage', 'necro'];
   const HERO_CLASSES = CLASS_ORDER.concat(['paladin', 'ranger', 'bard']);
+  const HIRE_CLASSES = HERO_CLASSES;
+  // Training price step by class (x the companion's base cost). The first five are the old 1 + 0.6 per place in CLASS_ORDER.
+  const TRAIN_K = { tank: 1, healer: 1.6, rogue: 2.2, mage: 2.8, necro: 3.4, paladin: 1.6, ranger: 2.2, bard: 2.8 };
   const PAID_CLASS = { paladin: 1000, ranger: 500, bard: 500 };
   const OATH_HEAL = 0.25, OATH_SHIELD = 0.3, OATH_SET = 0.45;
   const VOLLEY_SEC = 8, VOLLEY_MARK = 0.15, VOLLEY_SET = 0.25, SWELL = 3, SWELL_SET = 4, SWELL_HEAL = 0.1;
@@ -1505,7 +1509,7 @@
   const friendsSeated = s => Math.min(FRIEND_MAX, (s.party || []).filter(id => id && isGuest(s, id)).length);
   const friendMult = s => 1 + FRIEND_PER * friendsSeated(s);
   function costDiscount(s) { return Math.min(0.25, relicVal(s, 'ledger')) + Math.min(0.15, campTrait(s, 'train')); }
-  function memberBaseCost(m, s) { return m.id === 'you' ? 8 * HERO_T[heroRar(s)].cm : TIER[m.tier].cost * (m.rar ? npcRar(m.rar).cm : 1) * (1 + CLASS_ORDER.indexOf(m.cls) * 0.6); }
+  function memberBaseCost(m, s) { return m.id === 'you' ? 8 * HERO_T[heroRar(s)].cm : TIER[m.tier].cost * (m.rar ? npcRar(m.rar).cm : 1) * (TRAIN_K[m.cls] || 1); }
   // NP+ training (John, 26 Nov 2026): gold costs x(1 + NP_TRAIN x tier). From NP+NP_TDUST_TIER, Healers, Necromancers
   // and Mages also pay Dust for every power level past NP_TDUST_LV: NP_TDUST x (tier - 1) x level / 100 each.
   const NP_TRAIN = 0.5, NP_TDUST = 5, NP_TDUST_TIER = 2, NP_TDUST_LV = 100, CASTER_CLS = { mage: 1, healer: 1, necro: 1, bard: 1 };
@@ -1582,13 +1586,23 @@
   const HERO_DPS = { tank: 3, healer: 5, paladin: 2, bard: 1.5 };
   // ---------- the Bard's songs (v199) ----------
   const songOf = s => SONGS.find(x => x.id === s.song) || SONGS[0];
-  const singing = s => !!(s.party && s.party.includes('you') && !(s.down && s.down.you) && lvl(s, 'you') > 0 && heroCls(s) === 'bard');
+  // Who sings (v201): your own hero if they are a Bard on their feet, else the first of your companions who is. One song
+  // plays for the party however many Bards stand in it, and only the singer's Crescendo makes it swell. If the singer
+  // falls, the next Bard takes the song up. A hired Bard sings at HIRE_SONG of the strength of one you play yourself: at full
+  // strength a hired Bard was worth 13 to 16% on a floor 150 guardian over any other hire, a must-have instead of a choice.
+  const HIRE_SONG = 0.6, songK = id => (id && id !== 'you' ? HIRE_SONG : 1);
+  function singerOf(s) {
+    const can = id => id && !(s.down && s.down[id]) && lvl(s, id) > 0 && (id === 'you' ? heroCls(s) === 'bard' : (memberById(id) || {}).cls === 'bard' && !isGuest(s, id));
+    if (!s.party) return null; if (s.party.includes('you') && can('you')) return 'you';
+    return s.party.find(can) || null;
+  }
+  const singing = s => !!singerOf(s);
   // The song's steady strength for one stat (0 when another song, or none, is playing).
-  const songVal = (s, k) => { if (!singing(s)) return 0; const x = songOf(s); return x.k === k ? x.v : 0; };
+  const songVal = (s, k) => { const x = songOf(s); if (x.k !== k) return 0; const id = singerOf(s); return id ? x.v * songK(id) : 0; };
   // How many times stronger Crescendo makes it: class set, the Forge and ability power count.
-  const swellK = s => 1 + ((setBonus(s, 'you') >= 3 ? SWELL_SET : SWELL) + powVal(s, 'you', 'swell') - 1) * (1 + sk(s, 'power')) * (1 + powVal(s, 'you', 'pow'));
+  const swellK = (s, id) => { id = id || singerOf(s) || 'you'; return 1 + ((setBonus(s, id) >= 3 ? SWELL_SET : SWELL) + powVal(s, id, 'swell') - 1) * abPow(s, id); };
   // Its strength right now, with Crescendo. Damage taken never drops by more than half from a song.
-  const songNow = (s, k, now) => { const v = songVal(s, k) * (abilityActive(s, 'you', now || s.clock || Date.now()) ? swellK(s) : 1); return k === 'guard' ? Math.min(0.5, v) : v; };
+  const songNow = (s, k, now) => { let v = songVal(s, k); if (!v) return 0; const id = singerOf(s); if (abilityActive(s, id, now || s.clock || Date.now())) v *= swellK(s, id); return k === 'guard' ? Math.min(0.5, v) : v; };
   // Extra damage from Crescendo on top of the steady song, which is already in partyMult.
   const songSwell = (s, now) => { const v = songVal(s, 'pdps'); return v ? (1 + songNow(s, 'pdps', now)) / (1 + v) : 1; };
   function setSong(s, id) { if (!SONGS.some(x => x.id === id)) return false; s.song = id; return true; }
@@ -1710,7 +1724,11 @@
   const hazChance = t => (t >= HAZ_NP ? HAZ_NP_CHANCE + HAZ_NP_CHANCE_UP * (t - HAZ_NP) : HAZ_CHANCE);
   const hazHit = t => (t >= HAZ_NP ? HAZ_NP_HIT + HAZ_NP_HIT_UP * (t - HAZ_NP) : 1);
   const hazFull = (s, h) => { const v = h.v * hazDepth(s.floor) * hazHit(npFoeTier(s, s.floor)); return h.id === 'crush' ? v : Math.min(HAZ_MAX, v); };
-  const hazAura = s => (s.party.some(id => id && !s.down[id] && lvl(s, id) > 0 && memberById(id).cls === 'paladin') ? HAZ_AURA : 0);
+  const palUp = s => s.party.some(id => id && !(s.down && s.down[id]) && lvl(s, id) > 0 && memberById(id).cls === 'paladin');
+  const hazAura = s => (palUp(s) ? HAZ_AURA : 0);
+  // v201 (John, 31 Dec 2026: "the paladin should have the auro for part protection"): the aura also cuts the damage the whole
+  // party takes from hits in every fight. Played, hired or borrowed alike; two Paladins don't stack.
+  const PAL_GUARD = 0.1, palGuard = s => (palUp(s) ? PAL_GUARD : 0);
   const wardVal = it => (it && HAZ_BY[it.wr] ? (it.slot === 'ring' ? HAZ_RING : HAZ_ARMOR) + HAZ_UP * (it.up || 0) : 0);
   const hazProt = (s, id, k) => Math.min(HAZ_CAP, hazAura(s) + petAura(s) + wearVal(s, id, 'wr_' + k));
   // What is left of hazard k for one hero: 0 when that hazard isn't here.
@@ -3118,7 +3136,8 @@
   }
   function npcIncomeBase(s) {
     const ids = [...new Set(s.unlocked.concat(s.party.filter(Boolean)))].filter(id => !shortHire(s, id));
-    const d = ids.map(id => steadyDps(s, id)).sort((a, b) => b - a).slice(0, PARTY_SIZE).reduce((a, x) => a + x, 0);
+    // the Bard's song is left out, so seating or benching a Bard never moves hire prices and wages
+    const d = ids.map(id => steadyDps(s, id)).sort((a, b) => b - a).slice(0, PARTY_SIZE).reduce((a, x) => a + x, 0) / (1 + songVal(s, 'pdps'));
     if (d <= 0) return 0;
     let f = Math.max(1, s.maxFloor - 1);
     if (isBossFloor(f)) f = Math.max(1, f - 1);
@@ -3244,7 +3263,7 @@
   function rollNpc(s, r, rar) {
     const taken = new Set(Object.keys(s.hires || {}).map(id => (s.hires[id].m || {}).name).filter(Boolean));
     const pool = NPC_NAMES.filter(n => !taken.has(n));
-    const cls = CLASS_ORDER[Math.floor(r() * CLASS_ORDER.length)], side = SIDE_ORDER[Math.floor(r() * SIDE_ORDER.length)];
+    const cls = HIRE_CLASSES[Math.floor(r() * HIRE_CLASSES.length)], side = SIDE_ORDER[Math.floor(r() * SIDE_ORDER.length)];
     return { id: 'n' + Math.floor(r() * 36 ** 6).toString(36), name: pool[Math.floor(r() * pool.length)] || 'Hireling', cls, side, rar, hue: Math.round(r() * 300 - 60), need: rar !== 'common' && r() < 0.3 ? 'banner' : null };
   }
   // `kept` are the offers that stay through a reroll: never deal a second copy of one of them (Kyvia, 29 Dec 2026).
@@ -5978,7 +5997,7 @@
     if (m.cls === 'tank' && abilityActive(s, t, now)) dmg *= wallK(s, t);
     dmg *= 1 - Math.min(0.5, sk(s, 'guard') + wearVal(s, t, 'guard'));
     dmg *= (1 - fxOn(s, 'shield', now)) * (1 - petFx(s, 'stone', now));
-    dmg *= 1 - songNow(s, 'guard', now);
+    dmg *= (1 - songNow(s, 'guard', now)) * (1 - palGuard(s));
     return dmg * (1 + hazCut(s, t, 'crush'));
   }
   function hurtHero(s, t, dmg, now, events) {
@@ -6279,8 +6298,8 @@
     else if (c === 'mage') t = 'Calls down fire: the Mage deals ' + n1(stormK(s, id)) + 'x damage for ' + sec + '.';
     else if (c === 'necro') { const x = k * (setBonus(s, id) >= 2 ? 1.3 : 1); t = 'Raises ' + boneN(s, id) + ' skeletons for ' + sec + '. They fight and soak up blows.' + (Math.abs(x - 1) > 0.004 ? ' They hit ' + pcOf(Math.abs(x - 1)) + (x > 1 ? ' harder.' : ' softer.') : ''); }
     else if (c === 'ranger') t = 'Strikes for ' + n1(VOLLEY_SEC * k) + ' seconds’ worth of damage and marks the foe: it takes ' + pcOf(markK(s, id)) + ' more damage for ' + sec + '.';
-    else if (c === 'bard') { const x = songOf(s), n = powVal(s, id, 'raise'); t = 'Your song grows to ' + n1(swellK(s)) + ' times its strength for ' + sec + ' (' + x.name + ': ' + songText(x, swellK(s)) + '), and the party heals for ' + pcOf(SWELL_HEAL * pathHeal(s)) + '.' + (n ? ' Lifts one fallen ally back up.' : ''); }
-    else { const n = powVal(s, id, 'raise'); t = 'Heals the party for ' + pcOf(OATH_HEAL * k * pathHeal(s)) + ' and the party takes ' + pcOf(oathK(s, id)) + ' less damage for ' + sec + '.' + (n ? ' Lifts ' + (n > 1 ? n + ' fallen allies' : 'one fallen ally') + ' back up.' : ''); }
+    else if (c === 'bard') { const x = songOf(s), n = powVal(s, id, 'raise'); const w = singerOf(s); t = (w && w !== id ? 'Another Bard has the song, so for now this only heals. As the singer: the' : id === 'you' ? 'Your' : 'The') + ' song grows to ' + n1(swellK(s, id)) + ' times its strength for ' + sec + ' (' + x.name + ': ' + songText(x, swellK(s, id) * songK(id)) + '), and the party heals for ' + pcOf(SWELL_HEAL * pathHeal(s)) + '.' + (n ? ' Lifts one fallen ally back up.' : ''); }
+    else { const n = powVal(s, id, 'raise'); t = 'Heals the party for ' + pcOf(OATH_HEAL * k * pathHeal(s)) + ' and the party takes ' + pcOf(oathK(s, id)) + ' less damage for ' + sec + '.' + (n ? ' Lifts ' + (n > 1 ? n + ' fallen allies' : 'one fallen ally') + ' back up.' : '') + ' Aura, all the time: the party takes ' + pcOf(PAL_GUARD) + ' less damage from hits.'; }
     const g = s.gear && s.gear[id], seen = {}; if (!g || isGuest(s, id)) return t;
     for (const p in g) { const rc = recipeOf(itemOf(s, g[p])); if (!rc || rc.cls !== c || seen[rc.id] || (p === 'legs' && robeOn(s, id))) continue; seen[rc.id] = 1; if (Object.keys(rc.k).some(x => !AB_FOLDED[x] && !(c === 'paladin' && x === 'shield'))) t += ' ' + powBare(rc.fx) + '.'; }
     return t;
@@ -6365,7 +6384,8 @@
       case 'mage': return foe.boss || foe.hp > totalDps(s, now) * 3;
       case 'necro': return !foe.chest;
       case 'ranger': return true;
-      case 'bard': return !foe.chest && (foe.boss || foe.hp > totalDps(s, now) * 3 || s.party.some(x => x && (s.down[x] || (s.hp[x] || 0) < maxHpOf(s, x) * 0.6)));
+      // only the singer's Crescendo lifts the song; another Bard keeps theirs for when someone is hurt
+      case 'bard': return !foe.chest && (singerOf(s) === id && (foe.boss || foe.hp > totalDps(s, now) * 3) || s.party.some(x => x && (s.down[x] || (s.hp[x] || 0) < maxHpOf(s, x) * 0.6)));
       case 'paladin': return !foe.chest && (foe.boss || s.party.some(x => x && (s.down[x] || (s.hp[x] || 0) < maxHpOf(s, x) * 0.6)));
     }
     return false;
@@ -6980,7 +7000,7 @@
       }
       d += x;
     }
-    if (songVal(s, 'pdps')) { const v = songVal(s, 'pdps'); d *= 1 + ((1 + v * swellK(s)) / (1 + v) - 1) * abilityUptime(s, 'you'); }
+    if (songVal(s, 'pdps')) { const v = songVal(s, 'pdps'); const id = singerOf(s); d *= 1 + ((1 + v * swellK(s, id)) / (1 + v) - 1) * abilityUptime(s, id); }
     return d;
   }
   const AWAY_KPS = 1;
@@ -8176,13 +8196,13 @@
     reqLevel, wearLv, canWear, JOBS, jobValue, jobFree, campBonus, jobOf, assignJob, jobText,
     CAMP_FLOOR, atCamp, atMainCamp, regionTop, campLeft, SHOP, shopPrice, buyShop, useDraught, useOil, TONICS, TONIC_CAP, ITEM_SIGILS, TRAIT_FX, CAMP_TRAITS, traitsOf, traitState, traitVal, traitText, campTrait, tonicById, tonicLeft, tonicVal, drinkTonic,
     STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
-    VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, VOLLEY_SEC, VOLLEY_MARK, SWELL, SWELL_HEAL, SONGS, songOf, singing, songVal, songNow, swellK, setSong, songText, markK, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
+    VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, VOLLEY_SEC, VOLLEY_MARK, SWELL, SWELL_HEAL, SONGS, HIRE_CLASSES, TRAIN_K, songOf, singing, singerOf, HIRE_SONG, songK, songVal, songNow, swellK, setSong, songText, markK, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
     FEAT_PER, DEEP, DEEP_BY_CLS, DEEP_TREES, DEEP_COST, SKILL_FULL, WEB, WEB_LIST, WEB_EDGES, WEB_ADJ, WEB_OUT, WEB_START, WEB_ANG, webOwned, webPath, webPathCost, learnPath, webMigrate, legacySkill, SPEC_SLOTS, specSlots, specsLearned, toggleSpec, skTotals,
     WEEK_KIND, WEEK_MIN, WGOALS, weekNo, weekStart, weekState, weekText, weekGo, weekReward, claimWeek,
     questCtx, qEv, QDEFS, MKT_SEEN_MS, mktPeers, pickQuests, bountyGo, bountyCat, clickDamage, xpBonus, CRAFT_XP, craftXp, MERCY_FLOOR, MERCY_COOL, RESCUE_CHANCE, WOUNDED_CHANCE, MERCY_MIN, RESCUE_FX, AID_FX, AID_TIME, AID_SEC, AID_TAP, AID_HYMN, mercyFoe, mercyXpOn, mercyAidOn, WB_SETS, WB_SLOTS, WB_PCT, WB_TWO, WB_FOUR, wbUpCost, wbCounts, wbBonus, shardsOf, makeLegend, WB_TOKEN_COST, buyLegend, SPAWN_EVENTS, spawnEvent, visiting, visitEnchanter, leaveEnchanter, SMELT_MULT, smeltValue, smelt, PACK_XP, NX_WIN, NX_RATE, NX_REG_RATE, NX_CV, NX_BUILD, NX_CALM, NX_LEAVE, nxRead, nxTick, nexusOn, ES_RATE, ES_FREE, ES_SPAN, ES_FLOOR, esStrain, esMul, esGlow, relicVal, lanternTime, embersFor, SPECS, heroSpecs, castSpec, fxOn, packCount, OFFLINE_BASE, OFFLINE_MAX, offlineWindow, offlineEarnPerSec, autoTrain, KINDLE_UPS, kup, kupCost, buyKup, CLASS_CHANGE_COST, changeClass, SKILL_TREES, skillById, skillCost, skillText, sk, AURAS, AURA_TIER, HONOR_FX, warAura, BEAST_STEP, BEAST_PER, BEAST_MAX, beastKey, beastTier, beastBonus, MERCY_FX, mercyOn, WARWIN_FX, WARWIN_REVIVE, WAR_KEY, warWinOn, TERR_PER, TERR_MAX, terrHeld, terrBonus, reviveMs, SURGE_FX, surgeOn, KIN_AMP, bannerKin, SIGIL_CHEST, SIGIL_BOSS, SIGIL_DROP_DAY, sigilLuck, sigilChance, QUESTS, QUEST_REWARD, QUEST_BONUS, questDay, dailyQuests, questState, PASS_COST, PASS_DAYS, PASS_BAG, BOH_COST, PASS_OFFLINE, passOn, skillSpent, canLearn, learnSkill, resetSkills, skillPointsFor, heroCls, tick, strike, train, recruit, seat, unseat, castAbility, rekindle, checkFeats, gotoFloor, nextStory, currentGoal, chapterOf,
     HC_DYING, HC_RAISE, HC_PACK, HC_PACK_DAYS, HC_OFF, fleeAssault, threatOf, hcOn, hcNorm, startHardcore, hcPackLive, hcHome, hcDie, hcRecover, wipe,
-    HAZ_NP, HAZ_MAX, hazChance, hazHit, HAZARDS, HAZ_BY, HAZ_FLOOR, HAZ_CHANCE, HAZ_PAY, HAZ_AURA, HAZ_CAP, HAZ_RING, HAZ_ARMOR, HAZ_UP, HAZ_LOW, HAZ_DROP, hazDepth, hazardOn, hazFull, hazAura, hazProt, hazCut, wardVal, rollRoom, hazardClear, makeWard,
+    HAZ_NP, HAZ_MAX, hazChance, hazHit, HAZARDS, HAZ_BY, HAZ_FLOOR, HAZ_CHANCE, HAZ_PAY, HAZ_AURA, HAZ_CAP, HAZ_RING, HAZ_ARMOR, HAZ_UP, HAZ_LOW, HAZ_DROP, hazDepth, hazardOn, hazFull, hazAura, PAL_GUARD, palGuard, hazProt, hazCut, wardVal, rollRoom, hazardClear, makeWard,
     PATHS, pathById, pathOf, pathVal, goldBase, goldMult,
     HEAD_STEP, HEAD_FULL, headFull, headGoal, headCost, headKindling, headStarts,
     killFoe, damageFoe, soak, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, upgradeParts, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
