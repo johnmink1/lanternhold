@@ -5,7 +5,9 @@
 // slot tap equips a piece, Equip best works, and when nothing fits the tab says why instead of "Best gear on".
 // v150 (John, 1 Dec 2026): gear search + In pack / Worn / Both, worn pieces carry the wearer's name, A-Z sort, and the
 // expedition picker marks who is idle and who is on a camp job.
-const { chromium, serve, boot, clear } = require('./lib');
+const { chromium, serve, clear, ...lib } = require('./lib');
+// light and fog off: without a graphics chip they slow the phone page so much that taps come late (failed at random before v206)
+const boot = async (...a) => { const r = await lib.boot(...a); await r.pg.evaluate(() => { LHLook.light = LHLook.fog = false; }); return r; };
 const { suite } = require('../lib');
 const T = suite('camp gear');
 // rogue hero + party, Grimsby (Necromancer) resting at the campfire, at the main camp, with Necromancer gear in the pack
