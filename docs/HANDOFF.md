@@ -6,6 +6,12 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix 31 Dec 2026 UTC: the "go back" guardian quest and Captain of the Company (Kyvia, Discord 30 Dec 2026)
+
+- Quest `oldguard` now names its floors ("Go back and defeat 3 guardians on floors 5–270"). `qBack` = 30 before your deepest, never under 10: after a Rekindle the quest could not be finished until floor 41. Quest texts can now take the save as a second argument, `t: (q, s)`; `s` can be missing.
+- Captain of the Company counted only companions with you or in `s.gone`, and hiring clears `gone`, so sending a hire back lowered the count. `metComps` counts everyone ever met (with you, sent away, on the bench, or their story chapter seen); `checkTitles` notes them in `s.ttl.met`, kept through Rekindle and NP+. The Full Roster feat also accepts it.
+- Tests: tests/questfresh.test.js, tests/titles.test.js.
+
 ## v201 (shipped 31 Dec 2026 UTC, PR #239): Paladins, Rangers and Bards for hire (John, 30 Dec 2026: "make paladin, bard and ranger available as NPC's for the party and add them to the pool"; hiring is for "everyone, but the only way to play as them is buy buying them with sigils")
 
 Client only: the v199 server step already knows the three classes.
