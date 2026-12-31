@@ -6,6 +6,27 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v201: Paladins, Rangers and Bards for hire (John, 30 Dec 2026: "make paladin, bard and ranger available as NPC's for the party and add them to the pool"; hiring is for "everyone, but the only way to play as them is buy buying them with sigils")
+
+Built on v199 and v200, ships after both. Client only: the v199 server step already knows the three classes.
+
+- **Pool:** `HIRE_CLASSES` (all eight, equally often) is what `rollNpc` rolls from, so each older class shows up 1 in 8 instead of 1 in 5. `CLASS_ORDER` stays the first five: story companions and kin traits don't use the new classes. Playing as one still needs `PAID_CLASS`.
+- **Training price:** `TRAIN_K` by class; Paladin costs like a Healer, Ranger like a Rogue, Bard like a Mage (Claude's numbers).
+- **Songs:** `singerOf`: your own Bard hero, else the first of your companions who is a Bard on their feet (never a borrowed hero). One song however many Bards; only the singer's Crescendo swells it; if the singer falls the next one takes over. `#songbar` shows for any Bard of yours. Hire prices leave the song out (`npcIncomeBase`).
+- **Paladin hire:** brings the 25% hazard aura like any Paladin. Rallying Light stays hero only.
+- **Hired song strength:** `HIRE_SONG` 0.6 (Valor +6%, Shelter 5%, Solace 0.24% a second). At full strength a hired Bard was worth 13 to 16% on a floor 150 guardian over any older hire, a must-have.
+- **Measured** (toughest guardian beaten; the fourth seat beside a Tank, Healer and Rogue, a Necromancer in that seat = 100; Mage hero / Rogue hero; Rare hires at floors 25 and 75 with 10 fights a step, Epic hires at 150 with 16; a few % noise):
+
+| Fourth seat | Floor 25 | Floor 75 | Floor 150 |
+|---|---|---|---|
+| Mage (an old class) | 108 / 106 | 106 / 108 | 101 / 102 |
+| Ranger | 108 / 105 | 110 / 99 | 110 / 106 |
+| Bard | 103 / 94 | 95 / 95 | 110 / 106 |
+| Paladin | 94 / 91 | 90 / 88 | 99 / 98 |
+
+  A second Bard instead of the Rogue is weaker than one everywhere (floor 150: 107 / 102). Not measured: hazard rooms and gold per hour. Script: project files npc-classes/h.js.
+- Tests: tests/hireclass.test.js, tests/ui/hireclass.ui.js.
+
 ## v200: pet attacks, pet levels and pet gear (John, 30 Dec 2026; "once everything is done roll it out")
 
 John: "a special pet attack that has a long cooldown. each pet with their own ability that reflects their type"; "let the pet level as well... the longer it is with you or feeding it dusts help level it"; forged gear "can be universal for now", drops pet specific "all the way to mythic"; "have 2 pet mythic sets. One forged only... and one that can only be found through drops per pet". The numbers are Claude's, John can change them. Client only: everything lives in `s.pets` (list[].x and .w, gear, atk, fx), which no Lambda reads. Rules: core.js, block "Pet levels, pet attacks and pet gear".

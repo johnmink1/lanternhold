@@ -1,4 +1,4 @@
-/* lh-build 202612302012 */
+/* lh-build 202612310002 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1194,7 +1194,7 @@
     if (mage && foe && HFX.live) HFX.storm(fxFoe(), dt);
     else if (mage && foe && Math.random() < 0.6) particles.push({ x: foeAnim.cx + (Math.random() - 0.5) * 40, y: 0, vx: -10, vy: 140, life: 0.6, age: 0, c: Math.random() < 0.5 ? '#ff8a3d' : '#ffd27a', s: 2 });
     // v199: while Crescendo swells, notes in the song's colour rise from the party
-    if (L.singing(S) && L.abilityActive(S, 'you', nowMs) && Math.random() < 0.25) { const up = lay.filter(p => !S.down[p.id]), p = up[Math.floor(Math.random() * up.length)]; if (p && HFX.live) HFX.note(p.x + 12, p.y + 26, SONG_COL[L.songOf(S).id]); else if (p) particles.push({ x: p.x + 4 + Math.random() * 16, y: p.y + 22, vx: 0, vy: -34, life: 0.8, age: 0, c: SONG_COL[L.songOf(S).id], s: 1.4, float: true }); }
+    if (L.singing(S) && L.abilityActive(S, L.singerOf(S), nowMs) && Math.random() < 0.25) { const up = lay.filter(p => !S.down[p.id]), p = up[Math.floor(Math.random() * up.length)]; if (p && HFX.live) HFX.note(p.x + 12, p.y + 26, SONG_COL[L.songOf(S).id]); else if (p) particles.push({ x: p.x + 4 + Math.random() * 16, y: p.y + 22, vx: 0, vy: -34, life: 0.8, age: 0, c: SONG_COL[L.songOf(S).id], s: 1.4, float: true }); }
     // healing sparkles
     if (lay.some(p => L.memberById(p.id).cls === 'healer' && !S.down[p.id]) && Math.random() < 0.15) {
       const hurt = lay.filter(p => !S.down[p.id] && (S.hp[p.id] || 0) < L.maxHpOf(S, p.id) * 0.98);
@@ -2129,7 +2129,7 @@
   function memberStatsLine(id, now) {
     const m = L.memberById(id), L_ = L.lvl(S, id);
     const parts = ['Power level <b>' + L_ + '</b>'];
-    if (m.cls === 'healer') parts.push(fmt(L.healPerSec(S, id)) + ' heal/s');
+    if (L.CLASSES[m.cls].heal) parts.push(fmt(L.healPerSec(S, id)) + ' heal/s');
     // v138: these are steady hits only; a necro's skeletons and burst abilities show in the Damage meter (Kyvia, 26 Nov).
     parts.push('<span data-tip="Steady hits only. Skeletons, Backstab, Marked Volley, Ember Storm and other bursts are not included: see the Damage meter under the fight log.">' + fmt(L.memberDps(S, id, now) || 0) + ' dmg/s' + (m.cls === 'necro' || m.cls === 'rogue' || m.cls === 'mage' || m.cls === 'ranger' ? '<sup class="dmgplus">+</sup>' : '') + '</span>');
     parts.push(fmt(L.maxHpOf(S, id)) + ' hp');
@@ -2679,11 +2679,11 @@
   // ---------- the Bard's song switch (v199) ----------
   let songKey = '';
   function paintSongs() {
-    const box = $('songbar'); if (!box) return; const on = L.heroCls(S) === 'bard' && S.party.includes('you'); box.hidden = !on; if (!on) return;
-    const cur = L.songOf(S), swell = L.singing(S) && L.abilityActive(S, 'you', Date.now()), quiet = !L.singing(S), key = cur.id + swell + quiet + (swell ? L.swellK(S) : 1);
+    const box = $('songbar'); if (!box) return; const on = S.party.some(id => id && L.memberById(id).cls === 'bard' && !L.isGuest(S, id)); box.hidden = !on; if (!on) return;
+    const cur = L.songOf(S), swell = L.singing(S) && L.abilityActive(S, L.singerOf(S), Date.now()), quiet = !L.singing(S), who = L.singerOf(S) || (L.heroCls(S) === 'bard' && S.party.includes('you') ? 'you' : 'hire'), sk = L.songK(who), key = cur.id + swell + quiet + sk + (swell ? L.swellK(S) : 1);
     if (key === songKey && box.firstChild) return; songKey = key; box.classList.toggle('quiet', quiet);
     box.innerHTML = '<span class="sgl">' + (quiet ? 'Song stopped' : swell ? 'Crescendo!' : 'Song') + '</span>' + L.SONGS.map(x => { const me = x.id === cur.id;
-      return '<button class="songb sg-' + x.id + (me ? ' on' : '') + '" data-song="' + x.id + '" aria-pressed="' + me + '" data-tip="' + x.name + ': ' + L.songText(x, 1) + ' while your Bard stands. Crescendo makes it stronger for a while.">' + icon(x.icon) + '<span><b>' + x.name.replace('Song of ', '') + '</b><small>' + L.songText(x, me && swell ? L.swellK(S) : 1).replace('party ', '') + '</small></span></button>'; }).join('');
+      return '<button class="songb sg-' + x.id + (me ? ' on' : '') + '" data-song="' + x.id + '" aria-pressed="' + me + '" data-tip="' + x.name + ': ' + L.songText(x, sk) + ' while your Bard stands. Crescendo makes it stronger for a while.">' + icon(x.icon) + '<span><b>' + x.name.replace('Song of ', '') + '</b><small>' + L.songText(x, sk * (me && swell ? L.swellK(S) : 1)).replace('party ', '') + '</small></span></button>'; }).join('');
   }
   $('songbar').addEventListener('click', e => { const b = e.target.closest('[data-song]'); if (b && L.setSong(S, b.dataset.song)) { tone(520, 0.1, 'triangle', 0.035, 780); save(); paintSongs(); updateAbilities(true); } });
   $('abilities').addEventListener('click', e => { const sp = e.target.closest('[data-spec]'); if (sp) { if (L.castSpec(S, sp.dataset.spec, Date.now(), events)) { handleEvents(); updateAbilities(); } return; } const b = e.target.closest('[data-cast]'); if (b) { if (L.castAbility(S, b.dataset.cast, Date.now(), events)) { handleEvents(); updateAbilities(); } } });
@@ -6703,7 +6703,7 @@
     back = back || closeModal; shopTrack('open', 'cls:' + c);
     modal('<div class="center clsbuy"><img class="clsart" src="' + SP.spriteURL(c, 3) + '" alt=""><h2>' + d.name + ' <span class="tag">' + TOKEN + ' class</span></h2><p>' + pitch[0] + '</p></div>' +
       '<ul class="passfx tight">' + pitch[1].map(t => '<li><span>' + t + '</span></li>').join('') + '</ul>' +
-      '<p class="note small">A different way to play, not a stronger one: in our tests it keeps pace with the other classes. Unlocked once for every hero on your account. The first change into it is free.</p>' +
+      '<p class="note small">A different way to play, not a stronger one: in our tests it keeps pace with the other classes. Unlocked once for every hero on your account. The first change into it is free. ' + d.name + 's for hire at the Guild Hall need no unlock.</p>' +
       (own ? '<p class="passstate">Unlocked on your account.</p>' : !CL || !signedIn() ? '<p class="note">Classes are kept on your free game account. ' + (S.hero ? 'Sign in or make an account first.' : 'Start with any class now: once you have an account, unlock the ' + d.name + ' from the ' + TOKEN + ' shop and switch with Change class on the Skills tab.') + '</p>'
         : bal != null && bal < price ? '<p class="note">You have ' + fmt(bal) + ' ' + TOKEN + '. The 1,100 pack covers it with 100 to spare.</p>' : '') +
       '<div class="row"><button class="btn ghost" id="cu-no">Back</button>' +
@@ -9116,17 +9116,17 @@
         'Hardcore has its own leaderboard and chat tab, and its Market and Mail only trade with other Hardcore heroes. Hardcore has its own NP+ tier. World bosses can kill a Hardcore party, so check the threat level and escape in time.']],
     ] },
     { id: 'party', name: 'Your party', icon: 'users', topics: [
-      ['The classes', 's:tank,healer,rogue,mage,necro,paladin,ranger,bard', 'Five seats, five roles, and three Sigil classes for your hero. Every class has its own ability.', [
+      ['The classes', 's:tank,healer,rogue,mage,necro,paladin,ranger,bard', 'Eight classes for five seats. Every class has its own ability.', [
         '<b>Tank</b>: takes the hits. Shield Wall cuts damage by 70%.',
         '<b>Healer</b>: keeps everyone up. Lantern Hymn heals and lifts a fallen ally.',
         '<b>Rogue</b>: most damage, dodges a quarter of attacks. Backstab hits hard.',
         '<b>Mage</b>: Ember Storm quadruples damage for a few seconds.',
         '<b>Necromancer</b>: raises skeletons that fight and soak blows.',
-        '<b>Paladin</b> (a Sigil class, your hero only): plate and a small steady party heal. Oath of Dawn heals the party and shields it for a few seconds. A sidegrade, never stronger.',
-        '<b>Ranger</b> (a Sigil class, your hero only): strikes from the back with a bow. Marked Volley hits hard and marks the foe, so everyone deals ' + Math.round(L.VOLLEY_MARK * 100) + '% more to it for a few seconds.',
-        '<b>Bard</b> (a Sigil class, your hero only): hits softly and always plays one song for the party. Pick it with the song buttons under the fight: ' + L.SONGS.map(x => x.name + ' (' + L.songText(x, 1) + ')').join(', ') + '. Crescendo makes it ' + L.SWELL + ' times stronger for a while. The song stops if your Bard falls.',
+        '<b>Paladin</b> (a Sigil class): plate and a small steady party heal. Oath of Dawn heals the party and shields it for a few seconds. A sidegrade, never stronger.',
+        '<b>Ranger</b> (a Sigil class): strikes from the back with a bow. Marked Volley hits hard and marks the foe, so everyone deals ' + Math.round(L.VOLLEY_MARK * 100) + '% more to it for a few seconds.',
+        '<b>Bard</b> (a Sigil class): hits softly and always plays one song for the party. Pick it with the song buttons under the fight: ' + L.SONGS.map(x => x.name + ' (' + L.songText(x, 1) + ')').join(', ') + '. Crescendo makes it ' + L.SWELL + ' times stronger for a while. The song stops if your Bard falls. Only one song plays at a time: with more than one Bard the next in line takes it up. A hired Bard’s song is ' + Math.round(L.HIRE_SONG * 100) + '% as strong as one you play yourself.',
         '<b>Rallying Light</b>: a Tank, Healer, Paladin or Bard as <b>your own hero</b> lifts the whole party’s damage. It starts past floor ' + L.LEAD_FROM + ' and is full at floor ' + L.LEAD_FULL + ': <b>+' + Math.round(L.LEAD.tank * 100) + '%</b> for a Tank, <b>+' + Math.round(L.LEAD.healer * 100) + '%</b> for a Healer or Paladin, <b>+' + Math.round(L.LEAD.bard * 100) + '%</b> for a Bard. It follows your deepest floor. Companions and borrowed heroes don’t give it.',
-        'Unlock a Sigil class once for <b>' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ' Sigils</b> (Paladin) or <b>' + L.PAID_CLASS.ranger + '</b> (Ranger, Bard) and every hero on your account can be one. Your first change into each is free. Companions and hired NPCs never have a Sigil class.']],
+        'Anyone can hire a Paladin, Ranger or Bard at the Guild Hall. To <b>play as</b> one, unlock it once for <b>' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ' Sigils</b> (Paladin) or <b>' + L.PAID_CLASS.ranger + '</b> (Ranger, Bard) and every hero on your account can be one. Your first change into each is free.']],
       ['Marching order', 's:tank,rogue,healer,mage,necro', 'The top of the Party list stands in front, nearest the monster.', [
         'A <b>tank</b> in the front two draws attacks.',
         'Heals get <b>15% weaker per step</b> of distance, so healers go in the middle.',
@@ -9141,7 +9141,7 @@
         'Iron Covenant <b>+15% health</b>. Radiant Ascendancy <b>+12% damage</b>. Devouring Tide <b>+15% gold</b>. Mercy Corps <b>+15% healing</b>. Unsworn <b>+5%</b> to all three.',
         '<b>Banner kin</b>: each party member under your banner makes the perk 40% stronger.']],
       ['NPC Guild', 'i:crown', 'Hire more companions for gold or Dust, and pay them by the hour. Town, Guild, Hire.', [
-        'Six hires are on offer and new faces arrive every <b>4 hours</b>. <b>New faces now</b> rerolls those six for Dust. Legendaries under <b>Waiting for you</b> came through the story or are visiting, and rerolls never replace them. Prices follow your gold income, and some hires need a hero level, a floor or your banner.',
+        'Six hires of any class are on offer and new faces arrive every <b>4 hours</b>. <b>New faces now</b> rerolls those six for Dust. Legendaries under <b>Waiting for you</b> came through the story or are visiting, and rerolls never replace them. Prices follow your gold income, and some hires need a hero level, a floor or your banner.',
         'Rarity: <b>Common, Uncommon, Rare, Epic, Legendary</b>. For the same gold an Epic is about 5x a Rare, and a Legendary 13x or more. Rarer hires also work camp jobs better and draw a bigger wage.',
         '<b>Sign on</b> takes a companion spot and pays a wage every hour, even while you are away. <b>2 h</b> is a short contract: paid up front, no wage, no spot needed (up to 2 at once).',
         'All wages together never pass your income. If your gold runs dry for an hour of wages, the priciest hire sits out and comes back once you can pay.',
@@ -9675,6 +9675,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 201, date: 'December 2026', title: 'Paladins, Rangers and Bards for hire', items: [
+      'Paladins, Rangers and Bards now turn up among the hires at the Guild Hall. Anyone can hire them.',
+      'A hired Bard sings for the party, at 60% of the strength of a Bard you play. Pick the song under the fight. Only one plays at a time.',
+      'A hired Paladin brings the aura that shields the party in hazard rooms.',
+      'Playing as one yourself still takes the Sigil unlock.',
+    ] },
     { v: 200, date: 'December 2026', title: 'Pets that fight', items: [
       'Every pet has its own attack, ready every 2 minutes. Tap the button beside it, or leave it to Auto skills.',
       'Pets have pet levels now, up to 50. Fighting beside you and Dust treats both raise them.',

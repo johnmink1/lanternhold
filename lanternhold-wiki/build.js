@@ -72,7 +72,7 @@ const slug = s => String(s).toLowerCase().replace(/[’'"]/g, '').replace(/[^a-z
 const pct = (v, plus) => (plus && v > 0 ? '+' : '') + (Math.round(v * 1000) / 10) + '%';
 const num = n => Number(n).toLocaleString('en-US');
 const icon = (id, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="/wiki/icons.svg#i-' + id + '"/></svg>';
-// Every class a hero can be: the five companion classes plus the Sigil classes (the Paladin since v139, the Ranger and the Bard since v199).
+// Every class a hero can be: the first five classes plus the Sigil classes (the Paladin since v139, the Ranger and the Bard since v199).
 const CLS = L.CLASSES, CO = L.HERO_CLASSES || L.CLASS_ORDER;
 const clsName = c => (CLS[c] || {}).name || c;
 
@@ -168,7 +168,7 @@ function ref(p) { p.group = 'Reference'; REF.push(p); pages.push(p); }
 ref({
   slug: 'classes', title: 'Classes', icon: 'sword',
   desc: 'The Lanternhold classes: Tank, Healer, Rogue, Mage, Necromancer, Paladin, Ranger and Bard. Abilities, the Skill Web, hero specializations, auras and favoured stats.',
-  lede: 'Five seats, five roles, and three Sigil classes for your own hero: the Paladin, the Ranger and the Bard. Every hero and companion belongs to one class, and each class has its own ability, start on the Skill Web and gear.',
+  lede: 'Five seats, with eight classes to fill them. The Paladin, the Ranger and the Bard are Sigil classes: anyone can hire them, and your own hero can be one once you unlock it. Every hero and companion belongs to one class, and each class has its own ability, start on the Skill Web and gear.',
   body: () => {
     const nav = '<div class="toc">' + CO.map(c => '<a href="#' + c + '">' + esc(clsName(c)) + '</a>').join('') + '</div>';
     return nav + CO.map(c => {
@@ -193,10 +193,10 @@ ref({
       return '<section class="block cls" id="' + c + '" style="--acc:' + k.color + '">' +
         '<div class="clshead">' + pic(c, 0, k.name, 'big') + '<div><h2><a class="anchor" href="#' + c + '">' + esc(k.name) + '</a></h2>' +
         '<p class="sub">Ability: <b>' + esc(k.ability.name) + '</b>. ' + esc(k.ability.desc) + ' Cooldown ' + k.ability.cd + 's.</p>' +
-        (L.PAID_CLASS && L.PAID_CLASS[c] ? '<p class="note">A Sigil class for your own hero: unlock it once for ' + num(L.PAID_CLASS[c]) + ' Sigils and every hero on your account can be one. The first change into it is free. It keeps pace with the other classes and never outclasses them. Companions and hired NPCs never roll it.</p>' : '') +
+        (L.PAID_CLASS && L.PAID_CLASS[c] ? '<p class="note">A Sigil class. Anyone can hire one at the Guild Hall. To play as one, unlock it once for ' + num(L.PAID_CLASS[c]) + ' Sigils and every hero on your account can be one. The first change into it is free. It keeps pace with the other classes and never outclasses them.</p>' : '') +
         kv([['Health', k.hp + ' at power level 1'], ['Damage', k.dps + ' per second at power level 1']].concat(extras).concat([
           ['Favoured stats', fav.join(' and ') + ' (×' + L.STAT_AFFINITY + ')'], L.RES_KIND && L.RES_KIND[c] ? ['Resource', (L.RES_KIND[c] === 'mana' ? 'Mana' : 'Stamina') + ' (' + L.RES_MAX + ', refills ' + L.RES_REGEN[L.RES_KIND[c]] + '/s). Ability costs ' + L.AB_COST + (L.RES_KIND[c] === 'mana' && c === 'healer' ? '; healing drains mana too, and Lantern Hymn uses whatever is left up to the cost' : '')] : null, ['Default seat', seat], RING.RBASE[c] ? ['In the Ember Ring', num(RING.RBASE[c][0]) + ' health, ' + RING.RBASE[c][1] + ' attack'] : null])) + '</div></div>' +
-        (c === 'bard' && L.SONGS ? '<h3>Songs</h3><p>One song plays for the whole party while your Bard stands. Switch it any time with the buttons under the fight. Crescendo makes it ' + L.SWELL + ' times stronger for a while.</p><ul>' + L.SONGS.map(x => '<li><b>' + esc(x.name) + '</b>: ' + esc(L.songText(x, 1)) + ' (' + esc(L.songText(x, L.SWELL)) + ' in Crescendo)</li>').join('') + '</ul>' : '') +
+        (c === 'bard' && L.SONGS ? '<h3>Songs</h3><p>One song plays for the whole party while a Bard of yours stands, your own hero or a hire. Songs of several Bards don’t add up, and a hired Bard’s song is ' + pct(L.HIRE_SONG) + ' as strong as your own hero’s. Switch it any time with the buttons under the fight. Crescendo makes it ' + L.SWELL + ' times stronger for a while.</p><ul>' + L.SONGS.map(x => '<li><b>' + esc(x.name) + '</b>: ' + esc(L.songText(x, 1)) + ' (' + esc(L.songText(x, L.SWELL)) + ' in Crescendo)</li>').join('') + '</ul>' : '') +
         (L.LEAD && L.LEAD[c] ? '<h3>' + esc(L.LEAD_NAME) + '</h3><p>While your own hero is a ' + esc(k.name) + ', the whole party deals up to +' + pct(L.LEAD[c]) + ' damage. It starts past floor ' + L.LEAD_FROM + ' and is full at floor ' + L.LEAD_FULL + ', going by your deepest floor. Companions don’t give it.</p>' : '') +
         (specs.length ? '<h3>Hero specializations</h3><p class="note">Your own hero learns these on the Skill Web: one at the end of each branch and three more on the deep paths. Any class can walk to another class’s abilities too. Up to 3 sit on the bar (4 for a Legendary hero). Keys 6 to 9.</p><div class="grid3">' + specs.map(a =>
           '<div class="mini"><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small><span class="tier">Cooldown ' + a.cd + 's' + (a.dur ? ' · lasts ' + a.dur + 's' : '') + '</span></div>').join('') + '</div>' : '') +
