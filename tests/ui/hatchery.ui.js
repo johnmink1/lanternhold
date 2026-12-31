@@ -31,6 +31,11 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     T.ok(!/\bLevel\b/.test(h.txt), `${size}: no bare "Level"`);
     if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/hatchery-' + size + '.png', fullPage: false });
     if (process.env.SHOTS) { await pg.evaluate(() => { document.querySelectorAll('#hatchbody details').forEach(d => d.open = true); const b = document.getElementById('modalbody'); b.scrollTop = b.scrollHeight; }); await pg.waitForTimeout(200); await pg.screenshot({ path: process.env.SHOTS + '/hatchery-log-' + size + '.png' }); await pg.evaluate(() => document.querySelectorAll('#hatchbody details').forEach(d => d.open = false)); }
+    // Kyvia, 30 Dec 2026: eggs are not owned pets, and a needed egg says so before it can be scrapped
+    { const e = await pg.evaluate(() => { const c = [...document.querySelectorAll('.petlog .plc')], f = t => { const x = c.find(i => i.title.startsWith(t)); return x.className + '|' + x.title; }; const o = { egg: f('Legendary Glow-newt'), pet: f('Rare Lantern-moth'), need: document.querySelectorAll('.egg em').length }; document.querySelector('[data-egg="e7"]').click(); o.pick = document.querySelector('.hxpick').textContent; return o; });
+      if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/eggpick-' + size + '.png' });
+      T.ok(/egghere\|.*not hatched/.test(e.egg) && / have\|/.test(e.pet) && e.need === 3 && /still need this one/.test(e.pick), `${size}: the Pet Log tells eggs from pets, needed eggs are marked (${JSON.stringify(e)})`);
+      await pg.evaluate(() => document.querySelector('.hxpick ~ .row [data-hxname=back]').click()); await pg.waitForTimeout(150); }
     // hatch
     await pg.evaluate(() => document.querySelector('[data-hatch]').click()); await pg.waitForTimeout(400);
     if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/hatch-' + size + '.png' });

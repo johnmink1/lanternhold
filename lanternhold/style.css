@@ -3302,6 +3302,7 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 .nest .btn svg,.hatchery .btn svg{width:15px;height:15px;display:inline-block;vertical-align:-2px;margin-right:4px}
 .eggrow{display:flex;flex-wrap:wrap;gap:8px}
 .egg{display:flex;flex-direction:column;align-items:center;gap:2px;width:68px;padding:6px 4px;border-radius:12px;border:2px solid var(--rc,#5f4a3a);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc) 28%,transparent),var(--bg2) 70%)}
+.egg{position:relative}.egg em{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:0 6px;border-radius:8px;background:var(--gold);color:#33251b;font:700 11px/16px Inter,sans-serif}.eggrow{padding-top:7px}.hxpick .eggneed{color:var(--gold)}
 .egg img{width:36px;height:auto}.egg small{font-size:11px;color:var(--rc)}
 .pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .petcard{display:flex;gap:10px;background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--rc,#5f4a3a);border-radius:12px;padding:10px;min-width:0}
@@ -3315,7 +3316,7 @@ body:not(.incamp) .ccard .minis .more>summary{width:32px;height:28px}
 .plrow{display:flex;align-items:center;gap:6px}.plk{width:96px;font-size:13px;color:var(--muted);flex:none}
 .plc{width:40px;height:40px;border-radius:9px;border:2px solid var(--rc);display:grid;place-items:center;background:var(--bg2);opacity:.9}
 .plc img{width:32px;filter:brightness(0) opacity(.45)}.plc.have img{filter:grayscale(.6) opacity(.8)}.plc.grown img{filter:none}
-.plc:not(.have):not(.grown){border-color:var(--line2)}
+.plc:not(.have):not(.grown){border-color:var(--line2)}.plc.egghere{border-style:dashed;border-color:var(--rc)!important}.plc.egghere img{width:20px;filter:none}
 .eggkinds{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:6px}.eggkinds li{display:flex;gap:8px;align-items:center}.eggkinds img{width:40px;flex:none}.eggkinds small{display:block;color:var(--muted);font-size:12.5px}
 .hxpick{display:flex;gap:12px;align-items:center;margin:8px 0}.hxpick small{display:block;color:var(--muted)}
 .hxborn{text-align:center;padding:8px}.hxborn img{width:160px;animation:pettrot 1.4s ease-in-out infinite}.hxborn input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg2);color:var(--text);width:min(260px,100%);text-align:center}

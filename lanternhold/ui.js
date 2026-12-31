@@ -8512,8 +8512,8 @@
   const PET_SIZE = [0.62, 0.8, 1];
   const HX = { msg: '' };
   function eggTile(e, act) {
-    const [sp, hue] = eggSpr(e.k), kd = L.petKind(e.k);
-    return '<button class="egg r-' + e.r + '" ' + act + ' title="' + esc(petRarN(e.r) + ' ' + kd.egg) + '"><img src="' + petImg(sp, hue) + '" alt=""><small>' + (L.PET_LOOKS[e.k] ? esc(kd.egg) : petRarN(e.r)) + '</small></button>';
+    const [sp, hue] = eggSpr(e.k), kd = L.petKind(e.k), need = L.eggNeed(S, e) === 'need';
+    return '<button class="egg r-' + e.r + '" ' + act + ' title="' + esc(petRarN(e.r) + ' ' + kd.egg + (need ? ': needed for your Pet Log' : '')) + '">' + (need ? '<em>Needed</em>' : '') + '<img src="' + petImg(sp, hue) + '" alt=""><small>' + (L.PET_LOOKS[e.k] ? esc(kd.egg) : petRarN(e.r)) + '</small></button>';
   }
   // ---------- v200 pet gear, pet attacks ----------
   const PET_COL = { ember: '#ff8a3d', stone: '#8fc4ff', bloom: '#a8f07a', shade: '#b79cff', gild: '#ffd35a', glow: '#8ff0e0' };
@@ -8602,14 +8602,14 @@
         '<button class="btn small ghost" data-petname="' + pt.id + '">Rename</button><button class="btn small ghost" data-petfree="' + pt.id + '">Release</button></div></div></div>';
     }).join('');
     const log = L.petLog(S), cc = L.petCollCount(S);
-    const logHtml = '<div class="petlog">' + L.PET_KINDS.map(k => '<div class="plrow"><span class="plk">' + esc(k.pet) + '</span>' + L.PET_RAR.map(r => { const x = log.find(y => y.k === k.id && y.r === r.id), [sp] = petSpr(k.id);
-      return '<i class="plc r-' + r.id + (x.grown ? ' grown' : x.have ? ' have' : '') + '" title="' + esc(r.n + ' ' + k.pet + (x.grown ? ': grown' : x.have ? ': found' : ': not found yet')) + '"><img src="' + petImg(sp) + '" alt=""></i>'; }).join('') + '</div>').join('') + '</div>';
+    const logHtml = '<div class="petlog">' + L.PET_KINDS.map(k => '<div class="plrow"><span class="plk">' + esc(k.pet) + '</span>' + L.PET_RAR.map(r => { const x = log.find(y => y.k === k.id && y.r === r.id), egg = x.egg && !x.have && !x.grown, [sp] = egg ? eggSpr(k.id) : petSpr(k.id);
+      return '<i class="plc r-' + r.id + (x.grown ? ' grown' : x.have ? ' have' : egg ? ' egghere' : '') + '" title="' + esc(r.n + ' ' + k.pet + (x.grown ? ': grown' : x.have ? ': hatched, not grown yet' : egg ? ': egg waiting, not hatched yet' : ': not found yet')) + '"><img src="' + petImg(sp) + '" alt=""></i>'; }).join('') + '</div>').join('') + '</div>';
     return (HX.msg ? '<div class="ewdone">' + icon('star') + '<span>' + HX.msg + '</span></div>' : '') +
       '<h3 class="sub">Nests</h3><div class="nests">' + nh + '</div>' +
       '<h3 class="sub">Eggs <small>' + p.eggs.length + ' / ' + L.PET_EGGS_MAX + '</small></h3>' + eggs +
       '<h3 class="sub">Your pets</h3>' + (pets ? '<div class="pets">' + pets + '</div>' : '<p class="note small">Hatch an egg to raise your first pet.</p>') +
       '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown (pet level ' + L.PET_LV_GROWN + '). Fighting beside you raises its pet level, up to ' + L.PET_LV_MAX + ', for a stronger attack and bonus. Epic and Legendary pets also have an aura that blocks part of every hazard room for the whole party. A treat counts as half an hour, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and New Playthrough, and do nothing in the Ember Ring.</p>' +
-      '<details class="fold"><summary>Pet Log · ' + cc + ' of ' + (L.PET_KINDS.length * L.PET_RAR.length) + ' grown · +' + (Math.round(cc * L.PET_COLL * 1000) / 10) + '% party damage</summary><p class="note small">Every different pet you raise to Grown (kind and rarity) adds +' + (L.PET_COLL * 100) + '% party damage, whichever pet walks with you.</p>' + logHtml + '</details>' +
+      '<details class="fold"><summary>Pet Log · ' + cc + ' of ' + (L.PET_KINDS.length * L.PET_RAR.length) + ' grown · +' + (Math.round(cc * L.PET_COLL * 1000) / 10) + '% party damage</summary><p class="note small">Every different pet you raise to Grown (kind and rarity) adds +' + (L.PET_COLL * 100) + '% party damage, whichever pet walks with you. In color: grown. Gray: hatched. An egg: found, not hatched yet. Black: not found.</p>' + logHtml + '</details>' +
       '<details class="fold"><summary>Pet gear · ' + L.petGearOf(S).length + ' / ' + L.PG_MAX + '</summary>' + pgBoxHtml() + '</details>' +
       '<details class="fold"><summary>Egg kinds</summary><ul class="eggkinds">' + L.PET_KINDS.map(k => '<li><img src="' + petImg('pet_' + k.id) + '" alt=""><div><b>' + esc(k.egg) + ' · ' + esc(k.pet) + '</b><small>' + L.PET_RAR.map(r => r.n + ' ' + L.petBonusText(k.id, r.id).replace(' ' + k.what, '')).join(' · ') + ' ' + esc(k.what) + '. Attack: ' + L.PET_ATK[k.id].n + '. Hatches in ' + L.PET_RAR.map(r => r.h + 'h').join('/') + '.</small></div></li>').join('') + '</ul></details>';
   }
@@ -8628,7 +8628,7 @@
         if (d.egg) {
           const eg = L.petsOf(S).eggs.find(x => x.id === d.egg); if (!eg) return; const kd = L.petKind(eg.k), nst = L.petsOf(S).nest, n1 = L.petNests(S), full = nst.length >= n1, one = n1 < 2 && nst.length < 2,
             dn = nst.map(x => x.done).sort((a, b) => a - b), wait = full ? dn[nst.length - n1] - Date.now() : 0; // two eggs in one open nest: both must go
-          $('hatchbody').innerHTML = '<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + (L.PET_AURA[eg.r] ? ' and an aura that blocks ' + Math.round(L.PET_AURA[eg.r] * 100) + '% of every hazard' : '') + '.' : 'A festival pet: looks only.') + '</small></div></div>' +
+          $('hatchbody').innerHTML = '<div class="hxpick">' + eggTile(eg, 'disabled') + '<div><b>' + petRarN(eg.r) + ' ' + esc(kd.egg) + '</b><small>Hatches into a ' + esc(kd.pet) + ' after ' + (L.hatchMs(eg) / 36e5) + 'h in a nest. ' + (L.PET_KINDS.some(x => x.id === eg.k) ? 'Grown, it gives ' + L.petBonusText(eg.k, eg.r) + (L.PET_AURA[eg.r] ? ' and an aura that blocks ' + Math.round(L.PET_AURA[eg.r] * 100) + '% of every hazard' : '') + '.' : 'A festival pet: looks only.') + '</small>' + ({ need: '<small class="eggneed">You still need this one for your Pet Log.</small>', have: '<small>You already have one, still growing.</small>', grown: '<small>Already grown in your Pet Log.</small>' }[L.eggNeed(S, eg)] || '') + '</div></div>' +
             (full ? '<p class="note small">' + (dn[0] <= Date.now() ? 'An egg in a nest is ready to hatch. Hatch it first to make room.' : (one ? 'Your nest is' : 'A nest is') + ' free in ' + fmtTime(wait / 1000) + '. You can take an egg out sooner, but its warming starts over.') + (n1 < 2 ? ' A second nest opens in Act Two (floor ' + L.PET_NEST2 + ').' : '') + '</p>' : '') +
             '<div class="row"><button class="btn" data-eggnest="' + eg.id + '"' + (full ? ' disabled' : '') + '>' + (full ? (one ? 'Your nest is busy' : 'Every nest is busy') : 'Warm it in a nest') + '</button><button class="btn ghost" data-eggscrap="' + eg.id + '">Scrap for ' + L.scrapEggDust(eg) + ' Dust</button><button class="btn ghost" data-hxname="back">Back</button></div>';
           return;
