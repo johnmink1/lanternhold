@@ -1,4 +1,4 @@
-/* lh-build 202612310032 */
+/* lh-build 202612310056 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2178,11 +2178,17 @@
     if (!foe.gb && foe.gbT >= GB_WARN) { foe.gb = 'warn'; events && events.push({ type: 'gbeast', k: 'warn', sec: GB_BITE - GB_WARN }); }
     else if (foe.gb === 'warn' && foe.gbT >= GB_BITE) { foe.gb = 'bit'; const n = beastLoss(npFoeTier(s, s.floor)); s.lantern += n; events && events.push({ type: 'gbeast', k: 'bit', sec: n }); }
   }
-  // Every pet kind and rarity in the Pet Log, with whether this hero has found, hatched or grown it.
+  // Every pet kind and rarity in the Pet Log: have = hatched at some time, grown = its bonus is earned, egg = an unhatched egg is
+  // waiting. An egg is not "have": it was, and players scrapped eggs they still needed (Kyvia, 30 Dec 2026).
   function petLog(s) {
     const p = petsOf(s), out = [];
-    for (const k of PET_KINDS) for (const r of PET_RAR) { const key = k.id + '_' + r.id; out.push({ k: k.id, r: r.id, grown: !!p.got[key], have: !!(p.seen && p.seen[key]) || p.list.some(x => x.k === k.id && x.r === r.id) || p.eggs.concat(p.nest).some(x => x.k === k.id && x.r === r.id) }); }
+    for (const k of PET_KINDS) for (const r of PET_RAR) { const key = k.id + '_' + r.id; out.push({ k: k.id, r: r.id, grown: !!p.got[key], have: !!(p.seen && p.seen[key]) || p.list.some(x => x.k === k.id && x.r === r.id), egg: p.eggs.concat(p.nest).some(x => x.k === k.id && x.r === r.id) }); }
     return out;
+  }
+  // What an egg is worth to the Pet Log: 'need' = no such pet here and never grown, 'have' = one is growing, 'grown' = done, '' = looks only.
+  function eggNeed(s, e) {
+    if (!PET_KINDS.some(x => x.id === e.k)) return ''; const p = petsOf(s);
+    return p.got[e.k + '_' + e.r] ? 'grown' : p.list.some(x => x.k === e.k && x.r === e.r) ? 'have' : 'need';
   }
   const petBonusText = (k, r, stage) => { const kd = PET_KINDS.find(x => x.id === k); if (!kd) return 'Looks only'; const v = kd.v[petRarI(r)] * (stage == null ? 1 : PET_STAGE[stage].k); return '+' + (kd.u === 's' ? (Math.round(v * 10) / 10) + 's ' : (Math.round(v * 1000) / 10) + '% ') + kd.what; };
   // ---------- Fishing (v191, John 29 Dec 2026: "a thing that levels on its own... gear you equip for it... a tackle box...
@@ -8183,7 +8189,7 @@
     fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, HUNGER_NP, HUNGER, HUNGER_UP, hungerAt, hunger, pantry, pantryUp, autoEats, autoEat, nextDish, awayMeals, awayGold, mealV, servings, fishMeal, fishKinds, fishVal,
     PET_LV_GROWN, PET_LV_MAX, PET_LV_ATK, PET_LV_BONUS, PET_LV_S, petLv, petLvNext, petBonusK, PG_SLOTS, PG_RAR, PG_CH, PG_MAX, PG_FORGE, PG_PARTS, PG_FDUST, PG_SET, pgSet, pgSetName, pgSetText, PG_MYTHIC_FLOOR, pgRar, petGearOf, pgById, pgName, pgVal, pgText, pgFits, pgWearer, pgWorn, wearPetGear, takePetGear, pgDust, scrapPetGear, pgSpare, scrapPetSpare, pgUpDust, pgUpParts, upPetGear, pgForgeWhy, forgePetGear, addPetGear, petGearFind, petGearBoss, pgOdds, pgBossOdds,
     PET_CD, PET_ATK, petAtkNum, petAtkText, petFx, petTwist, petBase, petCdLeft, petAtkWhy, petAttack, petWants, GB_NP, GB_WARN, GB_BITE, beastLoss,
-    addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, petBonusText,
+    addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, eggNeed, petBonusText,
     TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
