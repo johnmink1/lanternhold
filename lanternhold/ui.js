@@ -1,4 +1,4 @@
-/* lh-build 202612310300 */
+/* lh-build 202612310334 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -239,11 +239,12 @@
   function buildBackground(b, seed, hm) {
     const [c, x] = hiCanvas(), r = rngFrom(seed), hx = hm && hm.x;
     const floorY = Math.round(H * 0.7);
-    const wallA = b.bg[0], wallB = b.bg[1];
+    const wallA = b.bg[0], wallB = b.bg[1], stage = stageUp() && STAGE.begin(b.name, { x, hm, W, H, fy: floorY, ax: Math.round(W * FOE_X), top: floorY - Math.round(floorY * 0.8) + 28, A: wallA, B: wallB, ac: b.accent, r, R }) ? STAGE : null; // a room of its own (stage.js, v206), or the plain bricks
     // wall: a deep gradient, then stone blocks with their own light and mortar shadow
     const wg = x.createLinearGradient(0, 0, 0, floorY);
     wg.addColorStop(0, mix(wallB, '#000000', 0.35)); wg.addColorStop(0.6, wallB); wg.addColorStop(1, mix(wallB, wallA, 0.25));
     x.fillStyle = wg; x.fillRect(0, 0, W, floorY);
+    if (stage) stage.step('wall'); else {
     for (let row = 0; row * 9 < floorY; row++) {
       const off = row % 2 ? 9 : 0;
       for (let col = -1; col * 18 < W; col++) {
@@ -261,7 +262,7 @@
     // hanging roots, drips and glints in the biome colour
     for (let i = 0; i < 14; i++) { const px = r() * W, len = 4 + r() * 14; x.strokeStyle = mix(b.accent, '#000000', 0.45); x.globalAlpha = 0.6; x.lineWidth = 0.6; x.beginPath(); x.moveTo(px, 0); x.quadraticCurveTo(px + (r() - 0.5) * 6, len / 2, px + (r() - 0.5) * 4, len); x.stroke(); x.globalAlpha = 1; }
     for (let i = 0; i < 40; i++) { x.fillStyle = mix(b.accent, '#ffffff', 0.3); x.globalAlpha = 0.15 + r() * 0.35; x.beginPath(); x.arc(r() * W, r() * floorY, 0.3 + r() * 0.5, 0, Math.PI * 2); x.fill(); }
-    x.globalAlpha = 1;
+    x.globalAlpha = 1; }
     // doorway arch of fitted stones, opening onto the dark of the stair
     const ax = Math.round(W * FOE_X), aw = 56, ah = Math.round(floorY * 0.8), top = floorY - ah + aw / 2;
     const vg = x.createRadialGradient(ax, top + 10, 2, ax, top + 10, ah);
@@ -282,6 +283,7 @@
     // floor: flagstones in perspective, lighter where the light falls
     const fg = x.createLinearGradient(0, floorY, 0, H); fg.addColorStop(0, mix(wallB, wallA, 0.5)); fg.addColorStop(1, mix(wallB, '#000000', 0.55));
     x.fillStyle = fg; x.fillRect(0, floorY, W, H - floorY);
+    if (!stage || !stage.step('floor'))
     for (let row = 0; floorY + row * 7 < H; row++) {
       const y = floorY + row * 7, w = 22 + row * 7, off = (row % 2) * w / 2;
       for (let col = -1; col * w < W + w; col++) {
@@ -294,6 +296,7 @@
       }
     }
     x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, floorY - 0.5, W, 1.5);
+    if (stage) { stage.step('props'); if (!roomMoves()) stage.live(x, 1.5, false, 0, 0); }
     // iron sconces
     [W * 0.17, W * 0.83].forEach(tx => {
       const ty = floorY * 0.42;
@@ -338,8 +341,27 @@
   const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
   HFX.on = fxWant();
   // Fight motion, light on the walls and fog (look.js, v202): three switches per device, off for people who ask for less motion.
-  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes and monsters', 'Heroes, monsters and pets move their own arms, wings and tails. Off: the still pictures. Pauses itself if this device runs slow']];
-  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes and monsters', 'Heroes, monsters and pets move their own arms, wings and tails. Off: the still pictures. Pauses itself if this device runs slow'], ['stage', 'Moving rooms', 'Lanterns swing, water runs and hazard rooms close in. Off: the rooms stay still. Pauses itself if this device runs slow']];
+  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || k === 'stage' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // Rooms of their own and visible hazards (stage.js, v206). The room itself is always painted; the switch, a wish for less motion and a
+  // slow device only stop its moving parts, which are then painted into the room once.
+  const STAGE = window.LHStage, stageUp = () => !!STAGE, roomMoves = () => stageUp() && LOOK.staged;
+  const haz = { id: '', g: 0, pic: null, key: '' };
+  // The hazard on this floor, growing in over a second and letting go when the floor is cleared.
+  function hazStep(dt) { const h = stageUp() && L.hazardOn(S), id = h ? h.id : ''; if (id && haz.id !== id) { haz.id = id; haz.g = 0; } haz.g = Math.max(0, Math.min(1, haz.g + (id ? dt : -dt * 1.6))); if (!id && !haz.g) haz.id = ''; }
+  // What lights the room, at most eight: torches and lantern first, then the room's own fires and its hazard, then spells.
+  function roomLamps(fires, floorY) {
+    if (!stageUp()) return fires.concat(HFX.lamps(5)); const g = haz.g, dim = 1 - (1 - (STAGE.dim[haz.id] || 1)) * g, own = STAGE.lamps().slice(0, 2).map((l, i) => Object.assign({}, l, { a: l.a * (roomMoves() ? 0.9 + 0.1 * Math.sin(tAnim * 9 + i * 3) : 1) }));
+    const l = fires.concat(own), hz = haz.id ? STAGE.hazLamps(haz.id, roomMoves() ? tAnim : 2, g, { fy: floorY }) : []; if (dim < 1) l.forEach(x => { x.a *= dim; });
+    const all = l.concat(hz).slice(0, 6); return all.concat(HFX.lamps(8 - all.length));
+  }
+  function hazEnv(floorY) { return { W, H, fy: floorY, hit: foeAnim.blow != null ? Math.max(0, 1 - Math.abs(tAnim - foeAnim.blow) * 5) : 0, heroes: partyLayout().filter(p => !S.down[p.id]).map(p => ({ x: p.x + 12, y: p.y + 10 })) }; }
+  function drawHazard(front, floorY) {
+    if (!haz.id) return; const g = haz.g * haz.g * (3 - 2 * haz.g);
+    if (roomMoves()) { STAGE.hazard(ctx, haz.id, tAnim, front, g, LOOK.jolt(), hazEnv(floorY)); return; }
+    const k = haz.id + W + 'x' + H + 'x' + R; if (haz.key !== k) { haz.key = k; haz.pic = [0, 1].map(f => { const [c, x] = hiCanvas(); STAGE.hazard(x, haz.id, 2.2, f, 1, 0, Object.assign(hazEnv(floorY), { hit: 0 })); return c; }); }
+    ctx.globalAlpha = g; ctx.drawImage(haz.pic[front ? 1 : 0], 0, 0, W, H); ctx.globalAlpha = 1;
+  }
   // Layered heroes (rig.js, v204; monsters and pets since v205): the same switch, and the last thing a slow device gives up. Portraits still come from vector.js.
   const RIG = window.LHRig, RK = 0.222, rigUp = () => !!RIG && LOOK.heroes && RIG.tired < 2;
   // Draws one with its feet at (x, y) and says where its weapon tip is; false = not loaded yet or switched off, so draw the old sprite.
@@ -1187,7 +1209,7 @@
     if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawCamp(nowMs); drawPet(); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
-    const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
+    const key = (xm >= 0 ? 'xmas' + xm : b.name + (roomMoves() ? '' : 'still')) + W + 'x' + H;
     const floorY = Math.round(H * 0.7), hold = LOOK.pace(ms); if (HFX.count && !(hold && ms > 37)) HFX.pace(ms); // light and fog give way before the hit effects do
     if (key !== bgKey || (xm < 0 && LOOK.lit && !room)) {
       const hm = xm < 0 && LOOK.lit ? LOOK.bumps(W, H) : null, aw = 56;
@@ -1197,8 +1219,10 @@
     const torches = [W * 0.17, W * 0.83].map(x => ({ x: Math.round(x), y: Math.round(floorY * 0.42) - 3 })), lay0 = partyLayout(), lx = lay0.length ? lay0[0].x : W * 0.4;
     const lgc = (SP.LANTERNS && SP.LANTERNS[lanternOf()] || { glow: [255, 190, 110] }).glow;
     LOOK.step(dt, cv); for (let i = later.length - 1; i >= 0; i--) if (tAnim >= later[i].t) later.splice(i, 1)[0].f();
-    const litRoom = xm < 0 && room ? LOOK.lightUp(room, LOOK.fires(tAnim, torches, { x: lx + 25, y: floorY - 24 }, lgc).concat(HFX.lamps(5)), R) : null;
+    const litRoom = xm < 0 && room ? LOOK.lightUp(room, roomLamps(LOOK.fires(tAnim, torches, { x: lx + 25, y: floorY - 24 }, lgc), floorY), R) : null;
     ctx.drawImage(litRoom || bgCanvas, 0, 0, W, H);
+    if (xm < 0 && roomMoves()) STAGE.live(ctx, tAnim, false, 1, LOOK.jolt());
+    hazStep(dt); if (xm < 0) drawHazard(false, floorY);
     const breach = drawBreach(floorY), nxUp = !!(S.nx && S.nx.ph === 1);
 
     if (xm >= 0) xmLive(S.xmas.stop - 1);
@@ -1281,7 +1305,7 @@
     if (!LOOK.motion) drawDying(floorY);
 
     if (breach && S.nx.ph) drawGuardian(floorY);
-    const lay = drawParty(nowMs); drawPet(); if (xm < 0) LOOK.air(ctx, b.name, true, W, H, floorY, HFX);
+    const lay = drawParty(nowMs); drawPet(); if (xm < 0) { if (roomMoves()) STAGE.live(ctx, tAnim, true, 1, LOOK.jolt()); LOOK.air(ctx, b.name, true, W, H, floorY, HFX); drawHazard(true, floorY); }
 
     // party attacks: a member lunges and a slash in their colour lands on the foe
     if ((foe || nxUp || fastUp()) && lay.length) {
@@ -5679,7 +5703,7 @@
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
         '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
       '<label class="setrow setnotif"><span>Full hit and spell effects<small>Off: simpler ones, easier on an older phone. This device only.</small></span><input type="checkbox" id="s-fx"' + (HFX.on ? ' checked' : '') + '></label>' +
-      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
+      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) || (k === 'stage' && LOOK.stage && LOOK.noStage) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
@@ -9101,7 +9125,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9888,6 +9912,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 206, date: 'December 2026', title: 'Rooms that move', items: [
+      'Every region now has a room of its own, with its own walls, floor, doorway and moving parts, from swinging lanterns to running water.',
+      'Hazard rooms now show their danger: fire, thorns, draining crystals, grasping shadows or a spiked ceiling. What they do has not changed.',
+      'Chains, banners and lanterns swing when a guardian shakes the room.',
+      'New switch in Settings: Moving rooms. A slow device lets the rooms stand still by itself.',
+    ] },
     { v: 205, date: 'December 2026', title: 'Monsters and pets that move', items: [
       'Every monster, guardian and festive foe now moves its own arms, wings, tails and jaws, and so do Gulp and the skeletons a Necromancer raises.',
       'You can see a monster wind up before its blow lands. It flinches when hit and falls apart when beaten.',
