@@ -8766,7 +8766,7 @@
     const p = L.petsOf(S), now = Date.now(), nests = L.petNests(S), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S);
     if (!L.hatchOpen(S)) return '<p class="note">The Hatchery opens at hero level ' + L.PET_HLV + '. Your first egg is waiting for you there.</p>';
     let nh = '';
-    // A New Playthrough closes the second nest until floor 151, but an egg already in it keeps warming and stays in sight.
+    // Never hide an egg that is warming, however many nests are open.
     for (let i = 0; i < Math.max(nests, p.nest.length); i++) {
       const e = p.nest[i];
       if (!e) { nh += '<div class="nest empty"><div class="nbowl"></div><b>Empty nest</b><small>' + (p.eggs.length ? 'Tap an egg below to warm it here.' : 'Find eggs on guardians, in chests and on expeditions.') + '</small></div>'; continue; }
@@ -9615,7 +9615,7 @@
         '<b>Campfire Draught</b>: change gear anywhere for 60 seconds and keep your floor. <b>Lantern Oil</b>: +15 seconds against a guardian.']],
       ['The Hatchery', 'i:egg', 'Warm eggs from the Deep, hatch them, and raise a pet that walks with your party (Town, hero level 10).', [
         'Your first egg is free. More turn up on guardians (2%), in treasure chests (1%) and on Hard or harder expeditions (10%), up to 3 a day. Every world boss weekend you fight in brings one more. Deeper floors roll rarer eggs.',
-        'An egg in a nest hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151.',
+        'An egg in a nest hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151 and stays open in every New Playthrough.',
         '<b>Drakeling</b> party damage · <b>Shellback</b> party health · <b>Lantern-moth</b> healing · <b>Owlet</b> critical chance · <b>Magpie</b> gear finds · <b>Glow-newt</b> lantern time on guardians.',
         'One pet walks with your party. It gives 40% of its bonus as a Hatchling, 70% when Young and all of it when Grown. It grows as it fights, and Dust treats add half an hour each, 6 a day.',
         '<b>Epic</b> and <b>Legendary</b> pets also have an aura: grown, it blocks ' + Math.round(L.PET_AURA.epic * 100) + '% or ' + Math.round(L.PET_AURA.legend * 100) + '% of every hazard room for the whole party. Epic eggs turn up from floor 151 and in world boss weekends.',

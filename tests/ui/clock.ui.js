@@ -35,10 +35,11 @@ const sess = id => ({ 'lanternhold.session.v1': { id, exp: Date.now() + 9e5, ref
     await pg.waitForTimeout(5000); T.ok(c.dead < 60, `no retry loop (${c.dead} calls in 5 s)`); await ctx.close(); }
   // 3. Clock: a slow answer never moves it; a quick one still catches a device clock that is really wrong.
   for (const [name, stall, off, want] of [['an answer 44 minutes late', 44 * 60e3, 0, 0], ['a clock really 30 minutes off', 0, 30 * 60e3, 30 * 60e3]]) {
-    const c = cloud({ put: now => now + stall + off }); c.good = jwt(0);
+    let late = 0; const c = cloud({ put: now => now + late + off }); // late only once the stall is set up: a save before it is an ordinary one
+    c.good = jwt(0);
     const { ctx, pg } = await boot(br, url, 'desktop', mk, { api: c.api, ls: sess(jwt(0)) });
     // the stall: real time jumps ahead while the save is out, as it does when a computer sleeps
-    if (stall) { await ctx.addInitScript(ms => { const n = Date.now.bind(Date); let add = 0; Date.now = () => n() + add; const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (o && o.method === 'PUT' && /\/save$/.test(String(u)) && !add) add = ms; return r; }; }, stall); c.puts = 0; await pg.reload(); }
+    if (stall) { await ctx.addInitScript(ms => { const n = Date.now.bind(Date); let add = 0; Date.now = () => n() + add; const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (o && o.method === 'PUT' && /\/save$/.test(String(u)) && !add) add = ms; return r; }; }, stall); late = stall; c.puts = 0; await pg.reload(); }
     for (let i = 0; i < 30 && !c.puts; i++) await pg.waitForTimeout(400); await pg.waitForTimeout(1500);
     const clk = await pg.evaluate(() => +localStorage.getItem('lh_clk') || 0);
     T.ok(c.puts > 0 && Math.abs(clk - want) < 5000, `${name}: corrected by ${Math.round(clk / 60e3)} min (want ${want / 60e3})`); await ctx.close();
