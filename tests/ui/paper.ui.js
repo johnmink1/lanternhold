@@ -36,6 +36,8 @@ const mk = L => { const s = L.newState(); s.kindling = 22; L.startGame(s, 'multi
     for (const p of ['Store', 'Enchanter', 'Hatchery', 'Fishing', 'Kitchen', 'Hold works']) await at('at-' + p.split(' ')[0], () => place(p));
     T.ok(!miss.length, `${size}: ${seen} screens opened (${miss.slice(0, 3).join('; ')})`);
     const u = [...new Set(bad)]; T.ok(!u.length, `${size}: no hard-to-read text (${u.length}: ${u.slice(0, process.env.ALL ? 99 : 6).join('; ')})`);
+    await clear(pg); await menu('#btn-settings'); const flip = () => pg.evaluate(() => { document.getElementById('s-dark').click(); return [document.documentElement.classList.contains('dark') ? 'on' : 'off', localStorage.getItem('lh_dark'), getComputedStyle(document.querySelector('.panel')).colorScheme].join(); });
+    const f1 = await flip(), f2 = await flip(), want = ['on,on,dark', 'off,off,light']; T.ok((dark ? [f2, f1] : [f1, f2]).join() === want.join(), `${size}: the Settings switch turns dark mode on and off at once (${f1} ${f2})`); await clear(pg);
     const over = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); T.ok(over <= 0, `${size}: nothing runs off the side (${over}px)`);
     T.ok(!errs.length, `${size}: no script errors ${errs.slice(0, 2).join(' ')}`); await ctx.close();
   }));

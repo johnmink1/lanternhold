@@ -1,4 +1,4 @@
-/* lh-build 202612312326 */
+/* lh-build 202612312351 */
 /* v207 the parchment page (John, 31 Dec 2026: "I like the parchment"). Panels and windows are an explorer's map in a wooden
    frame on a dungeon wall. The text and row colors come from paper.css, which paper.py makes from style.css; this file says
    where the parchment is (color-scheme:light), what stays dark on it (color-scheme:dark), and draws the wood, wall and lantern. */
@@ -57,6 +57,7 @@ body{background:radial-gradient(ellipse 60% 55% at 50% 0,rgba(255,170,70,.3),tra
 :root.dark{--dim:#a8987a;--parch:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(8,5,3,.4)),linear-gradient(rgba(27,18,12,.93),rgba(27,18,12,.93)),url(paper/parch.webp) 0 0/420px}
 :root.dark :is(.panel,.stage .foe,#abilities,.modal .sheet,#menubox){color-scheme:dark}
 :root.dark body{background:radial-gradient(ellipse 60% 55% at 50% 0,rgba(255,170,70,.16),transparent 70%),linear-gradient(rgba(8,5,3,.42),rgba(8,5,3,.78)),url(paper/wall.webp) 0 0/560px 420px;background-attachment:fixed}
+:root.dark .dslot:is(.empty,.locked)>span{color:var(--text)}:root.dark .sheet.todoboard{filter:brightness(.84)}
 @media (min-width:721px){
   :root.dark .panel .tabs{background:rgba(0,0,0,.28)}
   :root.dark .panel .tabs :is(button,.townbtn){color:#c9ad83;border-right-color:rgba(168,119,56,.35)}

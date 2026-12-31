@@ -1,4 +1,4 @@
-/* lh-build 202612312326 */
+/* lh-build 202612312351 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -5736,7 +5736,7 @@
       '<label class="setrow"><span>Sound effects</span><input type="checkbox" id="s-sound"' + (S.settings.sound ? ' checked' : '') + '></label>' +
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
         '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
-      '<label class="setrow setnotif"><span>Dark mode<small>Dark leather and light text instead of parchment. This device only.</small></span><input type="checkbox" id="s-dark"' + (document.documentElement.classList.contains('dark') ? ' checked' : '') + '></label>' +
+      (window.CSS && CSS.supports('color', 'light-dark(#000,#fff)') && CSS.supports('color', 'oklch(from #000 .4 c h)') ? '<label class="setrow setnotif"><span>Dark mode<small>Dark leather and light text instead of parchment. This device only.</small></span><input type="checkbox" id="s-dark"' + (document.documentElement.classList.contains('dark') ? ' checked' : '') + '></label>' : '') +
       '<label class="setrow setnotif"><span>Full hit and spell effects<small>Off: simpler ones, easier on an older phone. This device only.</small></span><input type="checkbox" id="s-fx"' + (HFX.on ? ' checked' : '') + '></label>' +
       LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) || (k === 'stage' && LOOK.stage && LOOK.noStage) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
@@ -5759,7 +5759,7 @@
         foldHeads(m, 'h3.sethead', 's:');
         m.querySelector('#s-sound').onchange = e => { S.settings.sound = e.target.checked; };
         m.querySelectorAll('[data-look]').forEach(i => i.onchange = () => { const k = i.dataset.look; LOOK[k] = i.checked; LOOK.retry(); later.length = 0; foeAnim.dying.length = 0; try { localStorage.setItem('lh_look_' + k, i.checked ? 'on' : 'off'); } catch (x) {} });
-        m.querySelector('#s-dark').onchange = e => { document.documentElement.classList.toggle('dark', e.target.checked); try { localStorage.setItem('lh_dark', e.target.checked ? 'on' : 'off'); } catch (x) {} };
+        const dk = m.querySelector('#s-dark'); if (dk) dk.onchange = e => { document.documentElement.classList.toggle('dark', e.target.checked); try { localStorage.setItem('lh_dark', e.target.checked ? 'on' : 'off'); } catch (x) {} };
         m.querySelector('#s-fx').onchange = e => { HFX.on = e.target.checked; HFX.tired = false; HFX.q = 1; HFX.clear(); try { localStorage.setItem('lh_fx', HFX.on ? 'on' : 'off'); } catch (x) {} };
         const sl = m.querySelector('#s-slots'); if (sl) sl.onclick = openSlots;
         const hca = m.querySelector('#s-hccau'); if (hca) hca.onchange = () => { S.hc.caution = hca.checked ? 1 : 0; save(); };
@@ -9373,6 +9373,7 @@
       ['Settings, music and the story opening', 'i:lantern', 'Sound, layout, backups and your options, all in the Menu.', [
         '<b>Settings</b> holds sound, which pop-ups show in the corner, party invites, save slots, your backup, <b>Replay the tutorial</b> and <b>Open the wiki</b>.',
         '<b>Screen layout</b> moves or hides parts of the screen, pins the damage meter or fight log under the fight, and picks which tabs sit next to Party. <b>Reset</b> puts it back.',
+        '<b>Dark mode</b>: a switch in Settings turns the parchment into dark leather with light text. Each device keeps its own choice.',
         '<b>Moving pictures</b>: Settings has a switch each for hit and spell effects, fight motion, light on the walls, fog and smoke, moving heroes and monsters, and moving rooms. Turn some off if your device runs slow or you want a calmer screen. They are looks only, and most of them pause themselves on a slow device.',
         '<b>Music</b> opens the player: eight original tracks, skip, shuffle, volume and mute.',
         '<b>Notifications</b> keeps your last 120 pop-ups, sorted into tabs, to read again.',
@@ -9952,6 +9953,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 208, date: 'January 2027', title: 'Dark mode', items: [
+      'New in Settings: Dark mode, with dark leather and light text instead of parchment. Each device keeps its own choice.',
+      'The second Hatchery nest stays open in every New Playthrough once you have earned it.',
+    ] },
     { v: 207, date: 'January 2027', title: 'A dungeon look for the whole page', items: [
       'Panels and windows are now an explorer\'s map: parchment in a wooden frame, on a stone wall lit by a hanging lantern.',
       'Text is dark ink on every screen, and rarity and class colors are deeper so they read well.',

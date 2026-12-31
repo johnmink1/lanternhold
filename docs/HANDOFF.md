@@ -6,6 +6,13 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v208 (31 Dec 2026, John: "can you build in a dark mode?"): dark mode, and the second nest stays open
+
+- Settings > Dark mode, off by default, this device only (`lh_dark` in localStorage, class `dark` on `<html>`, set in the page's head so it never flashes parchment). It flips `color-scheme` on the parchment to dark, so every color shows the style.css side of its `light-dark()`: new features need nothing extra. The dark leather and the few hand-set colors are the last block of page.css.
+- `tests/ui/paper.ui.js` opens every main screen in both looks.
+- Browsers too old for v207's parchment already have the dark panels, so Settings doesn't show the switch there.
+- The second Hatchery nest stays open in every New Playthrough (PR #255).
+
 ## v207 (shipped 31 Dec 2026, PR #251, John: "give it the dungeon theme", then "I like the parchment"): the parchment page
 
 Look only: nothing moved, no rules changed, no server step.
