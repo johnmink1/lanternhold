@@ -1,4 +1,4 @@
-/* lh-build 202612310113 */
+/* lh-build 202612310127 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2558,15 +2558,20 @@
   }
   // ---------- growing the party: story companions + recruiting players ----------
   let boardList = null, boardMsg = '';
+  // Only companions whose chapter is still to come, or who wait at a full campfire: one you let go never comes back
+  // through the story (Kyvia, Discord 31 Dec 2026).
   function nextCompanion() {
-    for (const b of L.STORY) if (b.join && !L.LEGENDS.includes(b.join) && !S.unlocked.includes(b.join)) return L.memberById(b.join);
+    for (const b of L.STORY) if (b.join && !L.LEGENDS.includes(b.join) && !S.unlocked.includes(b.join) && (S.pendingJoin === b.join || !(S.story.seen[b.id] || (S.gone && S.gone[b.join])))) return L.memberById(b.join);
     return null;
+  }
+  function paintNext() {
+    const nc = nextCompanion();
+    $('campnext').innerHTML = nc ? '<p class="next">Next to join the fire: <b>' + esc(nc.name) + '</b> ' + classTag(nc.cls) + '<br><small>They will find you as the story goes on. Your goal: ' + esc(L.currentGoal(S)) + '.</small></p>' : '<p class="next">You have met every companion who comes with the story. More can be hired at the Guild Hall.</p>';
   }
   function paintBoard() {
     const w = $('boardwrap');
     const open = S.party.filter(x => !x).length;
-    const nc = nextCompanion();
-    $('campnext').innerHTML = nc ? '<p class="next">Next to join the fire: <b>' + esc(nc.name) + '</b> ' + classTag(nc.cls) + '<br><small>They will find you as the story goes on. Your goal: ' + esc(L.currentGoal(S)) + '.</small></p>' : '<p class="next">Every story companion has found the fire. More can be hired at the Guild Hall.</p>';
+    paintNext();
     let h = '<h3 class="sub" id="grow">Players Guild' + helpQ('party', 'Players Guild') + '</h3><div class="growcard">' +
       '<p>Heroes made by other players. They are stronger than story companions and fight at the level their owner trained them to. Your own hero is listed here too, and you earn gold whenever someone recruits it.</p>';
     if (!CL) {
@@ -3837,7 +3842,7 @@
         const st = S.stats || {}, lore = Object.keys(S.lore).filter(k => L.LORE.find(l => l.id === k)).length;
         h += sec('Journey', '<div class="pstats">' + ptile('Floor now', S.floor || 1) + ptile('Deepest floor', S.maxFloorEver || 1) + (L.npTier(S) ? ptile('New Playthrough', 'NP+' + L.npTier(S)) : '') + ptile('Rekindles', fmt(st.rekindles || 0)) +
           ptile('Monsters', fmt(st.kills || 0)) + ptile('Guardians', fmt(st.bossKills || 0)) + ptile('Chests', fmt(st.chests || 0)) + ptile('Gold earned', fmt(st.goldEarned || 0)) +
-          ptile('Feats', L.featCount(S) + ' / ' + featsShown().length) + ptile('Lore found', lore + ' / ' + L.LORE.length) + ptile('Time played', fmtTime(st.playTime || 0)) + '</div>', true);
+          ptile('Feats', featsGot() + ' / ' + featsShown().length) + ptile('Lore found', lore + ' / ' + L.LORE.length) + ptile('Time played', fmtTime(st.playTime || 0)) + '</div>', true);
         h += sec('Attributes', '<div class="pstats attr">' + L.STATS.map(x => '<div title="' + esc(x.name) + '"><span>' + esc(x.name) + '</span><b>' + L.statScore(S, x.id) + '</b></div>').join('') + '</div>', false);
       }
       if (!guest) {
@@ -4126,9 +4131,12 @@
   }
   // Hidden feats stay out of the list and the count until earned.
   const featsShown = () => L.FEATS.filter(f => !f.hidden || S.feats[f.id]);
+  // Earned and listed feats, keepsakes included, so the count matches the list (Kyvia, Discord 31 Dec 2026).
+  // L.featCount leaves keepsakes out: it is for the damage bonus and the Hall of Fame.
+  const featsGot = () => featsShown().filter(f => S.feats[f.id]).length;
   function updateFeats() {
     $('feats').innerHTML = featsShown().map(f => '<div class="feat ' + (S.feats[f.id] ? 'got' : '') + (f.hidden ? ' secret' : '') + '"><div class="medal">' + icon('star') + '</div><div><b>' + f.name + '</b><small>' + f.desc + (f.look ? '. A keepsake, no damage bonus.' : '') + '</small></div></div>').join('');
-    $('featcount').textContent = L.featCount(S) + '/' + featsShown().filter(f => !f.look).length;
+    $('featcount').textContent = featsGot() + '/' + featsShown().length;
   }
   // ---------- Titles (v183): the codex, wearing one, and showing it to other players ----------
   // A profile's t is a bought title id, or 'a.' + an earned title's id. An id this build doesn't know shows nothing.
@@ -4697,6 +4705,7 @@
     $('embers').textContent = fmt(S.embers); { const sp = $('embspend'), v = L.emberLeft(S), t = v !== S.embers ? fmt(v) + ' to spend' : ''; if (sp && sp.textContent !== t) { sp.textContent = t; sp.hidden = !t; } } { const es = $('embstat'), v = L.emberLeft(S); if (es && es.dataset.ev !== String(v)) { es.dataset.ev = v; es.dataset.tip = 'Embers. Each one adds 4% damage and gold for good. Earned by rekindling. You also have ' + fmt(v) + ' Embers to spend on Hold works and Gilded Caskets; spending never lowers the bonus.'; } } { const d = $('dust'); if (d) d.textContent = fmt(S.dust || 0); } { const hp = S.hero ? L.heroPoints(S) : 0; $('kindcount').textContent = S.kindling ? S.kindling : hp > 0 ? '+' + hp : ''; }
     if (tab === 'party' || tab === 'camp') updateSeats(force);
     if (tab === 'market' && force) showMarketView();
+    if (tab === 'camp' && force) paintNext();
     if (tab === 'guild' && force) { if (!boardList && CL && signedIn() && !boardMsg) findHeroes(); else paintBoard(); }
     if (tab === 'gear') updateGear(force);
     if (tab === 'codex') {
@@ -4712,7 +4721,7 @@
     if (tab === 'town' && force) paintTownPage(true);
     lastRelicCount = Object.keys(S.relics).length; lastFeatCount = Object.keys(S.feats).length;
     $('relcount').textContent = lastRelicCount + '/' + L.RELICS.length;
-    $('featcount').textContent = L.featCount(S) + '/' + featsShown().filter(f => !f.look).length;
+    $('featcount').textContent = featsGot() + '/' + featsShown().length;
     $('titlecount').textContent = titleN() || '';
     $('gearcount').textContent = L.packCount(S) || '';
     $('lorecount').textContent = Object.keys(S.lore).filter(k => L.LORE.find(l => l.id === k)).length + '/' + L.LORE.length;
@@ -5542,7 +5551,7 @@
     ring: { n: 'Ember Ring', i: 'duel', d: 'Team battles, duels, NPC teams and the Gauntlet.', v: () => '<p>Outfit a team and fight</p>', a: () => dLock('ring') || dT('ring', 'Go to the Ring') },
     market: { n: 'Market and mail', i: 'coin', d: 'Player market and your mailbox.', v: () => { const m = dTxt('mailn'); return '<p>' + (m ? '<span class="dgood">' + esc(m) + ' in your mailbox</span>' : 'Mailbox is empty') + '</p>'; }, a: () => dLock('buy') || dT('market', 'Market') + dF('mail', 'Mailbox') },
     guild: { n: 'Players Guild', i: 'crown', d: 'Players online and the hero board.', v: () => '<b class="dbig">' + esc(dTxt('onlinect') || '0') + ' <small>online</small></b>', a: () => dLock('guild') || dT('guild', 'Guild') },
-    codex: { n: 'Codex', i: 'book', d: 'Titles, feats, relics, journal and leaderboard.', v: () => '<p>' + L.featCount(S) + ' feats · ' + Object.keys(S.relics || {}).length + '/' + L.RELICS.length + ' relics</p>', a: () => dT('codex', 'Codex') + dF('journal', 'Journal') + dF('board', 'Leaderboard') },
+    codex: { n: 'Codex', i: 'book', d: 'Titles, feats, relics, journal and leaderboard.', v: () => '<p>' + featsGot() + ' feats · ' + Object.keys(S.relics || {}).length + '/' + L.RELICS.length + ' relics</p>', a: () => dT('codex', 'Codex') + dF('journal', 'Journal') + dF('board', 'Leaderboard') },
     tonics: { n: 'Tonics', i: 'oil', d: 'Tonics working right now.', v: () => { const t = $('tonicbar'); const x = t && !t.hidden ? t.textContent.replace(/\s+/g, ' ').trim() : ''; return '<p' + (x ? '' : ' class="dsub"') + '>' + esc(x || 'No tonics active') + '</p>'; }, a: () => dC('store', 'Store') },
     buffs: { n: 'Blessings', i: 'flare', d: 'Lantern Keeper, Lantern Surge and Mercy\'s Blessing.', v: () => { const on = [['keeperbar', 'Lantern Keeper is here'], ['surge', 'Lantern Surge'], ['mercy', 'Mercy\'s Blessing']].filter(([id]) => $(id) && !$(id).hidden).map(([id, n]) => n + (dTxt(id) ? ' ' + esc(dTxt(id)) : '')); return '<p' + (on.length ? '' : ' class="dsub"') + '>' + (on.length ? on.join(' · ') : 'No blessings right now') + '</p>'; } },
     chat: { n: 'Chat', i: 'chat', d: 'Open chat with other players.', v: () => '<p>Global, Banner, Trade, Help, Party and Whispers</p>', a: () => dF('chat', 'Open chat') },
