@@ -57,6 +57,13 @@ const t0 = Date.UTC(2026, 11, 5, 12);
   T.ok(L.petLog(s).find(x => x.k === 'ember' && x.r === 'epic').have, 'Pet Log keeps the find');
   T.ok(L.releasePet(s, 'p1') === 0 && s.dust === d0 + n, 'releasing twice pays nothing');
   L.releasePet(s, 'p2'); T.ok(L.petLog(s).find(x => x.k === 'stone' && x.r === 'fine').have && !L.petLog(s).find(x => x.k === 'stone' && x.r === 'fine').grown, 'an ungrown release is found but not grown'); }
+// Kyvia, 30 Dec 2026: a found egg counted as an owned pet in the Pet Log, so needed eggs got scrapped.
+{ const s = mk(), p = L.petsOf(s), at = (k, r) => L.petLog(s).find(x => x.k === k && x.r === r);
+  p.eggs.push({ id: 'e1', k: 'gild', r: 'rare' }); p.nest.push({ id: 'e2', k: 'glow', r: 'fine', done: t0 }); p.list.push({ id: 'p1', k: 'bloom', r: 'fine', name: 'B', g: 0 }); p.got.shade_common = t0;
+  T.ok(!at('gild', 'rare').have && at('gild', 'rare').egg && !at('glow', 'fine').have && at('glow', 'fine').egg, 'an egg in the basket or a nest is not an owned pet');
+  T.ok(at('bloom', 'fine').have && !at('bloom', 'fine').egg, 'a hatched pet is');
+  T.ok([['gild', 'rare'], ['bloom', 'fine'], ['shade', 'common'], ['frost', 'common']].map(([k, r]) => L.eggNeed(s, { k, r })).join() === 'need,have,grown,', 'eggs say whether the Pet Log still needs them');
+  L.hatchEgg(s, 'e2', 'Neo', t0 + 1); T.ok(at('glow', 'fine').have && !at('glow', 'fine').egg, 'hatching counts it'); }
 // Kyvia, 25 Dec 2026: the Longest Night's Frost egg was lost for good when the festival was claimed with a full basket or
 // below hero level 10 (after a New Playthrough). It waits now, comes once, and saves that already lost it get it back.
 { const now = Date.UTC(2026, 11, 25, 12), frost = s => [...s.pets.eggs, ...s.pets.nest, ...s.pets.list].filter(x => x.k === 'frost').length;
