@@ -23,6 +23,9 @@ const mk = L => { const s = L.newState(); s.kindling = 22; L.startGame(s, 'multi
     T.ok(sch === 'light,light,light,light,dark,dark,dark,dark', `${size}: panels are parchment, buttons and the fight stay dark (${sch})`);
     const hit = await pg.evaluate(() => ['#prev', '#next', '#btn-map'].filter(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].some(y => !e.contains(document.elementFromPoint(r.left + r.width / 2, y))); })); T.ok(!hit.length, `${size}: the frame covers no header button (${hit})`);
     await at('fight', async () => {}); await at('party', () => tab('party')); await at('camp', () => pg.click('#tab-party [data-pv=camp]'));
+    const seg = await pg.evaluate(() => { const g = [...document.querySelectorAll('.cbseg')].find(x => x.offsetWidth), b = [...g.children].map(x => x.getBoundingClientRect()), f = g.getBoundingClientRect();
+      return { n: b.length, w: [...g.children].every(x => { const c = getComputedStyle(x); return c.borderTopWidth === '1px' && c.borderLeftWidth === '1px' && c.borderRightWidth === '0px'; }), edge: b.filter(r => r.right < f.right - 2 && !b.some(o => o !== r && Math.abs(o.top - r.top) < 2 && Math.abs(o.left - r.right) < 1.5)).length }; });
+    T.ok(seg.n > 3 && seg.w && !seg.edge, `${size}: the lines between the camp buttons meet (${JSON.stringify(seg)})`);
     await at('gear', () => tab('gear')); await at('pack', () => pg.click('#tab-gear .subseg [data-v=pack]')); await at('item', () => pg.locator('#invgrid [data-item]').first().click()); await clear(pg);
     await at('skills', () => tab('rekindle')); await at('web', () => pg.click('#tab-rekindle .subseg button:nth-child(2)')); await at('rekindle', () => pg.click('#tab-rekindle .subseg button:nth-child(3)'));
     await at('town', () => town()); for (const t of ['dash', 'market', 'guild', 'ring', 'codex']) await at(t, () => town(t));

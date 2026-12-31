@@ -17,6 +17,7 @@ Look only: nothing moved, no rules changed, no server step.
 - A text color the game hands over goes in as `style="--ic:#hex"`, never `style="color:#hex"`, so it can turn to ink.
 - Browsers without `light-dark()` or relative colors (before Chrome 123, Safari 18, Firefox 128) skip both files and keep the v178 look.
 - Tests: `tests/ui/paper.ui.js` opens the main screens and measures how readable all text is (`tests/ui/contrast.js`). `CONTRAST=file node tests/ui/<any>.ui.js` does the same on every screen that check opens.
+- Buttons that wrap to two rows in one frame (`.cbseg`, the camp buttons) draw their own top and left lines with a -1px margin, so the lines meet however they wrap (John's screenshot, 31 Dec 2026).
 - tests/ui/clock.ui.js ("an answer 44 minutes late") fails off and on on main too.
 
 ## v206 (shipped 31 Dec 2026 UTC with the rooms, PR #249): better alliance sets (Kyvia; John picked "Build it with the trade")
@@ -27,7 +28,7 @@ Look only: nothing moved, no rules changed, no server step.
 - Trade: `asetTrade(s, region, slot)` takes `ASET_TRADE` (25) spares, lowest item level first, for one region piece from floor 311 on whose guardian was reached (`asetOffers`). Not spare: worn, locked, upgraded, in a loadout, tier X enchant. Opened from any alliance piece's card (`tradeModal`).
 - Measured on guardians, floors 320 to 400, everyone in the region set = 100: before, a hero in Roadworn did 79 damage at floor 320, and the set did nothing on a Tank or Healer companion. After: 105 damage and 110 to 118 survival on a Tank or Healer companion; 85 to 98 damage on the hero, so a damage region set stays better there. A healing party buff made no measurable difference, so there is none. The trade makes a full region set take about 25% fewer guardians (Nexus expedition pieces not counted).
 - `mergeKey` now includes `aset`: pieces of two alliances could merge before.
-- Server: `infra/deploy/v206/server.sh` (save Lambda, Hall of Fame gear rating counts `aset` at 22%). NOT RUN, John's CloudShell. It contains v193's rank check too, so it replaces `v193/ranks.sh` if that was never run. Before or after the game ships.
+- Server: `infra/deploy/v206/server.sh` (save Lambda, Hall of Fame gear rating counts `aset` at 22%). John said he ran it 31 Dec 2026 04:48 UTC (output not seen). It contains v193's rank check too, so it replaces `v193/ranks.sh`. Before or after the game ships.
 - Tests: tests/allyset.test.js, tests/ui/allytrade.ui.js.
 
 ## Hotfix 31 Dec 2026 UTC: camp tip and feat count (Kyvia, Discord)
@@ -289,7 +290,7 @@ John: "a thing that levels on its own... gear you equip for it... a tackle box..
 
 - `npFoeText` stopped at floor 150, so NP+3 said x22 health; monsters keep growing to x40 at floor 300 and x52 at 400 (damage x8.1, x13.8, x17.5). The Skills panel and the start window now give floors 1, 150 and 400; the Guide still said +25% per tier (the rule before v125) and now gives the real numbers; the wiki has a table for all ten tiers. Text only: the scaling itself did not change.
 - Why NP+3 felt like a wall: a tier started before 4 Dec (`npEarly`, Kyvia's NP+2) has no NP+ scaling past floor 150, so floor 300 went from x1 to x40 health while 15k to 25k Embers is about x1.7 damage.
-- Chat starred the "rape" inside "scrape". `OKW` in infra/chat/index.js lists everyday words to leave alone; add new ones there. Server only: John runs infra/deploy/chat-words/server.sh in CloudShell (NOT RUN yet). Mail notes (infra/lambda/mail.js) use the same rule and are not changed.
+- Chat starred the "rape" inside "scrape". `OKW` in infra/chat/index.js lists everyday words to leave alone; add new ones there. Server only: infra/deploy/chat-words/server.sh, RUN by John 31 Dec 2026 23:22 UTC. Mail notes (infra/lambda/mail.js) use the same rule and are not changed.
 - No patch note. Tests: tests/nptext.test.js, tests/ui/npkeep.ui.js, infra/test/chatwords.test.js.
 
 ## Hotfix after v190: alliance Legendary sets drop and show their odds (Kyvia, 28 Dec 2026)
@@ -468,7 +469,7 @@ Bug fixes (John, 6 Dec 2026: "dont wait for my ok... just respond if you can fix
 John, 27 Nov 2026 17:14 UTC, after v142: "no more game updates outside of QoL and bug patches." Until he lifts it:
 - Build only quality-of-life changes (layout, wording, readability, phone fixes, small conveniences) and bug or exploit fixes. No new systems, classes, modes, currencies, rewards or balance changes; bring any of those to John as a proposal instead of building them.
 - Discord asks: cosmetic and visual fixes still go in without asking; feature requests are logged for after the freeze.
-- Docs, wiki, Guide, roadmap and itch.io text are kept current through the latest release (last full pass: 27 Nov 2026, through v142; itch.io through v152 on 1 Dec 2026).
+- Docs, wiki, Guide, roadmap and itch.io text are kept current through the latest release (last full pass: 27 Nov 2026, through v142; itch.io through v207 on 31 Dec 2026: page text, 5 new screenshots and devlog 1947630; 133 views, 66 plays, 0 ratings just before).
 - Roadmap (John, 6 Dec 2026): every act is open, so the Guide's Roadmap tab is now one short "Coming next" card (same `ROADMAP` array, one entry, no act track; wiki page /wiki/roadmap/ titled Coming next). Keep it to what is still on the way, spoiler-free. Test tests/ui/comingnext.ui.js.
 
 ## Where the code lives

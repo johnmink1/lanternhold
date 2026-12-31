@@ -1,4 +1,4 @@
-/* lh-build 202612312318 */
+/* lh-build 202612312326 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3635,6 +3635,8 @@ body.layedit #tab-party :is(.formhead,.ftips,.flogbox){display:block!important}
 #tab-party #seats .seat.open .minirow{display:flex;gap:5px;margin-top:6px}
 #tab-party #seats .seat.empty{grid-template-columns:44px minmax(0,1fr);cursor:default}
 .cbseg{display:flex;flex-wrap:wrap}.cbseg button{flex:1 1 30%;min-height:38px}
+/* The camp buttons sit in two rows: each cell draws its own top and left line and the frame clips the outer ones, so the lines always meet. */
+.cbseg button,.cbseg button:last-child{border:solid var(--line2);border-width:1px 0 0 1px;margin:-1px 0 0 -1px}
 .campbar,.seat.bench,.growcard{background:linear-gradient(#33261d,#261b15);border-color:#6b4c26}
 
 #tab-gear:not([hidden]){display:flex;flex-direction:column}#tab-gear>*{flex:none;max-width:100%}#tab-gear #gearcamp{order:4}#tab-gear #loadouts{order:5}
