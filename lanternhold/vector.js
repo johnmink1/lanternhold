@@ -1,4 +1,4 @@
-/* lh-build 202612301914 */
+/* lh-build 202612301944 */
 /* Lanternhold illustrated sprites. Each sprite is drawn as layered SVG (outline, shading, rim light, detail),
    tinted per companion or biome, rendered once to an image and then drawn on the arena canvas. */
 (function (root) {
@@ -146,6 +146,94 @@
         L_('M-12 -10 Q-6 -15 0 -16', '#ffffff', 1.2, ' opacity=".6"'), 'translate(86 94)'),
       // shield hand
       Eo(80, 92, 5, 4.5, plateD),
+    ].join('');
+  } };
+
+  // v199 Ranger (Sigil class): forest leathers, a hooded short cloak, a drawn longbow with a nocked arrow, quiver on the back.
+  ART.ranger = { w: 120, h: 160, draw(c) { return G(ART.ranger.body(c), 'translate(3 8) scale(0.95)'); }, body(c) {
+    const jerk = c.mat('#5f7a3a'), jerkD = c.t('#2c3d1e'), cloak = c.lg([lit(c.t('#3f5a34'), 0.08), c.t('#1d2c1a')], 0, 0, 1, 1), hood = c.mat('#466238');
+    const leather = c.lg(['#8a5c36', '#4a2e1a'], 0, 0, 0, 1), dark = c.lg(['#4a3424', '#22160e']), brass = c.lg(['#ffe3a0', '#c99a3a', '#7a5a1a']);
+    const skin = c.lg([SK.light, SK.mid], 0, 0, 1, 1), wood = c.lg(['#d29a5a', '#8a5a30', '#4e3018'], 0, 0, 1, 0), steel = c.lg(['#ffffff', '#c6d1dc', '#6a7889'], 0, 0, 1, 0);
+    const fletch = (x, y, k) => G(L_('M0 0 V16', OUT, 3.4) + L_('M0 0 V16', '#d8b07a', 1.6) + P('M0 -8 L4.4 -3 L4 5 L0 2 L-4 5 L-4.4 -3Z', k, ' stroke-width="1.6"'), 'translate(' + x + ' ' + y + ') rotate(-20)');
+    return [
+      // quiver on the back, three arrows showing
+      fletch(26, 48, '#e8e2d0'), fletch(33, 44, '#d8553a'), fletch(39, 47, '#e8e2d0'),
+      G(P('M-8 0 H8 L6.5 40 Q0 44 -6.5 40Z', leather) + P('M-9 -2 H9 V5 H-9Z', brass, ' stroke-width="1.8"') + L_('M-6 26 H6', '#e8c48a', 1.2), 'translate(36 58) rotate(-20)'),
+      // short cloak
+      P('M42 64 Q26 92 28 126 Q38 132 46 126 L50 134 L58 124 L60 70Z', cloak), L_('M37 90 Q33 108 34 124', '#a9d46a', 1, ' opacity=".35"'),
+      // legs, a wide steady stance
+      P('M46 110 L58 112 L52 140 L40 138Z', jerkD), P('M62 112 L74 110 L82 138 L70 140Z', c.lg(['#6a5236', '#3e2c1a'], 0, 0, 1, 1)),
+      P('M36 132 H53 Q55 148 53 155 H31 Q31 146 36 140Z', leather), P('M67 132 H83 Q90 144 91 155 H69 Q67 148 67 132Z', leather),
+      P('M35 132 H54 V137 H35Z', '#3a2416', ' stroke-width="1.6"'), P('M66 132 H85 V137 H66Z', '#3a2416', ' stroke-width="1.6"'),
+      L_('M37 143 H52 M70 143 H86', '#e8c48a', 1),
+      // jerkin with a split skirt
+      P('M42 68 Q59 60 77 68 L79 104 L84 124 L68 120 L60 112 L52 121 L37 124 L41 104Z', jerk),
+      Pn('M62 64 Q72 65 77 68 L79 104 L84 124 L68 120 L62 113Z', jerkD, ' opacity=".4"'),
+      L_('M59 68 V100', '#20301a', 1.4), L_('M55 74 L63 78 M55 81 L63 85 M55 88 L63 92', '#e8c48a', 1.3),
+      // quiver strap and belt
+      L_('M44 70 L77 100', OUT, 6.4), L_('M44 70 L77 100', '#8a5a34', 3.8), C(61, 85.5, 2.6, brass, ' stroke="' + OUT + '" stroke-width="1.2"'),
+      P('M40 101 H80 V108 H40Z', dark), P('M56 100 H65 V109 H56Z', brass), P('M68 107 H78 V118 Q73 121 68 118Z', leather, ' stroke-width="1.8"'),
+      // longbow held out in front, string drawn back to the cheek
+      L_('M88 24 L62 63 L88 128', '#f4efe0', 1.5),
+      L_('M88 23 Q112 48 109 76 Q112 104 88 129', OUT, 8.4), L_('M88 23 Q112 48 109 76 Q112 104 88 129', wood, 5), L_('M91 28 Q108 50 107 72', '#ffe0a8', 1.1, ' opacity=".7"'),
+      L_('M109 66 V86', '#3a2416', 6.4), L_('M108 68 V84', '#7a5030', 3), C(88, 23, 2.8, brass, ' stroke="' + OUT + '" stroke-width="1.4"'), C(88, 129, 2.8, brass, ' stroke="' + OUT + '" stroke-width="1.4"'),
+      // nocked arrow
+      L_('M60 63 L112 75', OUT, 4), L_('M60 63 L112 75', '#e0b47a', 2), P('M110 70 L120 77 L108.6 79.4Z', steel, ' stroke-width="1.6"'), P('M58 58 L68 62 L66.6 67 L56 65.6Z', '#d8553a', ' stroke-width="1.4"'),
+      // bow arm
+      P('M72 68 Q86 66 102 72 L101 81 Q86 80 73 82Z', jerk), P('M88 67 L101 71 L100 82 L87 80Z', leather, ' stroke-width="1.8"'), L_('M92 69 L91 80 M96 70 L95 81', '#e8c48a', 1), Eo(106, 76, 5, 5, skin),
+      // draw arm, elbow back
+      P('M44 68 Q28 66 23 74 Q24 82 34 82 L58 70 L55 60Z', jerk), Eo(60, 64, 5, 4.6, skin), P('M43 58 Q32 60 31 70 Q40 76 50 72Z', leather), L_('M35 66 Q40 62 46 62', '#e8c48a', 1.1),
+      // hood, brass clasp
+      P('M38 52 Q34 16 60 9 Q84 14 82 46 Q82 58 76 64 Q60 72 44 64 Q38 60 38 52Z', hood),
+      Pn('M68 13 Q84 24 82 48 Q81 60 72 65 Q78 40 68 13Z', '#000000', ' opacity=".28"'), L_('M42 48 Q41 24 60 14', '#ffffff', 1.3, ' opacity=".28"'),
+      P('M47 44 Q47 27 61 25 Q75 27 75 43 Q74 57 61 61 Q48 57 47 44Z', skin),
+      Pn('M47 42 Q49 26 61 25 Q74 26 75 40 Q69 32 60 35 Q51 34 47 42Z', c.lg(['#a8622e', '#6a3818'])),
+      E(56, 44, 2, 2.6, '#2a2018'), E(68, 44, 2, 2.6, '#2a2018'), C(56.7, 43, 0.7, '#ffffff'), C(68.7, 43, 0.7, '#ffffff'),
+      L_('M52.5 39.5 L58.5 40.5 M65.5 40.5 L71.5 39.5', '#6a3818', 1.4), L_('M59 53 Q62.5 55 66 53', '#9a4a3a', 1.4),
+      P('M59 9 Q56 -4 45 -7 Q47 6 56 13Z', c.lg(['#ff8a6a', '#c8402a']), ' stroke-width="1.8"'), L_('M57 9 Q54 0 48 -4', '#ffd0b8', 1),
+      C(60, 67, 3.6, brass, ' stroke="' + OUT + '" stroke-width="1.4"'),
+    ].join('');
+  } };
+
+  // v199 Bard (Sigil class): plum doublet with puffed sleeves, a wide feathered hat, playing a lute; a few notes in the air.
+  ART.bard = { w: 120, h: 160, draw(c) { return G(ART.bard.body(c), 'translate(3 8) scale(0.95)'); }, body(c) {
+    const coat = c.mat('#b0406e'), coatD = c.t('#5e1c3c'), gold = c.lg(['#fff4c4', '#f5c242', '#a87418'], 0, 0, 1, 1), cream = c.lg(['#fffaf0', '#dccfb0']);
+    const cape = c.lg([lit(c.t('#2f5f7e'), 0.08), c.t('#16303f')], 0, 0, 1, 1), hose = c.lg(['#f0c860', '#a87a20'], 0, 0, 1, 1), hoseD = c.lg(['#4a7a98', '#234458'], 0, 0, 1, 1), boot = c.lg(['#8a5a34', '#432816'], 0, 0, 0, 1);
+    const skin = c.lg([SK.light, SK.mid], 0, 0, 1, 1), hair = c.lg(['#7a4a2a', '#3a2010']), lute = c.lg(['#f2b868', '#c07a34', '#7a4418'], 0, 0, 1, 1), neck = c.lg(['#6a4428', '#3a2416'], 0, 0, 1, 0);
+    const note = (x, y, k, z) => G(E(0, 0, 4, 3, k, ' stroke="' + OUT + '" stroke-width="1.3" transform="rotate(-20)"') + L_('M3.4 -1 V-14 Q8 -12 9 -7', OUT, 3.6) + L_('M3.4 -1 V-14 Q8 -12 9 -7', k, 1.8), 'translate(' + x + ' ' + y + ') scale(' + z + ')');
+    return [
+      // half cape
+      P('M40 66 Q22 98 26 134 Q40 142 52 132 L58 72Z', cape), L_('M33 92 Q30 112 31 130', '#9fd4ee', 1.1, ' opacity=".5"'),
+      // hose, one leg each colour, and turned-down boots
+      P('M45 108 L58 110 L55 138 L42 138Z', hoseD), P('M61 110 L74 108 L78 138 L65 138Z', hose),
+      P('M39 128 H57 Q58 146 56 155 H36 Q35 146 39 140Z', boot), P('M63 128 H81 Q86 144 87 155 H65 Q63 146 63 128Z', boot),
+      P('M37 126 H59 V133 H37Z', cream, ' stroke-width="1.8"'), P('M61 126 H83 V133 H61Z', cream, ' stroke-width="1.8"'),
+      // doublet, peplum and gold trim
+      P('M42 68 Q59 60 77 68 L77 98 L83 116 Q60 124 37 116 L42 98Z', coat), Pn('M62 64 Q72 65 77 68 L77 98 L83 116 Q74 119 64 120Z', coatD, ' opacity=".4"'),
+      L_('M38 114 Q60 122 82 114', gold, 2.4), L_('M59 70 V96', gold, 1.4), C(59, 76, 1.6, gold), C(59, 84, 1.6, gold), C(59, 92, 1.6, gold),
+      P('M41 97 H78 V103 H41Z', boot), P('M55 96 H64 V104 H55Z', gold),
+      // far arm up to the lute's neck
+      P('M74 68 Q88 66 92 76 Q92 86 82 86 Q74 82 72 76Z', coat), L_('M80 69 Q84 76 82 85', '#ff9fc4', 1.6, ' opacity=".7"'), P('M84 78 L96 68 L101 75 L90 86Z', cream, ' stroke-width="1.8"'),
+      // the lute: a round body, a long neck and pegs
+      G(P('M-3.4 -58 H3.4 V-14 H-3.4Z', neck) + P('M-4 -58 L-5 -74 L5 -74 L4 -58Z', neck) + L_('M-8 -70 H-5 M-8 -64 H-5 M5 -70 H8 M5 -64 H8', '#f5c242', 3) +
+        P('M0 -22 Q17 -14 18 6 Q17 24 0 25 Q-17 24 -18 6 Q-17 -14 0 -22Z', lute) + L_('M-13 -2 Q-11 -12 -4 -16', '#fff0d0', 1.6, ' opacity=".8"') +
+        C(0, 1, 6.4, '#3a2010', ' stroke="#f5c242" stroke-width="1.8"') + P('M-8 14 H8 V17.6 H-8Z', '#4a2a16', ' stroke-width="1.2"') + L_('M-2 -72 V15 M0 -72 V15 M2 -72 V15', '#fff6e0', 0.7), 'translate(59 99) rotate(48)'),
+      Eo(95, 70, 5, 4.8, skin),
+      // near arm strumming across the strings
+      P('M44 66 Q30 68 27 80 Q30 92 40 90 Q48 84 50 74Z', coat), L_('M37 69 Q33 78 36 89 M44 68 Q41 78 43 86', '#ff9fc4', 1.6, ' opacity=".7"'), P('M31 86 L41 90 L56 100 L52 107 L34 98Z', cream, ' stroke-width="1.8"'), Eo(58, 103, 5.2, 4.8, skin),
+      // ruff collar
+      P('M43 64 L48 60 L53 64 L59 60 L65 64 L71 60 L76 64 L73 72 Q59 77 46 72Z', cream, ' stroke-width="1.8"'),
+      // hair and face
+      P('M42 38 Q40 58 47 63 Q43 48 50 38Z', hair), P('M77 38 Q79 58 72 63 Q76 48 70 38Z', hair),
+      P('M46 40 Q46 26 60 25 Q74 26 74 40 Q74 57 60 62 Q46 57 46 40Z', skin),
+      E(54.5, 42, 2, 2.6, '#2a2018'), E(66.5, 42, 2, 2.6, '#2a2018'), C(55.2, 41, 0.7, '#ffffff'), C(67.2, 41, 0.7, '#ffffff'),
+      L_('M51 37 Q54.5 35 57.5 37 M63.5 37 Q66.5 35 70 37', '#3a2010', 1.3), P('M54.5 50 Q61 56.5 67 50 Q61 52.5 54.5 50Z', '#a83a3a', ' stroke-width="1.1"'),
+      E(50.5, 48, 3, 1.8, '#ff8a7a', ' opacity=".4"'), E(70, 48, 3, 1.8, '#ff8a7a', ' opacity=".4"'), P('M59 57.5 L61 63 L63 57.5Z', hair, ' stroke-width="1"'),
+      // wide hat, gold band and a long feather
+      P('M30 32 Q44 22 60 22 Q80 22 92 26 Q88 36 74 34 Q58 30 44 36 Q34 38 30 32Z', coat), P('M43 27 Q42 9 58 6 Q76 6 77 25 Q60 20 43 27Z', coat), L_('M43 26 Q60 19 77 24', gold, 3),
+      L_('M47 21 Q48 12 57 10', '#ffc0d8', 1.4, ' opacity=".7"'),
+      P('M46 24 Q30 14 20 -2 Q34 -4 44 6 Q50 14 50 23Z', c.lg(['#e8fbff', '#7ad0e8', '#3a8aa8']), ' stroke-width="1.8"'), L_('M47 22 Q36 12 25 1', '#ffffff', 1.1), C(49, 23, 3, gold, ' stroke="' + OUT + '" stroke-width="1.3"'),
+      note(103, 38, '#ffd45a', 1), note(110, 100, '#ff9fc4', 0.85), note(14, 58, '#9fe0f4', 0.85),
     ].join('');
   } };
 
@@ -1747,7 +1835,7 @@
     [14, 26, 38, 50].map((x, i) => C(x + 4, 54 + (i % 3 ? 3 : 1), 3.2, ['#f2c14e', '#5ac07a', '#6ab8f0', '#f2c14e'][i], ' stroke="#0b0d14" stroke-width="1"')).join('') + C(35, 78, 5, '#f2c14e', ' stroke="#0b0d14" stroke-width="1.4"') + L_('M32 79 H38', '#5a3a10', 1.2));
 
   // Festive wear, drawn over (or behind) a hero in any outfit. head: [x, brim y, scale, top of head]; neck: [x, y, scale].
-  const WEAR_AT = { tank: [59, 27, 1, 12, 59, 68], paladin: [59, 25, 0.95, 10, 59, 68], healer: [59, 31, 1.12, 14, 59, 71], rogue: [61, 30, 1.18, 12, 61, 70], mage: [59.4, 38, 0.92, 30, 59, 72], necro: [59, 30, 1.18, 10, 59, 72] };
+  const WEAR_AT = { tank: [59, 27, 1, 12, 59, 68], paladin: [59, 25, 0.95, 10, 59, 68], ranger: [60, 34.6, 1.1, 18.5, 60, 73.5], bard: [60, 31.8, 1, 15.6, 59, 73.5], healer: [59, 31, 1.12, 14, 59, 71], rogue: [61, 30, 1.18, 12, 61, 70], mage: [59.4, 38, 0.92, 30, 59, 72], necro: [59, 30, 1.18, 10, 59, 72] };
   const bell = (c, x, y, r) => Eo(x, y, r, r, c.rg([['#fff6c8', 1], ['#f2c14e', 1], ['#a8761e', 1]], 0.35, 0.3, 0.8), ' stroke-width="1.3"') + L_('M' + (x - r * 0.6) + ' ' + (y + r * 0.25) + ' H' + (x + r * 0.6), '#5a3a10', 1.1);
   const star5 = (r, q) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * (q || 0.45) : r; d += (i ? 'L' : 'M') + (Math.cos(a) * k).toFixed(1) + ' ' + (Math.sin(a) * k).toFixed(1); } return d + 'Z'; };
   const furM = c => c.lg(['#ffffff', '#eef2f8', '#b4c0d0'], 0, 0, 0, 1), redM = c => c.lg(['#f4584c', '#c82a24', '#8a1816']);
@@ -1773,7 +1861,7 @@
     nose: { at: 'face', d: c => C(0, 0, 9, '#ff4a3a', ' opacity=".5" filter="' + c.glowF(2.6) + '"') + Eo(0, 0, 4.4, 4.2, c.rg([['#ffb0a4', 1], ['#f03a30', 1], ['#a8181a', 1]], 0.35, 0.3, 0.75), ' stroke-width="1.3"') + C(-1.4, -1.4, 1.1, '#ffffff') },
     ginger: { at: 'back', d: c => { const g = c.lg(['#e0a060', '#b87434', '#7a4418']); return G(P('M0 -40 L34 -14 L30 34 Q0 52 -30 34 L-34 -14Z', g) + L_('M-29 -11 L0 -33 L29 -11 M-26 30 Q0 45 26 30', '#fff4e6', 3) + L_('M-29 -9 l4 6 l-5 6 l5 6 l-4 6 l5 6 l-3 6 M29 -9 l-4 6 l5 6 l-5 6 l4 6 l-5 6 l3 6', '#fff4e6', 2.2) + C(-24, -20, 3.4, '#e0342c', ' stroke="' + OUT + '" stroke-width="1"') + C(24, -20, 3.4, '#3a9a5a', ' stroke="' + OUT + '" stroke-width="1"') + C(0, -34, 3.6, '#f2c14e', ' stroke="' + OUT + '" stroke-width="1"'), 'translate(48 92) rotate(-14) scale(1.2)'); } },
   });
-  const NOSE_AT = { tank: [64, 42], paladin: [63, 41], healer: [61, 47], rogue: [63, 45], mage: [59.5, 55], necro: [60, 53] };
+  const NOSE_AT = { tank: [64, 42], paladin: [63, 41], ranger: [61.9, 54], bard: [61, 52], healer: [61, 47], rogue: [63, 45], mage: [59.5, 55], necro: [60, 53] };
   ART.pet_snow = PF(c => { const sn = snowMat(c), bl = c.lg(['#5ab0e0', '#2a6a9a']); return [E(50, 96, 28, 3.4, '#000', ' opacity=".4"'), P('M22 74 Q8 70 10 56 Q18 58 28 66Z', sn, ' stroke-width="1.8"'), Eo(48, 76, 29, 19, sn), Eo(34, 92, 7, 5, sn, ' stroke-width="1.8"'), Eo(62, 92, 7, 5, sn, ' stroke-width="1.8"'),
     P('M36 34 Q24 26 24 44 Q28 54 40 48Z', sn, ' stroke-width="2"'), P('M76 32 Q90 26 88 44 Q82 54 72 46Z', sn, ' stroke-width="2"'), Eo(57, 44, 25, 22, sn), P('M38 60 Q58 70 78 58 L79 65 Q58 77 37 67Z', bl, ' stroke-width="1.8"'), P('M42 66 L37 82 L46 84 L50 69Z', bl, ' stroke-width="1.8"'),
     P('M36 30 Q38 16 57 15 Q76 16 77 30 Q56 22 36 30Z', bl, ' stroke-width="2"'), C(57, 13, 4.6, '#ffffff', ' stroke="' + OUT + '" stroke-width="1.6"'), petEye(c, 50, 42, 5.6, '#2a5a8a'), petEye(c, 70, 42, 5.6, '#2a5a8a'), P('M59 48 L74 52 L59 54Z', c.lg(['#ffb35a', '#d8641a']), ' stroke-width="1.4"'), L_('M52 58 Q58 62 65 58', '#141824', 1.6), C(46, 78, 2, '#141824'), C(56, 80, 2, '#141824')].join(''); });
@@ -1890,6 +1978,19 @@
       P('M18 8 H22 V50 H18Z', gold(g), 1.4) + C(36, 28, 10, halo(g), 0) + P('M36 18 L42 28 L36 38 L30 28Z', gem(g), 1.6) + P('M48 24 H54 V34 H48Z', gold(g), 1.6),
     orb: g => C(32, 25, 17, halo(g), 0) + P('M20 52 Q32 44 44 52 L46 58 H18Z', gold(g)) + L('M22 46 Q18 36 24 30 M42 46 Q46 36 40 30 M32 44 V40', '#a87418', 2.4) +
       C(32, 26, 13, gem(g)) + Pn('M24 20 Q28 14 35 15', 'none', ' stroke="#ffffff" stroke-width="2.4" opacity=".85" stroke-linecap="round"') + C(30, 30, 2, '#ffffff', 0),
+    // v199: Ranger and Bard
+    bow: g => L('M20 6 L20 58', '#f4efe0', 1.6) + P('M20 5 Q48 14 48 32 Q48 50 20 59', 'none', 8.6) + L('M20 5 Q48 14 48 32 Q48 50 20 59', '#8a5a2e', 5) + L('M22 8 Q45 16 46.4 30', '#e0b070', 1.4) +
+      P('M44 25 H52 V39 H44Z', leather(g), 1.8) + C(20, 5, 3, gold(g), 1.5) + C(20, 59, 3, gold(g), 1.5) + C(48, 32, 3, gem(g), 1.3) + L('M8 32 H56', K, 4) + L('M8 32 H56', '#e8c48a', 1.8) + P('M55 27 L63 32 L55 37Z', steel(g), 1.6) + P('M4 27 L12 29 V35 L4 37 L7 32Z', gem(g), 1.4),
+    crossbow: g => diag(P('M29 12 H35 L37 60 H27Z', wood(g)) + P('M8 26 Q18 10 32 10 Q46 10 56 26 L52 28 Q44 17 32 17 Q20 17 12 28Z', steel(g)) + L('M10 27 L32 36 L54 27', '#f4efe0', 1.6) + P('M32 0 L36 8 H28Z', steel(g), 1.6) + L('M32 8 V34', '#e8c48a', 2) +
+      P('M27 34 H37 V39 H27Z', gold(g), 1.5) + L('M37 46 Q42 48 40 53', '#f5c242', 2) + C(32, 52, 3, gem(g), 1.3)),
+    quiver: g => `<g transform="rotate(16 32 32)">` + [[24, 0], [32, -3], [40, 0]].map(([x, y]) => L(`M${x} ${y + 6} V22`, K, 4) + L(`M${x} ${y + 6} V22`, '#e8c48a', 2) + P(`M${x} ${y} L${x + 4.4} ${y + 5} V${y + 13} L${x} ${y + 10} L${x - 4.4} ${y + 13} V${y + 5}Z`, gem(g), 1.5)).join('') +
+      P('M18 18 H46 L42 58 Q32 63 22 58Z', leather(g)) + P('M16 16 H48 V24 H16Z', gold(g), 1.8) + P('M20 42 H44 L43.4 48 H20.6Z', '#3a2414', 1.5) + C(32, 33, 3.6, gem(g), 1.4) + `</g>`,
+    lute: g => diag(P('M29.5 2 H34.5 V32 H29.5Z', wood(g), 1.8) + P('M28 -4 H36 L35 7 H29Z', wood(g), 1.8) + L('M25 -1 H28 M25 4 H28 M36 -1 H39 M36 4 H39', '#f5c242', 2.6) + P('M32 24 Q47 31 48 45 Q47 60 32 61 Q17 60 16 45 Q17 31 32 24Z', leather(g)) +
+      L('M20 41 Q22 33 28 30', '#ffe0b0', 1.8, ' opacity=".8"') + C(32, 42, 5.6, '#1d120a', 1.6) + C(32, 42, 2.4, gem(g), 0) + P('M25 52 H39 V55 H25Z', gold(g), 1.2) + L('M30.6 0 V53 M33.4 0 V53', '#fff6e0', .8)),
+    drum: g => P('M10 22 L14 52 Q32 62 50 52 L54 22Z', cloth(g)) + L('M12 26 L22 55 L30 30 L40 57 L46 30 L52 48', '#efe6cf', 1.8) + `<ellipse cx="32" cy="21" rx="22" ry="9" fill="#f4ead0" stroke="${K}" stroke-width="2.4"/>` + L('M16 19 Q32 12 48 19', '#ffffff', 1.4) +
+      L('M10.5 25 Q32 41 53.5 25', gold(g), 3) + L('M14 51 Q32 61 50 51', gold(g), 3) + L('M40 18 L58 4', K, 5) + L('M40 18 L58 4', '#b07a44', 2.6) + C(39, 18.6, 3.4, '#efe6cf', 1.5) + C(32, 45, 3.6, gem(g), 1.4),
+    songbook: g => P('M6 14 Q20 8 32 15 Q44 8 58 14 V52 Q44 47 32 54 Q20 47 6 52Z', cloth(g)) + P('M10 14 Q22 9 32 17 V50 Q22 43 10 47Z', '#f4ead0', 1.5) + P('M54 14 Q42 9 32 17 V50 Q42 43 54 47Z', '#efe2c0', 1.5) +
+      L('M14 21 Q22 18 29 23 M14 27 Q22 24 29 29 M14 33 Q22 30 29 35 M50 21 Q42 18 35 23 M50 27 Q42 24 35 29 M50 33 Q42 30 35 35', '#8a6a44', 1) + C(19, 33, 2.4, '#3a2010', 0) + L('M21 33 V22 L26 24', '#3a2010', 1.4) + C(41, 36, 2.4, '#3a2010', 0) + L('M43 36 V25 L48 23', '#3a2010', 1.4) + P('M29 50 L32 47 L35 50 V62 L32 58 L29 62Z', gem(g), 1.4),
     // armour by weight
     helm: g => P('M14 30 Q14 8 32 8 Q50 8 50 30 V50 Q50 54 46 54 H18 Q14 54 14 50Z', steel(g)) + P('M20 30 H44 V35 H20Z', '#1a2030', 1.6) + L('M32 36 V52 M26 40 V48 M38 40 V48', '#2a3440', 1.4) +
       L('M32 8 V28', '#ffffff', 1.4, ' opacity=".55"') + P('M29 2 Q32 -1 35 2 L34 9 H30Z', gem(g), 1.4),
@@ -1913,7 +2014,7 @@
     leggings: g => P('M19 8 H45 V18 L42 56 H34 L32 24 L30 56 H22 L19 18Z', cloth(g)) + P('M19 8 H45 V13 H19Z', gold(g), 1.4) + L('M22 50 H30 M34 50 H42', gold(g), 2) + C(32, 10.5, 1.8, gem(g), 1),
     slippers: g => P('M10 40 Q10 30 22 30 H34 Q40 30 46 36 Q56 40 56 48 Q56 54 48 54 H16 Q10 54 10 48Z', cloth(g)) + P('M10 48 H56 V54 Q56 56 52 56 H14 Q10 56 10 52Z', '#2a1a0c', 1.4) + L('M24 32 Q30 40 40 34', gold(g), 1.8) + C(52, 40, 3, gem(g), 1.3),
   };
-  const CLOTHS = { dawn: ['#e8d8a0', '#a8873a'], plate: ['#3a5fa8', '#22396b'], leather: ['#6b4a2a', '#3a2414'], cloth: ['#5aa04e', '#2e5a2c'], arcane: ['#c2552a', '#6a2414'], grave: ['#6c4aa8', '#2e1e52'] };
+  const CLOTHS = { dawn: ['#e8d8a0', '#a8873a'], wild: ['#7a9a4a', '#33481f'], motley: ['#c8527e', '#5e1c3c'], plate: ['#3a5fa8', '#22396b'], leather: ['#6b4a2a', '#3a2414'], cloth: ['#5aa04e', '#2e5a2c'], arcane: ['#c2552a', '#6a2414'], grave: ['#6c4aa8', '#2e1e52'] };
   function icon(type, rar, cl, size) {
     const g = defs(rar); const cc = CLOTHS[cl] || CLOTHS.plate;
     const inner = g.d.replace('CLOTHL', cc[0]).replace('CLOTHD', cc[1]) + ART[type](g.id);
@@ -1921,9 +2022,9 @@
   }
 
   const RAR2 = { common: '#9aa4ae', fine: '#4ade80', rare: '#60a5fa', epic: '#c084fc', set: '#34d399', goblin: '#f5c242', legend: '#f97316' };
-  const CL2 = { tank: 'plate', rogue: 'leather', healer: 'cloth', mage: 'arcane', necro: 'grave', paladin: 'dawn' };
-  const MAIN0 = { tank: 'mace', healer: 'staff', rogue: 'dagger', mage: 'wand', necro: 'scepter', paladin: 'mace' }, OFF0 = { tank: 'shield', healer: 'tome', rogue: 'parry', mage: 'orb', necro: 'tome', paladin: 'shield' };
-  const WEIGHT0 = { tank: 'plate', rogue: 'leather', paladin: 'plate' };
+  const CL2 = { tank: 'plate', rogue: 'leather', healer: 'cloth', mage: 'arcane', necro: 'grave', paladin: 'dawn', ranger: 'wild', bard: 'motley' };
+  const MAIN0 = { tank: 'mace', healer: 'staff', rogue: 'dagger', mage: 'wand', necro: 'scepter', paladin: 'mace', ranger: 'bow', bard: 'lute' }, OFF0 = { tank: 'shield', healer: 'tome', rogue: 'parry', mage: 'orb', necro: 'tome', paladin: 'shield', ranger: 'quiver', bard: 'songbook' };
+  const WEIGHT0 = { tank: 'plate', rogue: 'leather', paladin: 'plate', ranger: 'leather', bard: 'leather' };
   const ARMOR = { plate: { head: 'helm', chest: 'chest', robe: 'chest', legs: 'greaves', feet: 'sabaton' }, leather: { head: 'hood', chest: 'jerkin', robe: 'jerkin', legs: 'breeches', feet: 'boots' }, cloth: { head: 'circlet', chest: 'robe', robe: 'robe', legs: 'leggings', feet: 'slippers' } };
   function artOf(cls, slot, ty) {
     if (slot === 'ring') return 'ring'; if (slot === 'neck') return 'trinket';

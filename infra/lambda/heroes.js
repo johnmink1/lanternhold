@@ -17,8 +17,9 @@ async function trustedFloor(sub, had) {
   } catch (x) { console.log('trusted floor', x.name || x); return Math.max(FL_NEW, had || 0); }
 }
 const SIDE_NAME = { covenant: 'the Iron Covenant', radiant: 'the Radiant Ascendancy', tide: 'the Devouring Tide', mercy: 'the Mercy Corps', unsworn: 'the Unsworn' };
-const CLS_NAME = { tank: 'tank', healer: 'healer', rogue: 'rogue', mage: 'mage', necro: 'necromancer', paladin: 'paladin' };
-const CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin'];
+const CLS_NAME = { tank: 'tank', healer: 'healer', rogue: 'rogue', mage: 'mage', necro: 'necromancer', paladin: 'paladin', ranger: 'ranger', bard: 'bard' };
+const CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin', 'ranger', 'bard'];
+const PAID = ['paladin', 'ranger', 'bard'];
 const SIDES = ['covenant', 'radiant', 'tide', 'mercy', 'unsworn'];
 const BAD = /(fuck|shit|cunt|nigg|fag|rape|nazi|hitler|bitch|whore|dick|cock|puss|slut|porn|retard|jizz|dildo|penis|vagin|cumsh|cumsl)/i;
 // Short words that are rude alone but sit inside real names (Cumberland), so only whole words count (v125).
@@ -83,8 +84,8 @@ exports.handler = async (e) => {
     const name = String(b.name || '').trim();
     if (!/^[A-Za-z][A-Za-z '\-]{1,15}$/.test(name) || BAD.test(name.replace(/[^a-z]/gi, '')) || BADW.test(name)) return res(400, { error: 'name' });
     if (!CLS.includes(b.cls)) return res(400, { error: 'class' });
-    // v140 (John 27 Nov): the Paladin is bought once per account with Sigils; a hero shows as one only if the wallet owns it.
-    if (b.cls === 'paladin' && W) { const w = (await db.send(new GetItemCommand({ TableName: W, Key: { userId: { S: cl.sub } }, ProjectionExpression: '#o', ExpressionAttributeNames: { '#o': 'own' } }))).Item; if (!(w && w.own && w.own.SS.includes('c.paladin'))) return res(403, { error: 'paladin' }); }
+    // v140 (John 27 Nov): a Sigil class (Paladin; v199 Ranger and Bard) is bought once per account; a hero shows as one only if the wallet owns it.
+    if (PAID.includes(b.cls) && W) { const w = (await db.send(new GetItemCommand({ TableName: W, Key: { userId: { S: cl.sub } }, ProjectionExpression: '#o', ExpressionAttributeNames: { '#o': 'own' } }))).Item; if (!(w && w.own && w.own.SS.includes('c.' + b.cls))) return res(403, { error: b.cls }); }
     const cur = (await db.send(new GetItemCommand({ TableName: T, Key: { pid: { S: me } }, ProjectionExpression: '#n, fl', ExpressionAttributeNames: { '#n': 'name' } }))).Item;
     if (!(cur && cur.name && nkey(cur.name.S) === nkey(name)) && await nameTaken(name, [pidOf(cl.sub), pidOf(cl.sub + '#hc')])) return res(409, { error: 'taken' });
     const floor = Math.max(1, Math.min(100000, Math.floor(Number(b.floor) || 1), await trustedFloor(hc ? cl.sub + '#hc' : cl.sub, cur && cur.fl ? Number(cur.fl.N) : 0)));
