@@ -58,6 +58,16 @@ John set the two classes and that Sigils unlock them. John set the price too: 50
 - **Server:** `infra/deploy/v199/server.sh` (looks, heroes, hof, mail, market, arena). RUN by John, confirmed 31 Dec 2026 00:27 UTC (all six functions on the v199 code). It downloads from commit 7538b6f, so keep branch claude/project-thread-vfbx9z. The Hall of Fame function had been running the first v165 build until then.
 - Two weeks after it ships: how many players bought either, and where their floors and Ring win rates land.
 
+## v202 (built 30 Dec 2026): fight motion, light on the walls and fog (John, 30 Dec 2026, on the mockup: "all 3")
+
+- `lanternhold/look.js` (`window.LHLook`, `LOOK` in ui.js). Display only: no save, damage or timing. No library, no new pictures. Three switches in Settings, per device (`lh_look_motion`, `lh_look_light`, `lh_look_fog`), off at first for people who ask for reduced motion.
+- **Motion.** A move is a list of poses in `MOVES`, timed from the hit. `mAnim(id).act` is a hero's attack or ability, `.react` a hit taken; `foeAnim.act` is the monster's. The party's drawn attacks start 0.34 s early so there is time to wind up (they were always decoration; damage never waited on them). A special's wind-up runs on `foe.spAt`, so it lands when the rules say. A new special gets its pose from its kind in fx.js `MOVE` (ground slams, stream breathes, fall rears, strike lunges). Beaten monsters topple for 0.7 s (1.1 s for guardians), under the 0.75 s gap before the next one. Chests do not topple. `LOOK.quake` shakes the canvas element, not the drawing.
+- **Light.** `buildBackground(b, seed, hm)` also draws a grey height picture of the same stones; anything new added to that room should draw into `hm` too, and must never take an extra number from `r`. A WebGL shader lights it with two torches, the lantern (Wardrobe colour) and `HFX.lamps`: every `glow()` in fx.js is a light by itself. No WebGL, or a lost one: the old flat light. The Christmas Road keeps its own background, with no new light or fog.
+- **Fog.** One line per region in `AIR`: `[mist | smoke | motes, colour, thickness]`. A new region needs a line (the test checks). Fog in front of the fighters starts under the health bars.
+- **Slow devices.** `LOOK.pace`: over a second under about 27 frames a second gives up sharp light, then light, then fog, for that visit; only then do the hit effects thin out. A steady 30 keeps everything. Settings shows "Paused now".
+- Measured in the real game, frames a second, automatic pausing held off: computer 60 before, 60 with all three. Phone size without a graphics chip: 60 before; motion 60, fog 56, light 25 (60 when softened), all three 21. The same at a quarter of the speed: 30 before; motion 35, fog 18, light 11, all 8, and back to about 30 once light and fog have paused. No real phone was measured: check John's after it ships.
+- Tests: `SHOTS=dir node tests/ui/look.ui.js`. Mockup: project files motion-light-fog/.
+
 ## v198 (shipped 30 Dec 2026, PR #235, bundles the borrowed-hero hunger fix #234): new hit and spell effects (John, 30 Dec 2026: "i like that. lets implement it and use that going forward")
 
 House rule from John: every new class, ability, monster move or fight event gets an effect in this style. No plain specks or thin lines.

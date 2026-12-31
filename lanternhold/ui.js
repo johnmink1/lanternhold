@@ -1,4 +1,4 @@
-/* lh-build 202612310032 */
+/* lh-build 202612310101 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -235,8 +235,9 @@
   function mix(a, b, t) { const x = hexToRgb(a), y = hexToRgb(b); return 'rgb(' + x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',') + ')'; }
 
   function rrect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
-  function buildBackground(b, seed) {
-    const [c, x] = hiCanvas(), r = rngFrom(seed);
+  // hm: a second, grey picture of the same stones for look.js to light. It never takes a number from r, so the room looks the same.
+  function buildBackground(b, seed, hm) {
+    const [c, x] = hiCanvas(), r = rngFrom(seed), hx = hm && hm.x;
     const floorY = Math.round(H * 0.7);
     const wallA = b.bg[0], wallB = b.bg[1];
     // wall: a deep gradient, then stone blocks with their own light and mortar shadow
@@ -252,6 +253,7 @@
         x.fillStyle = 'rgba(0,0,0,0.55)'; rrect(x, bx + 0.9, by + 1.3, 16.6, 7.6, 1.6); x.fill();
         x.fillStyle = g; rrect(x, bx + 0.7, by + 0.7, 16.4, 7.4, 1.6); x.fill();
         x.fillStyle = 'rgba(255,255,255,0.07)'; x.fillRect(bx + 1.6, by + 1.1, 14.6, 0.6);
+        if (hm) { hm.stone(bx, by, 17, 8, 130); rrect(hx, bx + 0.7, by + 0.7, 16.4, 7.4, 1.6); hx.fill(); }
         if (r() < 0.18) { x.strokeStyle = 'rgba(0,0,0,0.45)'; x.lineWidth = 0.4; x.beginPath(); const cx = bx + 3 + r() * 10; x.moveTo(cx, by + 1.5); x.lineTo(cx + 1.5, by + 4); x.lineTo(cx + 0.5, by + 7); x.stroke(); }
         if (r() < 0.1) { x.fillStyle = mix(b.accent, wallB, 0.35); x.globalAlpha = 0.55; x.beginPath(); x.ellipse(bx + 4 + r() * 9, by + 7, 2 + r() * 3, 1, 0, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1; }
       }
@@ -266,14 +268,17 @@
     vg.addColorStop(0, mix(b.accent, '#000000', 0.55)); vg.addColorStop(0.45, '#07080d'); vg.addColorStop(1, '#020305');
     x.fillStyle = vg; x.beginPath(); x.moveTo(ax - aw / 2, floorY); x.lineTo(ax - aw / 2, top); x.arc(ax, top, aw / 2, Math.PI, 0); x.lineTo(ax + aw / 2, floorY); x.fill();
     for (let i = 0; i < 6; i++) { const sw = aw - 12 - i * 6, sy = floorY - 4 - i * 6.5; x.fillStyle = mix('#05060a', wallA, 0.18 + i * 0.05); rrect(x, ax - sw / 2, sy, sw, 2.6, 0.8); x.fill(); x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(ax - sw / 2, sy, sw, 0.5); }
+    if (hm) { hx.fillStyle = '#000'; hx.fillRect(ax - aw / 2 - 6, top, aw + 12, floorY - top); hx.beginPath(); hx.arc(ax, top, aw / 2 + 6, Math.PI, 0); hx.fill(); }
     const stones = 13;
     for (let i = 0; i <= stones; i++) {
       const a0 = Math.PI + (i / stones) * Math.PI, a1 = Math.PI + ((i + 1) / stones) * Math.PI; if (i === stones) break;
       const g = x.createLinearGradient(ax, top - aw / 2 - 6, ax, top + 8); g.addColorStop(0, mix(wallA, '#ffffff', 0.22)); g.addColorStop(1, mix(wallB, wallA, 0.45));
       x.fillStyle = g; x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 0.7;
       x.beginPath(); x.arc(ax, top, aw / 2 + 6, a0 + 0.01, a1 - 0.01); x.arc(ax, top, aw / 2, a1 - 0.01, a0 + 0.01, true); x.closePath(); x.fill(); x.stroke();
+      if (hm) { hm.stone(ax + Math.cos(a0) * 31 - 4, top + Math.sin(a0) * 31 - 4, 8, 8, 185); hx.beginPath(); hx.arc(ax, top, aw / 2 + 5.6, a0 + 0.03, a1 - 0.03); hx.arc(ax, top, aw / 2 + 0.4, a1 - 0.03, a0 + 0.03, true); hx.fill(); }
     }
-    [-1, 1].forEach(sd => { for (let j = 0; j < Math.ceil((floorY - top) / 9); j++) { const yy = top + j * 9, g = x.createLinearGradient(0, yy, 0, yy + 9); g.addColorStop(0, mix(wallA, '#ffffff', 0.16)); g.addColorStop(1, mix(wallB, wallA, 0.4)); x.fillStyle = g; x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 0.7; const sx = sd < 0 ? ax - aw / 2 - 6 : ax + aw / 2; rrect(x, sx, yy + 0.4, 6, Math.min(8.6, floorY - yy - 0.4), 1); x.fill(); x.stroke(); } });
+    [-1, 1].forEach(sd => { for (let j = 0; j < Math.ceil((floorY - top) / 9); j++) { const yy = top + j * 9, g = x.createLinearGradient(0, yy, 0, yy + 9); g.addColorStop(0, mix(wallA, '#ffffff', 0.16)); g.addColorStop(1, mix(wallB, wallA, 0.4)); x.fillStyle = g; x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 0.7; const sx = sd < 0 ? ax - aw / 2 - 6 : ax + aw / 2; rrect(x, sx, yy + 0.4, 6, Math.min(8.6, floorY - yy - 0.4), 1); x.fill(); x.stroke(); if (hm) { hm.stone(sx, yy, 6, 9, 185); hx.fillRect(sx + 0.3, yy + 0.7, 5.4, Math.max(0.5, Math.min(8, floorY - yy - 0.7))); } } });
+    if (hm) { hx.fillStyle = '#000'; hx.fillRect(0, floorY, W, H - floorY); }
     // floor: flagstones in perspective, lighter where the light falls
     const fg = x.createLinearGradient(0, floorY, 0, H); fg.addColorStop(0, mix(wallB, wallA, 0.5)); fg.addColorStop(1, mix(wallB, '#000000', 0.55));
     x.fillStyle = fg; x.fillRect(0, floorY, W, H - floorY);
@@ -285,6 +290,7 @@
         const g = x.createLinearGradient(0, y, 0, y + 7); g.addColorStop(0, mix(wallB, wallA, t + 0.12)); g.addColorStop(1, mix(wallB, wallA, t - 0.08));
         x.fillStyle = g; rrect(x, X + 0.6, y + 0.6, w - 1.2, 5.8, 1.2); x.fill();
         x.fillStyle = 'rgba(255,255,255,0.06)'; x.fillRect(X + 1.4, y + 0.9, w - 2.8, 0.5);
+        if (hm) { hm.stone(X, y, w, 7, 130); rrect(hx, X + 0.6, y + 0.6, w - 1.2, 5.8, 1.2); hx.fill(); }
       }
     }
     x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, floorY - 0.5, W, 1.5);
@@ -331,6 +337,11 @@
   const HFX = window.LHFx, fxFeet = p => ({ x: p.x + 12, y: p.y + 32 });
   const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
   HFX.on = fxWant();
+  // Fight motion, light on the walls and fog (look.js, v202): three switches per device, off for people who ask for less motion.
+  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow']];
+  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  const later = []; // attacks winding up: { t, f }, f runs when the blow lands
+  let room = null; // what look.js needs to light the room now on screen
   const fxLive = () => partyLayout().filter(p => !S.down[p.id]);
   const fxFoe = () => ({ x: foeAnim.cx || W * FOE_X, y: foeAnim.cy || H * 0.55, w: foeAnim.w || 48, h: foeAnim.h || 48 });
   // where a move comes from: the monster's front, upper half
@@ -371,6 +382,35 @@
     return order.map((id, i) => ({ id, x: front - i * 21, y: floorY - 30 + (i % 2 ? -5 : 1) }));
   }
 
+  // One party attack as it is drawn: a swing on the monster, or something thrown at it.
+  function blow(p) {
+    const m = L.memberById(p.id), foe = S.foe; if (!m || !foeAnim.cx) return;
+    mAnim(p.id).lunge = tAnim + 0.12;
+    if (m.cls === 'ranger' && !(foe && foe.wounded)) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES.ranger.color, arrow: 1 });
+    else if (HFX.live) { const f = fxFoe(), k = foe && foe.wounded ? 'light' : HFX.BOLT[m.cls]; if (k) HFX.bolt(p.x + 22, p.y + 10, f.x, f.y, k); else HFX.swing(f.x + (Math.random() - 0.5) * f.w * 0.4, f.y + (Math.random() - 0.5) * f.h * 0.4, L.CLASSES[m.cls].color); }
+    else if (foe && foe.wounded) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: '#7ee0a5' });
+    else if (m.cls === 'mage' || m.cls === 'necro' || m.cls === 'healer' || m.cls === 'bard') {
+      bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color });
+    } else {
+      slashes.push({ x: foeAnim.cx + (Math.random() - 0.5) * foeAnim.w * 0.5, y: foeAnim.cy + (Math.random() - 0.5) * foeAnim.h * 0.5, a: Math.random() * Math.PI, t: tAnim, c: L.CLASSES[m.cls].color });
+    }
+  }
+  // How a hero holds itself now: the attack or ability under way, a hit just taken, and slow breathing underneath.
+  function heroPose(p) {
+    const a = mAnim(p.id), o = LOOK.pose(); if (S.down[p.id]) return o;
+    if (a.act) LOOK.track(a.act.n, tAnim - a.act.at, o, a.act.reach); if (a.react) LOOK.track(a.react.n, tAnim - a.react.at, o);
+    const b = Math.sin(tAnim * 2.6 + p.x); o.sy *= 1 + b * 0.018; o.sx *= 1 - b * 0.012; return o;
+  }
+  const react = (id, n) => { mAnim(id).react = { n, at: tAnim }; };
+  // The same for the monster. A special move winds up with its own timer, so the blow lands when the rules say it does.
+  function foePose(foe, nowMs, age) {
+    const o = LOOK.pose(), act = foeAnim.act;
+    if (foe.spWind && foe.sp && foe.spAt > nowMs) LOOK.track(spPose(foe.sp), (nowMs - foe.spAt) / 1000, o, 1.5);
+    else if (act) LOOK.track(act.n, tAnim - act.at, o, act.reach);
+    LOOK.reel(o); if (age > 0.25 && age < 1) { const k = Math.exp((0.25 - age) * 9) * Math.cos((age - 0.25) * 26); o.sy *= 1 - 0.14 * k; o.sx *= 1 + 0.12 * k; } // lands on arrival
+    const b = Math.sin(tAnim * 2.4); o.sy *= 1 + b * 0.022; o.sx *= 1 - b * 0.014; return o;
+  }
+  const spKind = id => (HFX.MOVE[id] || ['strike'])[0], spPose = id => LOOK.SPECIAL[spKind(id)] || 'foeStrike';
   function drawParty(now) {
     const lay = partyLayout();
     const floorY = Math.round(H * 0.7);
@@ -401,17 +441,21 @@
     // the party's war banner, planted behind the rear of the march (Wardrobe)
     const mb = myBanner(), bi = mb && lay.length && banImg(mb);
     if (bi) { const r = lay[lay.length - 1], sw = Math.sin(tAnim * 1.3) * 0.6; ctx.fillStyle = '#4a3220'; ctx.fillRect(Math.round(r.x - 7), Math.round(r.y - 14), 1.6, 47); ctx.drawImage(bi, Math.round(r.x - 18 + sw), Math.round(r.y - 16), 20, 30); }
-    for (const p of lay) {
-      const m = L.memberById(p.id), a = mAnim(p.id), down = !!S.down[p.id];
+    // whoever is leaping forward is drawn last, in front of the line
+    const poses = {}; if (LOOK.motion) for (const p of lay) poses[p.id] = heroPose(p);
+    for (const p of LOOK.motion ? lay.slice().sort((a, b) => (poses[a.id].x > 6 ? 1 : 0) - (poses[b.id].x > 6 ? 1 : 0)) : lay) {
+      const m = L.memberById(p.id), a = mAnim(p.id), down = !!S.down[p.id], o = poses[p.id];
       const flash = tAnim < a.hit;
       const spr = sprite(m.cls, lookHue(m), flash);
-      const lunge = tAnim < a.lunge ? 3 : 0;
-      const bob = down ? 0 : Math.sin(tAnim * 3 + p.x) * 0.7;
+      const lunge = o ? o.x : tAnim < a.lunge ? 3 : 0;
+      const bob = o ? o.y : down ? 0 : Math.sin(tAnim * 3 + p.x) * 0.7;
       const x = p.x + lunge, y = p.y + bob + (down ? 6 : 0);
-      a.x = x + 12; a.y = y + 8;
-      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(p.x + 12, p.y + 32, 9, 2, 0, 0, Math.PI * 2); ctx.fill();
+      a.x = (o ? p.x : x) + 12; a.y = (o ? p.y : y) + 8;
+      const lift = o ? Math.max(0.5, Math.min(1, 1 + o.y / 30)) : 1;
+      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(p.x + 12 + (o ? o.x : 0), p.y + 32, 9 * lift, 2 * lift, 0, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = down ? 0.35 : 1;
-      ctx.drawImage(spr, x, y, spr.lw * 2, spr.lh * 2);
+      if (o) { ctx.save(); ctx.translate(x + spr.lw, y + spr.lh * 2); ctx.rotate(o.r); ctx.scale(o.sx, o.sy); ctx.drawImage(spr, -spr.lw, -spr.lh * 2, spr.lw * 2, spr.lh * 2); ctx.restore(); }
+      else ctx.drawImage(spr, x, y, spr.lw * 2, spr.lh * 2);
       ctx.globalAlpha = 1;
       // shield wall
       if (m.cls === 'tank' && L.abilityActive(S, p.id, now)) { const a2 = 0.45 + 0.25 * Math.sin(tAnim * 8), bx = x + spr.lw, by = y + spr.lh * 0.95, bg = ctx.createRadialGradient(bx, by, 4, bx, by, 22); bg.addColorStop(0, 'rgba(159,214,236,0)'); bg.addColorStop(0.8, 'rgba(159,214,236,' + a2 * 0.25 + ')'); bg.addColorStop(1, 'rgba(200,240,255,' + a2 + ')'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(bx, by, 17, 21, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -971,8 +1015,10 @@
   const swarmFloor = () => !L.isBossFloor(S.floor) && S.floor <= (S.maxFloorEver || 0) - SWARM_GAP;
   const fastUp = () => !!(ghost || swarm.show);
   function foeDies(f, cx, cy, w, h, len) {
-    const spr = sprite(f.sprite, f.chest ? 0 : foeHue(f), true);
-    foeAnim.dying.push({ spr, t: tAnim, len, x: cx - w / 2, y: cy - h / 2, w, h }); if (foeAnim.dying.length > 12) foeAnim.dying.shift();
+    const topple = LOOK.motion && !f.chest && f.sprite !== 'door' && f.sprite !== 'lockbox', spr = sprite(f.sprite, f.chest ? 0 : foeHue(f), !topple);
+    LOOK.calm(); foeAnim.act = null;
+    if (topple) { len = f.boss || f.world ? 1.1 : 0.7; if (HFX.live) later.push({ t: tAnim + 0.36, f: () => HFX.land(cx + 14, w) }); }
+    foeAnim.dying.push({ topple, spr, t: tAnim, len, x: cx - w / 2, y: cy - h / 2, w, h }); if (foeAnim.dying.length > 12) foeAnim.dying.shift();
     if (HFX.live) HFX.death(cx, cy, w, f.boss || f.chest);
     else burst(cx, cy, f.boss ? 50 : f.chest ? 40 : 14, f.chest || f.boss ? ['#f2c14e', '#fff0a0', '#c8952a'] : ['#f2c14e', '#fff0a0', '#9b8a70'], f.boss ? 70 : 45);
   }
@@ -1050,47 +1096,69 @@
     }
     foeAnim.cx = fxC; foeAnim.cy = top + (floorY - top) / 2; foeAnim.w = maxX - minX; foeAnim.h = floorY - top;
   }
+  function drawDying(floorY) {
+    for (let i = foeAnim.dying.length - 1; i >= 0; i--) {
+      const d = foeAnim.dying[i], k = (tAnim - d.t) / (d.len || 0.25), a = d.topple ? Math.min(1, (1 - k) * 2.6) : 0.7 * (1 - k);
+      if (a <= 0) { foeAnim.dying.splice(i, 1); continue; }
+      ctx.globalAlpha = a;
+      if (d.topple) { // knocked back, over it goes, and it fades where it lies
+        const o = LOOK.track('fall', tAnim - d.t, LOOK.pose()), base = d.y + d.h, drop = Math.max(0, floorY + 4 - base) * Math.min(1, (tAnim - d.t) / 0.36);
+        ctx.save(); ctx.translate(d.x + d.w / 2 + o.x, base + o.y + drop); ctx.rotate(o.r); ctx.scale(-o.sx, o.sy); ctx.drawImage(d.spr, -d.w / 2, -d.h, d.w, d.h); ctx.restore();
+      } else ctx.drawImage(d.spr, d.x - (1 - a) * 4, d.y + (1 - a) * 6, d.w * (1 + (1 - a) * 0.15), d.h * (1 - (1 - a) * 0.3));
+      ctx.globalAlpha = 1;
+    }
+  }
+  let roomN = 0;
+  const lookIdle = () => { later.length = 0; LOOK.step(1, cv); };
   function render(now) {
-    const dt = Math.min(0.1, (now - lastFrame) / 1000); if (HFX.count) HFX.pace(now - lastFrame); lastFrame = now; tAnim += dt;
+    const ms = now - lastFrame, dt = Math.min(0.1, ms / 1000); lastFrame = now; tAnim += dt;
     ctx.setTransform(R, 0, 0, R, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const nowMs = Date.now();
     // a shop visit wins over the camp scene: the Hold's tents can be visited from the main camp too (v103)
-    if (L.visiting(S)) { document.body.classList.remove('resting'); HFX.clear(); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
+    if (L.visiting(S)) { document.body.classList.remove('resting'); lookIdle(); HFX.clear(); drawEnchShop(nowMs); requestAnimationFrame(render); return; }
     document.body.classList.toggle('resting', L.resting(S, nowMs));
-    if (L.resting(S, nowMs)) { HFX.clear(); drawCamp(nowMs); requestAnimationFrame(render); return; }
+    if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); drawCamp(nowMs); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
     const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
-    if (key !== bgKey) { bgCanvas = xm >= 0 ? xmBackground(xm) : buildBackground(b, Math.floor((S.floor - 1) / 10) + 3); bgKey = key; }
-    ctx.drawImage(bgCanvas, 0, 0, W, H);
-    const floorY = Math.round(H * 0.7);
+    const floorY = Math.round(H * 0.7), hold = LOOK.pace(ms); if (HFX.count && !(hold && ms > 37)) HFX.pace(ms); // light and fog give way before the hit effects do
+    if (key !== bgKey || (xm < 0 && LOOK.lit && !room)) {
+      const hm = xm < 0 && LOOK.lit ? LOOK.bumps(W, H) : null, aw = 56;
+      bgCanvas = xm >= 0 ? xmBackground(xm) : buildBackground(b, Math.floor((S.floor - 1) / 10) + 3, hm); bgKey = key; if (hm) hm.done();
+      room = hm && { key: key + R + '|' + (++roomN), bg: bgCanvas, bump: hm.canvas, W, H, floor: floorY, ax: Math.round(W * FOE_X), top: floorY - Math.round(floorY * 0.8) + aw / 2, half: aw / 2 };
+    }
+    const torches = [W * 0.17, W * 0.83].map(x => ({ x: Math.round(x), y: Math.round(floorY * 0.42) - 3 })), lay0 = partyLayout(), lx = lay0.length ? lay0[0].x : W * 0.4;
+    const lgc = (SP.LANTERNS && SP.LANTERNS[lanternOf()] || { glow: [255, 190, 110] }).glow;
+    LOOK.step(dt, cv); for (let i = later.length - 1; i >= 0; i--) if (tAnim >= later[i].t) later.splice(i, 1)[0].f();
+    const litRoom = xm < 0 && room ? LOOK.lightUp(room, LOOK.fires(tAnim, torches, { x: lx + 25, y: floorY - 24 }, lgc).concat(HFX.lamps(5)), R) : null;
+    ctx.drawImage(litRoom || bgCanvas, 0, 0, W, H);
     const breach = drawBreach(floorY), nxUp = !!(S.nx && S.nx.ph === 1);
 
     if (xm >= 0) xmLive(S.xmas.stop - 1);
-    else [W * 0.17, W * 0.83].forEach((tx, i) => {
-      tx = Math.round(tx); const ty = Math.round(floorY * 0.42) - 3;
+    else torches.forEach(({ x: tx, y: ty }, i) => {
       const fl = Math.sin(tAnim * 13 + i * 2) + Math.sin(tAnim * 7.3 + i);
-      const gr = ctx.createRadialGradient(tx, ty, 1, tx, ty, 34 + fl * 2);
-      gr.addColorStop(0, 'rgba(255,170,70,0.32)'); gr.addColorStop(1, 'rgba(255,140,50,0)');
+      const gr = ctx.createRadialGradient(tx, ty, 1, tx, ty, (litRoom ? 17 : 34) + fl * 2);
+      gr.addColorStop(0, 'rgba(255,170,70,' + (litRoom ? 0.42 : 0.32) + ')'); gr.addColorStop(1, 'rgba(255,140,50,0)');
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(tx - 40, ty - 40, 80, 80); ctx.globalCompositeOperation = 'source-over';
       flame(ctx, tx, ty + 2.5, 8 + fl * 0.8, fl);
     });
 
     // the party's lantern light
-    const lay0 = partyLayout();
-    const lx = lay0.length ? lay0[0].x : W * 0.4;
-    const pool = ctx.createRadialGradient(lx, floorY + 4, 4, lx, floorY + 4, W * 0.42);
-    const lg = (SP.LANTERNS && SP.LANTERNS[lanternOf()] || { glow: [255, 190, 110] }).glow.join(',');
-    pool.addColorStop(0, 'rgba(' + lg + ',0.24)'); pool.addColorStop(1, 'rgba(' + lg + ',0)');
-    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = pool; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
+    if (!litRoom) {
+      const pool = ctx.createRadialGradient(lx, floorY + 4, 4, lx, floorY + 4, W * 0.42), lg = lgc.join(',');
+      pool.addColorStop(0, 'rgba(' + lg + ',0.24)'); pool.addColorStop(1, 'rgba(' + lg + ',0)');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = pool; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
+    }
+    if (xm < 0) LOOK.air(ctx, b.name, false, W, H, floorY, HFX);
 
     HFX.floor = floorY; HFX.step(dt); HFX.draw(ctx, true, R); // glows and circles behind the fighters
 
     // foe
     const foe = S.foe, fxC = Math.round(W * FOE_X);
+    if (LOOK.motion) drawDying(floorY); // a falling monster lies behind the next one
     if (foe && !nxUp) {
       const fk = foe.name + foe.max + S.floor + (foe.xm ? 'x' + S.xmas.n : S.foeIdx);
-      if (foeAnim.key !== fk) { foeAnim.key = fk; foeAnim.born = tAnim; }
+      if (foeAnim.key !== fk) { foeAnim.key = fk; foeAnim.born = tAnim; foeAnim.act = null; }
       foeAnim.obj = foe; if (ghost) ghostFall(); if (swarm.show) swarmFall();
       const spr = sprite(foe.sprite, foe.chest ? 0 : foeHue(foe), tAnim < foeAnim.flash);
       const sw = Math.round(spr.lw * 3 * (foe.sc || 1)), sh = Math.round(spr.lh * 3 * (foe.sc || 1));
@@ -1098,10 +1166,11 @@
       const drop = age < 0.25 ? (1 - age / 0.25) * -12 : 0;
       const flier = foe.sprite === 'bat' || foe.sprite === 'ghost' || foe.sprite === 'moth';
       const bob = Math.sin(tAnim * 2.4) * (flier ? 2.2 : 0.6);
-      const shake = tAnim < foeAnim.shake ? (Math.random() < 0.5 ? -1 : 1) : 0;
-      const lungeF = tAnim < foeAnim.lunge ? -4 : 0;
-      const fx = Math.round(fxC - sw / 2 + shake + lungeF), fy = Math.round(floorY + 4 - sh + bob + drop) - (flier ? 10 : 0);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(fxC, floorY + 4, sw * 0.42, 3, 0, 0, Math.PI * 2); ctx.fill();
+      const po = LOOK.motion && !foe.wounded ? foePose(foe, nowMs, age) : null;
+      const shake = !po && tAnim < foeAnim.shake ? (Math.random() < 0.5 ? -1 : 1) : 0;
+      const lungeF = !po && tAnim < foeAnim.lunge ? -4 : 0;
+      const fx = Math.round(fxC - sw / 2 + shake + lungeF), fy = Math.round(floorY + 4 - sh + bob + drop) - (flier ? 10 : 0), lift = po ? Math.max(0.4, Math.min(1, 1 + po.y / 40)) : 1;
+      ctx.fillStyle = 'rgba(0,0,0,' + 0.45 * lift + ')'; ctx.beginPath(); ctx.ellipse(fxC + (po ? po.x : 0), floorY + 4, sw * 0.42 * lift, 3 * lift, 0, 0, Math.PI * 2); ctx.fill();
       if (foe.boss || foe.world) {
         const gg = ctx.createRadialGradient(fxC, fy + sh / 2, 4, fxC, fy + sh / 2, sw), gc = foe.world ? '170,90,255,' : '255,80,40,';
         gg.addColorStop(0, 'rgba(' + gc + (foe.world ? '0.3)' : '0.18)')); gg.addColorStop(1, 'rgba(' + gc + '0)');
@@ -1118,7 +1187,8 @@
       if (foe.wounded) drawWounded(foe, fxC, floorY);
       else {
         // foes face left, toward the party
-        ctx.save(); ctx.translate(fx + sw, fy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, sw, sh); ctx.restore();
+        if (po) { ctx.save(); ctx.translate(fx + sw / 2 + po.x, fy + sh + po.y); ctx.rotate(po.r); ctx.scale(-po.sx, po.sy); ctx.drawImage(spr, -sw / 2, -sh, sw, sh); ctx.restore(); }
+        else { ctx.save(); ctx.translate(fx + sw, fy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, sw, sh); ctx.restore(); }
         if (foe.rescue) drawCaptive(fxC + sw * 0.55, floorY);
       }
       ctx.globalAlpha = 1;
@@ -1138,34 +1208,23 @@
       }
     }
     if (!foe && !nxUp) drawFastFoes(fxC, floorY);
-    for (let i = foeAnim.dying.length - 1; i >= 0; i--) {
-      const d = foeAnim.dying[i], k = (tAnim - d.t) / (d.len || 0.25), a = 0.7 * (1 - k);
-      if (a <= 0) { foeAnim.dying.splice(i, 1); continue; }
-      ctx.globalAlpha = a; ctx.drawImage(d.spr, d.x - (1 - a) * 4, d.y + (1 - a) * 6, d.w * (1 + (1 - a) * 0.15), d.h * (1 - (1 - a) * 0.3)); ctx.globalAlpha = 1;
-    }
+    if (!LOOK.motion) drawDying(floorY);
 
     if (breach && S.nx.ph) drawGuardian(floorY);
-    const lay = drawParty(nowMs);
+    const lay = drawParty(nowMs); if (xm < 0) LOOK.air(ctx, b.name, true, W, H, floorY, HFX);
 
     // party attacks: a member lunges and a slash in their colour lands on the foe
     if ((foe || nxUp || fastUp()) && lay.length) {
       slashTimer -= dt;
       if (slashTimer <= 0) {
         slashTimer = 0.3 + Math.random() * 0.3;
-        const fighters = lay.filter(p => !S.down[p.id] && !(foe && foe.wounded && L.memberById(p.id).cls !== 'healer'));
+        const fighters = lay.filter(p => !S.down[p.id] && !(foe && foe.wounded && L.memberById(p.id).cls !== 'healer') && !(LOOK.motion && LOOK.busy(mAnim(p.id).act, tAnim)));
         const p = fighters[Math.floor(Math.random() * fighters.length)];
-        if (p) {
-          const m = L.memberById(p.id);
-          mAnim(p.id).lunge = tAnim + 0.12;
-          if (m.cls === 'ranger' && !(foe && foe.wounded)) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES.ranger.color, arrow: 1 });
-          else if (HFX.live) { const f = fxFoe(), k = foe && foe.wounded ? 'light' : HFX.BOLT[m.cls]; if (k) HFX.bolt(p.x + 22, p.y + 10, f.x, f.y, k); else HFX.swing(f.x + (Math.random() - 0.5) * f.w * 0.4, f.y + (Math.random() - 0.5) * f.h * 0.4, L.CLASSES[m.cls].color); }
-          else if (foe && foe.wounded) bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: '#7ee0a5' });
-          else if (m.cls === 'mage' || m.cls === 'necro' || m.cls === 'healer' || m.cls === 'bard') {
-            bolts.push({ x: p.x + 22, y: p.y + 10, tx: foeAnim.cx, ty: foeAnim.cy, t: tAnim, c: L.CLASSES[m.cls].color });
-          } else {
-            slashes.push({ x: foeAnim.cx + (Math.random() - 0.5) * foeAnim.w * 0.5, y: foeAnim.cy + (Math.random() - 0.5) * foeAnim.h * 0.5, a: Math.random() * Math.PI, t: tAnim, c: L.CLASSES[m.cls].color });
-          }
-        }
+        if (p && LOOK.motion) { // wind up first; the blow shows a third of a second later, if there is still something to hit
+          const c = L.memberById(p.id).cls, far = c === 'ranger' || HFX.BOLT[c] || (foe && foe.wounded);
+          mAnim(p.id).act = { n: far ? 'cast' : c === 'rogue' ? 'strike' : 'bash', at: tAnim + 0.34, reach: Math.max(0.4, Math.min(1.7, (fxFoe().x - fxFoe().w * 0.3 - p.x - 16) / 35)) };
+          later.push({ t: tAnim + 0.34, f: () => { if ((S.foe || (S.nx && S.nx.ph === 1) || fastUp()) && !S.down[p.id] && S.party.includes(p.id)) { blow(p); if (!far) LOOK.kick(S.foe && (S.foe.boss || S.foe.world) ? 0.3 : 0.7); } } });
+        } else if (p) blow(p);
       }
     }
     for (let i = bolts.length - 1; i >= 0; i--) {
@@ -1382,11 +1441,11 @@
         toast('lamp', 'The Guardian withdraws', 'The rhythm settled and the Nexus lost interest. The wall seals behind it and the fight goes on.', '');
       } else if (e.type === 'hit') {
         if (!e.auto || Math.random() < 0.4) floatText(fmt(e.dmg), e.crit ? 'crit' : e.auto ? 'auto' : '', FOE_X + (Math.random() - 0.5) * 0.2, 0.42 + (Math.random() - 0.5) * 0.2);
-        foeAnim.flash = tAnim + 0.06; foeAnim.shake = tAnim + 0.08;
+        foeAnim.flash = tAnim + 0.06; foeAnim.shake = tAnim + 0.08; LOOK.kick((e.crit && !e.auto ? 1.4 : e.auto ? 0.3 : 0.7) * (S.foe && (S.foe.boss || S.foe.world) ? 0.45 : 1));
         if (e.crit && !e.auto && HFX.live) { const f = fxFoe(), t = tapAt && tAnim - tapAt.t < 0.3 ? tapAt : f; HFX.crit(t.x, t.y); }
         sfx.hit(e.crit);
       } else if (e.type === 'foehit') {
-        foeAnim.lunge = tAnim + 0.15;
+        foeAnim.lunge = tAnim + 0.15; if (!LOOK.busy(foeAnim.act, tAnim)) foeAnim.act = { n: 'foeStrike', at: tAnim + 0.08 }; if (e.target !== 'minion') react(e.target, 'hurt');
         if (e.target !== 'minion') { const a = mAnim(e.target); a.hit = tAnim + 0.1; floatText('-' + fmt(e.dmg), 'hurt', a.x / W, (a.y - 4) / H); if (HFX.live) HFX.claw(a.x, a.y + 6); else if (e.behind) slashes.push({ x: a.x - 6, y: a.y, a: Math.random() * Math.PI, t: tAnim, c: '#ff5a4a', big: false }); }
         sfx.thud();
       } else if (e.type === 'ambush') {
@@ -1411,6 +1470,7 @@
       } else if (e.type === 'nores') {
         const a = mAnim(e.id); floatText('Not enough ' + (e.k || 'mana'), 'dodge', a.x / W, (a.y - 14) / H);
       } else if (e.type === 'dodge') {
+        react(e.target, 'dodge');
         const a = mAnim(e.target); floatText('Dodge', 'dodge', a.x / W, (a.y - 6) / H);
       } else if (e.type === 'fall') {
         const a = mAnim(e.id); floatText(L.memberById(e.id).name + ' falls', 'hurt', a.x / W, (a.y - 10) / H);
@@ -1425,8 +1485,8 @@
         tone(220, 0.35, 'triangle', 0.035, 140);
         if (!S.stats.shufSeen) { S.stats.shufSeen = 1; toast('shield', 'Formation shuffle', 'The guardian on every ' + L.SHUFFLE_EVERY + 'th floor scatters your marching order for ' + L.SHUFFLE_TIME + ' seconds. A tank behind Shield Wall when it lands holds the line. The Lodestone Anchor relic shortens it. The line snaps back on its own.', 'warn'); }
       } else if (e.type === 'shuffle') {
-        foeAnim.lunge = tAnim + 0.25; foeAnim.shake = tAnim + 0.3;
-        for (const id of S.party) if (id) { const a = mAnim(id); a.hit = tAnim + 0.2; }
+        foeAnim.lunge = tAnim + 0.25; foeAnim.shake = tAnim + 0.3; foeAnim.act = { n: 'slam', at: tAnim }; LOOK.quake(1.6);
+        for (const id of S.party) if (id) { const a = mAnim(id); a.hit = tAnim + 0.2; react(id, 'thrown'); }
         floatText('Scattered!', 'crit', FOE_X - 0.25, 0.3);
         sfx.thud(); updateSeats(true); updateAbilities(true);
       } else if (e.type === 'shufblock') {
@@ -1435,9 +1495,10 @@
         floatText('Back in line', 'heal', FOE_X - 0.3, 0.32); updateSeats(true); updateAbilities(true);
       } else if (e.type === 'special') {
         const sp = L.SPECIALS[e.sp] || {}, col = sp.dot === 'burn' ? ['#ff7a3d', '#ffd26a', '#ff3d2a'] : sp.dot === 'poison' ? ['#8fd16a', '#c9f0a0', '#4a8a2a'] : ['#ff8a78', '#ffe0c0', '#c84a3a'];
-        foeAnim.lunge = tAnim + 0.25; foeAnim.shake = tAnim + 0.2;
+        foeAnim.lunge = tAnim + 0.25; foeAnim.shake = tAnim + 0.2; foeAnim.act = { n: spPose(e.sp), at: tAnim, reach: 1.5 };
+        const heavy = spKind(e.sp) === 'ground', big = S.foe && (S.foe.boss || S.foe.world); if (heavy) { LOOK.quake(big ? 2.2 : 1.1); if (LOOK.motion && HFX.live) HFX.shock(fxFoe().x - 8, big); }
         if (HFX.live) { const m = fxMouth(), got = e.hits.filter(h => !h.dodge).map(h => h.id); HFX.special(m.x, m.y, e.sp, sp.dot, partyLayout().filter(p => got.includes(p.id)).map(fxFeet)); }
-        for (const h of e.hits) { const a = mAnim(h.id); if (h.dodge) { floatText(h.block ? 'Block' : 'Dodge', 'dodge', a.x / W, (a.y - 6) / H); continue; } a.hit = tAnim + 0.18; floatText('-' + fmt(h.dmg), 'hurt', a.x / W, (a.y - 4) / H); if (!HFX.live) burst(a.x, a.y, 10, col, 32); }
+        for (const h of e.hits) { const a = mAnim(h.id); if (h.dodge) { floatText(h.block ? 'Block' : 'Dodge', 'dodge', a.x / W, (a.y - 6) / H); continue; } a.hit = tAnim + 0.18; react(h.id, heavy ? 'thrown' : 'hurt'); floatText('-' + fmt(h.dmg), 'hurt', a.x / W, (a.y - 4) / H); if (!HFX.live) burst(a.x, a.y, 10, col, 32); }
         floatText(sp.name || 'Special', 'crit', FOE_X - 0.1, 0.28);
         sfx.thud(); tone(90, 0.3, 'square', 0.04, 60);
       } else if (e.type === 'dot') {
@@ -1476,6 +1537,7 @@
         const a = mAnim(e.id), ab = L.CLASSES[e.cls].ability;
         floatText(e.name || ab.name, 'skill', a.x / W, (a.y - 14) / H);
         if (e.dmg) floatText(fmt(e.dmg), 'crit', FOE_X, 0.38);
+        if (e.id && L.memberById(e.id) && !S.down[e.id]) mAnim(e.id).act = { n: 'ability', at: tAnim + 0.3 };
         if (HFX.live) { const me = partyLayout().find(p => p.id === e.id); if (me) HFX.ability({ cls: e.cls, fx: e.fx, col: e.cls === 'bard' && !e.fx ? SONG_COL[L.songOf(S).id] : L.CLASSES[e.cls].color, me: fxFeet(me), party: fxLive().map(fxFeet), foe: fxFoe() }); }
         else if (e.cls === 'healer') burst(a.x, a.y, 16, ['#9be87a', '#d6ffc2'], 30);
         else if (e.cls === 'bard' && !e.name) burst(a.x, a.y, 18, [SONG_COL[L.songOf(S).id], '#ffffff', '#ff9fc4'], 34);
@@ -5536,6 +5598,7 @@
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
         '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
       '<label class="setrow setnotif"><span>Full hit and spell effects<small>Off: simpler ones, easier on an older phone. This device only.</small></span><input type="checkbox" id="s-fx"' + (HFX.on ? ' checked' : '') + '></label>' +
+      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
@@ -5555,6 +5618,7 @@
       '<div class="row" data-nofold><button class="btn" id="s-close">Done</button></div>', m => {
         foldHeads(m, 'h3.sethead', 's:');
         m.querySelector('#s-sound').onchange = e => { S.settings.sound = e.target.checked; };
+        m.querySelectorAll('[data-look]').forEach(i => i.onchange = () => { const k = i.dataset.look; LOOK[k] = i.checked; LOOK.retry(); later.length = 0; foeAnim.dying.length = 0; try { localStorage.setItem('lh_look_' + k, i.checked ? 'on' : 'off'); } catch (x) {} });
         m.querySelector('#s-fx').onchange = e => { HFX.on = e.target.checked; HFX.tired = false; HFX.q = 1; HFX.clear(); try { localStorage.setItem('lh_fx', HFX.on ? 'on' : 'off'); } catch (x) {} };
         const sl = m.querySelector('#s-slots'); if (sl) sl.onclick = openSlots;
         const hca = m.querySelector('#s-hccau'); if (hca) hca.onchange = () => { S.hc.caution = hca.checked ? 1 : 0; save(); };
@@ -8891,7 +8955,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9676,6 +9740,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 202, date: 'December 2026', title: 'Fights with weight, light and fog', items: [
+      'Heroes wind up and leap at their target. Monsters reel from hits and topple over when they fall. A guardian’s slam shakes the room.',
+      'Torches, your lantern and your spells now light up the bricks around them.',
+      'Mist drifts through the crypts, smoke rises in the forges, and every region has its own air.',
+      'Damage and timing have not changed. Each one has a switch in Settings, and light and fog pause themselves on a slow device.',
+    ] },
     { v: 201, date: 'December 2026', title: 'Paladins, Rangers and Bards for hire', items: [
       'Paladins, Rangers and Bards now turn up among the hires at the Guild Hall. Anyone can hire them.',
       'A hired Bard sings for the party, at 60% of the strength of a Bard you play. Pick the song under the fight. Only one plays at a time.',
