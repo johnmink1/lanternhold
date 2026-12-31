@@ -6,7 +6,7 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## v200: pet attacks, pet levels and pet gear (John, 30 Dec 2026; "once everything is done roll it out")
+## v200 (shipped 31 Dec 2026 UTC, PR #238): pet attacks, pet levels and pet gear (John, 30 Dec 2026; "once everything is done roll it out")
 
 John: "a special pet attack that has a long cooldown. each pet with their own ability that reflects their type"; "let the pet level as well... the longer it is with you or feeding it dusts help level it"; forged gear "can be universal for now", drops pet specific "all the way to mythic"; "have 2 pet mythic sets. One forged only... and one that can only be found through drops per pet". The numbers are Claude's, John can change them. Client only: everything lives in `s.pets` (list[].x and .w, gear, atk, fx), which no Lambda reads. Rules: core.js, block "Pet levels, pet attacks and pet gear".
 
@@ -20,7 +20,7 @@ John: "a special pet attack that has a long cooldown. each pet with their own ab
 - Measured, toughest guardian beaten against the same party with no pet (Mage party with Tank, Healer, Rogue and Necromancer, Legendary Grown pet, floors 75 and 150, 14 to 24 fights a step, about 2% noise). Before, then with the attack, then pet level 50 and a full +10 found Mythic set: Drakeling 1.10, 1.13, 1.22 to 1.26; Owlet 1.00, 1.02 to 1.04, 1.04 to 1.06; Glow-newt 1.09 to 1.14, 1.14 to 1.24, 1.27 to 1.35. Shellback and Lantern-moth change nothing for a party the lantern timer stops, and add 1 to 4% without a Tank and Healer. Farming floor 41 (3 hours each): kills, gold and gear an hour within 5% of before, mostly noise.
 - Tests: tests/petatk.test.js, tests/ui/petatk.ui.js.
 
-## v199: the Ranger and the Bard, two Sigil classes (John, 30 Dec 2026: "a ranger (archer), and a bard (party buffs). These need to be unlocked via sigils")
+## v199 (shipped 31 Dec 2026 UTC, PR #236, bundles #237): the Ranger and the Bard, two Sigil classes (John, 30 Dec 2026: "a ranger (archer), and a bard (party buffs). These need to be unlocked via sigils")
 
 John set the two classes and that Sigils unlock them. John set the price too: 500 Sigils each (30 Dec, "bard and ranger at 500 sigil"; the Paladin stays 1,000). Abilities, songs and all numbers are Claude's choice; John can change them.
 
@@ -33,7 +33,7 @@ John set the two classes and that Sigils unlock them. John set the price too: 50
 - **Design rule:** both classes meet the marks that already grow with NP+ (Stoneskin cuts the Ranger's hits, Spellproof the Bard's). No new NP+ mechanic was added.
 - **Measured** (toughest guardian beaten, Mage hero = 100, same Tank, Rogue, Mage and Necromancer beside every hero): floor 25 Rogue 112, Ranger 104, Bard 101, Necromancer 94, Paladin 94; floor 75 Bard 97, Rogue 94, Ranger 81, Necromancer 80, Paladin 75; floor 150 Ranger 74, Bard 72, Rogue 69, Necromancer 65, Paladin 56. With a Healer in the party instead of the Rogue the Bard is at 90, 82 and 59.
 - **Ember Ring:** `RBASE`, `NATURE`, six skills each, only with effect kinds old clients can draw. Equal gear, duels: free ability only Ranger 49%, Bard 53%; full loadouts Ranger 47%, Bard 48%. NPC teams stay on the first six classes (`NPC_CLS`), so this week's Gauntlet doesn't change.
-- **Server:** `infra/deploy/v199/server.sh` (looks, heroes, hof, mail, market, arena). NOT RUN: needs John's go and CloudShell, BEFORE the game ships. Without it buying fails with nothing spent.
+- **Server:** `infra/deploy/v199/server.sh` (looks, heroes, hof, mail, market, arena). RUN by John, confirmed 31 Dec 2026 00:27 UTC (all six functions on the v199 code). It downloads from commit 7538b6f, so keep branch claude/project-thread-vfbx9z. The Hall of Fame function had been running the first v165 build until then.
 - Two weeks after it ships: how many players bought either, and where their floors and Ring win rates land.
 
 ## v198 (shipped 30 Dec 2026, PR #235, bundles the borrowed-hero hunger fix #234): new hit and spell effects (John, 30 Dec 2026: "i like that. lets implement it and use that going forward")
