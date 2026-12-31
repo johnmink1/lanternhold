@@ -1,4 +1,4 @@
-/* lh-build 202612311728 */
+/* lh-build 202612312118 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -1976,10 +1976,11 @@ body.resting .esmeter,body.atench .esmeter{display:none}
 .mastery .mlist{display:grid;gap:6px}
 .mrow{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .mname b{display:block;font-size:13.5px}.mname small{color:var(--dim);font-size:12px}
-.mgoals{display:flex;flex-wrap:wrap;gap:6px}
+.mgoals{display:flex;flex-wrap:wrap;gap:5px}
 .mg{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);font-size:12px}
 .mg svg{width:13px;height:13px}
-.mg.done{border-color:var(--gold2);color:var(--gold)}
+.mg:not(.done){border-style:dashed}.mg.done{border-color:var(--gold2);color:var(--gold);font-weight:700}.roadlist em svg{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px}
+.mrow.full{border-color:var(--gold2)}
 .mrow em{font-style:normal;font-weight:700;color:var(--gold);font-size:13px}
 @media (max-width:560px){.mrow{grid-template-columns:minmax(0,1fr) auto}.mgoals{grid-column:1/-1;order:3}}
 .aspack{display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}

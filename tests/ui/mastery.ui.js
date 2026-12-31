@@ -27,6 +27,8 @@ const mk = `function (L) { const s = L.newState(); L.startGame(s, 'multi', 'tank
     T.ok(r.mastE === 20 && r.stars === 2 && /2\/3/.test(r.c), `${size}: the 20th lights the Warbands star (${r.c})`);
     T.ok(/\+1% health/.test(r.foot), `${size}: totals follow (${r.foot})`); T.ok(r.kept, `${size}: rows are updated in place`);
     T.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${size}: no sideways scroll`); T.ok(!errs.length, `${size}: no page errors (${errs})`);
+    const look = await pg.evaluate(() => { const g = q => { const c = getComputedStyle(document.querySelector('#roadbox .mastery ' + q)); return [c.backgroundImage !== 'none', c.borderTopStyle].join(); }; return [g('.mg.done'), g('.mg:not(.done)')]; });
+    T.ok(look[0] === 'true,solid' && look[1] === 'false,dashed', `${size}: finished goals are filled, the rest are outlines (${look.join(' / ')})`); // John, 31 Dec 2026: "hard to read what I've achieved"
     if (SH) { await pg.evaluate(() => document.querySelector('#roadbox .mastery').scrollIntoView()); await pg.screenshot({ path: `${SH}/mastery-${size}.png` }); }
     await ctx.close();
   }
