@@ -1,4 +1,4 @@
-/* lh-build 202612310408 */
+/* lh-build 202612310413 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -296,7 +296,7 @@
       }
     }
     x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, floorY - 0.5, W, 1.5);
-    if (stage) { stage.step('props'); stage.live(x, 1.5, false, roomMoves() ? 'rest' : '', 0); }
+    if (stage) { stage.step('props'); stage.live(x, 1.5, false, roomMoves() ? 'rest' : '', 0); stage.veil(); }
     // iron sconces
     [W * 0.17, W * 0.83].forEach(tx => {
       const ty = floorY * 0.42;
@@ -341,7 +341,7 @@
   const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
   HFX.on = fxWant();
   // Fight motion, light on the walls and fog (look.js, v202): three switches per device, off for people who ask for less motion.
-  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes and monsters', 'Heroes, monsters and pets move their own arms, wings and tails. Off: the still pictures. Pauses itself if this device runs slow'], ['stage', 'Moving rooms', 'Lanterns swing, water runs and hazard rooms close in. Off: the rooms stay still. Pauses itself if this device runs slow']];
+  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes and monsters', 'Heroes, monsters and pets move their own arms, wings and tails. Off: the still pictures. Pauses itself if this device runs slow'], ['stage', 'Moving rooms', 'Flames, running water and hazard rooms. Off: they stay still. Pauses itself if this device runs slow']];
   for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || k === 'stage' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
   // Rooms of their own and visible hazards (stage.js, v206). The room itself is always painted; the switch, a wish for less motion and a
   // slow device only stop its moving parts, which are then painted into the room once.
@@ -9912,11 +9912,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 206, date: 'December 2026', title: 'Rooms that move', items: [
-      'Every region now has a room of its own, with its own walls, floor, doorway, and a touch of movement, like a swinging lantern or running water.',
+    { v: 206, date: 'December 2026', title: 'A room for every region', items: [
+      'Every region now has a room of its own, with its own walls, floor and doorway.',
       'Hazard rooms now show their danger: fire, thorns, draining crystals, grasping shadows or a spiked ceiling. What they do has not changed.',
-      'Lanterns and banners swing when a guardian shakes the room.',
-      'New switch in Settings: Moving rooms. A slow device lets the rooms stand still by itself.',
+      'New switch in Settings: Moving rooms. It stills the flames, water and hazards.',
     ] },
     { v: 205, date: 'December 2026', title: 'Monsters and pets that move', items: [
       'Every monster, guardian and festive foe now moves its own arms, wings, tails and jaws, and so do Gulp and the skeletons a Necromancer raises.',
