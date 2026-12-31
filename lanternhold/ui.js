@@ -1,4 +1,4 @@
-/* lh-build 202612310002 */
+/* lh-build 202612310022 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6684,6 +6684,7 @@
   const clsOwned = c => !L.PAID_CLASS[c] || !!(prof && prof.own && prof.own.includes('c.' + c)) || (!!S.hero && S.hero.cls === c);
   const CLASS_PITCH = { paladin: ['A holy knight in white and gold plate.', [
     'Plate armour, a solid hammer and a small steady heal for the whole party.',
+    'An aura that protects everyone while you stand: ' + Math.round(L.PAL_GUARD * 100) + '% less damage from hits, and ' + Math.round(L.HAZ_AURA * 100) + '% of every hazard room blocked.',
     'Oath of Dawn: heals the party for 25% and the party takes 30% less damage for 6s.',
     'Its own skill tree (Dawn, Aegis, Crusade), class gear set and Grand War aura.',
     'Ember Ring: its own three abilities and three passives, with no class advantage and no counter.']],
@@ -9122,7 +9123,7 @@
         '<b>Rogue</b>: most damage, dodges a quarter of attacks. Backstab hits hard.',
         '<b>Mage</b>: Ember Storm quadruples damage for a few seconds.',
         '<b>Necromancer</b>: raises skeletons that fight and soak blows.',
-        '<b>Paladin</b> (a Sigil class): plate and a small steady party heal. Oath of Dawn heals the party and shields it for a few seconds. A sidegrade, never stronger.',
+        '<b>Paladin</b> (a Sigil class): plate and a small steady party heal. The aura protects the whole party while the Paladin stands: ' + Math.round(L.PAL_GUARD * 100) + '% less damage from hits. Oath of Dawn heals the party and shields it for a few seconds.',
         '<b>Ranger</b> (a Sigil class): strikes from the back with a bow. Marked Volley hits hard and marks the foe, so everyone deals ' + Math.round(L.VOLLEY_MARK * 100) + '% more to it for a few seconds.',
         '<b>Bard</b> (a Sigil class): hits softly and always plays one song for the party. Pick it with the song buttons under the fight: ' + L.SONGS.map(x => x.name + ' (' + L.songText(x, 1) + ')').join(', ') + '. Crescendo makes it ' + L.SWELL + ' times stronger for a while. The song stops if your Bard falls. Only one song plays at a time: with more than one Bard the next in line takes it up. A hired Bard’s song is ' + Math.round(L.HIRE_SONG * 100) + '% as strong as one you play yourself.',
         '<b>Rallying Light</b>: a Tank, Healer, Paladin or Bard as <b>your own hero</b> lifts the whole party’s damage. It starts past floor ' + L.LEAD_FROM + ' and is full at floor ' + L.LEAD_FULL + ': <b>+' + Math.round(L.LEAD.tank * 100) + '%</b> for a Tank, <b>+' + Math.round(L.LEAD.healer * 100) + '%</b> for a Healer or Paladin, <b>+' + Math.round(L.LEAD.bard * 100) + '%</b> for a Bard. It follows your deepest floor. Companions and borrowed heroes don’t give it.',
@@ -9216,7 +9217,7 @@
         L.HAZARDS.map(h => '<b>' + h.name + '</b>: ' + h.say(h.v).replace(/^./, x => x.toLowerCase()) + ' (at floor ' + L.ACT_ONE_END + ')').join('. ') + '.',
         'Everything in the room pays <b>+' + Math.round(L.HAZ_PAY * 100) + '%</b> gold and hero XP. Travelling to a floor always finds it calm; rooms turn up as you walk on.',
         'From <b>NP+' + L.HAZ_NP + '</b> they come more often and hit harder: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors, ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder, and more with every tier. Auras and warded gear matter most there.',
-        '<b>Paladin’s aura</b>: while a Paladin is standing, the whole party is shielded from ' + Math.round(L.HAZ_AURA * 100) + '% of every hazard. No other class has one, so everyone else needs warded gear.',
+        '<b>Paladin’s aura</b>: while a Paladin is standing, the whole party takes ' + Math.round(L.PAL_GUARD * 100) + '% less damage from hits in every fight, and is shielded from ' + Math.round(L.HAZ_AURA * 100) + '% of every hazard. No other class has one, so everyone else needs warded gear.',
         '<b>Pet aura</b>: a grown Epic pet walking with you blocks ' + Math.round(L.PET_AURA.epic * 100) + '% of every hazard for the whole party, and a Legendary ' + Math.round(L.PET_AURA.legend * 100) + '%.',
         '<b>Warded gear</b>: clearing a room has a ' + Math.round(L.HAZ_DROP * 100) + '% chance to give a ring or armor piece warded against it, up to ' + L.EV_DAY.ward + ' a day. A ring blocks ' + Math.round(L.HAZ_RING * 100) + '% and armor ' + Math.round(L.HAZ_ARMOR * 100) + '% for its wearer, plus ' + Math.round(L.HAZ_UP * 100) + '% per upgrade. Warded gear is bound to your Hold, and resets on a New Playthrough.',
         'Auras and gear add up, to ' + Math.round(L.HAZ_CAP * 100) + '% at most. The furnace alone never takes anyone below ' + Math.round(L.HAZ_LOW * 100) + '% health, and Lantern Hymn heals in full in a Withering Room.']],
@@ -9678,7 +9679,7 @@
     { v: 201, date: 'December 2026', title: 'Paladins, Rangers and Bards for hire', items: [
       'Paladins, Rangers and Bards now turn up among the hires at the Guild Hall. Anyone can hire them.',
       'A hired Bard sings for the party, at 60% of the strength of a Bard you play. Pick the song under the fight. Only one plays at a time.',
-      'A hired Paladin brings the aura that shields the party in hazard rooms.',
+      'The Paladin’s aura now protects the whole party in every fight: 10% less damage from hits. It still blocks 25% of hazard rooms. Hired Paladins have it too.',
       'Playing as one yourself still takes the Sigil unlock.',
     ] },
     { v: 200, date: 'December 2026', title: 'Pets that fight', items: [

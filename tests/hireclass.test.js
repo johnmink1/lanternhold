@@ -32,6 +32,10 @@ for (const c of NEW) { // hire one for real, seat them, fight, save and load
 { // hire prices don't move with the song, and a hired Paladin brings the aura
   const s = mk('mage', ['bard', 'tank']), t = JSON.parse(JSON.stringify(s)); L.setSong(s, 'valor'); L.setSong(t, 'shelter'); T.ok(near(L.npcIncomeMin(s) / L.npcIncomeMin(t), 1, 1e-6), 'hire prices ignore the song');
   T.ok(L.hazAura(mk('mage', ['paladin'])) === L.HAZ_AURA && L.hazAura(mk('mage', ['ranger'])) === 0, 'a hired Paladin shields the party in hazard rooms');
+  // hires are registered globally, so each party is measured before the next one is made
+  const hit = q => L.soak(q, 'nh1', 1000, NOW, () => 0.99), G = 1000 * (1 - L.PAL_GUARD), at = (h, c) => hit(still(mk(h, c)));
+  T.ok(near(at('mage', ['healer', 'mage']), 1000), 'no Paladin, no aura'); T.ok(near(at('mage', ['paladin', 'mage']), G) && near(at('paladin', ['healer', 'mage']), G), 'the aura cuts hits on everyone by 10% in any fight, hired or played');
+  T.ok(near(at('mage', ['paladin', 'mage', 'paladin']), G), 'two Paladins do not add up'); const one = still(mk('mage', ['paladin', 'mage'])); one.down.nh0 = NOW + 1e6; T.ok(near(hit(one), 1000), 'the aura ends when the Paladin falls');
   const x = mk('ranger', ['tank']); T.ok(!L.singing(x), 'no Bard, no song');
 }
 process.exit(T.done() ? 1 : 0);

@@ -23,6 +23,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     T.ok(!b.hid && b.n === 3 && b.skills === 5, `${size}: the hired Bard's song switch shows (${JSON.stringify(b)})`);
     await pg.evaluate(() => { const f = [...document.querySelectorAll('nav button, .mnav button, .tabs button')].find(b => b.textContent.trim() === 'Fight' && b.offsetParent); if (f) f.click(); scrollTo(0, 0); }); await pg.waitForTimeout(400); await clear(pg); await shot('fight');
     await pg.click('#songbar [data-song="solace"]', { timeout: 5000 }); await pg.waitForTimeout(150); T.ok(await pg.evaluate(() => window.LHDebug.S.song === 'solace' && document.querySelector('.songb.on').dataset.song === 'solace'), `${size}: a tap changes the song`);
+    await pg.evaluate(() => { const S = window.LHDebug.S; S.autoCast = false; S.abil = {}; S.cc = {}; S.down = {}; for (const id of S.party) S.res[id] = 100; }); await pg.waitForTimeout(400); // a button is disabled while its ability runs
     T.ok(await pg.evaluate(() => { const S = window.LHDebug.S; S.cc = {}; for (const id of ['nz0', 'nz1', 'nz2']) { delete S.abil[id]; S.res[id] = 100; delete S.down[id]; document.querySelector(`[data-cast="${id}"]`).click(); } return ['nz0', 'nz1', 'nz2'].every(id => S.abil[id]); }), `${size}: each one's ability button works`);
     await pg.waitForTimeout(150); await shot('cast');
     T.ok(await pg.evaluate(() => window.LH.heroCls(window.LHDebug.S) === 'mage'), `${size}: the hero is still a Mage`);
