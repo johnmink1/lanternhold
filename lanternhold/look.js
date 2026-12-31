@@ -1,4 +1,4 @@
-/* lh-build 202612310158 */
+/* lh-build 202612310256 */
 /* Fight motion, light on the walls and fog (v202, John 30 Dec 2026: "all 3").
    Display only: nothing in this file reads or changes the save, damage or timing. No library and no pictures: the bumps come
    from the room drawing in ui.js, the smoke puffs from fx.js. HANDOFF v202 says how to add a move or give a region its air.
@@ -8,7 +8,7 @@
   const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const out3 = k => 1 - Math.pow(1 - k, 3), in3 = k => k * k * k, io = k => k * k * (3 - 2 * k), flat = k => k;
   const LK = {
-    motion: true, light: true, fog: true, heroes: true, // the Settings switches (heroes: rig.js)
+    motion: true, light: true, fog: true, heroes: true, // the Settings switches (heroes: rig.js and beast.js)
     lightQ: 1, noLight: false, noFog: false, // lowered by itself on a slow device, for this visit
     get lit() { return LK.light && !LK.noLight && !gone; }, get foggy() { return LK.fog && !LK.noFog; },
     // Settings was changed: give whatever was paused another try.
@@ -172,8 +172,8 @@ gl_FragColor=vec4(o/(1.+max(max(o.r,o.g),o.b)*.35),1.);}`;
   };
 
   // ---------- slow devices ----------
-  // Frames under about 27 a second for over a second: softer light, then flat light, then no fog, then plainer moving heroes
-  // (no warm edge, notes or glow), then the still hero pictures, each for this visit only. Motion costs next to nothing and stays. Returns true while there is still something here to give up, so the hit effects wait.
+  // Frames under about 27 a second for over a second: softer light, then flat light, then no fog, then plainer moving heroes and monsters
+  // (no warm edge, notes or glow), then the still pictures of heroes, monsters and pets, each for this visit only. Motion costs next to nothing and stays. Returns true while there is still something here to give up, so the hit effects wait.
   let slow = -3;
   // calm: a scene without light and fog (camp, shops), so only the heroes can give way.
   LK.pace = (ms, calm) => {

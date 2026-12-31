@@ -1,4 +1,4 @@
-/* lh-build 202612310158 */
+/* lh-build 202612310256 */
 /* Lanternhold illustrated sprites. Each sprite is drawn as layered SVG (outline, shading, rim light, detail),
    tinted per companion or biome, rendered once to an image and then drawn on the arena canvas. */
 (function (root) {
@@ -2044,5 +2044,5 @@
   })();
   root.LHSprites = Object.assign({}, PX, { render, spriteURL, svgOf, OUTFITS, LANTERNS, vector: true, itemIcon: ICON2.itemIcon, itemArt: ICON2.artOf, ready: () => waiting === 0,
     // what rig.js needs to dress its layered heroes the same way (v204)
-    kit: { rot, recolor, aura, Ctx, OUTFITS, WEAR } });
+    kit: { rot, recolor, aura, Ctx, OUTFITS, WEAR, OVL, ANCH } });
 })(this);
