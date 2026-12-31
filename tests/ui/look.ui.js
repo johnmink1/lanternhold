@@ -44,10 +44,10 @@ const hold = pg => pg.evaluate(() => { const D = window.LHDebug, S = D.S; clearI
     // the switches
     await pg.evaluate(() => { LHLook.noLight = true; document.getElementById('btn-settings').click(); }); await pg.waitForTimeout(300);
     if (D) { await pg.evaluate(() => document.querySelector('[data-look=light]').scrollIntoView({ block: 'center' })); await pg.screenshot({ path: `${D}/settings-${size}.png` }); }
-    const sw = await pg.evaluate(() => { const m = document.getElementById('modal'), b = [...m.querySelectorAll('[data-look]')]; if (b.length !== 4 || b.some(x => !x.checked)) return 'missing or off'; if (!/Paused now/.test(m.innerText)) return 'pause not shown'; if (m.scrollWidth > m.clientWidth + 1) return 'too wide'; b.forEach(x => x.click()); return [LHLook.motion, LHLook.lit, LHLook.foggy].join() + ' ' + ['motion', 'light', 'fog'].map(k => localStorage.getItem('lh_look_' + k)).join(); });
-    T.ok(sw === 'false,false,false off,off,off', `${size}: the switches in Settings turn them off (${sw})`); await clear(pg); await pg.waitForTimeout(400); await shot('off');
+    const sw = await pg.evaluate(() => { const m = document.getElementById('modal'), b = [...m.querySelectorAll('[data-look]')]; if (b.length !== 5 || b.some(x => !x.checked)) return 'missing or off'; if (!/Paused now/.test(m.innerText)) return 'pause not shown'; if (m.scrollWidth > m.clientWidth + 1) return 'too wide'; b.forEach(x => x.click()); return [LHLook.motion, LHLook.lit, LHLook.foggy, LHLook.staged].join() + ' ' + ['motion', 'light', 'fog', 'stage'].map(k => localStorage.getItem('lh_look_' + k)).join(); });
+    T.ok(sw === 'false,false,false,false off,off,off,off', `${size}: the switches in Settings turn them off (${sw})`); await clear(pg); await pg.waitForTimeout(400); await shot('off');
     await pg.evaluate(() => { const D = window.LHDebug; D.S.seenNotes = D.S.notesShown = 201; D.save(); });
-    await pg.reload(); await pg.waitForTimeout(1200); T.ok(await pg.evaluate(() => !LHLook.motion && !LHLook.light && !LHLook.fog), `${size}: the choice is remembered`);
+    await pg.reload(); await pg.waitForTimeout(1200); T.ok(await pg.evaluate(() => !LHLook.motion && !LHLook.light && !LHLook.fog && !LHLook.stage), `${size}: the choice is remembered`);
     await pg.waitForFunction(() => /Fights with weight/.test(document.getElementById('modal').innerText), null, { timeout: 15000 }).catch(() => {});
     T.ok(await pg.evaluate(() => !document.getElementById('modal').hidden && /Fights with weight/.test(document.getElementById('modal').innerText)), `${size}: What's new opens on an old save`); if (D) await pg.screenshot({ path: `${D}/whatsnew-${size}.png` });
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();

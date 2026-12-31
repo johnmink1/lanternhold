@@ -1,4 +1,4 @@
-/* lh-build 202612310300 */
+/* lh-build 202612310416 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -239,11 +239,12 @@
   function buildBackground(b, seed, hm) {
     const [c, x] = hiCanvas(), r = rngFrom(seed), hx = hm && hm.x;
     const floorY = Math.round(H * 0.7);
-    const wallA = b.bg[0], wallB = b.bg[1];
+    const wallA = b.bg[0], wallB = b.bg[1], stage = stageUp() && STAGE.begin(b.name, { x, hm, W, H, fy: floorY, ax: Math.round(W * FOE_X), top: floorY - Math.round(floorY * 0.8) + 28, A: wallA, B: wallB, ac: b.accent, r, R }) ? STAGE : null; // a room of its own (stage.js, v206), or the plain bricks
     // wall: a deep gradient, then stone blocks with their own light and mortar shadow
     const wg = x.createLinearGradient(0, 0, 0, floorY);
     wg.addColorStop(0, mix(wallB, '#000000', 0.35)); wg.addColorStop(0.6, wallB); wg.addColorStop(1, mix(wallB, wallA, 0.25));
     x.fillStyle = wg; x.fillRect(0, 0, W, floorY);
+    if (stage) stage.step('wall'); else {
     for (let row = 0; row * 9 < floorY; row++) {
       const off = row % 2 ? 9 : 0;
       for (let col = -1; col * 18 < W; col++) {
@@ -261,7 +262,7 @@
     // hanging roots, drips and glints in the biome colour
     for (let i = 0; i < 14; i++) { const px = r() * W, len = 4 + r() * 14; x.strokeStyle = mix(b.accent, '#000000', 0.45); x.globalAlpha = 0.6; x.lineWidth = 0.6; x.beginPath(); x.moveTo(px, 0); x.quadraticCurveTo(px + (r() - 0.5) * 6, len / 2, px + (r() - 0.5) * 4, len); x.stroke(); x.globalAlpha = 1; }
     for (let i = 0; i < 40; i++) { x.fillStyle = mix(b.accent, '#ffffff', 0.3); x.globalAlpha = 0.15 + r() * 0.35; x.beginPath(); x.arc(r() * W, r() * floorY, 0.3 + r() * 0.5, 0, Math.PI * 2); x.fill(); }
-    x.globalAlpha = 1;
+    x.globalAlpha = 1; }
     // doorway arch of fitted stones, opening onto the dark of the stair
     const ax = Math.round(W * FOE_X), aw = 56, ah = Math.round(floorY * 0.8), top = floorY - ah + aw / 2;
     const vg = x.createRadialGradient(ax, top + 10, 2, ax, top + 10, ah);
@@ -282,6 +283,7 @@
     // floor: flagstones in perspective, lighter where the light falls
     const fg = x.createLinearGradient(0, floorY, 0, H); fg.addColorStop(0, mix(wallB, wallA, 0.5)); fg.addColorStop(1, mix(wallB, '#000000', 0.55));
     x.fillStyle = fg; x.fillRect(0, floorY, W, H - floorY);
+    if (!stage || !stage.step('floor'))
     for (let row = 0; floorY + row * 7 < H; row++) {
       const y = floorY + row * 7, w = 22 + row * 7, off = (row % 2) * w / 2;
       for (let col = -1; col * w < W + w; col++) {
@@ -294,6 +296,7 @@
       }
     }
     x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, floorY - 0.5, W, 1.5);
+    if (stage) { stage.step('props'); stage.live(x, 1.5, false, roomMoves() ? 'rest' : '', 0); stage.veil(); }
     // iron sconces
     [W * 0.17, W * 0.83].forEach(tx => {
       const ty = floorY * 0.42;
@@ -338,8 +341,27 @@
   const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
   HFX.on = fxWant();
   // Fight motion, light on the walls and fog (look.js, v202): three switches per device, off for people who ask for less motion.
-  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes and monsters', 'Heroes, monsters and pets move their own arms, wings and tails. Off: the still pictures. Pauses itself if this device runs slow']];
-  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes and monsters', 'Heroes, monsters and pets move their own arms, wings and tails. Off: the still pictures. Pauses itself if this device runs slow'], ['stage', 'Moving rooms', 'Flames, running water and hazard rooms. Off: they stay still. Pauses itself if this device runs slow']];
+  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || k === 'stage' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // Rooms of their own and visible hazards (stage.js, v206). The room itself is always painted; the switch, a wish for less motion and a
+  // slow device only stop its moving parts, which are then painted into the room once.
+  const STAGE = window.LHStage, stageUp = () => !!STAGE, roomMoves = () => stageUp() && LOOK.staged;
+  const haz = { id: '', g: 0, pic: null, key: '' }; let roomT = 1.5;
+  // The hazard on this floor, growing in over a second and letting go when the floor is cleared.
+  function hazStep(dt) { const h = stageUp() && L.hazardOn(S), id = h ? h.id : ''; if (id && haz.id !== id) { haz.id = id; haz.g = 0; } haz.g = Math.max(0, Math.min(1, haz.g + (id ? dt : -dt * 1.6))); if (!id && !haz.g) haz.id = ''; }
+  // What lights the room, at most eight: torches and lantern first, then the room's own fires and its hazard, then spells.
+  function roomLamps(fires, floorY) {
+    if (!stageUp()) return fires.concat(HFX.lamps(5)); const g = haz.g, dim = 1 - (1 - (STAGE.dim[haz.id] || 1)) * g, own = STAGE.lamps().slice(0, 2).map((l, i) => Object.assign({}, l, { a: l.a * (roomMoves() ? 0.9 + 0.1 * Math.sin(tAnim * 9 + i * 3) : 1) }));
+    const l = fires.concat(own), hz = haz.id ? STAGE.hazLamps(haz.id, roomMoves() ? tAnim : 2, g, { fy: floorY }) : []; if (dim < 1) l.forEach(x => { x.a *= dim; });
+    const all = l.concat(hz).slice(0, 6); return all.concat(HFX.lamps(8 - all.length));
+  }
+  function hazEnv(floorY) { return { W, H, fy: floorY, hit: foeAnim.blow != null ? Math.max(0, 1 - Math.abs(tAnim - foeAnim.blow) * 5) : 0, heroes: partyLayout().filter(p => !S.down[p.id]).map(p => ({ x: p.x + 12, y: p.y + 10 })) }; }
+  function drawHazard(front, floorY) {
+    if (!haz.id) return; const g = haz.g * haz.g * (3 - 2 * haz.g);
+    if (roomMoves()) { STAGE.hazard(ctx, haz.id, tAnim, front, g, LOOK.jolt(), hazEnv(floorY)); return; }
+    const k = haz.id + W + 'x' + H + 'x' + R; if (haz.key !== k) { haz.key = k; haz.pic = [0, 1].map(f => { const [c, x] = hiCanvas(); STAGE.hazard(x, haz.id, 2.2, f, 1, 0, Object.assign(hazEnv(floorY), { hit: 0 })); return c; }); }
+    ctx.globalAlpha = g; ctx.drawImage(haz.pic[front ? 1 : 0], 0, 0, W, H); ctx.globalAlpha = 1;
+  }
   // Layered heroes (rig.js, v204; monsters and pets since v205): the same switch, and the last thing a slow device gives up. Portraits still come from vector.js.
   const RIG = window.LHRig, RK = 0.222, rigUp = () => !!RIG && LOOK.heroes && RIG.tired < 2;
   // Draws one with its feet at (x, y) and says where its weapon tip is; false = not loaded yet or switched off, so draw the old sprite.
@@ -1187,7 +1209,7 @@
     if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawCamp(nowMs); drawPet(); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
-    const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
+    const key = (xm >= 0 ? 'xmas' + xm : b.name + (roomMoves() ? '' : 'still')) + W + 'x' + H;
     const floorY = Math.round(H * 0.7), hold = LOOK.pace(ms); if (HFX.count && !(hold && ms > 37)) HFX.pace(ms); // light and fog give way before the hit effects do
     if (key !== bgKey || (xm < 0 && LOOK.lit && !room)) {
       const hm = xm < 0 && LOOK.lit ? LOOK.bumps(W, H) : null, aw = 56;
@@ -1197,8 +1219,10 @@
     const torches = [W * 0.17, W * 0.83].map(x => ({ x: Math.round(x), y: Math.round(floorY * 0.42) - 3 })), lay0 = partyLayout(), lx = lay0.length ? lay0[0].x : W * 0.4;
     const lgc = (SP.LANTERNS && SP.LANTERNS[lanternOf()] || { glow: [255, 190, 110] }).glow;
     LOOK.step(dt, cv); for (let i = later.length - 1; i >= 0; i--) if (tAnim >= later[i].t) later.splice(i, 1)[0].f();
-    const litRoom = xm < 0 && room ? LOOK.lightUp(room, LOOK.fires(tAnim, torches, { x: lx + 25, y: floorY - 24 }, lgc).concat(HFX.lamps(5)), R) : null;
+    const litRoom = xm < 0 && room ? LOOK.lightUp(room, roomLamps(LOOK.fires(tAnim, torches, { x: lx + 25, y: floorY - 24 }, lgc), floorY), R) : null;
     ctx.drawImage(litRoom || bgCanvas, 0, 0, W, H);
+    if (xm < 0 && roomMoves()) { roomT += dt * 0.6 * (1 - 0.85 * haz.g); STAGE.live(ctx, roomT, false, 'move', LOOK.jolt()); } // slow, and nearly at rest while a hazard has the room
+    hazStep(dt); if (xm < 0) drawHazard(false, floorY);
     const breach = drawBreach(floorY), nxUp = !!(S.nx && S.nx.ph === 1);
 
     if (xm >= 0) xmLive(S.xmas.stop - 1);
@@ -1281,7 +1305,7 @@
     if (!LOOK.motion) drawDying(floorY);
 
     if (breach && S.nx.ph) drawGuardian(floorY);
-    const lay = drawParty(nowMs); drawPet(); if (xm < 0) LOOK.air(ctx, b.name, true, W, H, floorY, HFX);
+    const lay = drawParty(nowMs); drawPet(); if (xm < 0) { if (roomMoves()) STAGE.live(ctx, roomT, true, 'move', LOOK.jolt()); LOOK.air(ctx, b.name, true, W, H, floorY, HFX); drawHazard(true, floorY); }
 
     // party attacks: a member lunges and a slash in their colour lands on the foe
     if ((foe || nxUp || fastUp()) && lay.length) {
@@ -1633,7 +1657,7 @@
         if (f.boss) { sfx.boss(); if (e.first && !(S.maxFloor % 10 === 0 && L.regionNeed(S, S.maxFloor + 1))) toast('crown', f.name + ' defeated', 'The way down is open.', ''); }
       } else if (e.type === 'loot') {
         const it = e.item;
-        if (it.aset && L.ALLY_SETS[it.aset]) { toast('gear-trinket', L.gearName(it), 'A piece of ' + L.ALLY_SETS[it.aset].name + ', your alliance’s Legendary set, for a ' + L.CLASSES[it.cls].name + '.', 'loot set'); sfx.relic(); }
+        if (it.aset && L.ALLY_SETS[it.aset]) { toast('gear-trinket', L.gearName(it), 'A piece of ' + L.ALLY_SETS[it.aset].name + ', your alliance’s Legendary set. Any class can wear it.', 'loot set'); sfx.relic(); }
         else if (it.rar !== 'common') { toast('gear-trinket', L.gearName(it), L.RARITY.find(r => r.id === it.rar).name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' for a ' + L.CLASSES[it.cls].name, 'loot ' + it.rar); sfx.relic(); }
         floatText(L.gearName(it), 'skill', FOE_X, 0.2);
       } else if (e.type === 'recipe') {
@@ -2841,6 +2865,9 @@
   const setTwoText = (v, k) => k === 'gold' ? 'Party buff: +' + pct100(v) + ' gold' : '+' + pct100(v) + ' ' + SET_KIND[k] + ' for the wearer';
   const rsetTwoText = i => setTwoText(L.rsetTwo(i), L.REGION_SETS[i].k);
   const rsetFourText = i => '+' + pct100(L.rsetFour(i)) + ' damage and health' + (L.REGION_SETS[i].k === 'heal' ? ' (and healing for healers)' : '') + ' for the wearer';
+  const allyTwoText = k => { const A = L.ALLY_SETS[k]; return A.k === 'all' ? '+' + pct100(L.ASET_TWO / 2) + ' damage and health for the wearer' : A.k === 'heal' ? '+' + pct100(L.ASET_TWO) + ' healing for the wearer' : setTwoText(L.ASET_TWO, A.k); };
+  const allyFourText = () => '+' + pct100(L.ASET_FOUR) + ' damage and health (and healing for healers) for the wearer';
+  const allyBuffText = () => 'Party buff: the party takes ' + pct100(L.ASET_GUARD) + ' less damage and deals ' + pct100(L.ASET_PDPS) + ' more. One full set counts';
   const regionName = i => L.BIOMES[i].name;
   // Where a set drops (John, 2026-11-24), with a button that takes the party there to farm it.
   function setWhere(kind, i) {
@@ -2878,7 +2905,7 @@
   // Everything a search can match: name, rarity, type, effect, enchants (name and what they do, Kyvia 2 Dec 2026), set and
   // job set names, who can use it and who wears it.
   const invText = it => { const w = L.wearer(S, it.uid), set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
-    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.jset && 'job set', it.aff && 'job bonus', it.wr && L.HAZ_BY[it.wr] && 'ward ' + L.HAZ_BY[it.wr].name,
+    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.aset && L.ALLY_SETS[it.aset] && L.ALLY_SETS[it.aset].name + ' alliance set', it.jset && 'job set', it.aff && 'job bonus', it.wr && L.HAZ_BY[it.wr] && 'ward ' + L.HAZ_BY[it.wr].name,
       (L.usersOf(it) || L.HERO_CLASSES).map(c => L.CLASSES[c].name).join(' '), w ? 'worn ' + L.memberById(w).name : 'pack', it.lk && 'locked', it.up && '+' + it.up].filter(Boolean).join(' ').replace(/<[^>]*>/g, '').toLowerCase(); };
   const invMatch = (it, q) => !q || q.toLowerCase().split(/\s+/).filter(Boolean).every(w => invText(it).includes(w));
   const invKind = it => it.slot === 'main' ? 'weapon' : it.slot === 'off' ? 'off' : it.slot === 'ring' || it.slot === 'neck' ? 'jewel' : 'armor';
@@ -3064,6 +3091,7 @@
       '<div class="setinfo' + (sc ? ' on' : '') + '"><b>' + set.name + '</b> <span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < sc ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + set.two + '. 3 pieces: ' + set.three + '.</small>' + setWhere('class') + '</div>' +
       (() => { const n = L.forgeCount(S, gearWho), [a, b] = fsetText(m.cls); return n || Object.keys(L.forgeOf(S).k).length ? '<div class="setinfo fset' + (n >= 2 ? ' on' : '') + '"><b>' + L.FSET_NAME + '</b> <span class="pips">' + [0, 1, 2].map(k => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 forged pieces: ' + a + '. 3 forged pieces: ' + b + '. Each from a different recipe.</small></div>' : ''; })() +
       Object.entries(L.rsetCounts(S, gearWho)).map(([i, n]) => '<div class="setinfo rset' + (n >= 2 ? ' on' : '') + '"><b>' + L.REGION_SETS[i].name + '</b> <span class="pips">' + [0, 1, 2, 3].map(k => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + rsetTwoText(+i) + '. 4 pieces: ' + rsetFourText(+i) + '.</small>' + setWhere('rset', +i) + '</div>').join('') +
+      Object.entries(L.asetCounts(S, gearWho)).map(([k, n]) => '<div class="setinfo rset aset' + (n >= 2 ? ' on' : '') + '"><b>' + esc(L.ALLY_SETS[k].name) + '</b> <span class="pips">' + [0, 1, 2, 3].map(q => '<i class="' + (q < n ? 'on' : '') + '"></i>').join('') + '</span><small>2 pieces: ' + allyTwoText(k) + '. 4 pieces: ' + allyFourText() + '. ' + allyBuffText() + '.</small></div>').join('') +
       '<div class="dollbar"><small>Tap a slot to change it. Each item says which classes can use it. Worn gear stays on the character, not in the pack.' + (L.lockedSlots(S, gearWho) ? ' Locked slots keep their piece when you use Equip best.' : '') + '</small><button class="btn small" id="g-best"' + (nb ? '' : ' disabled') + '>' + (nb ? 'Equip best (' + nb + ')' : whyNone ? 'Nothing to wear' : 'Best gear on') + '</button></div>';
     $('gearslots').innerHTML = h;
     { const sb = $('g-satchel'); if (sb) { sb.onclick = openSatchels; sb.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSatchels(); } }; } }
@@ -3143,7 +3171,7 @@
       (it.jset ? (() => { const js = L.JOB_SETS[it.jset], n = wearer ? L.jobSetCount(S, w, it.jset) : 0; return '<div class="iset"><b>' + js.name + (wearer ? ' <em>' + n + '/3 worn</em>' : '') + '</b><small>A job set for the ' + jobName(it.jset) + '. It helps whoever wears it while they work that job at camp.</small><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% ' + jobName(it.jset) + ' output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% ' + jobName(it.jset) + ' output</small></div>'; })() : '') +
       (it.pw && L.recipeOf(it) ? (() => { const n = wearer ? L.forgeCount(S, w) : 0, [a, b] = fsetText(wearer ? wearer.cls : it.cls); return '<div class="iset"><b>' + L.FSET_NAME + (wearer ? ' <em>' + Math.min(3, n) + '/3 worn</em>' : '') + '</b><small><em>2 forged pieces</em> ' + a + '</small><small><em>3 forged pieces</em> ' + b + '</small><small>Any forged pieces count, each from a different recipe.</small></div>'; })() : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small><small class="lore">' + esc(set.lore) + '</small>' + setWhere('class') + '</div>' : '') +
-      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], two = A.k === 'all' ? '+' + pct100(L.ASET_TWO / 2) + ' damage and health for the wearer' : A.k === 'heal' ? '+' + pct100(L.ASET_TWO) + ' healing for the wearer' : setTwoText(L.ASET_TWO, A.k); return '<div class="iset rset"><b>' + esc(A.name) + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. 2 pieces: ' + two + '. 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health for the wearer. Bound to your Hold.</small></div>'; })() : '') +
+      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], n = wearer ? (L.asetCounts(S, w)[it.aset] || 0) : 0; return '<div class="iset rset"><b>' + esc(A.name) + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. Head, chest, legs and feet, for any class.</small><small><em>2 pieces</em> ' + allyTwoText(it.aset) + '</small><small><em>4 pieces</em> ' + allyFourText() + '</small><small><em>4 pieces</em> ' + allyBuffText() + '</small></div>'; })() : '') +
       (rs ? (() => { const n = wearer ? (L.rsetCounts(S, w)[it.rset] || 0) : 0; return '<div class="iset rset"><b>' + rs.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>A region set from ' + esc(regionName(it.rset)) + '. Head, chest, legs and feet, for any class. The bonuses multiply all of the wearer’s gear.</small><small><em>2 pieces</em> ' + rsetTwoText(it.rset) + '</small><small><em>4 pieces</em> ' + rsetFourText(it.rset) + '</small><small class="lore">' + esc(rs.lore) + '</small>' + setWhere('rset', it.rset) + '</div>'; })() : '') +
       (leg ? (() => { const n = wearer ? (L.wbCounts(S, w)[it.wb] || 0) : 0; return '<div class="iset legset"><b>' + leg.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>World boss Mythic gear, above Legendary. Weapon, chest, ring and amulet. Bound to you. Upgrade it with ' + leg.word + ' shards, not gold.</small><small><em>2 pieces</em> ' + setTwoText(L.WB_TWO[leg.k], leg.k) + '</small><small><em>4 pieces</em> +' + Math.round(L.WB_FOUR * 100) + '% damage and health (healing for healers) for the wearer</small><small class="lore">' + esc(leg.lore) + '</small></div>'; })() : '') +
       (it.rar === 'goblin' ? '<div class="iset gobset"><b>The Loot Goblin’s Sack</b><small>Party buff: +' + pct100(L.GOBLIN_SACK_GOLD) + ' gold while worn. Roughly one Loot Goblin in ' + Math.round(1 / L.GOBLIN_SACK_CHANCE).toLocaleString('en-US') + ' drops it.</small><small class="lore">Still lumpy with whatever he stole last. Nobody has been brave enough to empty it.</small></div>' : '') +
@@ -3157,6 +3185,7 @@
       (L.sockets(it) && S.bag.some(x => x !== it && L.enchList(x).length && !x.lk && !L.wearer(S, x.uid)) ? tool('i-ench', 'star', 'Enchant') : '') +
       (L.enchList(it).length ? tool('i-dis', 'flare', 'Move enchant', it.lk || w ? 'off' : '') : '') +
       (CL ? (bound(it) ? '' : tool('i-mkt', 'coin', 'Sell', it.lk ? 'off' : '') + tool('i-send', 'users', 'Send', it.lk ? 'off' : '')) + tool('i-link', 'chat', 'Link') : '') +
+      (it.aset ? tool('i-trade', 'refresh', 'Trade spares') : '') +
       (L.canBreak(S, it) ? tool('i-break', 'hammer', 'Break down: ' + partNum(L.partsOf(S, it)) + ' parts', L.partsRoom(S) > 0 ? '' : 'off') : '') +
       tool('i-sell', 'flame', it.cu ? 'Discard' : 'Salvage ' + fmt(L.salvageValue(it)), 'danger' + (it.lk ? ' off' : '')) + '</div>' +
       (bound(it) ? '<p class="note ibound">' + icon('lock') + 'Bound to your Hold. It cannot be sold on the market or sent by mail.</p>' : '') +
@@ -3169,6 +3198,7 @@
         const mg = md.querySelector('#i-merge'); if (mg) mg.onclick = () => { if (it.lk) return toast('lock', 'This item is locked', 'Unlock it first to merge it.', 'warn'); mergePicker(uid); };
         const mk = md.querySelector('#i-mkt'); if (mk) mk.onclick = gate(sellItem);
         const sd = md.querySelector('#i-send'); if (sd) sd.onclick = gate(sendItem);
+        const tr = md.querySelector('#i-trade'); if (tr) tr.onclick = () => tradeModal();
         const lk = md.querySelector('#i-link'); if (lk) lk.onclick = () => { closeModal(); linkItem(it); };
         const re = () => { updateGear(true); updateSeats(true); itemModal(uid); };
         const on = md.querySelector('#i-on'); if (on) on.onclick = () => { if (!campGate()) return; if (!L.equip(S, gearWho, uid)) return toast('lock', 'Slot is locked', 'Every slot this fits holds a locked piece, or this piece is locked on someone else. Unlock it first.', 'warn'); sfx.buy(); re(); };
@@ -3187,6 +3217,34 @@
 
 
 
+
+  // ---------- alliance set trade (v206): spare alliance pieces for one region set piece you choose ----------
+  let trSet = null, trSlot = 'chest';
+  function tradeModal() {
+    const draw = () => {
+      const have = L.asetSpares(S).length, need = L.ASET_TRADE, on = L.asetOffers(S);
+      if (!on.includes(trSet)) trSet = on.length ? on[on.length - 1] : null;
+      const own = trSet == null ? 0 : S.bag.filter(it => it.rset === trSet && it.slot === trSlot).length, ok = trSet != null && have >= need;
+      modal('<div class="icard astrade"><button class="iconbtn icx" id="tr-x" aria-label="Close">&times;</button><h2>Trade spares</h2>' +
+        '<p>' + need + ' spare alliance pieces buy one region set piece you choose. You have <b>' + have + '</b>.</p>' +
+        '<p class="note small">Spare means nobody wears it and it is not locked, upgraded, saved in a loadout or holding a tier X enchant. The lowest item levels go first.</p>' +
+        (trSet == null ? '<p class="note">' + icon('lock') + 'Reach a guardian from floor ' + (Math.ceil(L.ASET_FROM / 10) * 10) + ' down to open this.</p>' :
+          '<label class="trsel"><span>Floors</span><select id="tr-set" aria-label="Region set">' + on.map(i => '<option value="' + i + '"' + (i === trSet ? ' selected' : '') + '>' + (i * 10 + 1) + '\u2013' + (i * 10 + 10) + ': ' + esc(L.REGION_SETS[i].name) + '</option>').join('') + '</select></label>' +
+          '<div class="fgchips" role="group" aria-label="Piece">' + L.RSET_SLOTS.map(k => '<button class="ewchip' + (k === trSlot ? ' sel' : '') + '" data-trs="' + k + '" aria-pressed="' + (k === trSlot) + '"><b>' + L.SLOT_NAME[k] + '</b></button>').join('') + '</div>' +
+          '<div class="iset rset"><b>' + esc(L.REGION_SETS[trSet].name) + '</b><small><em>2 pieces</em> ' + rsetTwoText(trSet) + '</small><small><em>4 pieces</em> ' + rsetFourText(trSet) + '</small><small>You own ' + own + ' of this piece.</small></div>') +
+        '<div class="row"><button class="btn" id="tr-go"' + (ok ? '' : ' disabled') + '>' + (ok || trSet == null ? 'Trade ' + need + ' pieces' : 'Need ' + (need - have) + ' more') + '</button></div></div>', md => {
+          md.querySelector('#tr-x').onclick = closeModal;
+          const st = md.querySelector('#tr-set'); if (st) st.onchange = () => { trSet = +st.value; draw(); };
+          md.querySelectorAll('[data-trs]').forEach(b => b.onclick = () => { trSlot = b.dataset.trs; draw(); });
+          const go = md.querySelector('#tr-go'); go.onclick = () => {
+            if (!go.classList.contains('confirm')) { go.classList.add('confirm'); go.textContent = 'Tap again to trade ' + need + ' pieces'; return; }
+            const q = L.asetTrade(S, trSet, trSlot, events); if (!q) return draw();
+            sfx.relic(); save(); handleEvents(); updateGear(true); craftLog('refresh', 'Traded ' + q.paid.length + ' alliance pieces', 'You got ' + L.gearName(q.item) + '.', [craftItem(q.item)], q.paid.map(craftItem), true); itemModal(q.item.uid);
+          };
+        });
+    };
+    draw();
+  }
 
   // ---------- enchantments: sockets on each item, and moving an enchant from one item to another ----------
   const ROMAN9 = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -5679,7 +5737,7 @@
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
         '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
       '<label class="setrow setnotif"><span>Full hit and spell effects<small>Off: simpler ones, easier on an older phone. This device only.</small></span><input type="checkbox" id="s-fx"' + (HFX.on ? ' checked' : '') + '></label>' +
-      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
+      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) || (k === 'stage' && LOOK.stage && LOOK.noStage) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
@@ -9101,7 +9159,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9521,7 +9579,10 @@
         'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. The <b>Rift-glass</b> tab there lists every tier IX enchant you own. Your wallet (tap your gold) shows how much you have.',
         'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
       ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
-        '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health.',
+        '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health, and healing on a Healer.',
+        'Four pieces are also a <b>Party buff</b>: the party takes ' + Math.round(L.ASET_GUARD * 100) + '% less damage and deals ' + Math.round(L.ASET_PDPS * 100) + '% more. Only one full set counts, so give it to a Tank or Healer and keep your damage dealers in a damage set.',
+        'Any class can wear them, and their stats match region set pieces of the same item level.',
+        '<b>Trade spares</b>: tap any alliance piece in your pack to swap ' + L.ASET_TRADE + ' spares for one region set piece you choose, from any region past floor ' + (L.ASET_FROM - 1) + ' whose guardian you have reached.',
         'Chance: <b>' + Math.round(L.ASET_BOSS * 100) + '%</b> per guardian before your gear-find bonuses, and <b>' + Math.round(L.ASET_EXP * 100) + '%</b> per successful Nexus expedition. The map lists your own odds under <b>Possible loot</b>.',
         'They show as <b>Set</b> gear, so auto-scrap never takes them. Mass scrap can, if you tick Set. Like region sets, they are bound to your Hold.']],
     ] },
@@ -9888,6 +9949,15 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 206, date: 'December 2026', title: 'New rooms and better alliance sets', items: [
+      'Every region now has a room of its own, with its own walls, floor and doorway.',
+      'Hazard rooms now show their danger: fire, thorns, draining crystals, grasping shadows or a spiked ceiling. What they do has not changed.',
+      'New switch in Settings: Moving rooms. It stills the flames, water and hazards.',
+      'Alliance set pieces are stronger: their stats now match region set pieces, and any class can wear them.',
+      'Four pieces on one hero are now also a party buff: the party takes 15% less damage and deals 5% more. One full set counts.',
+      'The four-piece bonus now raises healing on a Healer too.',
+      'Trade 25 spare alliance pieces for one region set piece you choose. Tap any alliance piece and choose Trade spares.',
+    ] },
     { v: 205, date: 'December 2026', title: 'Monsters and pets that move', items: [
       'Every monster, guardian and festive foe now moves its own arms, wings, tails and jaws, and so do Gulp and the skeletons a Necromancer raises.',
       'You can see a monster wind up before its blow lands. It flinches when hit and falls apart when beaten.',
