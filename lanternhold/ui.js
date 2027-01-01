@@ -1,4 +1,4 @@
-/* lh-build 202701010102 */
+/* lh-build 202701010132 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8609,8 +8609,8 @@
   // v125: NP+ heroes also find Pip's wagon and Gulp in the yard.
   const HOLD_NP = [['dicer', 'Pip’s wagon', 'dicer', '#c9a040', 'Lucky Crates and Curios'], ['gulp', 'Gulp', 'gulp', '#f5c242', 'Feed the Hoard Mimic']];
   const holdTents = () => L.npPlus(S) ? HOLD_TENTS.concat(HOLD_NP) : HOLD_TENTS;
-  // v154: the Hold is one lit street inside the walls (holdart.js, John picked "Lantern Street" 1 Dec 2026). The scene
-  // is drawn once per state into an image (cheap to show, nothing redrawn each frame); a button lies over each place.
+  // v154: the Hold as one lit street inside the walls (holdart.js). Since v209 the Town tab shows the map (townmap.js) and
+  // the street only gives the Hold works window its pictures, drawn once per state into an image.
   // Act Two buildings (S.hold), renovations and decorations (S.reno) all change the picture.
   let holdImg = { key: '', url: '' };
   const holdFlags = o => Object.keys(o || {}).reduce((a, k) => { if (o[k]) a[k] = 1; return a; }, {});
@@ -8626,13 +8626,6 @@
   }
   // a rebuilt place goes by its new name (Act Two buildings)
   const holdName = (id, n) => ({ camp: L.holdHas(S, 'barracks') && 'The Barracks', arm: L.holdHas(S, 'forge') && 'The Forge', ench: L.holdHas(S, 'tower') && 'Enchanter’s Tower' })[id] || n;
-  function holdStreet() {
-    if (!window.LHHold) return '';
-    const st = holdState(), H = window.LHHold, names = { works: L.holdHas(S, 'maproom') ? 'Map Room' : 'Building site' }; holdTents().forEach(t => { names[t[0]] = holdName(t[0], t[1]); });
-    return '<div class="hstreet"><div class="hsin"><img src="' + holdSceneUrl(st) + '" alt="The Hold: a street inside the fortress walls" width="' + H.W + '" height="' + H.H + '">' +
-      H.LOTS(st).map(([id, x0, x1]) => '<button class="hlot" data-hold="' + id + '" style="left:' + (x0 / H.W * 100).toFixed(2) + '%;width:' + ((x1 - x0) / H.W * 100).toFixed(2) + '%" aria-label="' + esc(names[id] || id) + '" title="' + esc(names[id] || id) + '"></button>').join('') +
-      '</div><span class="hswipe">Swipe along the street &rarr;</span></div>';
-  }
   // v178: the Hold is the top of the Town page, not a window.
   function openHold() { closeModal(); switchTab('town'); const p = document.querySelector('.panel .tabbody:not([hidden])'); if (p) p.scrollTop = 0; }
   function holdGo(k) {
@@ -9163,7 +9156,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9955,6 +9948,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 209, date: 'January 2027', title: 'The town map', items: [
+      'Town is now an inked map of the Hold seen from above. Tap a place to go there.',
+      'What you build in Hold works shows up on the map, and so does raid damage.',
+      'The map turns to night when Dark mode is on.',
+    ] },
     { v: 208, date: 'January 2027', title: 'Dark mode', items: [
       'New in Settings: Dark mode, with dark leather and light text instead of parchment. Each device keeps its own choice.',
       'The second Hatchery nest stays open in every New Playthrough once you have earned it.',
@@ -12224,31 +12222,45 @@
   function paintPartySeg() { const c = S.unlocked.filter(x => !S.party.includes(x)).length; document.querySelectorAll('.partyseg').forEach(s => { const h = '<button data-pv="party" class="' + (tab === 'party' ? 'on' : '') + '">In the party <em>' + S.party.filter(Boolean).length + '</em></button><button data-pv="camp" class="' + (tab === 'camp' ? 'on' : '') + '">At camp <em>' + c + '</em></button>'; if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } }); }
   setInterval(paintPartySeg, 1000); paintPartySeg();
 
-  // Town: the Hold's street on top, every place in it, then the signs to Market, Guild, PvP, Codex and Dashboard.
-  function holdThumb(id, st) {
-    const H = window.LHHold, lot = H && H.LOTS(st).find(l => l[0] === id); if (!lot) return '';
-    const w = Math.min(id === 'camp' ? 120 : 160, lot[2] - lot[1]), z = 46 / w, x = (lot[1] + lot[2]) / 2 - w / 2, y = id === 'camp' ? 290 : 365 - w;
-    return '<span class="tth" style="background-image:url(' + holdSceneUrl(st) + ');background-size:' + (H.W * z).toFixed(1) + 'px ' + (H.H * z).toFixed(1) + 'px;background-position:' + (-x * z).toFixed(1) + 'px ' + (-y * z).toFixed(1) + 'px"></span>';
+  // Town (v209, John picked "the inked map"): one map of the Hold. Every place on it is a button, and so are Market, Guild,
+  // PvP, Codex and Dashboard. Hold works, ranks and raid damage change the drawing. Night in dark mode, day in parchment.
+  // The ink is drawn once per state and kept as a flat picture, so nothing heavy is left on the page.
+  const TOWN_TABS = { market: 'market', guild: 'guild', ring: 'pvp', codex: 'codex', dash: 'dash' };
+  const townPics = new Map(); let townKey = '', townPicKey = '', townMap = null;
+  const townNight = () => document.documentElement.classList.contains('dark') || !(window.CSS && CSS.supports('color', 'light-dark(#000,#fff)') && CSS.supports('color', 'oklch(from #000 .4 c h)'));
+  function townPic(key, map, cb) {
+    const had = townPics.get(key); if (had) { cb(had); return; }
+    const svgUrl = URL.createObjectURL(new Blob([map.svg], { type: 'image/svg+xml' })), im = new Image();
+    const keep = url => { for (const [k, v] of townPics) if (townPics.size >= 3) { URL.revokeObjectURL(v); townPics.delete(k); } townPics.set(key, url); cb(url); };
+    im.onerror = () => cb('');
+    im.onload = () => { try {
+      const z = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)), c = document.createElement('canvas'); c.width = map.W * z; c.height = map.H * z; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      c.toBlob(b => { c.width = c.height = 0; if (!b) { keep(svgUrl); return; } URL.revokeObjectURL(svgUrl); keep(URL.createObjectURL(b)); }, 'image/webp', .9);
+    } catch (e) { keep(svgUrl); } };
+    im.src = svgUrl;
   }
-  let townKey = '';
   function paintTownPage(force) {
-    const box = $('townbox'); if (!box || tab !== 'town') return;
-    const st = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
-    const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '';
-    const raid = raidBars(), key = JSON.stringify([st, raid, eggs, mail, L.hatchOpen(S), L.fishOpen(S), fishFull(), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const box = $('townbox'); if (!box || tab !== 'town' || !window.LHTown) return;
+    const hs = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
+    const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '', tall = box.clientWidth < 440, night = townNight();
+    const raid = raidBars(), key = JSON.stringify([hs, raid, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
-    const place = (id, n, sub, pic, dot) => '<button class="tplace" data-hold="' + id + '">' + (pic || '<span class="tth">' + icon(id === 'hatch' ? 'egg' : id === 'works' ? 'hammer' : id === 'map' ? 'map' : 'lamp') + '</span>') + '<span><b>' + esc(n) + (dot ? ' <i class="tdot">' + dot + '</i>' : '') + '</b><small>' + esc(sub) + '</small></span></button>';
-    const SHORT = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
-    const tents = holdTents().map(([id, n, , , sub]) => { const nn = holdName(id, n); return place(id, n, nn !== n ? nn : SHORT[id] || sub, holdThumb(id, st)); });
-    if (L.hatchOpen(S)) tents.push(place('hatch', 'Hatchery', 'Warm eggs, raise pets', '', eggs));
-    if (L.fishOpen(S)) tents.push(place('fish', 'Fishing', 'Dungeon pools and tackle', '<span class="tth"><img src="' + fImg('fish', L.FISH_BY.cis6) + '" alt=""></span>', 0),
-      place('monger', 'Fishmonger', 'Sell or clean your catch', '<span class="tth"><img src="' + fImg('monger', 0) + '" alt=""></span>', fishFull() ? '!' : 0), place('cook', 'Kitchen', 'Cook fish into meals', '<span class="tth"><img src="' + fImg('dish', { c: '#e8683a', r: 0 }) + '" alt=""></span>'));
-    if (L.npPlus(S) || L.holdOpen(S)) tents.push(place('workswin', 'Hold works', 'Build and repair', holdThumb('works', st) || '<span class="tth">' + icon('hammer') + '</span>'));
-    tents.push(place('map', 'Map', 'Floors you have reached'));
-    const old = box.querySelector('.hstreet'), sx = old ? old.scrollLeft : 0;
-    box.innerHTML = '<div class="ltitle">The Hold' + helpQ('camp', '') + '</div>' + holdStreet() + raid + '<div class="tplaces">' + tents.join('') + '</div><div class="ltitle">Around town</div><div class="tsigns">' +
-      signs.map(b => '<button class="tsign' + (b.classList.contains('locked') ? ' locked' : '') + '" data-tsign="' + b.dataset.tab + '">' + (b.classList.contains('locked') ? icon('lock') : '') + '<span>' + esc(b.querySelector('span').textContent.trim()) + '</span>' + (b.dataset.tab === 'market' && mail ? '<i class="tdot">' + esc(mail) + '</i>' : '') + '</button>').join('') + '</div>';
-    const ns = box.querySelector('.hstreet'); if (ns) ns.scrollLeft = sx;
+    // what each spot on the map is: [data-hold id, name, what it does, badge, sign button]
+    const at = { map: ['map', 'Map', 'Floors you have reached'] }, SUB = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
+    holdTents().forEach(([id, n, , , sub]) => { const nn = holdName(id, n); at[id] = [id, n, nn !== n ? nn : SUB[id] || sub]; });
+    if (L.hatchOpen(S)) at.hatch = ['hatch', 'Hatchery', 'Warm eggs, raise pets', eggs];
+    if (L.fishOpen(S)) { at.fish = ['fish', 'Fishing', 'Dungeon pools and tackle']; at.monger = ['monger', 'Fishmonger', 'Sell or clean your catch', fishFull() ? '!' : 0]; at.cook = ['cook', 'Kitchen', 'Cook fish into meals']; }
+    if (L.npPlus(S) || L.holdOpen(S)) at.works = ['workswin', 'Hold works', 'Build and repair'];
+    signs.forEach(b => { const k = TOWN_TABS[b.dataset.tab]; if (k) at[k] = [b.dataset.tab, b.querySelector('span').textContent.trim(), '', k === 'market' ? mail : 0, b]; });
+    const show = Object.keys(at).reduce((a, k) => { a[k] = 1; return a; }, {}), st = { show, hold: hs.hold, rank: hs.rank, broke: hs.broke, reno: hs.reno };
+    const picKey = JSON.stringify([st, tall, night]), map = townMap && townMap.key === picKey ? townMap : Object.assign(LHTown.draw(st, tall, night), { key: picKey }), pc = (v, of) => (v / of * 100).toFixed(2) + '%', bw = tall ? 112 : 104, bh = 70;
+    const spot = ([k, x, y]) => { const [id, n, sub, dot, sign] = at[k], lock = sign && sign.classList.contains('locked');
+      return '<button class="' + (sign ? 'tsign' : 'tplace') + (lock ? ' locked' : '') + '" ' + (sign ? 'data-tsign' : 'data-hold') + '="' + id + '" style="left:' + pc(x - bw / 2, map.W) + ';top:' + pc(y + 18 - bh, map.H) + ';width:' + pc(bw, map.W) + ';height:' + pc(bh, map.H) + '"' + (sub ? ' title="' + esc(sub) + '"' : '') + '><b>' + (lock ? icon('lock') : '') + '<span>' + esc(n) + '</span>' + (dot ? '<i class="tdot">' + esc(String(dot)) + '</i>' : '') + '</b></button>'; };
+    // the Map Room, once built, is its own way to the expeditions
+    const wk = map.places.find(p => p[0] === 'works'), room = wk && L.holdHas(S, 'maproom') ? '<button class="hlot" data-hold="works" aria-label="Map Room: expeditions" title="Map Room: expeditions" style="left:' + pc(wk[1] - 34, map.W) + ';top:' + pc(wk[2] - 52, map.H) + ';width:' + pc(68, map.W) + ';height:' + pc(48, map.H) + '"></button>' : '';
+    const old = box.querySelector('.tmap img'), src = townPics.get(picKey) || (old ? old.src : '');
+    box.innerHTML = raid + '<div class="tmap' + (night ? ' night' : '') + (tall ? ' tall' : '') + '" style="aspect-ratio:' + map.W + '/' + map.H + '"><img alt="Map of the Hold"' + (src ? ' src="' + src + '"' : '') + '><h3 style="left:' + pc(map.title[0], map.W) + ';top:' + pc(map.title[1], map.H) + '">The Hold</h3>' + helpQ('camp', '') + map.places.map(spot).join('') + room + '</div>';
+    townPicKey = picKey; townMap = map; if (!townPics.has(picKey)) townPic(picKey, map, url => { const im = box.querySelector('.tmap img'); if (im && url && townPicKey === picKey) im.src = url; });
   }
   setInterval(() => paintTownPage(false), 1500);
   $('tab-town').addEventListener('click', e => {

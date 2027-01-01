@@ -1,4 +1,4 @@
-/* lh-build 202701010102 */
+/* lh-build 202701010132 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -2359,13 +2359,6 @@ body.atench #ghostlamp,body.atench #merchant,body.atench #spwarn,body.atench .fl
 .holdhit{cursor:pointer}.holdhit:hover{fill:rgba(245,194,66,.08)}
 .modal .sheet.holdsheet{max-width:900px}
 .holdview{position:relative;border:1px solid var(--line2);border-radius:12px;overflow:hidden;margin:10px 0}
-/* v154 Lantern Street: one scene image, a tap button over each place; phones swipe along the street */
-.hstreet{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;background:#070b1a}.hstreet::-webkit-scrollbar{display:none}
-.hstreet .hsin{position:relative;width:100%}.hstreet img{display:block;width:100%;height:auto;aspect-ratio:1200/420}
-.hstreet .hlot{position:absolute;top:0;bottom:0;margin:0;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer}
-.hstreet .hlot:hover,.hstreet .hlot:focus-visible{background:rgba(245,194,66,.07);box-shadow:inset 0 0 0 2px rgba(245,194,66,.55);outline:none}
-.hstreet .hswipe{display:none}
-@media (max-width:640px){.hstreet .hsin{width:860px}.hstreet .hswipe{display:block;position:absolute;right:8px;top:8px;margin:0;font:600 11px var(--body);color:#f1e4c6;background:rgba(8,10,16,.78);border:1px solid rgba(233,201,138,.35);border-radius:20px;padding:3px 9px;pointer-events:none}}
 .holdtents{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;background:#1d1610;border-top:1px solid var(--line)}
 .holdtents button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;border:1px solid var(--line2);background:#302319;color:var(--text);font:600 13px Inter,system-ui,sans-serif;cursor:pointer;text-align:center}
 .holdtents button:hover{border-color:var(--gold)}.holdtents small{color:var(--muted);font-weight:500;font-size:11px}
@@ -3650,20 +3643,6 @@ body.layedit #tab-party :is(.formhead,.ftips,.flogbox){display:block!important}
 .invtop{display:flex;gap:7px;align-items:center;margin-bottom:8px}.invtop .invfind{flex:1;min-width:0;margin:0}
 .invtop .invfind input{width:100%;min-width:0}.invtop .btn{flex:none;padding:9px 12px}.invtop .btn.on{background:var(--lit);color:#ffe3a6}.invtop .btn.warn{border-color:#e0503a;color:#ffb8a8}
 
-/* Town */
-#tab-town .hstreet{border:2px solid var(--bronze);border-radius:8px;box-shadow:inset 0 0 0 2px #120c09}
-#tab-town .hstreet .hsin{margin-bottom:-3.4%}
-#tab-town .ltitle:first-child{margin-top:0}
-.tplaces{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.tplace{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 9px;text-align:left;background:linear-gradient(#33261d,#261b15);border:1px solid #6b4c26;border-radius:8px;color:#f7e6c2}
-.tplace:hover,.tsign:hover{border-color:var(--glow)}
-.tplace>span:last-child{min-width:0}.tplace b{display:block;font:700 14px/1.2 var(--title);white-space:nowrap}
-.tplace small{display:block;color:#c0a988;font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tth{width:46px;height:42px;flex:none;border:1px solid var(--bronze);border-radius:6px;background-color:#140e0b;background-repeat:no-repeat;display:grid;place-items:center;color:var(--glow)}.tth svg{width:20px;height:20px}
-.tsigns{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
-.tsign{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 4px;border:2px solid #2e1b0d;outline:1px solid var(--bronze2);border-radius:8px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 9px),linear-gradient(#6b4524,#4b2e17);color:#ffe3a6;font:700 13px/1.1 var(--title);position:relative}
-.tsign svg{width:13px;height:13px}.tsign.locked{opacity:.6}
-.tplace .tdot,.tsign .tdot{position:static;display:inline-block}
 
 /* folded lists */
 details.fold{border:1px solid #6b4c26;border-radius:8px;background:linear-gradient(#2c2019,#211711);margin:0 0 8px;padding:0 12px}
@@ -3712,9 +3691,6 @@ details.fold>summary small{font:500 12.5px var(--body);color:var(--muted)}detail
   .stage #abilities{padding:30px 8px 9px}
   .stage #abilities:not([data-n="6"]):not([data-n="7"]):not([data-n="8"]){grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
   .stage .skill{padding:7px 2px!important;min-height:78px;gap:2px}.stage .skill b{font-size:11.5px!important;line-height:1.15}.stage .skill small{font-size:10.5px}.stage .skill kbd{display:none}.stage .skill svg{width:22px;height:22px;padding:4px}
-  #tab-town .hstreet .hsin{width:600px;margin-top:-84px;margin-bottom:-22px}#tab-town .hswipe{top:5px;right:5px}
-  .tplaces{gap:6px;margin-top:8px}.tplace{padding:4px 6px;gap:8px}.tplace small{display:none}.tplace b{font-size:13px}.tth{height:36px}
-  #tab-town .ltitle{margin:9px 0 7px}.tsigns{grid-template-columns:repeat(3,1fr);gap:7px}.tsign{min-height:38px}
   #tab-party #seats .seat{gap:4px 8px;padding:8px 4px 8px 8px}#tab-party #seats .seat .ctag{display:none}#tab-party #seats .seat.open .ctag{display:inline-block}
   #tab-party #seats .seat:not(.open) .lvx{display:none}
   .stage .arena{aspect-ratio:auto;max-height:none;height:clamp(200px,calc(100dvh - 462px),330px)}#tonicbar{order:20!important}
@@ -3733,7 +3709,7 @@ details.fold>summary small{font:500 12.5px var(--body);color:var(--muted)}detail
   .stage .sh-row:has(.goal.trial) .goal b{max-width:none}.stage .sh-row:has(.goal.trial):has(.pathchip:not([hidden])) #goalch{display:none}}
 /* late-game Train prices leave little room on a phone: the hero's name matters more than the You tag (the gold frame marks the row) */
 @media (max-width:430px){#tab-party #seats .seat:not(.open) .you{display:none}#tab-party #seats .seat:not(.open) .nm{font-size:14px}}
-@media (max-width:360px){.tplace b{font-size:11.5px;letter-spacing:0}.tplace{gap:6px}.tplace .tth{width:32px}#menubox .iconbtn,#menubox .account,#menubox .onlinect,#menubox .stat.sigils,#menubox .support,#menubox .warstrip{padding:0 7px;gap:6px;font-size:12.5px;min-width:0}.stage .foe #lanterntext{font-size:9px}}
+@media (max-width:360px){#menubox .iconbtn,#menubox .account,#menubox .onlinect,#menubox .stat.sigils,#menubox .support,#menubox .warstrip{padding:0 7px;gap:6px;font-size:12.5px;min-width:0}.stage .foe #lanterntext{font-size:9px}}
 .tmute{display:inline-block;margin:2px 0 -4px -6px;padding:5px 6px;background:none;border:0;color:#6b4a22;font:600 12.5px var(--body);text-decoration:underline;text-underline-offset:2px;cursor:pointer}.notice.muted{opacity:.72}.notice.muted::before{background:#8a7a5c}
 
 /* v179 the Forge and satchels */
@@ -3876,7 +3852,6 @@ body.atench .roomglow{display:none}
 .flog{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .ftile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:6px 3px;border:1px solid color-mix(in srgb,var(--rc) 55%,transparent);border-radius:8px;background:var(--bg2);min-width:0}.ftile img{width:100%;max-width:78px;height:auto}.ftile small{font-size:11.5px;line-height:1.15;color:var(--rc);overflow-wrap:anywhere}
 .ftile.unk img{filter:brightness(0) opacity(.5)}.ftile.unk{border-color:var(--line)}.ftile.unk small{color:var(--dim)}.ftile.on{background:var(--lit)}
-.tplace .tth img{width:42px;height:32px;object-fit:contain}
 @media (max-width:560px){.fpond{height:176px}.fpond .frod{left:12%;width:80px;height:80px}.ffacts{grid-template-columns:1fr 1fr}.flog{grid-template-columns:repeat(4,minmax(0,1fr))}.fdoll{grid-template-columns:repeat(3,minmax(0,1fr))}.fpools{grid-template-columns:1fr 1fr}.frow{gap:8px;padding:8px}.frow>img{width:46px}.fact{max-width:112px}.fact .btn{white-space:normal;padding-left:8px;padding-right:8px}.fishsheet .maphead small{display:none}.fold .frow{flex-wrap:wrap}.fold .frow .finfo{flex:1 1 60%}.fold .fact{flex:1 1 100%;max-width:none;flex-direction:row;justify-content:flex-end;align-items:center}.fenchs{grid-template-columns:1fr 1fr}.fcatch img{width:88px}}
 @media (prefers-reduced-motion:reduce){.ffloat{animation:none!important}}
 .fmong{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--bronze);border-radius:10px;background:var(--bg2)}.fmong img{width:76px;height:76px;flex:none}.fmong b{color:#f0cd86}.fmong small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
@@ -3898,7 +3873,7 @@ body.atench .roomglow{display:none}
 .raidbar{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:8px 11px;border-radius:9px;border:1px solid var(--bronze,#7a5a30);background:rgba(255,220,160,.04);font-size:13px;line-height:1.35}
 .raidbar span{flex:1;min-width:0}.raidbar b{color:#f0c56a}.raidbar small{display:block;font-size:12px;color:var(--muted,#c5b79e)}
 .raidbar.hit{border-color:#a8432f;background:#3a1712}.raidbar.hit b{color:#ffb39c}.raidbar.hit small{color:#e6c3b4}
-.raidbar .btn{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.raidbar .btn svg{width:14px;height:14px}.raidbar+.tplaces{margin-top:10px}
+.raidbar .btn{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.raidbar .btn svg{width:14px;height:14px}.raidbar+.tmap{margin-top:10px}
 .expbtns{gap:8px;flex-wrap:wrap;margin:0}
 .expbtns .btn+.btn{margin-left:8px}
 @media(max-width:720px){.hwrow{padding:8px;gap:8px}.hwpic{width:40px;height:40px;background-origin:border-box}}
@@ -3914,3 +3889,22 @@ body.atench .roomglow{display:none}
 @media (max-width:380px){.stage .floorbar{gap:6px}.stage .flsub .biome{font-size:11.5px;letter-spacing:0}}
 /* a text color handed over by the game (rarity, class, side): style="--ic:#hex", never style="color:#hex", so it can turn to ink on parchment */
 [style*="--ic:"]{color:var(--ic)}
+
+/* v209 the town map (townmap.js): one inked picture, and a button over every place with its name on a scrap of paper */
+.tmap{position:relative;container-type:inline-size;width:calc(100% - 8px);max-width:max(480px,calc((100dvh - 168px)*.842));margin:4px auto;border-radius:4px;overflow:hidden;background:#dcc08a;box-shadow:0 0 0 2px #2a180c,0 0 0 4px #8a6430,0 8px 20px rgba(0,0,0,.6)}
+.tmap.night{background:#33365a}.tmap.tall{max-width:none}
+.tmap>img{position:absolute;inset:0;display:block;width:100%;height:100%}.tmap>img:not([src]){visibility:hidden}
+.tmap h3{position:absolute;margin:0;transform:translate(-50%,-50%);font:700 clamp(14px,3.9cqi,26px)/1 var(--title);letter-spacing:.05em;color:#4a2208;white-space:nowrap}.tmap.tall h3{font-size:clamp(13px,4.4cqi,20px)}
+.tmap .helpq{position:absolute;right:4.2%;top:3.6%;margin:0;color:#4a2208;border-color:#6b4420;background:#f3e4bc}
+.tmap :is(.tplace,.tsign,.hlot){position:absolute;margin:0;padding:0;border:0;background:none;cursor:pointer;border-radius:10px}
+.tmap :is(.tplace,.tsign){display:flex;align-items:flex-end;justify-content:center;z-index:1}.tmap .hlot{z-index:2}
+.tmap :is(.tplace,.tsign) b{position:relative;display:inline-flex;align-items:center;gap:3px;padding:1px 5px;border-radius:5px;font:700 clamp(10.5px,2.5cqi,17px)/1.2 var(--title);white-space:nowrap;color:#33170a;background:rgba(243,228,188,.84);box-shadow:0 0 4px 2px rgba(243,228,188,.84)}
+.tmap.tall :is(.tplace,.tsign) b{font-size:clamp(10px,3.45cqi,15px)}
+.tmap b svg{width:1em;height:1em;flex:none}.tmap .locked b{opacity:.78}
+.tmap .tdot{position:absolute;left:calc(100% - 4px);right:auto;top:-5px;min-width:19px;height:19px;background:radial-gradient(circle at 35% 30%,#d8473a,#9c1f17);color:#fff;font:700 11.5px var(--body);box-shadow:inset 0 0 0 2px #7c150e,0 1px 3px rgba(0,0,0,.5)}
+.tmap :is(.tplace,.tsign,.hlot):hover{background:radial-gradient(closest-side,rgba(255,214,120,.5),rgba(255,214,120,0))}
+.tmap :is(.tplace,.tsign,.hlot):focus-visible{outline:2px solid #b0392c;outline-offset:1px}
+.tmap :is(.tplace,.tsign):hover b{background:#fff3cf}
+.tmap.night h3{color:#ffe9b8}.tmap.night .helpq{color:#ffe9b8;border-color:#a08a60;background:#22244a}
+.tmap.night :is(.tplace,.tsign) b{color:#ffe9b8;background:rgba(24,23,48,.78);box-shadow:0 0 4px 2px rgba(24,23,48,.78)}.tmap.night :is(.tplace,.tsign):hover b{background:#3a3560}
+.tmap.night :is(.tplace,.tsign,.hlot):focus-visible{outline-color:#ffbe55}

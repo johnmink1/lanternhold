@@ -1,4 +1,4 @@
-/* lh-build 202701010102 */
+/* lh-build 202701010132 */
 // Moving stages (v206): a room of its own for every region, and hazard rooms you can see. Display only: no save, damage or timing.
 // A stage is painted in layers: wall, door trim, floor and furniture are baked into the room picture (and into the grey height picture
 // look.js lights), then the parts that move are drawn over it each frame, some behind the fighters and some in front.

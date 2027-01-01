@@ -6,6 +6,16 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v209 (built 1 Jan 2027, waiting on John's go; John: "make it an actual map or top down view", then "I like that"): the town map
+
+- The Town tab is one inked map (`lanternhold/townmap.js`, `LHTown.draw(state, tall, night)` returns the drawing as text plus where each place sits). `paintTownPage` in `ui.js` puts a button over every place: Hold places are `.tplace[data-hold]`, tabs (Market, Guild, PvP, Codex, Dashboard) are `.tsign[data-tsign]`.
+- Two layouts: 600x712 on a computer, 390x812 (`tall`) when the panel is under 440 px. Two versions: day on parchment, night in Dark mode and in browsers without parchment.
+- Places that are not open yet are drawn as trees and get no button. Hold works buildings, ranks (gold pennants), renovations, decorations and raid damage all change the drawing.
+- The drawing is made once per state and kept as a flat picture (last three states), because its ink filters are too heavy to leave on the page. A new place: add it to `M` and both position tables in `townmap.js`, then to `at` in `paintTownPage`.
+- `holdart.js` (the old street) now only supplies the small pictures in the Hold works window.
+- Test: `tests/ui/hold.ui.js` (names never touch or leave the map, buttons 44 px or more, every build changes the map).
+- Client only, no AWS.
+
 ## v208 (31 Dec 2026, John: "can you build in a dark mode?"): dark mode, and the second nest stays open
 
 - Settings > Dark mode, off by default, this device only (`lh_dark` in localStorage, class `dark` on `<html>`, set in the page's head so it never flashes parchment). It flips `color-scheme` on the parchment to dark, so every color shows the style.css side of its `light-dark()`: new features need nothing extra. The dark leather and the few hand-set colors are the last block of page.css.
