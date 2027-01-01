@@ -4016,3 +4016,4 @@ body.atench .roomglow{display:none}
 @media (prefers-reduced-motion:reduce){.dvfloat b{animation-duration:.9s;animation-name:dvfade}.dvscene.in canvas{animation:none}}@keyframes dvfade{0%,80%{opacity:1}to{opacity:0}}
 /* v211: the strips above the town map (Siege, Delve, raids) sit closer on a phone, so the map stays on the first screen */
 @media(max-width:560px){.sgstrip,.cupstrip.dvstrip{margin:0 0 6px;min-height:44px;padding-top:5px;padding-bottom:5px}.cupstrip.dvstrip svg{width:22px;height:22px}.cupstrip.dvstrip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgstrip~.raidbar,.dvstrip~.raidbar{margin-top:6px;padding:5px 10px}.raidbar.hit b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.btn[data-riftgo] svg{width:15px;height:15px;vertical-align:-2px;margin-right:5px}
