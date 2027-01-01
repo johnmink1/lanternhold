@@ -6393,7 +6393,7 @@
     modal('<form class="auth" novalidate><h2>' + titles[mode] + '</h2><p>' + lead + '</p>' + (mode === 'in' || mode === 'up' ? '<button type="button" class="btn b2g" id="f-b2g">Continue with Born 2 Game</button><div class="or"><span>or use your email</span></div>' : '') + f +
       '<div class="err" id="f-err"></div><button class="btn" type="submit" id="f-go">' + btn + '</button><div class="links">' + links + '</div>' +
       '<button type="button" class="btn ghost skipacct" id="f-skip">' + (S.hero ? 'Play without an account' : 'Back to making a new hero') + '</button>' +
-      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p></form>', m => {
+      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener">Terms</a></p></form>', m => {
         m.querySelector('#f-skip').onclick = () => { if (DC && dcLinkTok && !signedIn()) { dcWelcome(); return; } const had = !!S.hero; closeModal(); if (had) toast('user', 'Playing without an account', 'Your progress saves on this device. You can sign in any time from the top bar.', 'feat'); };
         const ca = m.querySelector('.codeage'); if (ca) { const t = codeSent(email); ca.textContent = t ? 'The newest code was sent at ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Older codes stop working. It can take a few minutes, so check Spam or Junk too.' : 'It can take a few minutes, so check Spam or Junk too.'; }
         m.querySelectorAll('.em').forEach(x => x.textContent = email || '');
@@ -6455,7 +6455,7 @@
     if (!signedIn()) return authForm('in');
     modal('<h2>Your account</h2><p>Signed in as <b class="em" style="color:var(--text)"></b>. Your progress syncs every minute and whenever you leave the game.</p>' +
       '<div class="row"><button class="btn" id="a-sync">Sync now</button><button class="btn ghost" id="a-out">Sign out</button></div>' +
-      '<p class="credits"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; Erase progress in Settings also deletes the save stored with your account.</p>' +
+      '<p class="credits"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener">Terms</a> &middot; Erase progress in Settings also deletes the save stored with your account.</p>' +
       '<div class="row"><button class="btn ghost" id="a-close">Done</button></div>', m => {
         m.querySelector('.em').textContent = sess.email || '';
         m.querySelector('#a-sync').onclick = () => pushCloud(false);
@@ -6485,7 +6485,7 @@
     try {
       await DC.ready;
       step = 'authorize';
-      const a = await DC.sdk.commands.authorize({ client_id: DC.clientId, response_type: 'code', state: '', prompt: 'none', scope: ['identify'] });
+      const a = await DC.sdk.commands.authorize({ client_id: DC.clientId, response_type: 'code', state: '', prompt: 'none', scope: ['identify', 'rpc.activities.write'] });
       step = 'login';
       j = await dcPost('/discord/login', { code: a.code });
     } catch (e) {
@@ -6497,11 +6497,27 @@
       return;
     }
     dcTok = j.access_token || '';
-    if (dcTok) DC.sdk.commands.authenticate({ access_token: dcTok }).then(a => { DC.user = a && a.user; }).catch(() => {});
+    if (dcTok) DC.sdk.commands.authenticate({ access_token: dcTok }).then(a => { DC.user = a && a.user; dcPresence(); }).catch(() => {});
     if (j.AuthenticationResult) { dcSignedIn(j); return; }
     if (signedIn()) { dcLinkTok = dcTok; dcLink(); reconcile(); return; }
     dcWelcome();
   }
+  // What friends see under the player's name in Discord ("Playing Lanternhold", floor and region, hero). It needs the
+  // rpc.activities.write permission asked for above; if Discord refuses it, nothing else changes. Sent only when the
+  // text changes, and at most every 20 seconds.
+  let dcPres = '', dcPresAt = 0; const dcPresStart = Date.now();
+  function dcPresence() {
+    if (!DC || !DC.sdk || !DC.sdk.commands.setActivity) return;
+    const tick = () => {
+      if (!S.hero || Date.now() - dcPresAt < 2e4) return;
+      const f = S.floor || 1, b = L.biomeOf(f), c = L.CLASSES[S.hero.cls], tier = L.npTier(S);
+      const details = 'Floor ' + f + ' · ' + b.name, state = (c ? c.name : 'Hero') + ' · power level ' + L.wearLv(S, 'you') + (tier ? ' · Riftfall ' + tier : '');
+      const key = details + '|' + state; if (key === dcPres) return; dcPres = key; dcPresAt = Date.now();
+      DC.sdk.commands.setActivity({ activity: { type: 0, details: details.slice(0, 120), state: state.slice(0, 120), timestamps: { start: dcPresStart } } }).catch(() => { clearInterval(dcPresT); });
+    };
+    clearInterval(dcPresT); dcPresT = setInterval(tick, 5000); tick();
+  }
+  let dcPresT = 0;
   function dcSignedIn(j) {
     const sub = claims(j.AuthenticationResult.IdToken).sub, mine = signedIn() && sess.id ? claims(sess.id).sub : '';
     // Signed in here to another hero before: this Discord account's hero wins, and its own save loads.
@@ -10482,7 +10498,7 @@
   // ---------- Full screen (John, 24 Nov 2026): the whole game fills the screen, no browser bars. Esc leaves. ----------
   const FS_IN = 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', FS_OUT = 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5';
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const fsOk = () => !DC && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); // inside Discord, its own full-screen button is the one to use
   function toggleFull() {
     const d = document.documentElement;
     try {
