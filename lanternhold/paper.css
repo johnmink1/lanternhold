@@ -2141,4 +2141,5 @@ body:not(.inpage) .panel{background:none;border:0;box-shadow:none}
 .sgstrip em{color:light-dark(#402207,#ffd27a)}
 .sgstrip:hover{background:light-dark(#ebd1ae,#4c1a12)}
 .mod.m-sg{border:1px solid #6a8f3a}
+.wbnews small{color:var(--muted)}
 }

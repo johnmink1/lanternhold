@@ -42,6 +42,14 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Loadouts, names included, still end with a Riftfall, like the gear in them.
 - Test: `tests/ui/loadout.ui.js`.
 
+## Held for the next bundle: the welcome back page (John liked the idea, 1 Jan 2027)
+
+- `awayShow` in ui.js replaces the old gold-only window: gold, fish and wages on top, one "Best next step", up to `AWAY_ROWS` more things that are ready, then news (raids won, hires who left). It opens after `AWAY_LOAD` (5 min) away when the game loads, or `AWAY_WAKE` (30 min) when a sleeping phone or computer wakes with the game open. Shorter trips get one small pop-up.
+- The rows come from `todoRows`, so anything new on the Notice Board with a key can appear here: add its key to `AWAY_ORDER`, most useful first. Muted notes stay off. With nothing waiting it suggests training, an expedition or the chapter goal.
+- `awayCap` holds the raid and fishing events of the first tick back so they don't pop up as well; they still go to the bell. Signed in, the page waits for the cloud save that settles the time away; after `AWAY_HOLD` (8 s) the held news goes out as normal pop-ups. What is paid did not change.
+- The Notice Board now also lists finished expeditions (it never did).
+- Tests: `tests/ui/welcome.ui.js`, `tests/ui/away.ui.js`.
+
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 ## v211 (not shipped yet): Siege of the Hold (John: "Build it, monthly", 1 Jan 2027)
 

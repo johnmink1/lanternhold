@@ -1509,7 +1509,9 @@
   try { if (localStorage.getItem('lh_flog') && $('flogbox')) $('flogbox').open = true; } catch (e) {}
   function handleEvents() {
     let kills = 0, gold = 0;
+    const held = awayCap || (awayPage && awayPage.cap), hold = held && held.hold ? held : null; // the welcome back page tells these
     for (const e of events) {
+      if (hold && awayEv(e)) { hold.ev.push(e); continue; }
       toastKind = EV_KIND[e.type] || null;
       logEv(e);
       if (e.type === 'hit' && e.lock) {
@@ -1817,7 +1819,7 @@
   const EV_KIND = { loot: 'loot', rset: 'loot', goblinsack: 'loot', sigil: 'daily', relic: 'daily', daycap: 'daily', egg: 'daily', eggfull: 'daily', petgrow: 'daily', petlv: 'daily', pgear: 'daily', fish: 'daily', fishgear: 'daily', fishpool: 'daily', fishfull: 'daily', fishlv: 'progress', recipe: 'recipe', satchel: 'recipe', kill: 'progress', trial: 'progress', regionlock: 'progress', mastery: 'progress', beast: 'progress', lore: 'progress', sealed: 'progress',
     herolevel: 'level', lock: 'combat', nexus: 'combat', nexusleave: 'combat', ambush: 'combat', cc: 'combat', oom: 'combat', special: 'combat', shuffle: 'combat', shieldup: 'combat', pack: 'combat', wipe: 'combat', bossfail: 'combat', retry: 'combat',
     goblinflee: 'events', goblinkill: 'events', mercy: 'events', rescued: 'events', aided: 'events', mercyleft: 'events', npcleft: 'hires', npcout: 'hires', npcback: 'hires' };
-  let toastKind = null;
+  let toastKind = null, toastTo = null;
   // v180 (Kyvia, Discord 24 Dec 2026): the one loot switch became three. Loot off before the split also keeps relics, eggs
   // and Sigils off; recipes and satchels never had a switch, so they start on.
   const toastOff = k => {
@@ -1826,6 +1828,7 @@
     return !!(st.toastOff && st.toastOff[k]);
   };
   function toast(ic, title, sub, cls, det) {
+    if (toastTo) { toastTo.push({ ic, title, sub, cls }); noteLog(ic, title, sub, cls, det); return; } // the welcome back page shows it
     // New heroes: journal pages go straight to the bell while the tutorial runs, so they don't pile up over the lesson.
     if (toastOff(toastKind) || (S && S.tut && !S.tut.done && title === 'New journal entry')) { noteLog(ic, title, sub, cls, det); return; }
     const t = document.createElement('div');
@@ -5178,7 +5181,7 @@
     show();
   }
   function checkStory() {
-    if (sceneOpen || recruitOpen || !$('modal').hidden || !S.hero) return;
+    if (sceneOpen || recruitOpen || awayPage || !$('modal').hidden || !S.hero) return;
     if (S.pendingJoin) { openRecruit(); return; }
     // v138: a brand-new hero gets to tap the first monster before the opening story cards (5 taps or 25 s).
     if (!Object.keys((S.story && S.story.seen) || {}).length && (S.stats.clicks || 0) < 5 && (S.stats.playTime || 0) < 25) return;
@@ -5908,6 +5911,7 @@
   const passLink = '<button class="linkbtn" data-openpass>Lanternholder</button>';
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-openpass]'); if (b) { e.preventDefault(); shopTrack('nudge', b.dataset.openpass || 'link'); openPass(); } });
   // ---------- offline ----------
+  var awayCap = null, awayPage = null; // see awayShow
   // v140 (John 27 Nov): time away is measured with the server's clock for signed-in players, so moving the device
   // clock forward no longer pays an offline window. Away time waits in S.awayQ until the next cloud save; the reply's
   // server time (`updated`) minus the last one, less the time the game actually ran in between (playTime), is the most
@@ -5929,16 +5933,70 @@
     if (away >= 60) actPush([Date.now(), 'away', Math.round(away), Math.round(g)]);
     const wagesBefore = S.wagesPaid || 0, wev = [];
     L.payWages(S, sec, Date.now(), wev, true);
-    const drilled = L.uniqDrill(S, sec);
-    if (drilled) setTimeout(() => toast('shield', 'Marshal Greaves drilled the camp', drilled + ' power level' + (drilled === 1 ? '' : 's') + ' for idle companions while you were away.', 'feat'), 1200);
-    const wpaid = (S.wagesPaid || 0) - wagesBefore;
-    if (wev.length) setTimeout(() => { toastKind = 'hires'; for (const e of wev) e.type === 'npcout' ? toast('user', esc(e.name || 'A hire') + ' is sitting out unpaid', 'While you were away your gold ran out. They come back on their own once you can pay again.', 'warn') : e.type === 'npcback' ? toast('user', esc(e.name || 'A hire') + ' is back', 'Wages are paid again.', 'feat') : toast('user', esc(e.name || 'A hire') + (e.why === 'short' ? '’s contract ended' : ' walked off unpaid'), 'While you were away. Their gear is back in your bag.' + (e.why === 'short' ? '' : ' They wait on the Guild Hall bench for 3 days.'), 'warn'); toastKind = null; updateSeats(true); paintBoard(); }, 1500);
-    // The away clock ran out: say what Lanternholder's +4 hours would have brought home (only if it would have helped).
-    const more = away > win && !L.passOn(S) ? Math.min(L.PASS_OFFLINE, L.OFFLINE_MAX - win, away - win) : 0;
-    const passMore = fromLoad && more >= 600 && g > 0 && nudgeOk('away') ? '<p class="passnudge">' + icon('star') + '<span>' + passLink.replace('data-openpass', 'data-openpass="away"') + ' keeps your party going ' + fmtTime(more) + ' longer: about <b>' + fmt(L.offlineEarnPerSec(S) * more) + ' gold</b> more this time.</span></p>' : '';
-    if (fromLoad && sec >= 60 && g > 0) {
-      modal('<div class="center"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><h2>Welcome back</h2><p>Your party kept delving for ' + fmtTime(sec) + ' while you were away and brought home</p><div class="big">' + fmt(g) + ' gold</div><p class="muted">Away from the game your party earns a quarter of its usual gold.' + (wpaid >= 1 ? ' Your hires were paid ' + fmt(wpaid) + ' gold in wages.' : '') + (away > win ? ' They stopped after ' + fmtTime(win) + ' and waited for you at the stair.' + (win < L.OFFLINE_MAX ? ' Night Watch in the Skills tab keeps them going longer, up to 3 days.' : '') : '') + '</p>' + passMore + '<div class="row" style="justify-content:center"><button class="btn" id="m-ok">Collect</button></div></div>', m => { m.querySelector('#m-ok').onclick = () => { sfx.coin(); closeModal(); }; });
+    const drilled = L.uniqDrill(S, sec), wpaid = (S.wagesPaid || 0) - wagesBefore;
+    const drillNews = () => { if (drilled) toast('shield', 'Marshal Greaves drilled the camp', drilled + ' power level' + (drilled === 1 ? '' : 's') + ' for idle companions while you were away.', 'feat'); };
+    const wageNews = () => { if (!wev.length) return; toastKind = 'hires'; for (const e of wev) e.type === 'npcout' ? toast('user', esc(e.name || 'A hire') + ' is sitting out unpaid', 'While you were away your gold ran out. They come back on their own once you can pay again.', 'warn') : e.type === 'npcback' ? toast('user', esc(e.name || 'A hire') + ' is back', 'Wages are paid again.', 'feat') : toast('user', esc(e.name || 'A hire') + (e.why === 'short' ? '’s contract ended' : ' walked off unpaid'), 'While you were away. Their gear is back in your bag.' + (e.why === 'short' ? '' : ' They wait on the Guild Hall bench for 3 days.'), 'warn'); toastKind = null; updateSeats(true); paintBoard(); };
+    const cap = awayCap; awayCap = null;
+    if (cap && sec >= AWAY_LOAD && (g > 0 || cap.ev.length || cap.fish)) { awayPage = { cap, sec, away, win, g, wpaid, news: () => { wageNews(); drillNews(); } }; awayShow(); return; }
+    if (cap) awayRelease(cap);
+    if (drilled) setTimeout(drillNews, 1200);
+    if (wev.length) setTimeout(wageNews, 1500);
+    if (fromLoad && sec >= 60 && g > 0) toast('lantern', 'Welcome back', '+' + fmt(g) + ' gold from ' + fmtTime(sec) + ' away.', '');
+  }
+  // The welcome back page (John, 1 Jan 2027): what the time away brought, what is ready and the best next step, on one
+  // page in place of a gold window and a row of pop-ups. It opens after AWAY_LOAD seconds away when the game loads, or
+  // AWAY_WAKE when a sleeping phone or computer wakes with the game still open. awayCap holds the raid and fishing news
+  // of the first tick back until the time away is settled (signed in, that takes one cloud save); if that is slow, the
+  // news goes out as normal pop-ups. Everything was paid already when the page opens, so closing it loses nothing.
+  const AWAY_LOAD = 300, AWAY_WAKE = 1800, AWAY_HOLD = 8000, AWAY_ROWS = 3;
+  function awayStart(sec, min) {
+    if (!S.hero || !(sec >= min) || awayPage) return;
+    const c = awayCap = { ev: [], hold: true, f0: S.stats.fish || 0, fish: null };
+    setTimeout(() => awayRelease(c), AWAY_HOLD);
+  }
+  function awayRelease(c) { if (!c.hold) return; c.hold = false; events.push(...c.ev.splice(0)); }
+  const awayEv = e => e.type === 'raid' || e.type === 'mended' || isFishEv(e);
+  // Most useful first: things that run out or are broken, then rewards, then ways to get stronger.
+  const AWAY_ORDER = ['goblin', 'raid', 'exp', 'cupwon', 'eggs', 'quests', 'stats', 'gear', 'held', 'kindling', 'forge', 'boss', 'forder', 'fish', 'mail', 'fest', 'cup', 'xmas'];
+  function awayRows() {
+    let all = []; try { all = todoRows(true); } catch (e) {}
+    const at = x => AWAY_ORDER.indexOf(x.k), rows = all.filter(x => at(x) >= 0 && !x.m && (x.n || x.k === 'gear')).sort((a, b) => at(a) - at(b));
+    if (!rows.length) { // nothing waits: say what to do anyway
+      const e = L.canUse(S, 'exp') && S.mode === 'multi' ? L.expState(S) : null, n = nextStep();
+      if (n) rows.push({ t: n.t, s: 'Your party gets stronger', b: 'Go', go: n.go });
+      else if (e && e.offers.length && e.runs.length < L.expRuns(S) && S.unlocked.some(id => id !== 'you' && !S.party.includes(id) && !L.jobOf(S, id) && L.expFree(S, id))) rows.push({ t: 'Send an expedition', s: 'Companions are idle at the Campfire', b: 'Send', go: () => { guildV = 'exp'; switchTab('guild'); } });
+      else if (all.length) rows.push(all[all.length - 1]); // the chapter goal
     }
+    return rows;
+  }
+  function awayShow() {
+    const A = awayPage; if (!A) return;
+    // wait for the first tick back (it brings the fish and raids) and for any window the player has open
+    if (A.cap.fish == null || sceneOpen || recruitOpen || !$('modal').hidden) { setTimeout(awayShow, 200); return; }
+    const full = A.cap.ev.some(e => e.type === 'fishfull') || fishFull(), heard = toastTo = []; try { A.news(); for (const e of A.cap.ev.splice(0)) isFishEv(e) ? fishEvents([e], false) : raidToast(e); } finally { toastTo = null; toastKind = null; }
+    A.cap.hold = false; awayPage = null;
+    for (const r of (S.exp && S.exp.runs) || []) if (r.end <= Date.now()) expTold.add(r.at);
+    const more = A.away > A.win && !L.passOn(S) ? Math.min(L.PASS_OFFLINE, L.OFFLINE_MAX - A.win, A.away - A.win) : 0;
+    const passMore = more >= 600 && A.g > 0 && nudgeOk('away') ? '<p class="passnudge">' + icon('star') + '<span>' + passLink.replace('data-openpass', 'data-openpass="away"') + ' keeps your party going ' + fmtTime(more) + ' longer: about <b>' + fmt(L.offlineEarnPerSec(S) * more) + ' gold</b> more this time.</span></p>' : '';
+    const rows = awayRows(), top = rows[0], rest = rows.slice(1, 1 + AWAY_ROWS), left = rows.length - 1 - rest.length;
+    // a broken building already has its own row, and a full basket is said beside the catch
+    const news = heard.filter(x => !(x.title === 'A warband broke through' && rows.some(q => q.k === 'raid')) && x.title !== 'Your fish basket is full');
+    const row = (x, i) => '<div class="notice" data-wb="' + i + '"><div><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></div><button class="btn small' + (i ? ' ghost' : '') + '">' + esc(x.b) + '</button></div>';
+    modal('<div class="maphead"><div><h2>Welcome back</h2><small>You were away for ' + fmtTime(A.away) + '.</small></div><button class="iconbtn" id="wb-x" aria-label="Close">&times;</button></div>' +
+      '<div class="wbgot"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><div><div class="big">+' + fmt(A.g) + ' gold</div><ul>' +
+      (A.cap.fish ? '<li>' + icon('fish') + fmt(A.cap.fish) + ' fish caught' + (full ? ', basket full' : '') + '</li>' : '') + (A.wpaid >= 1 ? '<li>' + icon('coin') + fmt(A.wpaid) + ' gold paid in wages</li>' : '') + '</ul></div></div>' +
+      (A.away > A.win + 60 ? '<p class="note">Your party stopped after ' + fmtTime(A.win) + ' and waited at the stair.' + (A.win < L.OFFLINE_MAX ? ' Night Watch in the Skills tab keeps them going longer.' : '') + '</p>' : '') + passMore +
+      (top ? '<div class="ltitle">Best next step</div>' + row(top, 0) : '') +
+      (rest.length ? '<div class="ltitle">Also ready</div>' + rest.map((x, i) => row(x, i + 1)).join('') + (left > 0 ? '<button class="linkbtn wbmore" id="wb-all">' + left + ' more on the Notice Board</button>' : '') : '') +
+      (news.length ? '<div class="ltitle">While you were away</div><ul class="wbnews">' + news.slice(0, 5).map(x => '<li class="' + (x.cls === 'warn' ? 'warn' : '') + '">' + icon(x.ic) + '<div><b>' + esc(x.title) + '</b><small>' + esc(x.sub || '') + '</small></div></li>').join('') + '</ul>' + (news.length > 5 ? '<p class="note">' + (news.length - 5) + ' more in Notifications.</p>' : '') : '') +
+      '<div class="row wbend"><button class="btn" id="m-ok">Collect</button></div>', m => {
+        m.classList.add('wbpage');
+        const shut = () => { sfx.coin(); closeModal(); };
+        m.querySelector('#m-ok').onclick = m.querySelector('#wb-x').onclick = shut;
+        const all = m.querySelector('#wb-all'); if (all) all.onclick = () => { closeModal(); openTodo(); };
+        m.querySelectorAll('[data-wb]').forEach(b => b.onclick = () => { shut(); rows[+b.dataset.wb].go(); });
+      });
+    $('modalbody').scrollTop = 0;
   }
 
   // ---------- main loop ----------
@@ -5949,9 +6007,10 @@
     if (cloudWait) { lastLogic = now; return; } // v145: the account save may replace this copy, so nothing runs on it yet
     let dt = (now - lastLogic) / 1000; lastLogic = now;
     if (S.hero) {
-      if (dt > 5) { if (clockSafe()) { S.awayQ = (S.awayQ || 0) + dt; if (dt > 60) pushCloud(true); } else grantOffline(dt, false); }
+      if (dt > 5) { awayStart(dt, AWAY_WAKE); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + dt; if (dt > 60) pushCloud(true); } else grantOffline(dt, false); }
       else if (dt > 0) L.tick(S, dt, now, null, events);
     }
+    { const c = awayCap || (awayPage && awayPage.cap); if (c && c.fish == null && dt > 0 && dt <= 5) c.fish = (S.stats.fish || 0) - c.f0; } // the first tick back lands the away catch
     handleEvents();
     updateStage();
     checkStory();
@@ -9774,6 +9833,7 @@
       ['While you are away', 'i:refresh', 'The game keeps earning when you close it.', [
         'You earn <b>a quarter</b> of your usual gold for up to <b>8 hours</b>. Nothing is lost while you are gone.',
         '<b>Night Watch</b> (Skills, Skill tree) stretches that up to 3 days.',
+        'After 5 minutes away, <b>Welcome back</b> shows what you earned, what is ready and the best next step. Everything on it is already yours, so closing it loses nothing.',
         '<b>Lanternholder</b> adds 4 more hours.']],
       ['Controls', 'i:help', 'Everything works with taps; keys are shortcuts.', [
         '<b>Tap, Space or Enter</b>: strike',
@@ -12711,7 +12771,7 @@
   if (!S.hero && HCS && CL && signedIn()) hcLoading();
   else if (!S.hero) setup(S.migratedFromV1 ? 'Lanternhold has grown. You now lead a party of five, the story has begun, and monsters fight back. Your Embers and relics carried over.' : '');
   else {
-    bootAway = () => { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); };
+    bootAway = () => { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); awayStart(away, AWAY_LOAD); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); };
     // v145: signed in, the account save is checked before this copy plays (not right after a load from the account)
     let fresh = false; try { fresh = sessionStorage.getItem('lh_fresh') === '1'; sessionStorage.removeItem('lh_fresh'); } catch (e) {}
     if (CL && !DC && signedIn() && !fresh) cloudWaitOn(); else cloudWaitOff(true);
@@ -12774,13 +12834,14 @@
     if (heldAt()) add(1, 'Holding above floor ' + heldAt(), 'It beat your party ' + L.WIPE_HOLD + ' times. Train or change gear, then go down again.', 'Go down', goAgain, 1, 'held');
     if (hp > 0) add(1, hp + ' stat point' + (hp === 1 ? '' : 's'), 'Make your hero stronger', 'Spend', () => view('stats'), 1, 'stats');
     if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1, 'kindling');
+    { const x = S.exp && S.exp.runs ? S.exp.runs.filter(q => q.end <= now).length : 0; if (x) add(1, x === 1 ? 'An expedition is back' : x + ' expeditions are back', 'See how it went and collect', 'See', () => { guildV = 'exp'; switchTab('guild'); }, 1, 'exp'); }
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
     { const x = L.HOLD_BUILD.find(q => L.holdBroken(S, q.id)); if (x) add(1, x.name + ' is broken', 'A warband got in. Its perks are off until it is repaired', 'Repair', openWorks, 1, 'raid'); else if (full && L.raidOn(S) && L.guardsOf(S).length < L.RAID_GUARDS) add(1, 'Room on the wall', L.guardsOf(S).length + ' of ' + L.RAID_GUARDS + ' guards for the next raid', 'Guard', openGuards); }
     if (L.fishOpen(S) && S.fish) { const n = Date.now(); if (L.cupOwed(S, n).length) add(1, 'Marlow’s Cup is over', 'See your place and collect', 'Collect', () => openFishing('cup'), 1, 'cupwon'); }
     if (L.fishOpen(S) && S.fish) { const x = orderLeft(); if (x.ready) add(1, 'Marlow’s orders', x.ready === 1 ? 'You have fish for one of them' : 'You have fish for ' + x.ready + ' of them', 'Hand over', () => openFishing('bag'), 1, 'forder'); }
     if (fishFull()) add(1, 'Your fish basket is full', 'The line waits until you make room', 'Fish', () => openFishing('bag'), 1, 'fish');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
-    if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
+    if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }, 0, 'gear'); }
     if (S.enchAt == null || !S.enchAt) { const rc = L.RECIPES.find(x => !L.forgeWhy(S, x.id) && !S.bag.some(it => it.pw === x.id)); if (rc) add(1, 'Ready to forge', rc.name + ', at the Armorer', 'Forge', () => { visitEnch('arm'); awReset('fg'); paintEnchPanel(true); }, 1, 'forge'); }
     if (full && titleN() && !L.titleOn(S)) add(1, 'Wear a title', 'You have earned ' + titleN() + '. The one you wear gives a small bonus.', 'Pick', openTitles);
     const rd = questsReady(), q = L.questState(S);

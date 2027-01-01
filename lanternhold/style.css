@@ -3971,3 +3971,10 @@ body.atench .roomglow{display:none}
 .sgstrip{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0;padding:8px 12px;border-radius:10px;border:1.5px solid #8f2417;background:#3a120c;color:#ffe9cf;font-size:14px;line-height:1.35;text-align:left;cursor:pointer}.sgstrip span{flex:1;min-width:0}.sgstrip small{display:block;font-size:13px;color:#f0c3a8}.sgstrip em{font-style:normal;font-weight:700;color:#ffd27a}.sgstrip:hover{background:#4c1a12}
 .mod.m-sg{border:1px solid #6a8f3a;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700}
 @media(max-width:560px){.sgate{grid-template-columns:52px minmax(0,1fr)}.sgate img{width:52px;height:52px;grid-row:auto}.sgbars{grid-column:1/3}.sgate .btn{grid-column:1/3;width:100%;order:3}.sgthree{gap:6px}}
+/* the welcome back page (ui.js awayShow) */
+.modal .sheet.wbpage{max-width:460px}
+.wbgot{display:flex;align-items:center;gap:14px;margin:4px 0 2px}.modal .wbgot .lantern-hero{width:62px;height:62px;margin:0;flex:none}
+.wbgot ul,.wbnews{list-style:none;margin:4px 0 0;padding:0}.wbgot li{display:flex;align-items:center;gap:6px;font-size:14.5px;line-height:1.5}.wbgot li svg{width:17px;height:17px;flex:none}
+.wbnews li{display:flex;gap:9px;align-items:flex-start;margin-bottom:8px}.wbnews svg{width:20px;height:20px;flex:none;margin-top:1px}.wbnews b{display:block;font-size:14.5px;line-height:1.3}.wbnews small{display:block;color:var(--muted);font-size:13px;line-height:1.4}
+.wbmore{display:block;margin:0 auto 4px;padding:8px 10px;font-size:14px}
+.wbend .btn{flex:1}
