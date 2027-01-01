@@ -1476,7 +1476,7 @@
       case 'newfloor': flog('fight', 'Reached a new depth: <b>floor ' + e.floor + '</b>'); break;
       case 'rset': flog('loot', 'Region set piece: <b class="r-set" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
       case 'goblinsack': flog('loot', '<b class="r-goblin" style="--ic:var(--rc)">The Loot Goblin dropped his Sack!</b>'); break;
-      case 'loot': flog('loot', (e.item.aset ? 'Alliance Legendary piece: ' : 'Found ') + '<b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
+      case 'loot': flog('loot', (e.item.aset ? 'Alliance set piece: ' : 'Found ') + '<b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
       case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + (e.parts ? partNum(e.parts) + ' parts' : fmt(e.gold) + ' gold, ' + e.dust + ' Dust')); break;
       case 'recipe': flog('loot', 'Found a recipe: <b class="r-' + L.RECIPE_BY[e.id].rar + '" style="--ic:var(--rc)">' + esc(L.RECIPE_BY[e.id].name) + '</b>'); break;
       case 'satchel': flog('loot', 'Found a satchel: <b class="r-' + L.satchelById(e.id).rar + '" style="--ic:var(--rc)">' + esc(L.satchelById(e.id).name) + '</b>'); break;
@@ -1657,7 +1657,7 @@
         if (f.boss) { sfx.boss(); if (e.first && !(S.maxFloor % 10 === 0 && L.regionNeed(S, S.maxFloor + 1))) toast('crown', f.name + ' defeated', 'The way down is open.', ''); }
       } else if (e.type === 'loot') {
         const it = e.item;
-        if (it.aset && L.ALLY_SETS[it.aset]) { toast('gear-trinket', L.gearName(it), 'A piece of ' + L.ALLY_SETS[it.aset].name + ', your alliance’s Legendary set. Any class can wear it.', 'loot set'); sfx.relic(); }
+        if (it.aset && L.ALLY_SETS[it.aset]) { toast('gear-trinket', L.gearName(it), 'A piece of ' + L.ALLY_SETS[it.aset].name + ', your alliance’s set. Any class can wear it.', 'loot set'); sfx.relic(); }
         else if (it.rar !== 'common') { toast('gear-trinket', L.gearName(it), L.RARITY.find(r => r.id === it.rar).name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' for a ' + L.CLASSES[it.cls].name, 'loot ' + it.rar); sfx.relic(); }
         floatText(L.gearName(it), 'skill', FOE_X, 0.2);
       } else if (e.type === 'recipe') {
@@ -3173,7 +3173,7 @@
       (it.jset ? (() => { const js = L.JOB_SETS[it.jset], n = wearer ? L.jobSetCount(S, w, it.jset) : 0; return '<div class="iset"><b>' + js.name + (wearer ? ' <em>' + n + '/3 worn</em>' : '') + '</b><small>A job set for the ' + jobName(it.jset) + '. It helps whoever wears it while they work that job at camp.</small><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% ' + jobName(it.jset) + ' output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% ' + jobName(it.jset) + ' output</small></div>'; })() : '') +
       (it.pw && L.recipeOf(it) ? (() => { const n = wearer ? L.forgeCount(S, w) : 0, [a, b] = fsetText(wearer ? wearer.cls : it.cls); return '<div class="iset"><b>' + L.FSET_NAME + (wearer ? ' <em>' + Math.min(3, n) + '/3 worn</em>' : '') + '</b><small><em>2 forged pieces</em> ' + a + '</small><small><em>3 forged pieces</em> ' + b + '</small><small>Any forged pieces count, each from a different recipe.</small></div>'; })() : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small><small class="lore">' + esc(set.lore) + '</small>' + setWhere('class') + '</div>' : '') +
-      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], n = wearer ? (L.asetCounts(S, w)[it.aset] || 0) : 0; return '<div class="iset rset"><b>' + esc(A.name) + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. Head, chest, legs and feet, for any class.</small><small><em>2 pieces</em> ' + allyTwoText(it.aset) + '</small><small><em>4 pieces</em> ' + allyFourText() + '</small><small><em>4 pieces</em> ' + allyBuffText() + '</small></div>'; })() : '') +
+      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], n = wearer ? (L.asetCounts(S, w)[it.aset] || 0) : 0; return '<div class="iset rset"><b>' + esc(A.name) + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s alliance set. Head, chest, legs and feet, for any class.</small><small><em>2 pieces</em> ' + allyTwoText(it.aset) + '</small><small><em>4 pieces</em> ' + allyFourText() + '</small><small><em>4 pieces</em> ' + allyBuffText() + '</small></div>'; })() : '') +
       (rs ? (() => { const n = wearer ? (L.rsetCounts(S, w)[it.rset] || 0) : 0; return '<div class="iset rset"><b>' + rs.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>A region set from ' + esc(regionName(it.rset)) + '. Head, chest, legs and feet, for any class. The bonuses multiply all of the wearer’s gear.</small><small><em>2 pieces</em> ' + rsetTwoText(it.rset) + '</small><small><em>4 pieces</em> ' + rsetFourText(it.rset) + '</small><small class="lore">' + esc(rs.lore) + '</small>' + setWhere('rset', it.rset) + '</div>'; })() : '') +
       (leg ? (() => { const n = wearer ? (L.wbCounts(S, w)[it.wb] || 0) : 0; return '<div class="iset legset"><b>' + leg.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>World boss Mythic gear, above Legendary. Weapon, chest, ring and amulet. Bound to you. Upgrade it with ' + leg.word + ' shards, not gold.</small><small><em>2 pieces</em> ' + setTwoText(L.WB_TWO[leg.k], leg.k) + '</small><small><em>4 pieces</em> +' + Math.round(L.WB_FOUR * 100) + '% damage and health (healing for healers) for the wearer</small><small class="lore">' + esc(leg.lore) + '</small></div>'; })() : '') +
       (it.rar === 'goblin' ? '<div class="iset gobset"><b>The Loot Goblin’s Sack</b><small>Party buff: +' + pct100(L.GOBLIN_SACK_GOLD) + ' gold while worn. Roughly one Loot Goblin in ' + Math.round(1 / L.GOBLIN_SACK_CHANCE).toLocaleString('en-US') + ' drops it.</small><small class="lore">Still lumpy with whatever he stole last. Nobody has been brave enough to empty it.</small></div>' : '') +
@@ -9673,6 +9673,7 @@
         'Upgrade with gold, or turn what you do not need into gold, Dust or forge parts.']],
       ['Rarity and sets', 'i:crown', 'Rare and epic gear is a real find, and gets likelier deeper down.', [
         'Rarities, lowest first: <b>Common</b>, <b>Fine</b>, <b>Rare</b>, <b>Epic</b>, set pieces, <b>Legendary</b> and, above them all, <b>Mythic</b>, from world boss weekends or, for the Tidecaller set, from fishing.',
+        '<b>Legendary</b> hero gear comes only from the <b>Forge</b>. Each class has two Legendary recipes, and each one drops from a single guardian, between floors ' + Math.min(...L.RECIPES.filter(r => r.rar === 'legend').map(r => r.g)) + ' and ' + Math.max(...L.RECIPES.filter(r => r.rar === 'legend').map(r => r.g)) + '. The Forge lists which floor. Class, region and alliance sets are <b>Set</b> gear, not Legendary.',
         'From floor 15, guardians can drop <b>set pieces</b>. Two or three of a set add bonuses.',
         'A <b>Forager</b> at camp improves all drops.']],
       ['Keeping your pack tidy', 'i:bag', 'Your pack holds 40 items to start. Tidy up in the Gear tab keeps it clear.', [
@@ -9734,7 +9735,7 @@
         'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
         'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. The <b>Rift-glass</b> tab there lists every tier IX enchant you own. Your wallet (tap your gold) shows how much you have.',
         'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
-      ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
+      ['Alliance sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
         '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health, and healing on a Healer.',
         'Four pieces are also a <b>Party buff</b>: the party takes ' + Math.round(L.ASET_GUARD * 100) + '% less damage and deals ' + Math.round(L.ASET_PDPS * 100) + '% more. Only one full set counts, so give it to a Tank or Healer and keep your damage dealers in a damage set.',
         'Any class can wear them, and their stats match region set pieces of the same item level.',
@@ -10486,7 +10487,7 @@
       'The story ends differently for each alliance.',
       'Finish it to open the Eternal Crystal (Skills > Rekindle): endless floors, each tougher than the last, with its own leaderboard. Looks-only rewards.',
       'Expeditions (Guild tab, hero level 10): send resting companions out on jobs for gold, Dust, hero XP and gear.',
-      'From Act Two: rebuild the Hold into five buildings. From Act Three: Rift-glass for tier X enchants, weekly Warlords and alliance contracts. From Act Four: Nexus expeditions and alliance Legendary sets.',
+      'From Act Two: rebuild the Hold into five buildings. From Act Three: Rift-glass for tier X enchants, weekly Warlords and alliance contracts. From Act Four: Nexus expeditions and alliance sets.',
       'Festivals through the year, starting with the Longest Night on Dec 19.',
       'The world map shows one act at a time.',
     ] },
