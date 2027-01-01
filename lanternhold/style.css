@@ -3945,3 +3945,4 @@ body.atench .roomglow{display:none}
 .tmap.night h3{color:#ffe9b8}.tmap.night .helpq{color:#ffe9b8;border-color:#a08a60;background:#22244a}
 .tmap.night :is(.tplace,.tsign) b{color:#ffe9b8;background:rgba(24,23,48,.78);box-shadow:0 0 4px 2px rgba(24,23,48,.78)}.tmap.night :is(.tplace,.tsign):hover b{background:#3a3560}
 .tmap.night :is(.tplace,.tsign):focus-visible{outline-color:#ffbe55}
+.btn[data-riftgo] svg{width:15px;height:15px;vertical-align:-2px;margin-right:5px}
