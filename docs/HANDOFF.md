@@ -25,6 +25,17 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - season1/server.sh also does everything in v209/server.sh, and replaces it. Any later change to save.js must accept the md5 of `infra/deploy/season1/dist/lanternhold-save.js`.
 - Tests: `infra/test/season.test.js`, `tests/ui/seasonboards.ui.js`.
 
+## Held for the next release: home screen install and phone alerts (John, 1 Jan 2027: "I like 1 to 5", idea 4)
+
+- **Install**: `manifest.webmanifest`, icons in `lanternhold/app/` (drawn by `app/icons.js`). Menu has **Get the app** on phones, and on computers whose browser offers an install. Hidden inside the installed app, in Discord and in frames. iPhone and iPad give a home screen app its own empty storage, so guests are told to sign in first.
+- **Alerts** are off until the player turns them on (Settings, Phone app and alerts, or the link under teams on the road on the Expedition Board). Kinds: expedition back, egg ready, party has earned all it can while away, event begins (world boss, Marlow's Cup, festivals). Quiet from 10 PM to 8 AM on that device unless switched off.
+- **Old builds**: `sw.js` only shows alerts and is registered only when a player turns them on. Never give it a fetch handler or a cache. `tests/alerts.test.js` fails if someone does, and `tests/ui/alerts.ui.js` ships a pretend release to a player who has it.
+- **How**: the game knows when its own timers end and sends that list (`alPlan`, `POST /push`). `infra/lambda/push.js` keeps it in `lanternhold-trade` (`push#<pid>` devices, `pushdue` coming alerts) and a 2-minute timer sends what is due. The server never reads a save. Words for each kind live in `sw.js`; a new kind needs `KINDS` in push.js, `TEXT` in sw.js and a line in `alPlan`. Someone who stops playing gets a few alerts and then nothing.
+- **AWS**: `infra/deploy/alerts/server.sh`, needs John's CloudShell. It adds a function, a role, two routes and a timer, and changes nothing that is live. Until it runs the game hides everything about alerts, and install works without it. It is not in `lanternhold-accounts.yaml`.
+- **Measure** (before: no installs, no alerts): "Opened from the home screen icon" in the activity log, and `alerts {due, sent, gone, fail}` in the `lanternhold-push` log.
+- **Not tested on a real iPhone or Android phone yet.** Send a test alert from Settings on each after the AWS step.
+- Tests: `tests/alerts.test.js`, `tests/ui/alerts.ui.js`, `infra/test/push.test.js`.
+
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.

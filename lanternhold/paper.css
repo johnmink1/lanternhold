@@ -2116,4 +2116,5 @@ body:not(.inpage) .panel{background:none;border:0;box-shadow:none}
 .tmap.night :is(.tplace,.tsign) b{color:light-dark(#402207,#ffe9b8);background:light-dark(rgba(206,186,159,0.78),rgba(24,23,48,.78));box-shadow:0 0 4px 2px light-dark(rgba(70,40,10,0.312),rgba(24,23,48,.78))}
 .tmap.night :is(.tplace,.tsign):hover b{background:light-dark(#ddcfbe,#3a3560)}
 .tmap.night :is(.tplace,.tsign):focus-visible{outline-color:light-dark(#a15412,#ffbe55)}
+.linkbtn.alask{color:var(--gold)}
 }
