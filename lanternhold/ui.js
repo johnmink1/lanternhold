@@ -1,4 +1,4 @@
-/* lh-build 202701010230 */
+/* lh-build 202701010257 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -9183,7 +9183,7 @@
         if (d.f === 'shelf') { const r = L.pantryUp(S); if (r.ok) sfx.buy(); FX.msg = r.ok ? esc(r.x.n) + ': room for ' + r.x.hold + ' servings.' : r.why + '.'; }
         if (d.fv) { FX.v = d.fv; paint(true); return; }
         if (d.fsp) { FX.sp = FX.sp === d.fsp ? null : d.fsp; paint(); return; }
-        if (d.fcup) { t.disabled = true; cupLoad().then(() => { if (!live()) return; if (CN.err || !CN.j) { paint(); return; }
+        if (d.fcup) { t.disabled = true; /* fresh standings: late saves count for 60 minutes, results open at 65, the boards cache for up to 4 */ cupLoad(true).then(() => { if (!live()) return; if (CN.err || !CN.j) { paint(); return; }
             const r = L.cupClaim(S, d.fcup, cupSrv(d.fcup), Date.now()); if (r.ok) { r.place <= 3 ? sfx.relic() : sfx.coin(); flog('loot', 'Marlow’s Cup, ' + cupName(d.fcup) + ': <b>' + placeOf(r.place) + '</b> of ' + r.n); try { pushCloud(true); } catch (x) {} }
             FX.msg = r.ok ? placeOf(r.place) + ' of ' + r.n + ' in ' + cupName(d.fcup) + '. ' + (r.prize ? cupPay(r.prize) + '.' : 'Enter ' + L.CUP_BEST + ' fish next time for a prize.') : r.why + '.'; save(); paint(true); }); return; }
         if (d.fpool) { if (L.setPool(S, d.fpool, Date.now())) { sfx.thud(); FX.last = null; } }
