@@ -72,6 +72,17 @@ const state = pg => pg.evaluate(() => { const S = window.LHDebug.S, b = document
       await pg.selectOption('[data-invs=sort]', 'name'); await pg.waitForTimeout(200);
       const az = await g(); T.ok(az.names.every((x, i) => !i || az.names[i - 1].localeCompare(x) <= 0) && az.n === az.all, `${size}: Name A-Z sorts by name and the clear button resets the search (${az.n})`);
       T.ok(az.pageW <= az.vw, `${size}: no sideways scroll on the pack`);
+      // a rarity filter whose last piece is gone still shows in the menu, and Show all gear clears it (John, 1 Jan 2027: "0 of 546 shown" under Any)
+      await pg.evaluate(() => document.querySelector('[data-invw=pack]').click()); await pg.waitForTimeout(150);
+      const gone = await pg.evaluate(() => { const S = window.LHDebug.S, L = window.LH, r = S.bag.find(it => !L.wearer(S, it.uid)).rar; return r; });
+      await pg.selectOption('[data-invs=rar]', gone); await pg.waitForTimeout(150);
+      await pg.evaluate(r => { const S = window.LHDebug.S, L = window.LH, to = L.RARITY.find(x => x.id !== r).id; S.bag.forEach(it => { if (it.rar === r && !L.wearer(S, it.uid)) it.rar = to; }); document.querySelector('[data-invw=pack]').click(); }, gone); await pg.waitForTimeout(200);
+      const e0 = await g(), sel = await pg.evaluate(() => document.querySelector('[data-invs=rar]').value);
+      T.ok(e0.n === 0 && sel === gone, `${size}: a rarity with no pieces left still shows in the Rarity menu (${sel}, ${e0.n} shown)`);
+      if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/packempty-' + size + '.png' });
+      await pg.click('[data-invreset]', { timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(200);
+      const e1 = await g(), sel1 = await pg.evaluate(() => document.querySelector('[data-invs=rar]').value);
+      T.ok(e1.n === e1.packN && e1.n > 0 && sel1 === 'all', `${size}: Show all gear brings the whole pack back (${e1.n}/${e1.packN})`);
       await pg.evaluate(() => document.querySelector('.tabs [data-tab=guild]').click()); await pg.waitForTimeout(300);
       await pg.evaluate(() => document.querySelector('[data-expgo]').click()); await pg.waitForTimeout(300);
       const ex = await pg.evaluate(() => [...document.querySelectorAll('#expteam [data-pk]')].map(b => b.querySelector('.expst') ? b.querySelector('.expst').textContent : ''));

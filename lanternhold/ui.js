@@ -1,4 +1,4 @@
-/* lh-build 202612312351 */
+/* lh-build 202701010044 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2957,6 +2957,8 @@
   $('bag').addEventListener('input', e => { if (e.target.id !== 'invq') return; INV.q = e.target.value.slice(0, 60); paintInvGrid(); const x = $('bag').querySelector('.invx'); if (!!x !== !!INV.q) { const f = e.target.closest('.invfind'); if (INV.q) f.insertAdjacentHTML('beforeend', '<button class="invx" data-invclear aria-label="Clear search">&times;</button>'); else x.remove(); } });
   $('bag').addEventListener('keydown', e => { if (e.target.id === 'invq' && e.key === 'Escape') { INV.q = ''; e.target.blur(); updateGear(true); } });
   $('bag').addEventListener('click', e => { if (e.target.closest('[data-invclear]')) { INV.q = ''; updateGear(true); return; } const sw = e.target.closest('[data-invw]'); if (sw) { INV.show = sw.dataset.invw; invSave(); updateGear(true); return; } });
+  // v208 hotfix (John, 1 Jan 2027: "0 of 546 shown"): a saved rarity with no pieces left stays in the menu, and an empty result offers one tap back
+  $('bag').addEventListener('click', e => { if (e.target.closest('[data-invreset]')) { INV.kind = INV.rar = INV.who = 'all'; INV.q = ''; invSave(); updateGear(true); } });
   $('bag').addEventListener('click', e => { const k = e.target.closest('[data-invk]'); if (k) { e.stopPropagation(); INV.kind = k.dataset.invk; invSave(); updateGear(true); } });
   $('bag').addEventListener('change', e => { const c = e.target.closest('[data-invs]'); if (c) { INV[c.dataset.invs] = c.value; invSave(); c.blur(); updateGear(true); } });
   // Item type and who can use it, shown on every item (v117).
@@ -3113,13 +3115,13 @@
       '<div class="invshow" role="tablist">' + INV_SHOWS.map(([k, n]) => '<button class="' + (INV.show === k ? 'on' : '') + '" data-invw="' + k + '">' + n + ' <em>' + (k === 'pack' ? packN : k === 'worn' ? wornN : S.bag.length) + '</em></button>').join('') + '</div>' +
       '<div class="invkinds" role="tablist">' + INV_KINDS.map(([k, n]) => { const c = k === 'all' ? pack.length : pack.filter(it => invKind(it) === k).length; return '<button class="' + (INV.kind === k ? 'on' : '') + '" data-invk="' + k + '">' + n + ' <em>' + c + '</em></button>'; }).join('') + '</div>' +
       '<div class="invsel"><label><span>Sort</span><select data-invs="sort">' + INV_SORTS.map(([k, n]) => '<option value="' + k + '"' + (INV.sort === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
-      '<label><span>Rarity</span><select data-invs="rar"><option value="all">Any</option>' + L.RARITY.filter(r => pack.some(it => it.rar === r.id)).map(r => '<option value="' + r.id + '"' + (INV.rar === r.id ? ' selected' : '') + '>' + r.name + '</option>').join('') + '</select></label>' +
+      '<label><span>Rarity</span><select data-invs="rar"><option value="all">Any</option>' + L.RARITY.filter(r => INV.rar === r.id || pack.some(it => it.rar === r.id)).map(r => '<option value="' + r.id + '"' + (INV.rar === r.id ? ' selected' : '') + '>' + r.name + '</option>').join('') + '</select></label>' +
       '<label><span>Who</span><select data-invs="who"><option value="all">Anyone</option><option value="me"' + (INV.who === 'me' ? ' selected' : '') + '>' + esc(m.name) + ' can use</option>' + L.HERO_CLASSES.map(c => '<option value="' + c + '"' + (INV.who === c ? ' selected' : '') + '>' + L.CLASSES[c].name + '</option>').join('') + '</select></label></div></div>';
     bh += '<p class="invcount" id="invcount">' + invCountTxt(list.length, pack.length) + '</p><div id="invgrid">' + invGrid(list) + '</div>';
     if (!S.bag.length) bh = '<p class="note">Your pack is empty. Gear your party wears shows on each character above. New gear drops from foes, chests and guardians.</p>';
     // typing in the search box repaints only the grid, so the box keeps focus and the caret
     paintInvGrid = () => { const l = invList(pack, m), g = $('invgrid'), c = $('invcount'); if (g) g.innerHTML = invGrid(l); if (c) c.innerHTML = invCountTxt(l.length, pack.length); };
-    function invGrid(l) { return l.length ? '<div class="grid">' + l.map(it => tile(it, !L.usable(m.cls, it))).join('') + '</div>' : '<p class="note">' + (INV.q ? 'No gear matches “' + esc(INV.q) + '”. Try fewer words or another filter.' : INV.show === 'worn' ? 'Nobody wears anything that matches.' : 'Nothing in your pack matches. Try another filter.') + '</p>'; }
+    function invGrid(l) { return l.length ? '<div class="grid">' + l.map(it => tile(it, !L.usable(m.cls, it))).join('') + '</div>' : '<p class="note">' + (INV.q ? 'No gear matches “' + esc(INV.q) + '”. Try fewer words or another filter.' : INV.show === 'worn' ? 'Nobody wears anything that matches.' : 'Nothing in your pack matches. Try another filter.') + '</p>' + (pack.length ? '<button class="btn small" data-invreset>Show all gear</button>' : ''); }
     $('bag').innerHTML = bh;
   }
   $('tab-gear').addEventListener('click', e => {
