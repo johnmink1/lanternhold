@@ -1,4 +1,4 @@
-/* lh-build 202701010132 */
+/* lh-build 202701010152 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -274,10 +274,10 @@
   // resistances and auras that a party has to be built around: swap classes in, heal through rot, wear Piercing.
   // Kept out of MOD_KEYS so a first playthrough never sees them. Rolled in makeFoe (npMark), used by npMarkMult/npHealCut.
   const NP_MODS = {
-    stone:  { name: 'Stoneskin',   desc: 'Hide like rock: Tanks, Rogues, Paladins and Rangers deal 60% less damage to it (NP+)' },
-    runed:  { name: 'Spellproof',  desc: 'Runes drink magic: Mages, Necromancers, Healers and Bards deal 60% less damage to it (NP+)' },
-    plague: { name: 'Plague Aura', desc: 'Its rot cuts all healing and life steal on your party by 60% (NP+)' },
-    iron:   { name: 'Ironclad',    desc: 'Heavy plate: takes only 10% damage from a hero without Piercing. Piercing gear and Rogues break through (90% Piercing lets 91% through), and skeletons use their Necromancer’s Piercing (NP+)' },
+    stone:  { name: 'Stoneskin',   desc: 'Hide like rock: Tanks, Rogues, Paladins and Rangers deal 60% less damage to it (Riftfall)' },
+    runed:  { name: 'Spellproof',  desc: 'Runes drink magic: Mages, Necromancers, Healers and Bards deal 60% less damage to it (Riftfall)' },
+    plague: { name: 'Plague Aura', desc: 'Its rot cuts all healing and life steal on your party by 60% (Riftfall)' },
+    iron:   { name: 'Ironclad',    desc: 'Heavy plate: takes only 10% damage from a hero without Piercing. Piercing gear and Rogues break through (90% Piercing lets 91% through), and skeletons use their Necromancer’s Piercing (Riftfall)' },
   };
   Object.assign(MODS, NP_MODS);
   const NP_MOD_KEYS = Object.keys(NP_MODS), NP_MARK_TIER = 2, NP_RESIST = 0.6, NP_PLAGUE = 0.6, NP_IRON = 0.1, ROGUE_PIERCE = 0.25;
@@ -988,11 +988,11 @@
     { id: 'up10',  name: 'Masterwork',        desc: 'Wear +10 gear in every open slot on your hero', test: s => maxedKit(s, 'you') },
     { id: 'pup10', name: 'Forged Company',    desc: 'Fill all five seats with heroes wearing +10 gear in every open slot', test: s => s.party.filter(Boolean).length >= PARTY_SIZE && s.party.every(id => id && maxedKit(s, id)) },
     { id: 'solo',  name: 'Lone Lantern',      desc: 'Defeat the Lampmother with only your own hero in the party', test: s => (s.stats.soloLamp || 0) >= 1 },
-    { id: 'np3',   name: 'Again, and Deeper', desc: 'Start New Playthrough 3 (NP+3)', test: s => (s.np || 0) >= 3 },
-    { id: 'np10',  name: 'Lantern Eternal',   desc: 'Reach the last tier, NP+10',  test: s => (s.np || 0) >= 10 },
+    { id: 'np3',   name: 'Again, and Deeper', desc: 'Start Riftfall 3', test: s => (s.np || 0) >= 3 },
+    { id: 'np10',  name: 'Lantern Eternal',   desc: 'Reach the last tier, Riftfall 10',  test: s => (s.np || 0) >= 10 },
     // hidden (John, 26 Nov 2026): only one player can ever hold it. The server records the first to start NP+1
     // and adds the title 't.dawn' to their wallet; loadProfile in ui.js grants the feat from that. Never listed until earned.
-    { id: 'dawn',  name: 'The First Dawn',    desc: 'The first delver ever to begin New Playthrough 1', hidden: true, test: () => false },
+    { id: 'dawn',  name: 'The First Dawn',    desc: 'The first delver ever to begin Riftfall 1', hidden: true, test: () => false },
   ];
   const LOOK_FEATS = {}; for (const f of FEATS) if (f.look) LOOK_FEATS[f.id] = 1;
   // every open gear spot on a hero holds an item upgraded to +10
@@ -6951,8 +6951,8 @@
         ['r1', 'the Rekindled', 1, 'pdps', 'Rekindle once', st('rekindles'), 1], ['r2', 'Ashwalker', 2, 'pdps', 'Rekindle 10 times', st('rekindles'), 10],
         ['r3', 'Phoenix', 3, 'pheal', 'Rekindle 50 times', st('rekindles'), 50], ['r4', 'the Unending', 4, 'pheal', 'Rekindle 150 times', st('rekindles'), 150],
         ['em1', 'Emberkin', 1, 'php', 'Earn 100 Embers in total', embersAll, 100], ['em2', 'Emberlord', 2, 'xp', 'Earn 1,000 Embers in total', embersAll, 1000],
-        ['em3', 'Sun Beneath the Stone', 4, 'xp', 'Earn 10,000 Embers in total', embersAll, 1e4], ['np1', 'Twice-Born', 3, 'php', 'Start NP+1', s => s.np || 0, 1],
-        ['np5', 'Fivefold Flame', 4, 'pdps', 'Start NP+5', s => s.np || 0, 5], ['cry', 'Crystal Climber', 4, 'lamp', 'Reach crystal depth 25', s => (s.crystal && s.crystal.best) || 0, 25],
+        ['em3', 'Sun Beneath the Stone', 4, 'xp', 'Earn 10,000 Embers in total', embersAll, 1e4], ['np1', 'Twice-Born', 3, 'php', 'Start Riftfall 1', s => s.np || 0, 1],
+        ['np5', 'Fivefold Flame', 4, 'pdps', 'Start Riftfall 5', s => s.np || 0, 5], ['cry', 'Crystal Climber', 4, 'lamp', 'Reach crystal depth 25', s => (s.crystal && s.crystal.best) || 0, 25],
       ],
       tale: [
         ['a1', 'Hero of Act One', 2, 'php', 'Finish Act One', seen('act1'), 1], ['a2', 'Hero of Act Two', 3, 'boss', 'Finish Act Two', seen('act2'), 1],
@@ -7988,7 +7988,7 @@
   Q({ id: 'elitepack', c: 'war', ev: 'kill', n: 1, w: 6, g: qAt(20), m: qKill(f => f.pack > 0 && f.elite), t: () => 'Beat an ambush led by an alliance elite' });
   Q({ id: 'oldguard', c: 'guard', ev: 'kill', n: 3, w: 5, g: qAt(41), m: (d, s) => qFoe(d) && d.foe.boss && d.f <= qBack(s), t: (q, s) => 'Go back and defeat ' + q.n + ' guardians ' + (s ? 'on floors 5–' + qBack(s) : '30 or more floors before your deepest') });
   Q({ id: 'guestwin', c: 'guild', ev: 'kill', n: 3, w: 5, g: qOn('guild'), m: qKill((f, s) => f.boss && s.party.some(id => id && isGuest(s, id))), t: q => 'Defeat ' + q.n + ' guardians with another player’s hero in your party', go: 'guild' });
-  Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, add: packN, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry NP+ marks' });
+  Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, add: packN, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry Riftfall marks' });
   Q({ id: 'ringtop', c: 'ring', ev: 'duel', n: 1, w: 5, g: qOn('ring'), m: d => d.top10, t: () => 'Fight a player from the top ten of the Ring standings', go: 'ring' });
   Q({ id: 'bagup', c: 'skill', ev: 'bag', n: 1, w: 5, g: s => (s.bagUps || 0) < BAG_UPS_MAX && (s.kindling || 0) >= bagUpCost(s), t: () => 'Spend Kindling to make your pack bigger' });
   Q({ id: 'dustspend', c: 'ench', ev: 'dustspend', n: 0, ds: 1, w: 5, g: qAt(10), add: d => d.n, t: q => 'Spend ' + fmtQ(q.n) + ' Dust moving enchants', go: 'ench' });
@@ -8190,7 +8190,7 @@
     { const c = heroCls(s), v = leadBonus(s); add('lead', LEAD_NAME, 'flame', v ? [st('pdps', v, null, 'From your ' + CLASSES[c].name + ' hero' + (v < LEAD[c] ? ', grows to +' + Math.round(LEAD[c] * 100) + '% at floor ' + LEAD_FULL : ''))] : []); }
     if (singing(s)) { const x = songOf(s); add('song', 'Bard’s song', 'star', [st(x.k, x.v, x.name, cap(x.what) + ' while your Bard stands')]); }
     const np = npTier(s);
-    add('np', 'New Playthrough', 'refresh', np ? ['pdps', 'php', 'gold'].map(k => st(k, NP_PER * np, null, 'NP+' + np)) : []);
+    add('np', 'Riftfall', 'refresh', np ? ['pdps', 'php', 'gold'].map(k => st(k, NP_PER * np, null, 'Riftfall ' + np)) : []);
     add('keeper', 'Lantern Keeper', 'lantern', keeperOn(s) ? ['pdps', 'pheal', 'gold', 'xp', 'loot'].map(k => st(k, KEEPER, null, 'While the Keeper is online')) : []);
     const pa = pathOf(s);
     add('path', pa ? pa.name : '', pa ? pa.icon : '', pa ? [st('gold', pa.gold || 0), { n: 'Embers from this run', k: 'ember', v: pa.ember || 0, u: '%' }, st('pheal', -(pa.heal || 0)), { n: 'Lantern time', k: 'lamp', v: -(pa.oil || 0), u: '%' },

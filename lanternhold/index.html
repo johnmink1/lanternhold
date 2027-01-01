@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- lh-build 202701010132 -->
+<!-- lh-build 202701010152 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -61,13 +61,13 @@ for(var i=0;i<M.length&&!r;i++)if(M[i][0].test(h))r=M[i][1];
 if(!r)r=("web-"+h.replace(/[^a-z0-9]+/g,"-")).slice(0,24).replace(/-+$/,"")}
 ls.setItem("lh_ref",r.toLowerCase())})()}catch(e){}</script>
 <script>/* Inside Discord (Activity frame), or localhost with ?discord=mock: load the Discord SDK and the Activity glue (discord/boot.js). */
-if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202701010132"><\/script><script src="discord/boot.js?v=202701010132"><\/script>');</script>
+if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202701010152"><\/script><script src="discord/boot.js?v=202701010152"><\/script>');</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202701010132">
-<link rel="stylesheet" href="paper.css?v=202701010132">
-<link rel="stylesheet" href="page.css?v=202701010132">
+<link rel="stylesheet" href="style.css?v=202701010152">
+<link rel="stylesheet" href="paper.css?v=202701010152">
+<link rel="stylesheet" href="page.css?v=202701010152">
 </head>
 <body>
 <div id="app">
@@ -223,7 +223,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         <div class="bag" id="bag"></div>
       </div>
       <div class="tabbody" id="tab-rekindle" hidden>
-        <div class="seg subseg"><button data-v="stats" class="on">Stats</button><button data-v="tree">Skill tree</button><button data-v="rekindle">Rekindle &amp; NP+</button></div>
+        <div class="seg subseg"><button data-v="stats" class="on">Stats</button><button data-v="tree">Skill tree</button><button data-v="rekindle">Rekindle &amp; Riftfall</button></div>
         <div id="charsheet"></div>
         <div id="skills"></div>
         <div class="rekindle">
@@ -236,17 +236,17 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         </div>
         <div class="rekindle npbox" id="npbox">
           <svg viewBox="0 0 32 32" class="bigflame" aria-hidden="true"><use href="#i-star"/></svg>
-          <h2>New Playthrough <span class="npb" id="nptier" hidden></span><button class="helpq" data-gtopic="end|New Playthrough (NP+)" aria-label="How this works">?</button></h2>
-          <p><span id="nplead">After the Lampmother falls on floor 150, start the whole story again</span> at the next tier, NP+1 up to NP+10. <i class="tipi" data-tip="Everything you earned in play resets: gold, Dust, floors, power and hero levels, stat points, skills, gear except Mythics, Embers, relics, companions, hires and the story. Everything bought with Sigils stays, plus your profile, journal lore, feats, titles, pets, fishing, Hold works, forge recipes, and Ember Ring gear and rating. Each tier: monsters get tougher, more so the deeper you go (the Guide has the numbers), gear drops at +10% item level, and you keep +2% damage, health and gold for good.">i</i></p>
+          <h2>Riftfall <span class="npb" id="nptier" hidden></span> <small class="npwas" id="npwas" hidden>was NP+</small><button class="helpq" data-gtopic="end|Riftfall" aria-label="How this works">?</button></h2>
+          <p><span id="nplead">After the Lampmother falls on floor 150, start the whole story again</span> at the next tier, Riftfall 1 up to Riftfall 10. <i class="tipi" data-tip="Everything you earned in play resets: gold, Dust, floors, power and hero levels, stat points, skills, gear except Mythics, Embers, relics, companions, hires and the story. Everything bought with Sigils stays, plus your profile, journal lore, feats, titles, pets, fishing, Hold works, forge recipes, and Ember Ring gear and rating. Each tier: monsters get tougher, more so the deeper you go (the Guide has the numbers), gear drops at +10% item level, and you keep +2% damage, health and gold for good.">i</i></p>
           <div class="gain" id="npgain">+25 Sigils and a new tier badge</div>
           <p class="muted" id="npnote">Beat the floor 150 guardian to open it.</p>
-          <button class="btn big" id="btn-np" disabled>Start New Playthrough</button>
+          <button class="btn big" id="btn-np" disabled>Enter Riftfall 1</button>
           <button class="btn big ghost" id="btn-rejoin" hidden>Rejoin the story at floor 151</button>
         </div>
         <div class="rekindle crystalbox" id="crystalbox" hidden>
           <svg viewBox="0 0 32 32" class="bigflame" aria-hidden="true"><use href="#i-star"/></svg>
           <h2>The Eternal Crystal <span class="npb" id="crystaldepth" hidden></span><button class="helpq" data-gtopic="end|The Eternal Crystal" aria-label="How this works">?</button></h2>
-          <p>Finished the story? Instead of a New Playthrough or a Rekindle, open the Crystal and see how far you can climb. <i class="tipi" data-tip="Floors past the Nyx Heart go on forever, each one harder than the last, with an extra monster trick every 25 crystal floors. Nothing resets. Your best crystal depth goes on the Eternal leaderboard. The Crystal is for glory: it adds no power.">i</i></p>
+          <p>Finished the story? Instead of a Riftfall or a Rekindle, open the Crystal and see how far you can climb. <i class="tipi" data-tip="Floors past the Nyx Heart go on forever, each one harder than the last, with an extra monster trick every 25 crystal floors. Nothing resets. Your best crystal depth goes on the Eternal leaderboard. The Crystal is for glory: it adds no power.">i</i></p>
           <p class="muted" id="crystalnote">Finish the story at the Nyx Heart to open it.</p>
           <button class="btn big" id="btn-crystal" disabled>Open the Crystal</button>
         </div>
@@ -338,21 +338,21 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
   window.LH_CLOUD = { region: "us-east-1", clientId: "191dppk0cud8d3bdgh3lbmgjr2", api: "https://nyu3u8gc73.execute-api.us-east-1.amazonaws.com" };
 </script>
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<script>window.LH_BUILD = "202701010132";</script>
+<script>window.LH_BUILD = "202701010152";</script>
 <script>window.LH_SUPPORT_URL = "https://buymeacoffee.com/born2gamellc"; /* Buy Me a Coffee page; the button stays hidden while this is empty */</script>
-<script src="music.js?v=202701010132"></script>
-<script src="core.js?v=202701010132"></script>
-<script src="sprites.js?v=202701010132"></script>
-<script src="vector.js?v=202701010132"></script>
-<script src="holdart.js?v=202701010132"></script>
-<script src="townmap.js?v=202701010132"></script>
-<script src="fishart.js?v=202701010132"></script>
-<script src="fx.js?v=202701010132"></script>
-<script src="look.js?v=202701010132"></script>
-<script src="rig.js?v=202701010132"></script>
-<script src="beast.js?v=202701010132"></script>
-<script src="stage.js?v=202701010132"></script>
-<script src="ui.js?v=202701010132"></script>
-<script src="intro.js?v=202701010132"></script>
+<script src="music.js?v=202701010152"></script>
+<script src="core.js?v=202701010152"></script>
+<script src="sprites.js?v=202701010152"></script>
+<script src="vector.js?v=202701010152"></script>
+<script src="holdart.js?v=202701010152"></script>
+<script src="townmap.js?v=202701010152"></script>
+<script src="fishart.js?v=202701010152"></script>
+<script src="fx.js?v=202701010152"></script>
+<script src="look.js?v=202701010152"></script>
+<script src="rig.js?v=202701010152"></script>
+<script src="beast.js?v=202701010152"></script>
+<script src="stage.js?v=202701010152"></script>
+<script src="ui.js?v=202701010152"></script>
+<script src="intro.js?v=202701010152"></script>
 </body>
 </html>

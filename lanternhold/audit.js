@@ -5,7 +5,7 @@
    A row: { at: server ms, s: numbers read from the save, a: [bell entries since the last sync], dv: device id }.
    s keys: g gold, d Dust, k Kindling, e Embers, x hero XP, f deepest floor, fl current floor, b bag size, ki kills,
    bk boss kills, ge gold earned (lifetime), pt play time (s), ls the device clock at save, cr game created,
-   tk Rift tokens, sh boss shards, np NP+ tier, wp wages paid, hr hires, rk rekindles.
+   tk Rift tokens, sh boss shards, np Riftfall tier, wp wages paid, hr hires, rk rekindles.
 
    Every threshold below was set from simulated honest play (see the v125 PR): honest play raises no warnings,
    and each planted cheat (edited gold, clock pushed forward, copied items, floor skip, sped-up game) is caught. */
@@ -55,7 +55,7 @@
       prev = r;
       if (r.dv && pr.dv && r.dv !== pr.dv) add('info', 'Synced from a different device.', 'device');
       if (s.cr && p.cr && s.cr !== p.cr) { add('info', 'A different game was saved (new game, reset, or an older save picked).', 'newgame'); continue; }
-      if ((s.np || 0) > (p.np || 0)) { add('info', 'Started New Playthrough NP+' + s.np + '.', 'np'); continue; }
+      if ((s.np || 0) > (p.np || 0)) { add('info', 'Started Riftfall ' + s.np + '.', 'np'); continue; }
       if (d.x < -1 || d.f < 0) { add(r.flags.some(x => x.k === 'device') ? 'info' : 'warn', 'Progress went backward (' + (d.f < 0 ? 'deepest floor ' + p.f + ' to ' + s.f : 'hero XP down ' + big(-d.x)) + '). Usually an older save from another device.', 'back'); continue; }
       if (r.a.some(a => a && a[1] === 'import')) add('warn', 'Loaded a backup code on this sync.', 'import');
       if (d.pt < -5 && d.g > 1e6 && d.g > 10 * Math.max(1, p.g || 0)) add('bad', 'Play time went back ' + span(-d.pt) + ' while gold rose ' + big(d.g) + '. A changed backup or save was loaded.', 'edit');

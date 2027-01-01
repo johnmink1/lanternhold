@@ -16,6 +16,17 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Test: `tests/ui/hold.ui.js` (names never touch or leave the map, buttons 44 px or more, every build changes the map).
 - Client only, no AWS.
 
+## v210 (built 1 Jan 2027, held for John's OK): New Playthrough (NP+) is called Riftfall
+
+John picked the name on 1 Jan 2027: the lantern holds the Nyx Rift shut, and after the story the Rift breaks open again, stronger. Players read "Riftfall 3" where they used to read "NP+3".
+
+- Words only, in the game, Guide, What's new history, admin log and wiki. Code, saves, tests and the server keep `np`, and older sections of this file still say NP+. No server step: the only server text with NP+ is the save check's private flags.
+- Write "Riftfall 3" for a tier, "a Riftfall" for the thing you start, "Riftfall marks". Never write NP+ in text players read: `tests/riftfall.test.js` fails on it.
+- "was NP+" shows beside the panel's heading and in the Guide until 15 Feb 2027, then hides itself (`WAS_NP` in ui.js); delete it after that. The wiki page keeps one line with the old name and its old address, /wiki/new-playthrough/.
+- The gold pill on a hero's picture shows only the number, and the profile card spells the tier out beside the class. Chat badges now have dark letters (the chat's text color had made them pale on gold).
+- The wiki page said floor 150 opens it; it now says 400.
+- Tests: tests/riftfall.test.js, tests/ui/riftfall.ui.js.
+
 ## v208 (31 Dec 2026, John: "can you build in a dark mode?"): dark mode, and the second nest stays open
 
 - Settings > Dark mode, off by default, this device only (`lh_dark` in localStorage, class `dark` on `<html>`, set in the page's head so it never flashes parchment). It flips `color-scheme` on the parchment to dark, so every color shows the style.css side of its `light-dark()`: new features need nothing extra. The dark leather and the few hand-set colors are the last block of page.css.

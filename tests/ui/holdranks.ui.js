@@ -32,7 +32,7 @@ const wide = pg => pg.evaluate(() => { const m = document.querySelector('#modal 
     // hold works
     await pg.evaluate(() => document.querySelector('#townbox [data-hold=workswin]').click()); await pg.waitForTimeout(600);
     T.ok(await pg.locator('#modal [data-b]').count() === 5 && await pg.locator('#modal [data-rank]').count() === 2 && await pg.locator('#modal [data-fix]').count() === 1, t('five buildings: two can rise, one needs repair'));
-    T.ok(/Rank IV\s*at NP\+4/.test(await pg.locator('#modal [data-b=tower]').innerText()), t('rank IV waits for NP+4'));
+    T.ok(/Rank IV\s*at Riftfall 4/.test(await pg.locator('#modal [data-b=tower]').innerText()), t('rank IV waits for NP+4'));
     T.ok(await wide(pg) <= 0, t('nothing runs off the side')); await shot('works');
     await pg.click('#modal [data-b=forge] summary'); await pg.waitForTimeout(200); T.ok(await pg.locator('#modal [data-b=forge] li').count() === 5, t('the rank bar opens the list')); await shot('works-open');
     const e0 = await pg.evaluate(() => LHDebug.S.emberSpend); await pg.click('#modal [data-rank=forge]'); await pg.waitForTimeout(300);

@@ -1,4 +1,4 @@
-/* lh-build 202701010132 */
+/* lh-build 202701010152 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -2621,14 +2621,16 @@ body.atench .achips{display:none}
 
 /* NP+ (v122) */
 .npb{display:inline-block;margin:0 4px;padding:0 6px;border-radius:9px;font:700 11px/17px var(--ui,inherit);letter-spacing:.3px;color:#1b1206;background:linear-gradient(180deg,#f3d58a,#c9953c);box-shadow:0 0 6px rgba(240,190,90,.45);vertical-align:middle;white-space:nowrap}
+.msg .npb{color:#1b1206}
 .rekindle h2 .npb{font-size:13px;line-height:20px}
+.npwas{font-size:13px;font-weight:400;color:var(--muted);white-space:nowrap}
 #tab-rekindle .npbox{border-top:1px solid var(--line);margin-top:14px}
 .npcols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
 .npcols h3{margin:0 0 4px;font-size:15px}
 .npcols ul{margin:0;padding-left:18px;color:var(--muted);line-height:1.45;font-size:13.5px}
 @media (max-width:520px){.npcols{grid-template-columns:1fr}}
 .pfava.npring{outline:2px solid #e6bf63;outline-offset:2px;box-shadow:0 0 calc(4px + var(--npg,1) * 2px) rgba(240,190,90,calc(.25 + var(--npg,1) * .06))}
-.pfava.npring::after{content:'NP+' attr(data-np);position:absolute;right:-8px;bottom:-8px;padding:0 4px;height:16px;border-radius:8px;background:linear-gradient(180deg,#f3d58a,#c9953c);color:#1b1206;font:700 10px/16px var(--ui,inherit);white-space:nowrap;box-shadow:0 0 0 1.5px #1b1206}
+.pfava.npring::after{content:attr(data-np);position:absolute;right:-8px;bottom:-8px;box-sizing:border-box;min-width:18px;text-align:center;padding:0 5px;height:16px;border-radius:8px;background:linear-gradient(180deg,#f3d58a,#c9953c);color:#1b1206;font:700 10px/16px var(--ui,inherit);white-space:nowrap;box-shadow:0 0 0 1.5px #1b1206}
 .pfava.np1{--npg:1}.pfava.np2{--npg:2}.pfava.np3{--npg:3}.pfava.np4{--npg:4}.pfava.np5{--npg:5}.pfava.np6{--npg:6}
 .pfava.np7{--npg:7}.pfava.np8{--npg:8}.pfava.np9{--npg:9}
 .pfava.np10{--npg:10;animation:npglow 3s ease-in-out infinite}
