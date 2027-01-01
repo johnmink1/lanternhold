@@ -1,4 +1,4 @@
-/* lh-build 202701010257 */
+/* lh-build 202701010317 */
 /* Made by paper.py from style.css: do not edit. */
 @supports (color:light-dark(#000,#fff)) and (color:oklch(from #000 .4 c h)){
 :root{--bg:light-dark(#cdb480,#110c08);--bg2:light-dark(#dec99a,#1c130d);--panel:light-dark(#dec99a,#251a11);--panel2:light-dark(#eee0bc,#322419);--line:light-dark(#b08f58,#453528);--line2:#594535;--text:light-dark(#3b2512,#e8eef8);--muted:light-dark(#51361f,#aea08a);--dim:light-dark(#644326,#81735e);--gold:light-dark(#60330b,#f5c242);--gold2:light-dark(#593313,#c8952a);--ember:light-dark(#652f0b,#ff8a3d);--good:light-dark(#284516,#8fcf6a);--bad:light-dark(#8c2312,#e8604a);--sky:light-dark(#114255,#9fd6ec);--violet:light-dark(#690d77,#e879f9)}
@@ -2102,15 +2102,15 @@ body:not(.inpage) .panel{background:none;border:0;box-shadow:none}
 .tmap.night{background:light-dark(#dbd0be,#33365a)}
 .tmap h3{color:#4a2208}
 .tmap .helpq{color:#4a2208;border-color:#6b4420;background:#f3e4bc}
-.tmap :is(.tplace,.tsign,.hlot){border:0;background:none}
+.tmap :is(.tplace,.tsign){border:0;background:none}
 .tmap :is(.tplace,.tsign) b{color:#33170a;background:rgba(243,228,188,.84);box-shadow:0 0 4px 2px rgba(243,228,188,.84)}
 .tmap .tdot{background:radial-gradient(circle at 35% 30%,#d8473a,#9c1f17);color:#fff;box-shadow:inset 0 0 0 2px light-dark(rgba(70,40,10,0.4),#7c150e),0 1px 3px light-dark(rgba(70,40,10,0.2),rgba(0,0,0,.5))}
-.tmap :is(.tplace,.tsign,.hlot):hover{background:radial-gradient(closest-side,rgba(255,214,120,.5),rgba(255,214,120,0))}
-.tmap :is(.tplace,.tsign,.hlot):focus-visible{outline:2px solid #b0392c;outline-offset:1px}
+.tmap :is(.tplace,.tsign):hover{background:radial-gradient(closest-side,rgba(255,214,120,.5),rgba(255,214,120,0))}
+.tmap :is(.tplace,.tsign):focus-visible{outline:2px solid #b0392c;outline-offset:1px}
 .tmap :is(.tplace,.tsign):hover b{background:#fff3cf}
 .tmap.night h3{color:light-dark(#402207,#ffe9b8)}
 .tmap.night .helpq{color:light-dark(#402207,#ffe9b8);border-color:#a08a60;background:light-dark(#dbd0be,#22244a)}
 .tmap.night :is(.tplace,.tsign) b{color:light-dark(#402207,#ffe9b8);background:light-dark(rgba(206,186,159,0.78),rgba(24,23,48,.78));box-shadow:0 0 4px 2px light-dark(rgba(70,40,10,0.312),rgba(24,23,48,.78))}
 .tmap.night :is(.tplace,.tsign):hover b{background:light-dark(#ddcfbe,#3a3560)}
-.tmap.night :is(.tplace,.tsign,.hlot):focus-visible{outline-color:light-dark(#a15412,#ffbe55)}
+.tmap.night :is(.tplace,.tsign):focus-visible{outline-color:light-dark(#a15412,#ffbe55)}
 }

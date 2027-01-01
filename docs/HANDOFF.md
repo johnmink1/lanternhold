@@ -6,6 +6,12 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Hotfix 1 Jan 2027 UTC: the Hold works building on the map opened the Guild (Kyvia, Discord)
+
+- Once the Map Room was built, an extra button over the Hold works building led to Expeditions, a leftover from the old street. It is gone: building and name both open Hold works. Expeditions are in the Guild.
+- Neighbors on the map shared some tap space (Pip's wagon and Gulp on a computer, Fishmonger and Fishing on a phone). Each button now ends halfway to the next, and names sit on top.
+- `tests/ui/hold.ui.js` taps every building and name on computer and phone and checks they agree.
+
 ## v209 (shipped 1 Jan 2027 UTC, PR #261): the window behind a name in chat (John: "put their character there and pet")
 
 - `whoMenu` in ui.js: the player's hero and walking pet stand by a lantern (`whoScene`, drawn with rig.js and beast.js, still pictures if those are off), over View profile, Whisper, Mute and Report. Class comes from the chat message, the rest from `GET /heroes?v=`, kept a minute per player. The name plate keeps its height so no button moves while it loads.
