@@ -1,6 +1,6 @@
 // Lanternhold as a Discord Activity (v133 private test, John 26 Nov 2026).
-// index.html loads this file (and sdk.js, Discord's Embedded App SDK 2.5.0, MIT) only when the page runs inside Discord's
-// Activity frame (*.discordsays.com), or on localhost with ?discord=mock for tests. The website itself never loads it.
+// index.html loads this file (and sdk.js, Discord's Embedded App SDK 2.5.0, MIT) on every page; it only runs inside Discord's
+// Activity frame (*.discordsays.com), or on localhost with ?discord=mock for tests.
 // Inside Discord every request goes through Discord's proxy and its CSP blocks any host that is not mapped in the
 // developer portal (Activities > URL Mappings), so:
 //   /            -> lanternhold.born2gamellc.com
@@ -11,6 +11,8 @@
 // discord/fonts (Google Fonts would need two more mappings and <link> tags are not rewritten). Outside links go through
 // Discord's openExternalLink, which asks the player before leaving Discord.
 (function () {
+  // index.html loads this file everywhere; it only switches on inside Discord or in a local ?discord=mock test.
+  if (!(/\.discordsays\.com$/.test(location.hostname) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]discord=mock\b/.test(location.search)))) return;
   var CLIENT_ID = '1575635134277886114';
   var SITE = 'https://lanternhold.born2gamellc.com/';
   var MAPS = [

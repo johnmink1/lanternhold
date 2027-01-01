@@ -14,7 +14,7 @@ for js in ('core', 'sprites', 'vector', 'holdart', 'townmap', 'fishart', 'fx', '
     s = re.sub(r'(src="' + js + r'\.js)(\?v=\w+)?"', r'\1?v=' + build + '"', s)
 # head.js and config.js replace the old inline scripts (Discord's Activity frame forbids inline scripts, 1 Jan 2027).
 # head.js loads discord/sdk.js and discord/boot.js with its own ?v=, and config.js holds window.LH_BUILD.
-for js in ('head', 'config'):
+for js in ('head', 'config', 'discord/sdk', 'discord/boot'):
     s = re.sub(r'(src="' + js + r'\.js)(\?v=\w+)?"', r'\1?v=' + build + '"', s)
 if re.search(r'<script>(?!\s*$)', s): raise SystemExit('index.html has an inline <script>: Discord blocks those, move it into head.js or config.js')
 cp = os.path.join(here, 'config.js'); c = open(cp).read()
