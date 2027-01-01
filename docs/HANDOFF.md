@@ -6,8 +6,23 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-<<<<<<< HEAD
-=======
+## v212 (not shipped yet): Season 2, "The Expansion", Feb 1 to Apr 25, 2027 (John picked "Build the full plan", 1 Jan 2027)
+
+Plan: https://claude.ai/artifact/QdLsiwirfDXcos1fYgXhHU . Stacked on the v211 bundle (#280), so ship v211 first. Must be live by Jan 31. Looks, room pay and dials were proposed by Claude.
+
+- **Rising Water** (the twist, `tw: 'rw'`): from floor `RW_FLOOR` 12, 3 rooms a day at midnight UTC, 6 saved at most. Ten waves on the Siege's sizing (foes match the party, `sgPower`), so depth does not matter. The water is one clock for the whole room (`RW_TIME`, 75 to 135 s, drawn per room) and stands still between waves. After a wave: climb out with all, or go on. Water wins, party falls, or leaving mid-wave (closing the game too): half. `safeOn(s)` = Siege or flooded room: nobody dies, nothing drops, no hero XP. `endRising` pays. One hazard per room at a fixed strength.
+- Dials: `RW_WAVES` (seconds of party damage per wave), `RW_ROLL` (spread), `RW_HIT`, `RW_PAY` (minutes of income by wave; a full day is about 30 at most). Simulated over weak, middle and deep parties of every class: nearly all end at wave 6 to 10, average 7.3 to 8.8, and depth makes no difference. Healers and Paladins do a little better.
+- Idle: `s.rw.auto` climbs out after the chosen wave; an unanswered question climbs out after `RW_ASK` 60 s.
+- **Stars and track**: 20 steps of `SEA_STEP` 4 stars. Weekly goals `SEA_GOAL` each, a room with `SEA_ROOM_WV` waves 1 (`SEA_ROOMS` a week), a Siege `SEA_SIEGE`, the season's festival `SEA_FEST`. 80 needed of 145. Save: `s.sea`, `s.rw` (kept through Riftfall). Looks and Sigils are claimed from the server (`POST /season/claim`, once per account, wallet marker `x.s2.<step>`); Dust, eggs and the cloak are given by the game. Not sold, and no stats on anything.
+- The server checks that the season is open, that the hero has played it, and that the step is possible by that date. It does not see stars themselves, so a cheater could take looks and 25 Sigils early.
+- **Thaw** (Mar 14 to 21): its 40 eels first live on floor 101, which 9 of 17 board heroes had not reached on 1 Jan. Now each wave won in a flooded room counts as an eel, and finishing gives a Thaw egg.
+- **Christmas wear** can be put on again outside the event: Gear tab, Extra wear. It was stuck after Dec 28.
+- **AWS**: `infra/deploy/season2/server.sh`, by Jan 28, AFTER `v211/all.sh`. It replaces only `lanternhold-season`, lets it read one hero, and adds one route. Do not run `v211/all.sh` or `season1/server.sh` again after it: they put the old season function back. Until it runs, collecting a look says "opens soon" and loses nothing.
+- **Season 3 and 4**: add one row to `SEASONS` in `core.js` and one in `infra/lambda/seasons.js` (dates, name, twist, festival, prizes, 20 steps), the looks, and a new twist if `tw` is not 'rw'. Screens, boards, prizes, the admin winners list and the war room read the row. `save.js` must be deployed before Season 3 (it now names the season field by date; the live one only knows Season 2). Harvest (Oct 24 to 31) would start on Season 4's last day if Season 4 ends Oct 24: move it to Oct 16 to 23.
+- Admin: the Season card has a switch per season. Admins can open the season early on their own account (`setSeaEarly`).
+- **Measure**: players online, weekly goals finished and days played, Jan 11 to 17 against Feb 15 to 21. Target: half of active players at step 5 by Feb 28. If fewer, lower `SEA_STEP` to 3.
+- Tests: `tests/rising.test.js`, `infra/test/season2.test.js`, `tests/ui/season2.ui.js` (real server code).
+
 ## v211 (not shipped yet): the bundle, and its ONE AWS paste
 
 - In it: #269 season end, #270 stat gear mass scrap, #271 install and alerts, #272 loadout names, #273 share card, #274 Siege, #277 welcome back, #278 Daily Delve. Each has its own section below. Not in it: #275 the open Market.
@@ -16,7 +31,6 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Added while bundling: the Siege has its own phone alert (and replaces the world boss alert that weekend, they start together); the Siege and the Delve are on the welcome back page (`AWAY_ORDER`: a new `todoRows` key shows there only if it is in that list); the strips above the town map are tighter on phones.
 - Test: `tests/ui/together.ui.js`, the busiest day there could be, on computer and phone.
 
->>>>>>> origin/claude/project-thread-asvai4
 ## Next release (not shipped yet): the end of Season 1, dates and wording (John, 1 Jan 2027: "finish everything else you need for season 1, and the end of it")
 
 - The countdown used to reach zero at 05:00 UTC on Jan 24, hours before that day's finale (StarCraft championship, noon to 5 PM Eastern, triple points). `SEASON.surge` is now 05:00 UTC on Jan 25, the end of Sunday in Eastern time.
@@ -25,11 +39,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - born2game-bot has no Season 2 yet (week stops at 12, season number fixed at 1), so live territories stay on Season 1's final map until it is set up (Feb 1 to Apr 25, 2027).
 - Test: `tests/ui/seasonend.ui.js`.
 
-<<<<<<< HEAD
-### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). NEEDS `infra/deploy/season1/server.sh` RUN BY JAN 20
-=======
 ### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). Server step: in `v211/all.sh`, by Jan 20
->>>>>>> origin/claude/project-thread-asvai4
 
 - No wipe, ever: heroes carry on, only the race restarts. Codex > Leaderboard > Season shows it. Dates and rules live in `infra/lambda/seasons.js`.
 - Season 1 locks at 05:00 UTC on Jan 25. No scheduled job: the first save after that copies the hero's last earlier record (`hf`) to `s1` on the public hero row. That is why the server must be live before then.
@@ -40,8 +50,6 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - season1/server.sh also does everything in v209/server.sh, and replaces it. Any later change to save.js must accept the md5 of `infra/deploy/season1/dist/lanternhold-save.js`.
 - Tests: `infra/test/season.test.js`, `tests/ui/seasonboards.ui.js`.
 
-<<<<<<< HEAD
-=======
 ## Held for the next release: home screen install and phone alerts (John, 1 Jan 2027: "I like 1 to 5", idea 4)
 
 - **Install**: `manifest.webmanifest`, icons in `lanternhold/app/` (drawn by `app/icons.js`). Menu has **Get the app** on phones, and on computers whose browser offers an install. Hidden inside the installed app, in Discord and in frames. iPhone and iPad give a home screen app its own empty storage, so guests are told to sign in first.
@@ -90,7 +98,6 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Known limit: a player could write a program to look for good moves. Nothing stops that, which is why place pays nothing extra.
 - Tests: `tests/delve.test.js`, `infra/test/delve.test.js`, `tests/ui/delve.ui.js` (the last one plays the game against the real server code).
 
->>>>>>> origin/claude/project-thread-asvai4
 ## v211 (not shipped yet): Siege of the Hold (John: "Build it, monthly", 1 Jan 2027)
 
 - **When**: the last full Friday to Sunday (UTC) of each month, first 29 Jan 2027, beside the world boss. `sgWin` in core.js and `win` in `infra/lambda/siege.js` hold the same calendar; the test compares them.

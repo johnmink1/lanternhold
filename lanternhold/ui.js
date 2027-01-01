@@ -6009,7 +6009,7 @@
   function awayRelease(c) { if (!c.hold) return; c.hold = false; events.push(...c.ev.splice(0)); }
   const awayEv = e => e.type === 'raid' || e.type === 'mended' || isFishEv(e);
   // Most useful first: things that run out or are broken, then rewards, then ways to get stronger.
-  const AWAY_ORDER = ['siege', 'goblin', 'raid', 'exp', 'cupwon', 'eggs', 'quests', 'delve', 'stats', 'gear', 'held', 'kindling', 'forge', 'boss', 'forder', 'fish', 'mail', 'fest', 'cup', 'xmas'];
+  const AWAY_ORDER = ['siege', 'season', 'water', 'goblin', 'raid', 'exp', 'cupwon', 'eggs', 'quests', 'delve', 'stats', 'gear', 'held', 'kindling', 'forge', 'boss', 'forder', 'fish', 'mail', 'fest', 'cup', 'xmas'];
   function awayRows() {
     let all = []; try { all = todoRows(true); } catch (e) {}
     const at = x => AWAY_ORDER.indexOf(x.k), rows = all.filter(x => at(x) >= 0 && !x.m && (x.n || x.k === 'gear' || (x.k === 'siege' && sgState().live && !sgState().fresh && !sg.none))).sort((a, b) => at(a) - at(b));
@@ -11989,7 +11989,7 @@
   // Once a season, when nothing else is open.
   function seaHello(now1) {
     const now = Date.now(), x = S.hero && L.seaNow(now); if (!x || now < x.from || (S.maxFloorEver || 1) < 5) return; const q = L.seaState(S, now); if (q.seen && !now1) return;
-    if (!$('modal').hidden || sceneOpen || tutBusy() || S.wb || document.hidden) return;
+    if (!$('modal').hidden || sceneOpen || tutBusy() || awayPage || (awayCap && awayCap.hold) || (S.notesShown || 0) < NOTES_V || S.wb || document.hidden) return;
     q.seen = 1; save();
     modal('<div class="center rwhello">' + SEA_ART + '<small>Season ' + x.n + '</small><h2>' + x.name + '</h2><p>The ice has broken, and the Deep is filling with water. Nothing is wiped: your hero, gear and gold carry on.</p><ul class="rwlist"><li><b>Rising Water:</b> three flooded rooms a day. Win waves, then climb out or push your luck.</li><li><b>Stars:</b> earn them by playing, and collect 20 rewards up to the Meltwater Otter.</li><li><b>Boards:</b> everyone starts at zero.</li></ul></div><div class="row" style="justify-content:center"><button class="btn ghost" id="sh-t">See the rewards</button><button class="btn" id="sh-w">Show me the water</button></div>', md => { md.querySelector('#sh-t').onclick = () => openSeason('track'); md.querySelector('#sh-w').onclick = () => openSeason('water'); });
   }
