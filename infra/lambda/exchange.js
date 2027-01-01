@@ -4,6 +4,8 @@
 // the seller's mailbox as a 'sale' letter, like a gear sale. Gold itself is kept by the game client.
 const D = require('@aws-sdk/client-dynamodb'), crypto = require('crypto');
 const db = new D.DynamoDBClient({}), { TABLE: T, WALLETS: W, SAVES } = process.env;
+const OC = require('./opencap'); // 1 Jan 2027: the daily gold cap on sales to other Riftfall tiers, shared with gear and shards
+const C = OC.sellers(D, db, { trade: T, heroes: process.env.HEROES, saves: SAVES });
 const trust = require('./trust'); // v143: a buyer pays with gold the server trusts, like Market and Mail (trust.js)
 const BAD = /(fuck|shit|cunt|nigg|fag|rape|nazi|hitler|bitch|whore|dick|cock|puss|slut|porn|retard)/i;
 const res = (c, b) => ({ statusCode: c, body: JSON.stringify(b) }), E = { error: 1 };
@@ -26,7 +28,8 @@ exports.handler = async (e) => {
   try {
     if (rk === 'GET /sigils') {
       const [all, mine] = await Promise.all([q('sig#', { Limit: 60 }), q('sigsell#' + me)]);
-      return res(200, { me, listings: (all.Items || []).map(row), mine: (mine.Items || []).map(row) });
+      const now = Date.now(), [v, s] = await Promise.all([C.view(me, now, (all.Items || []).map(row)), C.seller(me, now)]);
+      return res(200, { me, listings: v.l, hid: v.hid, cap: s.cap, used: s.used, mine: (mine.Items || []).map(row) });
     }
     if (rk === 'POST /sigils/list') {
       const n = Math.floor(+b.n), p = Math.floor(+b.price);
@@ -56,10 +59,11 @@ exports.handler = async (e) => {
         credit(buy ? cl.sub : g.Item.u.S, L.n)];
       if (buy) ops.push({ Put: { TableName: T, Item: { pk: S('inbox#' + L.seller), sk: S(newId()), type: S('sale'), from: S(me), fromName: S(b.name),
         item: S(JSON.stringify({ sig: L.n })), gold: S(L.price), at: N(Date.now()), ttl: N(Math.floor(Date.now() / 1000) + 5184000) } } });
+      if (buy) { const far = await C.sale(me, L.seller, Date.now(), L.price); if (far && far.full) return res(409, { error: 'cap' }); if (far) ops.push(far.op); }
       await db.send(new D.TransactWriteItemsCommand({ TransactItems: ops }));
       const w = await db.send(new D.GetItemCommand({ TableName: W, Key: { userId: S(cl.sub) } }));
       return res(200, { ok: true, n: L.n, price: L.price, bal: w.Item ? +w.Item.bal.N : 0 });
     }
-  } catch (x) { if (x.name === 'TransactionCanceledException') return res(409, { error: 'state' }); throw x; }
+  } catch (x) { if (x.name === 'TransactionCanceledException') return res(409, { error: rk === 'POST /sigils/buy' && OC.busy(x) ? 'busy' : 'state' }); throw x; }
   return res(404, E);
 };

@@ -10,7 +10,7 @@ for js in ('core', 'ui'):  # a merge that keeps both sides of a build-stamp conf
     if n != 1: raise SystemExit('index.html loads ' + js + '.js ' + str(n) + ' times, it must be once: fix the merge')
 paper.build()  # paper.css, the parchment side of style.css
 for c in ('style', 'paper', 'page'): s = re.sub(r'(href="' + c + r'\.css)(\?v=\w+)?"', r'\1?v=' + build + '"', s)
-for js in ('core', 'sprites', 'vector', 'holdart', 'townmap', 'fishart', 'fx', 'look', 'rig', 'beast', 'stage', 'ui', 'music', 'intro'):
+for js in ('core', 'sprites', 'vector', 'holdart', 'townmap', 'herocard', 'fishart', 'fx', 'look', 'rig', 'beast', 'stage', 'delve', 'delveui', 'ui', 'music', 'intro'):
     s = re.sub(r'(src="' + js + r'\.js)(\?v=\w+)?"', r'\1?v=' + build + '"', s)
 # head.js and config.js replace the old inline scripts (Discord's Activity frame forbids inline scripts, 1 Jan 2027).
 # head.js loads discord/sdk.js and discord/boot.js with its own ?v=, and config.js holds window.LH_BUILD.
@@ -25,7 +25,7 @@ open(cp, 'w').write(re.sub(r'window\.LH_BUILD = "\w*";', 'window.LH_BUILD = "' +
 mark = re.compile(r'^(<!-- lh-build \w+ -->|/\* lh-build \w+ \*/)\n', re.M)
 s = mark.sub('', s); s = s.replace('<!doctype html>\n', '<!doctype html>\n<!-- lh-build ' + build + ' -->\n', 1)
 open(p, 'w').write(s)
-for f in ('head.js', 'config.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'ui.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css'):
+for f in ('head.js', 'config.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'herocard.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'delve.js', 'delveui.js', 'ui.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css'):
     fp = os.path.join(here, f); t = mark.sub('', open(fp).read())
     open(fp, 'w').write('/* lh-build ' + build + ' */\n' + t)
 json.dump({'build': build}, open(os.path.join(here, 'version.json'), 'w'))

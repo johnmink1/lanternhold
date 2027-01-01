@@ -32,13 +32,15 @@ function cond(expr, item, vals, names) {
   });
 }
 function update(item, expr, vals, names) {
+  const was = JSON.parse(JSON.stringify(item)); // the service reads every value as it was before the update
   const secs = expr.split(/\b(SET|ADD|REMOVE)\b/).map(s => s.trim()).filter(Boolean);
   for (let i = 0; i < secs.length; i += 2) {
     const kind = secs[i], body = secs[i + 1];
-    for (const c of body.split(/,(?![^(]*\))/).map(s => s.trim())) {
+    for (const c of body.split(kind === 'SET' ? /,(?=\s*#?\w+\s*=)/ : /,/).map(s => s.trim())) {
       if (kind === 'SET') { const [a, b] = c.split('=').map(s => s.trim()); let m;
         if ((m = b.match(/^if_not_exists\((\S+),\s*(\S+)\)\s*([+-])\s*(\S+)$/))) { const k = nm(m[1], names), base = k in item ? +item[k].N : +vals[m[2]].N; item[nm(a, names)] = { N: String(m[3] === '+' ? base + +vals[m[4]].N : base - +vals[m[4]].N) }; }
         else if ((m = b.match(/^(\S+)\s*([+-])\s*(:\S+)$/))) { const k = nm(m[1], names), base = k in item ? +item[k].N : 0; item[nm(a, names)] = { N: String(m[2] === '+' ? base + +vals[m[3]].N : base - +vals[m[3]].N) }; }
+        else if ((m = b.match(/^if_not_exists\(([^,()\s]+),\s*if_not_exists\(([^,()\s]+),\s*(:\w+)\)\)$/))) { const k = nm(m[1], names), k2 = nm(m[2], names); item[nm(a, names)] = k in was ? was[k] : k2 in was ? was[k2] : vals[m[3]]; }
         else if ((m = b.match(/^if_not_exists\((\S+),\s*(\S+)\)$/))) { if (!(nm(a, names) in item)) item[nm(a, names)] = vals[m[2]]; }
         else item[nm(a, names)] = vals[b]; }
       if (kind === 'ADD') { const [a, b] = c.split(/\s+/); const k = nm(a, names), v = vals[b]; if (v.SS) item[k] = { SS: [...new Set([...(item[k] ? item[k].SS : []), ...v.SS])] }; else item[k] = { N: String((item[k] ? +item[k].N : 0) + +v.N) }; }
@@ -67,7 +69,7 @@ class DynamoDBClient {
       t.set(keyOf(i.TableName, k), JSON.parse(JSON.stringify(i.Item))); return {}; }
     if (c.op === 'update') { const kk = keyOf(i.TableName, i.Key), old = t.get(kk), it = JSON.parse(JSON.stringify(old || i.Key));
       if (!cond(i.ConditionExpression, old || {}, i.ExpressionAttributeValues || {}, i.ExpressionAttributeNames || {})) { const e = new Error('cond'); e.name = 'ConditionalCheckFailedException'; throw e; }
-      update(it, i.UpdateExpression, i.ExpressionAttributeValues || {}, i.ExpressionAttributeNames || {}); t.set(kk, it); return { Attributes: it }; }
+      update(it, i.UpdateExpression, i.ExpressionAttributeValues || {}, i.ExpressionAttributeNames || {}); t.set(kk, it); return { Attributes: i.ReturnValues === 'ALL_OLD' ? old : it }; }
     if (c.op === 'del') { t.delete(keyOf(i.TableName, i.Key)); return {}; }
     if (c.op === 'query') { const km = (i.KeyConditionExpression || 'pk = :p').match(/^(\w+)\s*=\s*(:\w+)$/), kn = km ? km[1] : 'pk', pk = i.ExpressionAttributeValues[km ? km[2] : ':p'].S; let it = [...t.values()].filter(x => x[kn] && x[kn].S === pk).sort((a, b) => (a.sk || a.s || {}).S < (b.sk || b.s || {}).S ? -1 : 1);
       if (i.ScanIndexForward === false) it.reverse(); if (i.Limit) it = it.slice(0, i.Limit); return { Items: JSON.parse(JSON.stringify(it)), Count: it.length }; }

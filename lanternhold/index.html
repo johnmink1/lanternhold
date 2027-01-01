@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- lh-build 202701010808 -->
+<!-- lh-build 202701010842 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -17,11 +17,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#04070d">
 <!-- lhmove: head.js restores progress handed over from the old address. No inline scripts here: Discord's Activity frame blocks them. -->
-<script src="head.js?v=202701010808"></script>
+<script src="head.js?v=202701010842"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=202701010808">
-<link rel="stylesheet" href="paper.css?v=202701010808">
-<link rel="stylesheet" href="page.css?v=202701010808">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="app/apple-180.png">
+<meta name="apple-mobile-web-app-title" content="Lanternhold">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="style.css?v=202701010842">
+<link rel="stylesheet" href="paper.css?v=202701010842">
+<link rel="stylesheet" href="page.css?v=202701010842">
 </head>
 <body>
 <div id="app">
@@ -212,7 +216,7 @@
         <div id="journal"></div>
       </div>
         <div class="cx" id="cx-war"><div id="warroom"></div></div>
-        <div class="cx" id="cx-board" hidden><div class="seg lbseg" id="lbseg"><button data-lb="deep" class="on">Deepest</button><button data-lb="hc">Hardcore</button><button data-lb="eternal">Eternal</button><button data-lb="embers">Embers</button><button data-lb="fish">Fishing</button><button data-lb="hof">Hall of Fame</button></div><div id="boardtop"></div><div id="hoftop" hidden></div></div>
+        <div class="cx" id="cx-board" hidden><div class="seg lbseg" id="lbseg"><button data-lb="deep" class="on">Deepest</button><button data-lb="season">Season</button><button data-lb="hc">Hardcore</button><button data-lb="eternal">Eternal</button><button data-lb="embers">Embers</button><button data-lb="fish">Fishing</button><button data-lb="hof">Hall of Fame</button></div><div id="boardtop"></div><div id="hoftop" hidden></div></div>
         <div class="cx" id="cx-road" hidden><div id="roadbox"></div></div>
         <div class="cx" id="cx-relics" hidden>
         <p class="note">Guardians on floor 10 and below sometimes drop a relic. A duplicate adds a level, and once a day you can raise one with Dust. A Rekindle keeps your relics and raises. A Riftfall wipes the relics you found and keeps half of your raises.</p>
@@ -273,6 +277,7 @@
     <symbol id="i-helm" viewBox="0 0 24 24"><path d="M4 20v-7a8 8 0 0 1 16 0v7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 5v15M7 13h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11.5 12H21M18 12v3.5M15 12v2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-lamp" viewBox="0 0 24 24"><path d="M5 15h12a4 4 0 0 0 4-4h-3l-2 2H8l-1.5-3H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 19h10M12 4c.8 1.6 2 2.4 2 3.8a2 2 0 0 1-4 0C10 6.4 11.2 5.6 12 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v8.5h14V12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-flare" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
@@ -289,23 +294,26 @@
 </svg>
 
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<script src="config.js?v=202701010808"></script>
+<script src="config.js?v=202701010842"></script>
 <!-- Discord Activity: always loaded, both files do nothing outside Discord (boot.js checks the address). Discord's frame blocked them when head.js wrote them in with document.write. -->
-<script src="discord/sdk.js?v=202701010808"></script>
-<script src="discord/boot.js?v=202701010808"></script>
-<script src="music.js?v=202701010808"></script>
-<script src="core.js?v=202701010808"></script>
-<script src="sprites.js?v=202701010808"></script>
-<script src="vector.js?v=202701010808"></script>
-<script src="holdart.js?v=202701010808"></script>
-<script src="townmap.js?v=202701010808"></script>
-<script src="fishart.js?v=202701010808"></script>
-<script src="fx.js?v=202701010808"></script>
-<script src="look.js?v=202701010808"></script>
-<script src="rig.js?v=202701010808"></script>
-<script src="beast.js?v=202701010808"></script>
-<script src="stage.js?v=202701010808"></script>
-<script src="ui.js?v=202701010808"></script>
-<script src="intro.js?v=202701010808"></script>
+<script src="discord/sdk.js?v=202701010842"></script>
+<script src="discord/boot.js?v=202701010842"></script>
+<script src="music.js?v=202701010842"></script>
+<script src="core.js?v=202701010842"></script>
+<script src="sprites.js?v=202701010842"></script>
+<script src="vector.js?v=202701010842"></script>
+<script src="holdart.js?v=202701010842"></script>
+<script src="townmap.js?v=202701010842"></script>
+<script src="herocard.js?v=202701010842"></script>
+<script src="fishart.js?v=202701010842"></script>
+<script src="fx.js?v=202701010842"></script>
+<script src="look.js?v=202701010842"></script>
+<script src="rig.js?v=202701010842"></script>
+<script src="beast.js?v=202701010842"></script>
+<script src="stage.js?v=202701010842"></script>
+<script src="delve.js?v=202701010842"></script>
+<script src="delveui.js?v=202701010842"></script>
+<script src="ui.js?v=202701010842"></script>
+<script src="intro.js?v=202701010842"></script>
 </body>
 </html>

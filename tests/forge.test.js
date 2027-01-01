@@ -21,7 +21,7 @@ const add = (s, o) => { const it = Object.assign({ uid: 'x' + s.bag.length + Mat
   const s = mk(), f = L.forgeOf(s);
   T.ok(!L.buySatchel(s, 'deep') && L.buySatchel(s, 'miner') && f.on === 'miner' && !L.buySatchel(s, 'miner'), 'only the Miner’s Satchel is for sale, once');
   f.p = 120; T.ok(!L.wearSatchel(s, 'worn'), 'a satchel too small for the parts cannot be worn'); f.p = 10; T.ok(L.wearSatchel(s, 'worn'), 'a smaller one can once they fit');
-  T.ok(L.sellSatchel(s, 'miner') === 0 && L.sellSatchel(s, 'worn') === 0, 'shop satchels do not sell back'); f.own.runed = 1; f.on = 'runed'; T.ok(!L.sellSatchel(s, 'runed'), 'the worn one cannot be sold'); f.on = 'worn'; T.ok(L.sellSatchel(s, 'runed') > 0 && !f.own.runed, 'a found one sells');
+  T.ok(!L.sellSatchel && !L.satchelSell && L.SATCHELS.every(b => !b.sell), 'satchels cannot be sold');
 }
 { // recipes and forging
   const s = mk(), f = L.forgeOf(s), now = 1e12, shop = L.recipeShop(s, now);

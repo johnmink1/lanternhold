@@ -42,6 +42,7 @@
       // Store: the test names the SKUs (window.LH_MOCK_SKUS) and what a purchase returns.
       getSkus: function () { calls.push(['getSkus']); return Promise.resolve({ skus: window.LH_MOCK_SKUS || [] }); },
       startPurchase: function (o) { calls.push(['startPurchase', o.sku_id]); return Promise.resolve([{ id: 'ent-' + o.sku_id, sku_id: o.sku_id }]); },
+      setActivity: function (o) { calls.push(['setActivity', o.activity]); return Promise.resolve(o.activity); },
     } };
     DC.sdk.platform = /[?&]mobile\b/.test(location.search) ? 'mobile' : 'desktop';
     DC.ready = Promise.resolve();

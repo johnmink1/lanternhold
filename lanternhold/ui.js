@@ -1,4 +1,4 @@
-/* lh-build 202701010808 */
+/* lh-build 202701010842 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1208,12 +1208,12 @@
     document.body.classList.toggle('resting', L.resting(S, nowMs));
     if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawCamp(nowMs); drawPet(); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
-    const b = L.biomeOf(S.floor);
+    const stF = L.sgOn(S) ? L.SG_FLOOR : S.floor, b = L.biomeOf(stF); // a gate of the Hold has its own room
     const key = (xm >= 0 ? 'xmas' + xm : b.name + (roomMoves() ? '' : 'still')) + W + 'x' + H;
     const floorY = Math.round(H * 0.7), hold = LOOK.pace(ms); if (HFX.count && !(hold && ms > 37)) HFX.pace(ms); // light and fog give way before the hit effects do
     if (key !== bgKey || (xm < 0 && LOOK.lit && !room)) {
       const hm = xm < 0 && LOOK.lit ? LOOK.bumps(W, H) : null, aw = 56;
-      bgCanvas = xm >= 0 ? xmBackground(xm) : buildBackground(b, Math.floor((S.floor - 1) / 10) + 3, hm); bgKey = key; if (hm) hm.done();
+      bgCanvas = xm >= 0 ? xmBackground(xm) : buildBackground(b, Math.floor((stF - 1) / 10) + 3, hm); bgKey = key; if (hm) hm.done();
       room = hm && { key: key + R + '|' + (++roomN), bg: bgCanvas, bump: hm.canvas, W, H, floor: floorY, ax: Math.round(W * FOE_X), top: floorY - Math.round(floorY * 0.8) + aw / 2, half: aw / 2 };
     }
     const torches = [W * 0.17, W * 0.83].map(x => ({ x: Math.round(x), y: Math.round(floorY * 0.42) - 3 })), lay0 = partyLayout(), lx = lay0.length ? lay0[0].x : W * 0.4;
@@ -1263,7 +1263,7 @@
       const fx = Math.round(fxC - sw / 2 + shake + lungeF), fy = Math.round(floorY + 4 - sh + bob + drop) - (flier ? 10 : 0), lift = po ? Math.max(0.4, Math.min(1, 1 + po.y / 40)) : 1;
       if (!live) { ctx.fillStyle = 'rgba(0,0,0,' + 0.45 * lift + ')'; ctx.beginPath(); ctx.ellipse(fxC + (po ? po.x : 0), floorY + 4, sw * 0.42 * lift, 3 * lift, 0, 0, Math.PI * 2); ctx.fill(); }
       if (foe.boss || foe.world) {
-        const gg = ctx.createRadialGradient(fxC, fy + sh / 2, 4, fxC, fy + sh / 2, sw), gc = foe.world ? '170,90,255,' : '255,80,40,';
+        const gg = ctx.createRadialGradient(fxC, fy + sh / 2, 4, fxC, fy + sh / 2, sw), gc = foe.sg ? '255,120,50,' : foe.world ? '170,90,255,' : '255,80,40,';
         gg.addColorStop(0, 'rgba(' + gc + (foe.world ? '0.3)' : '0.18)')); gg.addColorStop(1, 'rgba(' + gc + '0)');
         ctx.fillStyle = gg; ctx.fillRect(fxC - sw, fy - 10, sw * 2, sh + 20);
       }
@@ -1509,7 +1509,9 @@
   try { if (localStorage.getItem('lh_flog') && $('flogbox')) $('flogbox').open = true; } catch (e) {}
   function handleEvents() {
     let kills = 0, gold = 0;
+    const held = awayCap || (awayPage && awayPage.cap), hold = held && held.hold ? held : null; // the welcome back page tells these
     for (const e of events) {
+      if (hold && awayEv(e)) { hold.ev.push(e); continue; }
       toastKind = EV_KIND[e.type] || null;
       logEv(e);
       if (e.type === 'hit' && e.lock) {
@@ -1682,6 +1684,9 @@
         const lo = L.LORE.find(x => x.id === e.id); toast('book', 'New journal entry', lo.title, 'feat');
       } else if (e.type === 'wbend') {
         if (e.gob) sendGoblin(e.gob, e.score, e.fell, e.ck, e.iv); else sendAssault(e.score, e.fell, e.ck, e.iv);
+      } else if (e.type === 'sgrank') {
+        sfx.relic(); floatText(e.k >= 10 ? 'Every rank beaten!' : 'Rank ' + e.k + ' beaten', 'skill', FOE_X, 0.2);
+      } else if (e.type === 'sgend') { sendDefense(e);
       } else if (e.type === 'goblinflee') {
         sfx.fail(); floatText(e.item ? 'Stolen!' : 'Escaped!', 'crit', 0.5, 0.3);
         if (e.item) toast('bag', e.again ? 'He got away again' : 'The ' + L.gobName() + ' stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.' + (e.left < 0.995 ? ' He keeps his wounds: ' + Math.max(1, Math.round(e.left * 100)) + '% health left.' : ''), 'warn');
@@ -1814,7 +1819,7 @@
   const EV_KIND = { loot: 'loot', rset: 'loot', goblinsack: 'loot', sigil: 'daily', relic: 'daily', daycap: 'daily', egg: 'daily', eggfull: 'daily', petgrow: 'daily', petlv: 'daily', pgear: 'daily', fish: 'daily', fishgear: 'daily', fishpool: 'daily', fishfull: 'daily', fishlv: 'progress', recipe: 'recipe', satchel: 'recipe', kill: 'progress', trial: 'progress', regionlock: 'progress', mastery: 'progress', beast: 'progress', lore: 'progress', sealed: 'progress',
     herolevel: 'level', lock: 'combat', nexus: 'combat', nexusleave: 'combat', ambush: 'combat', cc: 'combat', oom: 'combat', special: 'combat', shuffle: 'combat', shieldup: 'combat', pack: 'combat', wipe: 'combat', bossfail: 'combat', retry: 'combat',
     goblinflee: 'events', goblinkill: 'events', mercy: 'events', rescued: 'events', aided: 'events', mercyleft: 'events', npcleft: 'hires', npcout: 'hires', npcback: 'hires' };
-  let toastKind = null;
+  let toastKind = null, toastTo = null;
   // v180 (Kyvia, Discord 24 Dec 2026): the one loot switch became three. Loot off before the split also keeps relics, eggs
   // and Sigils off; recipes and satchels never had a switch, so they start on.
   const toastOff = k => {
@@ -1823,6 +1828,7 @@
     return !!(st.toastOff && st.toastOff[k]);
   };
   function toast(ic, title, sub, cls, det) {
+    if (toastTo) { toastTo.push({ ic, title, sub, cls }); noteLog(ic, title, sub, cls, det); return; } // the welcome back page shows it
     // New heroes: journal pages go straight to the bell while the tutorial runs, so they don't pile up over the lesson.
     if (toastOff(toastKind) || (S && S.tut && !S.tut.done && title === 'New journal entry')) { noteLog(ic, title, sub, cls, det); return; }
     const t = document.createElement('div');
@@ -2565,7 +2571,7 @@
     x += '<p>Send companions who rest at the Campfire out on jobs. They earn gold, hero XP, Dust and gear while your party fights. New jobs every 4 hours.</p>' +
       '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers, paladins and bards), Stealth (rogues and rangers), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.' + helpQ('gear', 'What is Gear Rating?') + '</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>From Act Three the board also posts an <b>alliance contract</b> (pays half again), and from Act Four a <b>Nexus</b> run, the hardest job there is. Both count for your alliance.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
       '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.expRuns(S) + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span>' + (e.ally && e.ally.w === Math.floor(Date.now() / 6048e5) ? '<span>For your alliance this week <b>' + e.ally.n + '</b></span>' : '') + '</div>';
-    if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>';
+    if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>' + alAsk();
     if (e.fallen.length) x += '<h4 class="npcbh">Fallen</h4><div class="explist">' + e.fallen.map(f => { const m = f.hire && f.hire.m; return '<div class="expc"><div class="exph"><b>' + esc(m ? m.name : f.id) + '</b><span class="muted">' + fmtTime((f.until - Date.now()) / 1000) + ' left</span></div><p>The Mercy Corps can still carry them home, at power level ' + fmt(f.lv) + '.</p><button class="btn small" data-exprescue="' + f.id + '">Send the Mercy Corps · ' + fmt(f.cost.gold) + ' gold, ' + fmt(f.cost.dust) + ' Dust</button></div>'; }).join('') + '</div>';
     x += '<h4 class="npcbh">Jobs posted</h4>' + (e.offers.length ? '<div class="explist">' + e.offers.map(expOfferCard).join('') + '</div>' : '<p class="note">Every job on the board is taken. New ones go up in ' + fmtTime(next) + '.</p>');
     return x + '</div>';
@@ -2619,6 +2625,7 @@
   }, 15000);
   function npcClick(t) {
     if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (a keepsake, no damage bonus).' + (r.egg ? ' And a ' + L.petKind(r.egg.k).egg + ' for the Hatchery!' : r.waits ? ' Your ' + r.waits.egg + ' comes once ' + (L.hatchOpen(S) ? 'your egg basket has room.' : 'the Hatchery opens at hero level ' + L.PET_HLV + '.') : ''), 'feat'); paintBoard(); updatePanel(true); } return true; }
+    if (t.dataset.alask != null) { alAskGo(); return true; }
     if (t.dataset.expgo) { expPick(t.dataset.expgo); return true; }
     if (t.dataset.expsame) { const o = L.expState(S).offers.find(y => y.id === t.dataset.expsame); if (o && sameP(o)) expSent(o, S.exp.last.slice()); return true; }
     if (t.dataset.expclaim != null) { expClaimUi(+t.dataset.expclaim); return true; }
@@ -3014,19 +3021,30 @@
   const gearOwners = () => { const inCamp = mainCamp(); return S.unlocked.filter(id => { const m = L.memberById(id); return m && !m.guest && (inCamp || S.party.includes(id)); }); };
   let whoRestOpen = false;
   // v138 loadouts row: Wear / Save per set. Sets past the first need Lanternholder (they stay saved if it lapses).
+  const LO_PEN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5l.7-3.2 7.6-7.6a1.2 1.2 0 0 1 1.7 0l.8.8a1.2 1.2 0 0 1 0 1.7l-7.6 7.6z M9.6 3.9l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  // Tap a saved loadout's name to rename it. Only this player sees it.
+  function renameLoadout(i) {
+    const lo = (S.loadouts || [])[i]; if (!lo) return;
+    modal('<div class="center"><h2>Name this loadout</h2><div class="namerow"><input id="lo-name" aria-label="Loadout name" maxlength="' + L.LOADOUT_NAME_MAX + '" value="' + esc(lo.n) + '" placeholder="Set ' + (i + 1) + '" autocomplete="off"></div><p class="note small">Up to ' + L.LOADOUT_NAME_MAX + ' letters. Only you see it.</p><div class="row lo-row"><button type="button" class="btn" id="lo-ok">Save name</button><button type="button" class="btn ghost" id="lo-no">Cancel</button></div></div>', () => {
+      const inp = $('lo-name'), go = () => { if (!L.nameLoadout(S, i, inp.value)) return; save(); closeModal(); updateGear(true); };
+      inp.focus(); inp.select(); $('lo-ok').onclick = go; $('lo-no').onclick = closeModal;
+      inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } };
+    });
+  }
   function paintLoadouts() {
     const el = $('loadouts'); if (!el) return;
     const have = L.loadoutSlots(S), los = S.loadouts || [];
     el.innerHTML = '<span class="lo-h">Loadouts</span>' + Array.from({ length: L.LOADOUT_PASS }, (_, i) => {
       const lo = los[i], open = i < have;
-      if (!open) return '<button class="lo lo-lock" data-lolock="' + i + '" data-tip="More loadouts come with Lanternholder.">' + icon('lock') + '<b>Set ' + (i + 1) + '</b></button>';
-      return '<span class="lo' + (lo ? ' has' : '') + '"><b>' + esc(lo ? lo.n : 'Set ' + (i + 1)) + '</b>' + (lo ? '<button class="btn small" data-lowear="' + i + '">Wear</button>' : '') + '<button class="btn small ghost" data-losave="' + i + '" data-tip="Remember what everyone wears now">Save</button></span>';
+      if (!open) return '<button class="lo lo-lock" data-lolock="' + i + '" data-tip="More loadouts come with Lanternholder.">' + icon('lock') + '<b>' + esc(lo ? lo.n : 'Set ' + (i + 1)) + '</b></button>';
+      return '<span class="lo' + (lo ? ' has' : '') + '">' + (lo ? '<button type="button" class="lo-n" data-loname="' + i + '" data-tip="Rename this loadout" aria-label="Rename ' + esc(lo.n) + '"><b>' + esc(lo.n) + '</b>' + LO_PEN + '</button>' : '<b>Set ' + (i + 1) + '</b>') + (lo ? '<button class="btn small" data-lowear="' + i + '">Wear</button>' : '') + '<button class="btn small ghost" data-losave="' + i + '" data-tip="Remember what everyone wears now">Save</button></span>';
     }).join('');
   }
   document.addEventListener('click', e => {
-    const w = e.target.closest('[data-lowear]'), sv = e.target.closest('[data-losave]'), lk = e.target.closest('[data-lolock]');
+    const w = e.target.closest('[data-lowear]'), sv = e.target.closest('[data-losave]'), lk = e.target.closest('[data-lolock]'), nm = e.target.closest('[data-loname]');
+    if (nm) { renameLoadout(+nm.dataset.loname); return; }
     if (lk) { shopTrack('nudge', 'loadout'); openPass(); return; }
-    if (sv) { const i = +sv.dataset.losave; if (L.saveLoadout(S, i, (S.loadouts && S.loadouts[i] && S.loadouts[i].n) || 'Set ' + (i + 1))) { save(); sfx.buy(); toast('bag', 'Loadout saved', 'Set ' + (i + 1) + ' remembers what everyone wears right now.', ''); updateGear(true); } return; }
+    if (sv) { const i = +sv.dataset.losave, had = (S.loadouts || [])[i]; if (L.saveLoadout(S, i, had && had.n)) { save(); sfx.buy(); toast('bag', 'Loadout saved', S.loadouts[i].n + ' remembers what everyone wears right now.' + (had ? '' : ' Tap its name to rename it.'), ''); updateGear(true); } return; }
     if (w) { if (!campGate()) return; const n = L.wearLoadout(S, +w.dataset.lowear); if (n < 0) return; save(); sfx.buy(); toast('bag', n ? 'Loadout on' : 'Already wearing it', n ? n + ' item' + (n === 1 ? '' : 's') + ' changed. Gear that was sold or scrapped is skipped.' : 'Everyone already wears this set.', ''); updateGear(true); updateSeats(true); updatePanel(true); }
   });
   // Why an empty slot stays empty (John, 30 Nov 2026: "i cant seem to equip npc's in camp"). Gear needs the wearer's
@@ -3338,9 +3356,9 @@
   const satchelBar = right => { const b = L.satchelOf(S), p = L.forgeOf(S).p; return '<div class="fgrow satchel r-' + b.rar + '"><span class="fgart">' + satchelArt(b.id) + '</span><span class="fgtx"><b>' + b.name + '</b><small>' + partNum(Math.floor(p)) + ' of ' + partNum(b.cap) + ' parts</small><i class="fgbar"><i style="width:' + Math.min(100, p / b.cap * 100) + '%"></i></i></span><span class="fgrt">' + right + '</span></div>'; };
   const recipeWho = rc => rc.cls ? L.CLASSES[rc.cls].name + ' ' + L.SLOT_NAME[rc.slot].toLowerCase() : L.SLOT_NAME[rc.slot] + (rc.slot === 'head' ? ', any class' : '');
   const recipeSrc = rc => rc.g ? 'Only from the guardian on floor ' + rc.g : rc.rar === 'epic' ? 'Guardians' : rc.rar === 'rare' ? 'Chests, elites and guardians' : 'Sold here';
-  let fgRar = { common: 1, fine: 1 }, fgAll = false, fgCls = '';
+  let fgRar = { common: 1, fine: 1 }, fgHs = false, fgAll = false, fgCls = '';
   function forgeHtml() {
-    const f = L.forgeOf(S), rars = Object.keys(fgRar).filter(k => fgRar[k]), l = L.breakList(S, rars), room = L.partsRoom(S), sum = l.reduce((a, it) => a + L.partsOf(S, it), 0), sale = L.recipeShop(S, Date.now());
+    const f = L.forgeOf(S), rars = Object.keys(fgRar).filter(k => fgRar[k]), l = L.breakList(S, rars, fgHs), room = L.partsRoom(S), sum = l.reduce((a, it) => a + L.partsOf(S, it), 0), sale = L.recipeShop(S, Date.now());
     // Kyvia, Discord 25 Dec 2026: many recipes were a long list. Pick a class; what you can forge now comes first.
     const known = L.RECIPES.filter(x => f.k[x.id]).sort((a, b) => !!L.forgeWhy(S, a.id) - !!L.forgeWhy(S, b.id) || L.FORGE_COST[a.rar] - L.FORGE_COST[b.rar]), kc = L.HERO_CLASSES.filter(c => known.some(x => x.cls === c)), pick = kc.includes(fgCls) ? fgCls : '', show = known.filter(x => !pick || !x.cls || x.cls === pick), left = L.RECIPES.filter(x => !f.k[x.id] && !sale.includes(x));
     const cls = new Set(S.party.filter(Boolean).map(id => L.memberById(id).cls)); left.sort((a, b) => cls.has(b.cls) - cls.has(a.cls));
@@ -3350,7 +3368,7 @@
       return '<div class="ltitle">Pet gear <em>any pet can wear it</em></div>' + l.map(([rc, w]) => fgRow(rc.r, pgArt({ s: rc.s, fg: 1 }), rc.name, '<em>' + rarName(rc.r) + '</em> ' + rc.s + '<span class="fgpw">' + L.pgText({ s: rc.s, r: rc.r, fg: 1, up: 0 }) + '</span>', '<b>' + partNum(L.PG_PARTS[rc.r]) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.PG_FDUST[rc.r]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'lv' ? '<small>Needs a pet at pet level ' + L.pgRar(rc.r).lv + '</small>' : '<button class="btn small" data-fgpet="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready')).join('') +
         '<p class="ewhint">Longroad set, 2 pieces: ' + L.pgSetText('', true)[0] + '. 3 pieces: ' + L.pgSetText('', true)[1] + '.</p>'; };
     return satchelBar('<button class="btn ghost small" data-fg="satchels">Satchels</button>') +
-      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="--ic:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
+      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="--ic:var(--rc)">' + rarName(k) + '</b></button>').join('') + '<button class="ewchip' + (fgHs ? ' sel' : '') + '" data-fg="hs" aria-pressed="' + fgHs + '"><b>With hero stats</b></button></div>' +
       '<button class="btn small" data-fg="break"' + (l.length && room > 0 ? '' : ' disabled') + '>' + (room <= 0 ? 'Satchel is full' : l.length ? 'Break down ' + l.length + ' for ' + partNum(Math.min(sum, room)) + ' parts' : 'No spare gear') + '</button></div>' +
       '<p class="ewhint">Common to Epic gear gives parts, guardian drops included. Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. New finds give far more than gear from before the Forge opened.</p>' +
       '<div class="ltitle">Recipes you know</div>' + (known.length > 5 && kc.length > 1 ? '<div class="fgchips fgcls" role="group" aria-label="Show recipes for">' + [['', 'All']].concat(kc.map(c => [c, L.CLASSES[c].name])).map(([c, n]) => '<button class="ewchip' + (pick === c ? ' sel' : '') + '" data-fgcls="' + c + '" aria-pressed="' + (pick === c) + '"><b>' + n + '</b></button>').join('') + '</div>' : '') + (known.length ? show.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
@@ -3363,10 +3381,11 @@
   function forgeClick(d) {
     if (d.fgcls != null) { fgCls = d.fgcls; return paintEnchPanel(true); }
     if (d.fgrar) { fgRar[d.fgrar] = !fgRar[d.fgrar]; AW.done = null; return paintEnchPanel(true); }
+    if (d.fg === 'hs') { fgHs = !fgHs; AW.done = null; return paintEnchPanel(true); }
     if (d.fg === 'all') { fgAll = !fgAll; return paintEnchPanel(true); }
     if (d.fg === 'satchels') return openSatchels();
     const after = done => { AW.done = done; save(); updateGear(true); updateSeats(true); sfx.relic(); shopBurst(); paintEnchPanel(true); };
-    if (d.fg === 'break') { const r = L.breakMany(S, Object.keys(fgRar).filter(k => fgRar[k])); if (!r.n) return; craftLog('hammer', 'Broken down at the Forge', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' of gear.', [partNum(r.got) + ' parts'], []); return after('Broke down ' + r.n + (r.n === 1 ? ' piece' : ' pieces') + ' for ' + partNum(r.got) + ' parts.'); }
+    if (d.fg === 'break') { const r = L.breakMany(S, Object.keys(fgRar).filter(k => fgRar[k]), undefined, fgHs); if (!r.n) return; craftLog('hammer', 'Broken down at the Forge', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' of gear.', [partNum(r.got) + ' parts'], []); return after('Broke down ' + r.n + (r.n === 1 ? ' piece' : ' pieces') + ' for ' + partNum(r.got) + ' parts.'); }
     if (d.fgpet) { const g = L.forgePetGear(S, d.fgpet); if (!g) return; const by = L.pgWearer(S, g.id); craftLog('hammer', 'Forged at the Armorer', L.pgName(g) + ' was forged.', [L.pgName(g), L.pgText(g)], [partNum(L.PG_PARTS[g.r]) + ' parts', partNum(L.PG_FDUST[g.r]) + ' Dust'], 'feat'); return after(esc(L.pgName(g)) + (by ? ' is on ' + esc(by.name) + '.' : ' is at the Hatchery.')); }
     if (d.fgmake) { const it = L.forgeItem(S, d.fgmake); if (!it) return; craftLog('hammer', 'Forged at the Armorer', L.gearName(it) + ' was forged.', [L.gearName(it), L.recipeOf(it).fx], [partNum(L.FORGE_COST[it.rar]) + ' parts', partNum(L.FORGE_DUST[it.rar]) + ' Dust'], 'feat'); after(esc(L.gearName(it)) + ' is in your pack, locked so nothing scraps it.'); return itemModal(it.uid); }
     if (d.fgbuy) { const c = L.recipePrice(S, d.fgbuy); if (!L.buyRecipe(S, d.fgbuy, Date.now())) return; const rc = L.RECIPE_BY[d.fgbuy]; craftLog('book', 'Recipe bought', rc.name, [rc.name], [craftCost(c, 'gold')]); return after('You learned ' + esc(rc.name) + '.'); }
@@ -3376,12 +3395,11 @@
     const f = L.forgeOf(S), own = L.SATCHELS.filter(b => f.own[b.id]), left = L.SATCHELS.filter(b => !f.own[b.id]);
     const sub = b => '<em>' + rarName(b.rar) + '</em> holds ' + partNum(b.cap) + '<span class="fgpw">' + b.fx + '</span>';
     modal('<div class="maphead"><div><h2>Your satchels</h2><small>A satchel sets how many forge parts you can carry.</small></div><button class="iconbtn" id="st-x" aria-label="Close">&times;</button></div>' +
-      own.map(b => { const on = f.on === b.id, v = L.satchelSell(S, b.id); return fgRow(b.rar, satchelArt(b.id), b.name, sub(b), on ? '<b>Worn</b><small>' + partNum(Math.floor(f.p)) + ' parts</small>' : f.p > b.cap ? '<small>Too small for your ' + partNum(Math.floor(f.p)) + ' parts</small>' : '<button class="btn small" data-stwear="' + b.id + '">Wear</button>' + (v ? '<button class="btn ghost small" data-stsell="' + b.id + '">Sell ' + fmt(v) + '</button>' : ''), on ? 'ready' : ''); }).join('') +
+      own.map(b => { const on = f.on === b.id; return fgRow(b.rar, satchelArt(b.id), b.name, sub(b), on ? '<b>Worn</b><small>' + partNum(Math.floor(f.p)) + ' parts</small>' : f.p > b.cap ? '<small>Too small for your ' + partNum(Math.floor(f.p)) + ' parts</small>' : '<button class="btn small" data-stwear="' + b.id + '">Wear</button>', on ? 'ready' : ''); }).join('') +
       (left.length ? '<div class="ltitle">Still to find</div>' + left.map(b => fgRow(b.rar, satchelArt(b.id), b.name, sub(b), '<small>' + b.src + '</small>', 'unk')).join('') : ''), md => {
         md.querySelector('#st-x').onclick = closeModal;
         const re = () => { save(); updateGear(true); if (S.enchAt) paintEnchPanel(true); openSatchels(); };
         md.querySelectorAll('[data-stwear]').forEach(b => b.onclick = () => { if (L.wearSatchel(S, b.dataset.stwear)) { sfx.buy(); re(); } });
-        md.querySelectorAll('[data-stsell]').forEach(b => b.onclick = () => { if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to sell'; return; } if (L.sellSatchel(S, b.dataset.stsell)) { sfx.coin(); re(); } });
       });
   }
   function awReset(mode, keep) { Object.assign(AW, { mode: mode || AW.mode, a: null, b: null, done: keep ? AW.done : null }); }
@@ -3452,6 +3470,7 @@
         '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
+        '<label class="chk"><input type="checkbox" data-ewopt="hs"' + (scrapOpts.hs ? ' checked' : '') + '><span><b>Include gear with a hero stat</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece becomes' : 'pieces become') + ' <b>' + fmt(g) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
         '<button class="btn danger" data-awgo="smelt"' + (list.length ? '' : ' disabled') + '>Melt ' + list.length + '</button></div>';
     }
@@ -3566,6 +3585,7 @@
         '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
+        '<label class="chk"><input type="checkbox" data-ewopt="hs"' + (scrapOpts.hs ? ' checked' : '') + '><span><b>Include gear with a hero stat</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' become <b>' + fmt(dd) + ' Dust</b> and <b>' + fmt(gold) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
         '<button class="btn danger" data-ewgo="scrap"' + (list.length ? '' : ' disabled') + '>Scrap ' + list.length + '</button></div>';
       return '<div class="ephead"><b>' + title + '</b>' + dust + '</div>' + tabs + done + body;
@@ -3941,7 +3961,7 @@
     profTab = tabs ? (tab || profTab) : 'me'; if (profTab === 'pub' && !pubOk) profTab = 'me';
     const c = L.CLASSES[m.cls], now = Date.now(), side = SIDE_OF_MEMBER(id), sd = side && L.SIDES[side];
     const guest = L.isGuest(S, id), lv = L.lvl(S, id) || 1, inParty = S.party.includes(id), g0 = guest && (S.guests || []).find(x => x.id === id);
-    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small' + (me && L.titleOn(S) ? ' class="tt-' + L.titleOn(S).t + '"' : '') + '>' + esc(guest ? 'Another player’s hero' : me && L.titleOn(S) ? L.titleOn(S).name : m.title) + '</small>' + (me ? '<button class="linkbtn pttl" data-ptitles>' + (L.titleOn(S) ? 'Change title' : 'Titles') + '</button>' : '') + '<div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
+    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small' + (me && L.titleOn(S) ? ' class="tt-' + L.titleOn(S).t + '"' : '') + '>' + esc(guest ? 'Another player’s hero' : me && L.titleOn(S) ? L.titleOn(S).name : m.title) + '</small>' + (me ? '<button class="linkbtn pttl" data-ptitles>' + (L.titleOn(S) ? 'Change title' : 'Titles') + '</button>' : '') + '<div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div>' + (me && !DC ? '<button class="btn small ghost pshare" data-pshare>' + icon('share') + 'Share my hero</button>' : '') + '</div></div>';
     const seg = tabs ? '<div class="seg ptabs" role="tablist"><button data-ptab="me" class="' + (profTab === 'me' ? 'on' : '') + '" role="tab">My hero</button><button data-ptab="perks" class="' + (profTab === 'perks' ? 'on' : '') + '" role="tab">Perks</button>' + (pubOk ? '<button data-ptab="pub" class="' + (profTab === 'pub' ? 'on' : '') + '" role="tab">Public profile</button>' : '') + '</div>' : '';
     // v165 (Kyvia, Discord 5 Dec 2026): Legendary companions showed "Power 70%" though they grow far stronger per level
     // than story companions; the tile now says Legendary, like the stats list below.
@@ -4034,6 +4054,7 @@
       md.querySelector('.prof').addEventListener('click', e => {
         const t = e.target;
         if (t.closest('[data-ptitles]')) { openTitles(); return; }
+        if (t.closest('[data-pshare]')) { shareHero(); return; }
         const pt = t.closest('[data-ptab]'); if (pt) { profTab = pt.dataset.ptab; paint(); return; }
         const pv = t.closest('[data-pv]');
         if (pv && prof) {
@@ -4056,6 +4077,48 @@
       });
 
       if (me && CL && signedIn() && !prof) Promise.all([loadProfile(), loadWar()]).then(() => { if ($('modalbody') === md && md.querySelector('#p-body') === body && profTab === 'pub') paint(); });
+    });
+  }
+
+  // ---------- share my hero (John, 1 Jan 2027): a picture to post anywhere, drawn by herocard.js ----------
+  // The link carries ?ref=herocard, so Admin > "Where players came from" counts the heroes it brings. Sharing earns nothing
+  // in the game, on purpose: most sites ban rewards for posting. Not offered inside Discord's frame, which blocks downloads.
+  const SHARE_URL = 'https://lanternhold.born2gamellc.com/?ref=herocard';
+  function heroCard() {
+    const o = myPublic(), ps = o.ps, c = L.CLASSES[o.cls], g = S.gear.you || {}, r = ps.r, n = v => fmt(+v || 0), t = L.titleOn(S), sp = ps.pt && petSpr(ps.pt[0]);
+    const best = ps.g ? L.openPos(S, 'you').filter(p => !(p === 'legs' && L.robeOn(S, 'you'))).map(p => g[p] && L.itemOf(S, g[p])).filter(Boolean).sort((a, b) => L.gearPct(b) - L.gearPct(a)).slice(0, 3) : [];
+    const stats = [['Power level', n(o.level)]]; if (o.floor) stats.push(['Deepest floor', n(o.floor)]); if (ps.s) stats.push(['Damage', n(ps.s.d) + '/s']);
+    return { name: o.name, title: t ? t.name : ttName(o.pf.t), cls: o.cls, hue: lookHue(L.memberById('you')), clsName: c.name, clsColor: c.color,
+      tags: (HCS ? ['Hardcore'] : []).concat(o.np ? ['Riftfall ' + o.np] : []), pet: sp ? { art: sp[0], hue: sp[1], size: PET_SIZE[ps.pt[2]] } : null,
+      banner: o.wd && BANNERS[o.wd.b] ? bannerSVG(o.wd.b) : '', stats, head: best.length ? 'Best gear' : 'Records',
+      rows: best.length ? best.map(it => ({ img: itemIco(it), name: L.gearName(it), note: it.up ? '+' + it.up : '', rar: it.rar }))
+        : r ? [['Monsters beaten', r.k], ['Guardians beaten', r.b], ['Feats', r.f]].map(([k, v]) => ({ name: k, note: n(v) })) : [] };
+  }
+  function shareHero() {
+    const name = S.hero.name, say = 'Meet ' + name + ', my ' + L.CLASSES[S.hero.cls].name + ' in Lanternhold, a free idle dungeon crawler. ' + SHARE_URL;
+    const file = (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero') + '-lanternhold.png';
+    modal('<h2>Share my hero</h2><div class="hcardbox"><span class="note" role="status">Drawing your hero…</span></div><div class="hcardacts"></div>' +
+      '<p class="note">' + (signedIn() ? 'Leaves out whatever your public profile hides.' : 'Your picture stays on this device until you post it.') + '</p><div class="row"><button class="btn ghost" id="hs-back">Back</button></div>', async md => {
+      md.classList.add('hcardsheet'); md.querySelector('#hs-back').onclick = () => profileModal('you');
+      const box = md.querySelector('.hcardbox'), acts = md.querySelector('.hcardacts'); let blob = null;
+      try {
+        if (CL && signedIn() && !prof && !(await loadProfile())) throw new Error('profile'); // never guess what the player hides
+        const cv = await window.LHCard.draw(heroCard()); blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); cv.width = cv.height = 0;
+      } catch (e) { blob = null; }
+      if (!box.isConnected) return;
+      if (!blob) { box.innerHTML = '<span class="note">The picture could not be drawn.</span>'; acts.innerHTML = '<button class="btn" id="hs-again">Try again</button>'; acts.firstChild.onclick = shareHero; return; }
+      const url = URL.createObjectURL(blob), f = new File([blob], file, { type: 'image/png' });
+      box.innerHTML = '<img src="' + url + '" width="1200" height="630" alt="' + esc(name) + '’s hero card">';
+      const gone = setInterval(() => { if (box.isConnected && !$('modal').hidden) return; clearInterval(gone); URL.revokeObjectURL(url); }, 3000);
+      // Share opens the phone's own list of apps; a computer gets Copy picture there instead.
+      let can = false; try { can = matchMedia('(pointer:coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (e) {}
+      const copy = !can && !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+      acts.innerHTML = (can ? '<button class="btn" id="hs-share">' + icon('share') + 'Share</button>' : copy ? '<button class="btn" id="hs-copy">Copy picture</button>' : '') +
+        '<a class="btn' + (can || copy ? ' ghost' : '') + '" id="hs-save" href="' + url + '" download="' + file + '">Save picture</a><button class="btn ghost" id="hs-link">Copy link</button>';
+      const done = (b, t) => { const was = b.innerHTML; b.textContent = t; setTimeout(() => { if (b.isConnected) b.innerHTML = was; }, 1800); };
+      if (can) acts.querySelector('#hs-share').onclick = () => navigator.share({ files: [f], text: say }).catch(e => { if (e && e.name !== 'AbortError') toast('lock', 'Could not open sharing', 'Save the picture and post it from your photos.', 'warn'); });
+      if (copy) acts.querySelector('#hs-copy').onclick = e => { const b = e.currentTarget; navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => done(b, 'Copied')).catch(() => toast('lock', 'Could not copy', 'Use Save picture instead.', 'warn')); };
+      acts.querySelector('#hs-link').onclick = e => { const b = e.currentTarget; Promise.resolve().then(() => navigator.clipboard.writeText(SHARE_URL)).then(() => done(b, 'Copied')).catch(() => toast('lock', 'Could not copy', 'The link is ' + SHARE_URL, 'warn')); };
     });
   }
 
@@ -4145,7 +4208,7 @@
 
 
   // ---------- mass scrap ----------
-  const scrapOpts = { common: true, fine: true, rare: false, epic: false, set: false, keepBest: true, keepUp: true };
+  const scrapOpts = { common: true, fine: true, rare: false, epic: false, set: false, keepBest: true, keepUp: true, hs: false };
   // scrap ticks are a per-device choice, kept across reloads and the Normal/Hardcore swap
   try { const o = JSON.parse(localStorage.getItem('lh_scrap') || 'null'); if (o) for (const k in o) if (typeof o[k] === 'boolean' && /^[a-zA-Z]{1,12}$/.test(k)) scrapOpts[k] = o[k]; } catch (e) {}
   const keepScrap = () => { try { localStorage.setItem('lh_scrap', JSON.stringify(scrapOpts)); } catch (e) {} };
@@ -4157,8 +4220,9 @@
       for (const it of S.bag) { const k = it.cls + it.slot; if (!top[k] || L.gearPct(it) > L.gearPct(top[k])) top[k] = it; }
       Object.values(top).forEach(it => best.add(it.uid));
     }
-    return S.bag.filter(it => o[it.rar] && !it.lk && !it.hs && !L.wearer(S, it.uid) && !best.has(it.uid) && !(o.keepUp && it.up > 0));
+    return S.bag.filter(it => o[it.rar] && !it.lk && L.hsBulk(S, it, o.hs) && !L.wearer(S, it.uid) && !best.has(it.uid) && !(o.keepUp && it.up > 0));
   }
+  const hsSpares = () => S.bag.filter(it => it.hs && !it.lk && !L.wearer(S, it.uid) && L.hsBulk(S, it, true)).length;
   const scrapList = () => bulkList(scrapOpts);
   const shopScrap = () => scrapList().filter(it => sfPass(it, true));
   const shopMass = () => L.massMergePlan(S, mmCap).filter(p => sfPass(p.a));
@@ -4172,6 +4236,7 @@
         '<div class="scrapgrid">' + L.RARITY.filter(r => !pt || L.FORGE_PARTS[r.id]).map(r => chk(r.id, '<span class="r-' + r.id + '" style="--ic:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !L.wearer(S, x.uid)).length + ' unworn')).join('') + '</div>' +
         chk('keepBest', 'Keep the best of each kind', 'Saves your strongest spare piece for every class and slot.') +
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
+        chk('hs', 'Include gear with a hero stat', hsSpares() + ' spare in your pack. Any saved in a loadout stay.') +
         '<p class="scrapsum">' + (pt ? (room <= 0 ? 'Your satchel is full. Forge something, or wear a bigger one.' : list.length ? 'Breaks down <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for up to <b>' + partNum(Math.min(psum, room)) + ' parts</b>. You have room for ' + partNum(Math.floor(room)) + '. Gear found before the Forge opened gives very little.' : 'Nothing here gives parts. Tick more rarities above.') : list.length ? 'Scraps <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> and <b>' + fmt(list.reduce((a, it) => a + L.dustValue(it), 0)) + ' Dust</b>.' : 'Nothing matches. Tick more rarities above.') + '</p>' +
         '<div class="row"><button class="btn danger" id="s-go"' + (list.length && !(pt && room <= 0) ? '' : ' disabled') + '>' + (pt ? 'Break down ' : 'Scrap ') + list.length + '</button><button class="btn ghost" id="s-x">Cancel</button></div>', md => {
           md.querySelectorAll('[data-opt]').forEach(c => c.onchange = () => { scrapOpts[c.dataset.opt] = c.checked; keepScrap(); draw(); });
@@ -4239,6 +4304,7 @@
         '<label class="asmaster"><span class="sw' + (a.on ? ' on' : '') + '"><i></i></span><input type="checkbox" id="as-on"' + (a.on ? ' checked' : '') + '><b>Auto-scrap is ' + (a.on ? 'on' : 'off') + '</b></label>' +
         '<div class="asgrid' + (a.on ? '' : ' off') + '">' + rows + '</div>' +
         '<label class="chk"><input type="checkbox" id="as-up"' + (a.up ? ' checked' : '') + '><span><b>Scrap upgrades too</b><small>Off by default, so a drop that beats what a companion wears is always kept.</small></span></label>' +
+        '<label class="chk"><input type="checkbox" id="as-hs"' + (a.hs ? ' checked' : '') + '><span><b>Include gear with a hero stat</b><small>Rings and trinkets like +4 Luck are kept unless you tick this.</small></span></label>' +
         '<label class="chk"><input type="checkbox" id="as-pt"' + (a.pt ? ' checked' : '') + '><span><b>Break down for forge parts</b><small>Common to Epic drops become parts instead of gold and Dust until your satchel is full.</small></span></label>' +
         (() => { const l = a.on ? L.autoScrapPack(S) : [], g = l.reduce((t, it) => t + L.salvageValue(it), 0), d = l.reduce((t, it) => t + L.dustValue(it), 0);
           return '<div class="aspack' + (l.length ? ' on' : '') + '"><div><b>' + (l.length ? l.length + (l.length === 1 ? ' piece' : ' pieces') + ' already in your pack match' + (l.length === 1 ? 'es' : '') : 'Nothing in your pack matches') + '</b><small>' + (l.length ? 'Auto-scrap only catches new drops. Scrap these now for ' + fmt(g) + ' gold and ' + fmt(d) + ' Dust.' : a.on ? 'Your pack is already clear of these rarities.' : 'Turn auto-scrap on to clear matching pieces you already carry.') + '</small></div>' +
@@ -4252,6 +4318,7 @@
           };
           md.querySelector('#as-on').onchange = e => { a.on = e.target.checked; save(); paintPackCap(); draw(); };
           md.querySelector('#as-pt').onchange = e => { a.pt = e.target.checked; save(); };
+          md.querySelector('#as-hs').onchange = e => { a.hs = e.target.checked; save(); draw(); };
           md.querySelector('#as-up').onchange = e => { a.up = e.target.checked; save(); };
           md.querySelectorAll('[data-r]').forEach(c => c.onchange = () => {
             a.r = L.RARITY.map(r => r.id).filter(id => id === c.dataset.r ? c.checked : a.r.includes(id));
@@ -4365,7 +4432,7 @@
     if (!got.length) return;
     toastKind = 'progress';
     if (first && got.length > 1) toast('crown', 'You have earned ' + got.length + ' titles', 'For what you have already done. Pick one to wear under Codex, Titles.', 'feat');
-    else got.forEach(t => toast('crown', (t.hidden ? 'Hidden title: ' : 'Title earned: ') + t.name, t.desc + '. Wear it for ' + L.titleText(t) + '.', 'feat'));
+    else got.forEach(t => toast('crown', (t.hidden ? 'Hidden title: ' : 'Title earned: ') + t.name, t.desc + (L.TITLE_FX[t.k] ? '. Wear it for ' + L.titleText(t) + '.' : '. Wear it from Codex, Titles.'), 'feat'));
     toastKind = null; save();
   }
   $('titlebox').addEventListener('click', e => {
@@ -4479,7 +4546,7 @@
       '<p>Enter Riftfall ' + t + '? This starts the whole story over from floor 1. It can not be undone.</p></div>' +
       '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold, Dust and Rift-glass</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack (warded gear too), except Mythics</li><li>Embers, and relics except half of your raises</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
       '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Mythic gear and its upgrades, back at a low item level</li><li>Rift tokens, boss shards and Gilded shards</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
-      '<p class="note">At Riftfall ' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the Riftfall ' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
+      '<p class="note">At Riftfall ' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the Riftfall ' + t + ' badge. Trading opens 24 hours after you start.</p>' +
       '<label class="field">Type Riftfall ' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
       '<div class="row"><button class="btn" id="m-yes" disabled>Enter Riftfall ' + t + '</button><button class="btn ghost" id="m-no">Not yet</button></div>', m => {
       const inp = m.querySelector('#np-type'), yes = m.querySelector('#m-yes');
@@ -4918,26 +4985,29 @@
     $('floor').textContent = S.floor;
     const xm = L.xmOn(S, Date.now()) ? S.xmas : null, xmc = xm && L.xmCh(xm.stop);
     $('floor').previousElementSibling.textContent = xm ? 'Stop' : 'Floor'; if (xm) $('floor').textContent = Math.min(12, xm.stop);
-    $('biome').textContent = xm ? xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
+    const sgf = L.sgOn(S) ? S.wb : null; if (sgf) { $('floor').previousElementSibling.textContent = 'Siege'; $('floor').textContent = L.SG_GATES[sgf.sg].name.replace(' Gate', ''); }
+    $('biome').textContent = sgf ? L.SG_GATES[sgf.sg].band : xm ? xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
     document.documentElement.style.setProperty('--accent', xm ? xmc.accent : b.accent);
-    $('prev').disabled = !!xm || S.floor <= 1;
-    $('next').disabled = !!xm || S.floor >= S.maxFloor;
+    $('prev').disabled = !!xm || !!sgf || S.floor <= 1;
+    $('next').disabled = !!xm || !!sgf || S.floor >= S.maxFloor;
     const boss = L.isBossFloor(S.floor);
-    const xmb = xm && L.xmBossStop(xm.stop) && xm.n >= L.XMAS_FOES, xmi = xm ? Math.floor(xm.n / L.XMAS_FOES * 10) : 0, pk = xm ? 'x' + xm.stop + ':' + (xmb ? 'b' : xmi) : S.floor + ':' + S.foeIdx + ':' + boss;
+    const xmb = xm && L.xmBossStop(xm.stop) && xm.n >= L.XMAS_FOES, xmi = xm ? Math.floor(xm.n / L.XMAS_FOES * 10) : 0, pk = sgf ? 'sg' + sgf.k : xm ? 'x' + xm.stop + ':' + (xmb ? 'b' : xmi) : S.floor + ':' + S.foeIdx + ':' + boss;
     if (pk !== lastPipKey) {
       lastPipKey = pk;
-      $('pips').innerHTML = (xm ? xmb : boss) ? '<i class="boss now"></i>' : xm ? Array.from({ length: 10 }, (_, i) => '<i class="' + (i < xmi ? 'done' : i === xmi ? 'now' : '') + '"></i>').join('') : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
+      $('pips').innerHTML = sgf ? L.SG_RANKS.map((_, i) => '<i class="' + (i < sgf.k ? 'done' : i === sgf.k ? 'now' : '') + '"></i>').join('') : (xm ? xmb : boss) ? '<i class="boss now"></i>' : xm ? Array.from({ length: 10 }, (_, i) => '<i class="' + (i < xmi ? 'done' : i === xmi ? 'now' : '') + '"></i>').join('') : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
     }
     $('goalch').textContent = 'Chapter ' + L.chapterOf(S);
     { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } else if (S.maxFloorEver > L.STORY_END && !L.crystalOpen(S)) g = 'Open the Eternal Crystal in Skills > Rekindle'; else if (L.crystalOpen(S) && S.maxFloorEver > L.STORY_END) g = 'Climb the Eternal Crystal: best depth ' + ((S.crystal && S.crystal.best) || 0); if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
     paintGoblinHunt(); paintRoom(); paintCold();
     const f = S.foe;
     if (f) {
-      $('foename').textContent = f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
+      $('foename').textContent = f.sg && sgf ? 'Rank ' + Math.min(10, sgf.k + 1) + ' of 10: ' + f.name : f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
       if (f.goblin && !f.seen) { f.seen = 1; goblinArrives(f); }
-      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin || f.grump ? 'Thief' : f.xm && f.boss ? 'Road boss' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
-      { const sp = f.sp && L.SPECIALS[f.sp], mk = (f.mods || []).join(',') + '|' + (f.sp || ''); if (mk !== lastModKey) { lastModKey = mk; $('foemods').innerHTML = (sp ? '<span class="mod m-sp' + (sp.dot ? ' m-' + sp.dot : '') + '" title="' + esc(sp.desc + (sp.dot ? '. ' + (sp.dot === 'burn' ? 'Burns' : 'Poison') + ' last ' + L.DOT_FIGHTS + ' fights.' : '.')) + '">' + esc(sp.name) + '</span>' : '') + (f.mods || []).map(m => '<span class="mod m-' + m + '" title="' + esc(L.MODS[m].desc) + '">' + esc(L.MODS[m].name) + '</span>').join(''); } }
-      if (f.world && S.wb && S.wb.gob) {
+      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.sg ? 'Siege' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin || f.grump ? 'Thief' : f.xm && f.boss ? 'Road boss' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
+      { const sp = f.sp && L.SPECIALS[f.sp], mk = (f.mods || []).join(',') + '|' + (f.sp || '') + (f.sg && sgf ? '|sg' + sgf.sg : ''); if (mk !== lastModKey) { lastModKey = mk; $('foemods').innerHTML = (f.sg && sgf ? '<span class="mod m-sg" title="Each ' + L.CLASSES[sgWeak(sgf.sg)].name + ' in your party adds ' + L.SG_RIGHT * 100 + '% to its damage here, up to ' + L.SG_RIGHT * L.SG_RIGHT_MAX * 100 + '%.">Weak to ' + sgClsN(sgWeak(sgf.sg)) + '</span>' : '') + (sp ? '<span class="mod m-sp' + (sp.dot ? ' m-' + sp.dot : '') + '" title="' + esc(sp.desc + (sp.dot ? '. ' + (sp.dot === 'burn' ? 'Burns' : 'Poison') + ' last ' + L.DOT_FIGHTS + ' fights.' : '.')) + '">' + esc(sp.name) + '</span>' : '') + (f.mods || []).map(m => '<span class="mod m-' + m + '" title="' + esc(L.MODS[m].desc) + '">' + esc(L.MODS[m].name) + '</span>').join(''); } }
+      if (f.sg && sgf) {
+        const h = L.sgLeft(sgf), m = sgf.D * (L.SG_RANKS[sgf.k] || 1); $('hpbar').style.width = h * 100 + '%'; $('wardbar').style.width = '0%'; $('hptext').textContent = fmt(Math.ceil(m * h)) + ' / ' + fmt(Math.ceil(m));
+      } else if (f.world && S.wb && S.wb.gob) {
         const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + Math.min(S.wb.score, S.wb.cap || Infinity)) / hp);
         $('hpbar').style.width = left * 100 + '%'; $('wardbar').style.width = '0%';
         $('hptext').textContent = Math.ceil(left * 100) + '% left · your damage ' + fmt(Math.floor(S.wb.score)) + (L.gobDash(S, Date.now()) ? (L.gobRogue(S) ? ' · it dashes, your Rogue keeps up!' : ' · it dashed away!') : '');
@@ -4956,7 +5026,7 @@
       if (f.world && S.wb) {
         const left = Math.max(0, (S.wb.until - Date.now()) / 1000);
         $('lanternbar').style.width = (left / L.WB_TIME * 100) + '%';
-        $('lanterntext').textContent = 'Assault ends in ' + left.toFixed(0) + 's';
+        $('lanterntext').textContent = f.sg && sgf ? Math.ceil(left) + 's · ' + L.sgPts(sgf) + ' points' : 'Assault ends in ' + left.toFixed(0) + 's';
       } else if (f.wounded) {
         const left = Math.max(0, L.AID_TIME - f.aidT);
         $('lanternbar').style.width = (left / L.AID_TIME * 100) + '%';
@@ -5153,7 +5223,7 @@
     show();
   }
   function checkStory() {
-    if (sceneOpen || recruitOpen || !$('modal').hidden || !S.hero) return;
+    if (sceneOpen || recruitOpen || awayPage || !$('modal').hidden || !S.hero) return;
     if (S.pendingJoin) { openRecruit(); return; }
     // v138: a brand-new hero gets to tap the first monster before the opening story cards (5 taps or 25 s).
     if (!Object.keys((S.story && S.story.seen) || {}).length && (S.stats.clicks || 0) < 5 && (S.stats.playTime || 0) < 25) return;
@@ -5702,7 +5772,7 @@
     mail: () => { switchTab('market'); const b = document.querySelector('#mktseg [data-mv="mail"]'); if (b) b.click(); },
     rekindle: () => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle [data-v="rekindle"]'); if (b) b.click(); },
     tree: () => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle [data-v="tree"]'); if (b) b.click(); },
-    boss: () => openBoss(), chat: () => openChat(true), layout: () => openLayout(), hero: () => profileModal('you'),
+    boss: () => openBoss(), delve: () => DVU && DVU.open(), chat: () => openChat(true), layout: () => openLayout(), hero: () => profileModal('you'),
     journal: () => { switchTab('codex'); const b = document.querySelector('#codexseg [data-cx="journal"]'); if (b) b.click(); },
     board: () => { switchTab('codex'); const b = document.querySelector('#codexseg [data-cx="board"]'); if (b) b.click(); },
   };
@@ -5718,6 +5788,7 @@
     rekindle: { n: 'Rekindle', i: 'lantern', d: 'Embers you would gain by rekindling now.', v: () => { const ok = L.canUse(S, 'rekindle'), e = L.embersFor(S); return '<b class="dbig">+' + fmt(e) + ' <small>Embers</small></b><p>' + (ok ? (e > 0 ? 'Ready when you are' : 'Go deeper to earn Embers') : 'Opens at hero level ' + L.unlockOf('rekindle').lv) + '</p>' + (S.np ? '<p class="dsub">Riftfall ' + S.np + '</p>' : ''); }, a: () => dF('rekindle', 'Rekindle') },
     places: { n: 'Around the Hold', i: 'lamp', d: 'Quick trips to the shops, the Hold, Hold works, the damage test and camp.', w: 1, v: () => '', a: () => dC('ench', 'Enchanter') + dC('arm', 'Armorer') + dC('store', 'Store') + dC('hold', 'The Hold') + dC('works', 'Hold works') + dC('train', 'Damage test') + dC('go', 'Return to camp') },
     camp: { n: 'Camp', i: 'flame', d: 'Companions resting by the fire and their jobs.', v: () => { const n = (S.unlocked || []).filter(id => id !== 'you' && !S.party.includes(id)).length; return '<b class="dbig">' + n + ' <small>at camp</small></b><p>Companions out of the party work camp jobs</p>'; }, a: () => dLock('camp') || dT('camp', 'Camp') },
+    delve: { n: 'Daily Delve', i: 'lantern', d: 'Today\u2019s run, your score and your place.', v: () => '<p>' + (delveOn() ? esc(DVU.brief().s) : '') + '</p>', a: () => dLock('delve') || dF('delve', 'Daily Delve') },
     boss: { n: 'World boss', i: 'skull', d: 'The weekend world boss and the Golden Loot Goblin.', v: () => { const b = $('wbbar'), g = $('gobbar'); const t = [b, g].filter(x => x && !x.hidden).map(x => esc(x.textContent.trim())).join(' · '); return t ? '<p>' + t + '</p>' : '<p class="dsub">No world boss right now. It comes on weekends.</p>'; }, a: () => dLock('boss') || dF('boss', 'World boss') },
     ring: { n: 'Ember Ring', i: 'duel', d: 'Team battles, duels, NPC teams and the Gauntlet.', v: () => '<p>Outfit a team and fight</p>', a: () => dLock('ring') || dT('ring', 'Go to the Ring') },
     market: { n: 'Market and mail', i: 'coin', d: 'Player market and your mailbox.', v: () => { const m = dTxt('mailn'); return '<p>' + (m ? '<span class="dgood">' + esc(m) + ' in your mailbox</span>' : 'Mailbox is empty') + '</p>'; }, a: () => dLock('buy') || dT('market', 'Market') + dF('mail', 'Mailbox') },
@@ -5782,6 +5853,7 @@
       LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) || (k === 'stage' && LOOK.stage && LOOK.noStage) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
+      alHtml() +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
       '<label class="setrow setnotif"><span>Auto-claim (Lanternholder)<small>Finished bounties and daily quests claim themselves while Lanternholder is on</small></span><input type="checkbox" id="s-aclaim"' + (S.settings.autoClaim === false ? '' : ' checked') + '></label>' +
       (CL ? '<label class="setrow setnotif"><span>Lanternholder tips<small>A short note when a limit Lanternholder lifts gets in your way, at most once a day</small></span><input type="checkbox" id="s-nudge"' + (S.nudgeOff ? '' : ' checked') + '></label>' : '') +
@@ -5797,7 +5869,7 @@
       '<p class="credits">Lanternhold &middot; A Grand War game by Born 2 Game, LLC. &copy; 2026 Born 2 Game, LLC. Made with care, no ads, no tracking.</p>' +
       '<p class="setver">' + esc(($('ver') && $('ver').textContent) || '') + '</p>' +
       '<div class="row" data-nofold><button class="btn" id="s-close">Done</button></div>', m => {
-        foldHeads(m, 'h3.sethead', 's:');
+        foldHeads(m, 'h3.sethead', 's:'); alBind(m);
         m.querySelector('#s-sound').onchange = e => { S.settings.sound = e.target.checked; };
         m.querySelectorAll('[data-look]').forEach(i => i.onchange = () => { const k = i.dataset.look; LOOK[k] = i.checked; LOOK.retry(); later.length = 0; foeAnim.dying.length = 0; try { localStorage.setItem('lh_look_' + k, i.checked ? 'on' : 'off'); } catch (x) {} });
         const dk = m.querySelector('#s-dark'); if (dk) dk.onchange = e => { document.documentElement.classList.toggle('dark', e.target.checked); try { localStorage.setItem('lh_dark', e.target.checked ? 'on' : 'off'); } catch (x) {} };
@@ -5882,6 +5954,7 @@
   const passLink = '<button class="linkbtn" data-openpass>Lanternholder</button>';
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-openpass]'); if (b) { e.preventDefault(); shopTrack('nudge', b.dataset.openpass || 'link'); openPass(); } });
   // ---------- offline ----------
+  var awayCap = null, awayPage = null; // see awayShow
   // v140 (John 27 Nov): time away is measured with the server's clock for signed-in players, so moving the device
   // clock forward no longer pays an offline window. Away time waits in S.awayQ until the next cloud save; the reply's
   // server time (`updated`) minus the last one, less the time the game actually ran in between (playTime), is the most
@@ -5903,16 +5976,70 @@
     if (away >= 60) actPush([Date.now(), 'away', Math.round(away), Math.round(g)]);
     const wagesBefore = S.wagesPaid || 0, wev = [];
     L.payWages(S, sec, Date.now(), wev, true);
-    const drilled = L.uniqDrill(S, sec);
-    if (drilled) setTimeout(() => toast('shield', 'Marshal Greaves drilled the camp', drilled + ' power level' + (drilled === 1 ? '' : 's') + ' for idle companions while you were away.', 'feat'), 1200);
-    const wpaid = (S.wagesPaid || 0) - wagesBefore;
-    if (wev.length) setTimeout(() => { toastKind = 'hires'; for (const e of wev) e.type === 'npcout' ? toast('user', esc(e.name || 'A hire') + ' is sitting out unpaid', 'While you were away your gold ran out. They come back on their own once you can pay again.', 'warn') : e.type === 'npcback' ? toast('user', esc(e.name || 'A hire') + ' is back', 'Wages are paid again.', 'feat') : toast('user', esc(e.name || 'A hire') + (e.why === 'short' ? '’s contract ended' : ' walked off unpaid'), 'While you were away. Their gear is back in your bag.' + (e.why === 'short' ? '' : ' They wait on the Guild Hall bench for 3 days.'), 'warn'); toastKind = null; updateSeats(true); paintBoard(); }, 1500);
-    // The away clock ran out: say what Lanternholder's +4 hours would have brought home (only if it would have helped).
-    const more = away > win && !L.passOn(S) ? Math.min(L.PASS_OFFLINE, L.OFFLINE_MAX - win, away - win) : 0;
-    const passMore = fromLoad && more >= 600 && g > 0 && nudgeOk('away') ? '<p class="passnudge">' + icon('star') + '<span>' + passLink.replace('data-openpass', 'data-openpass="away"') + ' keeps your party going ' + fmtTime(more) + ' longer: about <b>' + fmt(L.offlineEarnPerSec(S) * more) + ' gold</b> more this time.</span></p>' : '';
-    if (fromLoad && sec >= 60 && g > 0) {
-      modal('<div class="center"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><h2>Welcome back</h2><p>Your party kept delving for ' + fmtTime(sec) + ' while you were away and brought home</p><div class="big">' + fmt(g) + ' gold</div><p class="muted">Away from the game your party earns a quarter of its usual gold.' + (wpaid >= 1 ? ' Your hires were paid ' + fmt(wpaid) + ' gold in wages.' : '') + (away > win ? ' They stopped after ' + fmtTime(win) + ' and waited for you at the stair.' + (win < L.OFFLINE_MAX ? ' Night Watch in the Skills tab keeps them going longer, up to 3 days.' : '') : '') + '</p>' + passMore + '<div class="row" style="justify-content:center"><button class="btn" id="m-ok">Collect</button></div></div>', m => { m.querySelector('#m-ok').onclick = () => { sfx.coin(); closeModal(); }; });
+    const drilled = L.uniqDrill(S, sec), wpaid = (S.wagesPaid || 0) - wagesBefore;
+    const drillNews = () => { if (drilled) toast('shield', 'Marshal Greaves drilled the camp', drilled + ' power level' + (drilled === 1 ? '' : 's') + ' for idle companions while you were away.', 'feat'); };
+    const wageNews = () => { if (!wev.length) return; toastKind = 'hires'; for (const e of wev) e.type === 'npcout' ? toast('user', esc(e.name || 'A hire') + ' is sitting out unpaid', 'While you were away your gold ran out. They come back on their own once you can pay again.', 'warn') : e.type === 'npcback' ? toast('user', esc(e.name || 'A hire') + ' is back', 'Wages are paid again.', 'feat') : toast('user', esc(e.name || 'A hire') + (e.why === 'short' ? '’s contract ended' : ' walked off unpaid'), 'While you were away. Their gear is back in your bag.' + (e.why === 'short' ? '' : ' They wait on the Guild Hall bench for 3 days.'), 'warn'); toastKind = null; updateSeats(true); paintBoard(); };
+    const cap = awayCap; awayCap = null;
+    if (cap && sec >= AWAY_LOAD && (g > 0 || cap.ev.length || cap.fish)) { awayPage = { cap, sec, away, win, g, wpaid, news: () => { wageNews(); drillNews(); } }; awayShow(); return; }
+    if (cap) awayRelease(cap);
+    if (drilled) setTimeout(drillNews, 1200);
+    if (wev.length) setTimeout(wageNews, 1500);
+    if (fromLoad && sec >= 60 && g > 0) toast('lantern', 'Welcome back', '+' + fmt(g) + ' gold from ' + fmtTime(sec) + ' away.', '');
+  }
+  // The welcome back page (John, 1 Jan 2027): what the time away brought, what is ready and the best next step, on one
+  // page in place of a gold window and a row of pop-ups. It opens after AWAY_LOAD seconds away when the game loads, or
+  // AWAY_WAKE when a sleeping phone or computer wakes with the game still open. awayCap holds the raid and fishing news
+  // of the first tick back until the time away is settled (signed in, that takes one cloud save); if that is slow, the
+  // news goes out as normal pop-ups. Everything was paid already when the page opens, so closing it loses nothing.
+  const AWAY_LOAD = 300, AWAY_WAKE = 1800, AWAY_HOLD = 8000, AWAY_ROWS = 3;
+  function awayStart(sec, min) {
+    if (!S.hero || !(sec >= min) || awayPage) return;
+    const c = awayCap = { ev: [], hold: true, f0: S.stats.fish || 0, fish: null };
+    setTimeout(() => awayRelease(c), AWAY_HOLD);
+  }
+  function awayRelease(c) { if (!c.hold) return; c.hold = false; events.push(...c.ev.splice(0)); }
+  const awayEv = e => e.type === 'raid' || e.type === 'mended' || isFishEv(e);
+  // Most useful first: things that run out or are broken, then rewards, then ways to get stronger.
+  const AWAY_ORDER = ['siege', 'goblin', 'raid', 'exp', 'cupwon', 'eggs', 'quests', 'delve', 'stats', 'gear', 'held', 'kindling', 'forge', 'boss', 'forder', 'fish', 'mail', 'fest', 'cup', 'xmas'];
+  function awayRows() {
+    let all = []; try { all = todoRows(true); } catch (e) {}
+    const at = x => AWAY_ORDER.indexOf(x.k), rows = all.filter(x => at(x) >= 0 && !x.m && (x.n || x.k === 'gear' || (x.k === 'siege' && sgState().live && !sgState().fresh && !sg.none))).sort((a, b) => at(a) - at(b));
+    if (!rows.length) { // nothing waits: say what to do anyway
+      const e = L.canUse(S, 'exp') && S.mode === 'multi' ? L.expState(S) : null, n = nextStep();
+      if (n) rows.push({ t: n.t, s: 'Your party gets stronger', b: 'Go', go: n.go });
+      else if (e && e.offers.length && e.runs.length < L.expRuns(S) && S.unlocked.some(id => id !== 'you' && !S.party.includes(id) && !L.jobOf(S, id) && L.expFree(S, id))) rows.push({ t: 'Send an expedition', s: 'Companions are idle at the Campfire', b: 'Send', go: () => { guildV = 'exp'; switchTab('guild'); } });
+      else if (all.length) rows.push(all[all.length - 1]); // the chapter goal
     }
+    return rows;
+  }
+  function awayShow() {
+    const A = awayPage; if (!A) return;
+    // wait for the first tick back (it brings the fish and raids) and for any window the player has open
+    if (A.cap.fish == null || sceneOpen || recruitOpen || !$('modal').hidden) { setTimeout(awayShow, 200); return; }
+    const full = A.cap.ev.some(e => e.type === 'fishfull') || fishFull(), heard = toastTo = []; try { A.news(); for (const e of A.cap.ev.splice(0)) isFishEv(e) ? fishEvents([e], false) : raidToast(e); } finally { toastTo = null; toastKind = null; }
+    A.cap.hold = false; awayPage = null;
+    for (const r of (S.exp && S.exp.runs) || []) if (r.end <= Date.now()) expTold.add(r.at);
+    const more = A.away > A.win && !L.passOn(S) ? Math.min(L.PASS_OFFLINE, L.OFFLINE_MAX - A.win, A.away - A.win) : 0;
+    const passMore = more >= 600 && A.g > 0 && nudgeOk('away') ? '<p class="passnudge">' + icon('star') + '<span>' + passLink.replace('data-openpass', 'data-openpass="away"') + ' keeps your party going ' + fmtTime(more) + ' longer: about <b>' + fmt(L.offlineEarnPerSec(S) * more) + ' gold</b> more this time.</span></p>' : '';
+    const rows = awayRows(), top = rows[0], rest = rows.slice(1, 1 + AWAY_ROWS), left = rows.length - 1 - rest.length;
+    // a broken building already has its own row, and a full basket is said beside the catch
+    const news = heard.filter(x => !(x.title === 'A warband broke through' && rows.some(q => q.k === 'raid')) && x.title !== 'Your fish basket is full');
+    const row = (x, i) => '<div class="notice" data-wb="' + i + '"><div><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></div><button class="btn small' + (i ? ' ghost' : '') + '">' + esc(x.b) + '</button></div>';
+    modal('<div class="maphead"><div><h2>Welcome back</h2><small>You were away for ' + fmtTime(A.away) + '.</small></div><button class="iconbtn" id="wb-x" aria-label="Close">&times;</button></div>' +
+      '<div class="wbgot"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><div><div class="big">+' + fmt(A.g) + ' gold</div><ul>' +
+      (A.cap.fish ? '<li>' + icon('fish') + fmt(A.cap.fish) + ' fish caught' + (full ? ', basket full' : '') + '</li>' : '') + (A.wpaid >= 1 ? '<li>' + icon('coin') + fmt(A.wpaid) + ' gold paid in wages</li>' : '') + '</ul></div></div>' +
+      (A.away > A.win + 60 ? '<p class="note">Your party stopped after ' + fmtTime(A.win) + ' and waited at the stair.' + (A.win < L.OFFLINE_MAX ? ' Night Watch in the Skills tab keeps them going longer.' : '') + '</p>' : '') + passMore +
+      (top ? '<div class="ltitle">Best next step</div>' + row(top, 0) : '') +
+      (rest.length ? '<div class="ltitle">Also ready</div>' + rest.map((x, i) => row(x, i + 1)).join('') + (left > 0 ? '<button class="linkbtn wbmore" id="wb-all">' + left + ' more on the Notice Board</button>' : '') : '') +
+      (news.length ? '<div class="ltitle">While you were away</div><ul class="wbnews">' + news.slice(0, 5).map(x => '<li class="' + (x.cls === 'warn' ? 'warn' : '') + '">' + icon(x.ic) + '<div><b>' + esc(x.title) + '</b><small>' + esc(x.sub || '') + '</small></div></li>').join('') + '</ul>' + (news.length > 5 ? '<p class="note">' + (news.length - 5) + ' more in Notifications.</p>' : '') : '') +
+      '<div class="row wbend"><button class="btn" id="m-ok">Collect</button></div>', m => {
+        m.classList.add('wbpage');
+        const shut = () => { sfx.coin(); closeModal(); };
+        m.querySelector('#m-ok').onclick = m.querySelector('#wb-x').onclick = shut;
+        const all = m.querySelector('#wb-all'); if (all) all.onclick = () => { closeModal(); openTodo(); };
+        m.querySelectorAll('[data-wb]').forEach(b => b.onclick = () => { shut(); rows[+b.dataset.wb].go(); });
+      });
+    $('modalbody').scrollTop = 0;
   }
 
   // ---------- main loop ----------
@@ -5923,9 +6050,10 @@
     if (cloudWait) { lastLogic = now; return; } // v145: the account save may replace this copy, so nothing runs on it yet
     let dt = (now - lastLogic) / 1000; lastLogic = now;
     if (S.hero) {
-      if (dt > 5) { if (clockSafe()) { S.awayQ = (S.awayQ || 0) + dt; if (dt > 60) pushCloud(true); } else grantOffline(dt, false); }
+      if (dt > 5) { awayStart(dt, AWAY_WAKE); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + dt; if (dt > 60) pushCloud(true); } else grantOffline(dt, false); }
       else if (dt > 0) L.tick(S, dt, now, null, events);
     }
+    { const c = awayCap || (awayPage && awayPage.cap); if (c && c.fish == null && dt > 0 && dt <= 5) c.fish = (S.stats.fish || 0) - c.f0; } // the first tick back lands the away catch
     handleEvents();
     updateStage();
     checkStory();
@@ -6156,6 +6284,10 @@
     if (Math.abs(ct - lt) < 5) { await pushCloud(true, true); return; }
     // "Play here" on a paused device: the account save is the newest by definition.
     if (take) { useSave(cloud); return 'cloud'; }
+    // The account save was written by this same device (same game copy, same storage): nothing was played elsewhere, so
+    // keep whichever copy has more play time without asking. Discord can restart the Activity, which brought the
+    // "Choose a save" question back every few minutes for two copies a minute apart (John, 1 Jan 2027).
+    if (rec.dv && rec.dv === devId()) { if (lt >= ct) { await pushCloud(true, true); return; } useSave(cloud); return 'cloud'; }
     const sy = syncRead(), localMoved = !sy || Math.abs(lt - sy.pt) >= 5, cloudMoved = !sy || rec.updated !== sy.up;
     // An account save with far less play time than this device (an old copy saved from a forgotten tab) is never
     // loaded quietly: the player chooses (27 Nov 2026, Chipplin lost a 35 h save this way).
@@ -6264,7 +6396,7 @@
     modal('<form class="auth" novalidate><h2>' + titles[mode] + '</h2><p>' + lead + '</p>' + (mode === 'in' || mode === 'up' ? '<button type="button" class="btn b2g" id="f-b2g">Continue with Born 2 Game</button><div class="or"><span>or use your email</span></div>' : '') + f +
       '<div class="err" id="f-err"></div><button class="btn" type="submit" id="f-go">' + btn + '</button><div class="links">' + links + '</div>' +
       '<button type="button" class="btn ghost skipacct" id="f-skip">' + (S.hero ? 'Play without an account' : 'Back to making a new hero') + '</button>' +
-      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' + whereLine() + '</form>', m => {
+      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>' + whereLine() + '</form>', m => {
         m.querySelector('#f-skip').onclick = () => { if (DC && dcLinkTok && !signedIn()) { dcWelcome(); return; } const had = !!S.hero; closeModal(); if (had) toast('user', 'Playing without an account', 'Your progress saves on this device. You can sign in any time from the top bar.', 'feat'); };
         const ca = m.querySelector('.codeage'); if (ca) { const t = codeSent(email); ca.textContent = t ? 'The newest code was sent at ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Older codes stop working. It can take a few minutes, so check Spam or Junk too.' : 'It can take a few minutes, so check Spam or Junk too.'; }
         m.querySelectorAll('.em').forEach(x => x.textContent = email || '');
@@ -6326,12 +6458,13 @@
     if (!signedIn()) return authForm('in');
     modal('<h2>Your account</h2><p>Signed in as <b class="em" style="color:var(--text)"></b>. Your progress syncs every minute and whenever you leave the game.</p>' +
       '<div class="row"><button class="btn" id="a-sync">Sync now</button><button class="btn ghost" id="a-out">Sign out</button></div>' +
-      '<p class="credits"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; Erase progress in Settings also deletes the save stored with your account.</p>' +
+      '<p class="credits"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener">Terms</a> &middot; Erase progress in Settings also deletes the save stored with your account.</p>' +
       '<div class="row"><button class="btn ghost" id="a-close">Done</button></div>', m => {
         m.querySelector('.em').textContent = sess.email || '';
         m.querySelector('#a-sync').onclick = () => pushCloud(false);
         m.querySelector('#a-out').onclick = async () => {
           await pushCloud(true);
+          if (AL.sub) await alOff(); // alerts belong to the hero who signed out
           try { await cognito('RevokeToken', { Token: sess.refresh }); } catch (e) {}
           sess = null; storeSess(); try { localStorage.removeItem('lh_wix'); localStorage.removeItem('lh_bal'); } catch (e) {} paintAccount(); closeModal(); toast('user', 'Signed out', 'Your progress stays on this device too.', '');
         };
@@ -6363,7 +6496,7 @@
     try {
       await DC.ready;
       step = 'authorize';
-      const a = await DC.sdk.commands.authorize({ client_id: DC.clientId, response_type: 'code', state: '', prompt: 'none', scope: ['identify'] });
+      const a = await DC.sdk.commands.authorize({ client_id: DC.clientId, response_type: 'code', state: '', prompt: 'none', scope: ['identify', 'rpc.activities.write'] });
       step = 'login';
       j = await dcPost('/discord/login', { code: a.code });
     } catch (e) {
@@ -6375,11 +6508,27 @@
       return;
     }
     dcTok = j.access_token || '';
-    if (dcTok) DC.sdk.commands.authenticate({ access_token: dcTok }).then(a => { DC.user = a && a.user; }).catch(() => {});
+    if (dcTok) DC.sdk.commands.authenticate({ access_token: dcTok }).then(a => { DC.user = a && a.user; dcPresence(); }).catch(() => {});
     if (j.AuthenticationResult) { dcSignedIn(j); return; }
     if (signedIn()) { dcLinkTok = dcTok; dcLink(); reconcile(); return; }
     dcWelcome();
   }
+  // What friends see under the player's name in Discord ("Playing Lanternhold", floor and region, hero). It needs the
+  // rpc.activities.write permission asked for above; if Discord refuses it, nothing else changes. Sent only when the
+  // text changes, and at most every 20 seconds.
+  let dcPres = '', dcPresAt = 0; const dcPresStart = Date.now();
+  function dcPresence() {
+    if (!DC || !DC.sdk || !DC.sdk.commands.setActivity) return;
+    const tick = () => {
+      if (!S.hero || Date.now() - dcPresAt < 2e4) return;
+      const f = S.floor || 1, b = L.biomeOf(f), c = L.CLASSES[S.hero.cls], tier = L.npTier(S);
+      const details = 'Floor ' + f + ' · ' + b.name, state = (c ? c.name : 'Hero') + ' · power level ' + L.wearLv(S, 'you') + (tier ? ' · Riftfall ' + tier : '');
+      const key = details + '|' + state; if (key === dcPres) return; dcPres = key; dcPresAt = Date.now();
+      DC.sdk.commands.setActivity({ activity: { type: 0, details: details.slice(0, 120), state: state.slice(0, 120), timestamps: { start: dcPresStart } } }).catch(() => { clearInterval(dcPresT); });
+    };
+    clearInterval(dcPresT); dcPresT = setInterval(tick, 5000); tick();
+  }
+  let dcPresT = 0;
   function dcSignedIn(j) {
     const sub = claims(j.AuthenticationResult.IdToken).sub, mine = signedIn() && sess.id ? claims(sess.id).sub : '';
     // Signed in here to another hero before: this Discord account's hero wins, and its own save loads.
@@ -6463,7 +6612,7 @@
     try { await dcPost('/discord/link', { token: t }, await idToken()); toast('user', 'Discord linked', 'From now on, opening Lanternhold in Discord signs you in to this hero.', 'feat'); }
     catch (e) { toast('lock', 'Discord not linked', e.code === 'taken' ? 'That Discord account already belongs to another hero.' : 'You are signed in, but linking did not work. It will try again next time.', 'warn'); }
   }
-  async function eraseCloud() { if (CL && signedIn()) { try { await api('DELETE'); } catch (e) {} } }
+  async function eraseCloud() { if (CL && signedIn()) { if (AL.key) await alOff(true); try { await api('DELETE'); } catch (e) {} } }
   if (CL) {
     $('btn-account').hidden = false; paintAccount();
     $('btn-account').addEventListener('click', openAccount);
@@ -6481,6 +6630,158 @@
     window.addEventListener('pagehide', () => { if (signedIn() && Date.now() - lastHide > 2000) pushCloud(true, false, true); });
   }
 
+  // ---------- phone app and alerts (John, 1 Jan 2027: "I like 1 to 5", idea 4) ----------
+  // Install: manifest.webmanifest and the icons in app/. Nothing else is needed, and no service worker is involved.
+  // Alerts: off until the player turns them on. sw.js only shows alerts (no fetch handler and no cache, so it can never serve
+  // an old build). The game knows when its own timers end and hands the server that list (POST /push, infra/lambda/push.js);
+  // the server pushes each one when it is due. S.settings.al = { on, exp: 0, egg: 0, away: 0, ev: 0 (0 = that kind is off), night: 0 (0 = also at night) }.
+  // `on` travels with the save, so a computer keeps the list right for the phone that has alerts on.
+  const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), DROID = /Android/.test(UA);
+  const FRAMED = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+  const inApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let bip = null; // the browser's own "install" prompt, when it offers one (Chrome, Edge, Samsung)
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; });
+  window.addEventListener('appinstalled', () => { bip = null; actPush([Date.now(), 'app', 'Added the game to the home screen']); });
+  const canInstall = () => !DC && !FRAMED && !inApp() && !!(bip || IOS || DROID);
+  if (inApp()) try { if (!localStorage.getItem('lh_app')) { localStorage.setItem('lh_app', '1'); actPush([Date.now(), 'app', 'Opened from the home screen icon']); } } catch (e) {}
+  function openInstall() {
+    const step = l => '<ol class="steps">' + l.map(x => '<li>' + x + '</li>').join('') + '</ol>';
+    // An iPhone gives a home screen app its own empty storage, so a guest's hero would seem to be gone.
+    const guest = IOS && CL && !signedIn();
+    modal('<h2>Add to ' + (IOS || DROID ? 'your home screen' : 'this computer') + '</h2><p>Lanternhold gets its own icon and opens without the browser bars. It is the same game and updates itself the same way.</p>' +
+      (guest ? '<p class="warn">Sign in first. On iPhone and iPad the home screen app starts empty, and your account is what brings your hero along.</p>' : '') +
+      (bip ? '' : IOS ? step(['Tap <b>Share</b> in your browser. In newer Safari it is behind the <b>…</b> button.', 'Choose <b>Add to Home Screen</b>, and leave <b>Open as Web App</b> on if you see it.', 'Tap <b>Add</b>, open Lanternhold from the new icon and sign in once more.'])
+        : step(['Open your browser’s menu, usually <b>⋮</b> at the top right.', 'Choose <b>Add to Home screen</b> or <b>Install app</b>.', 'Open Lanternhold from the new icon.'])) +
+      '<div class="row">' + (bip ? '<button class="btn" id="ins-go">Add Lanternhold</button>' : '') + (guest ? '<button class="btn" id="ins-in">Sign in</button>' : '') + '<button class="btn ghost" id="ins-x">' + (bip || guest ? 'Not now' : 'Done') + '</button></div>', m => {
+        m.querySelector('#ins-x').onclick = closeModal;
+        const si = m.querySelector('#ins-in'); if (si) si.onclick = () => { closeModal(); openAccount(); };
+        const go = m.querySelector('#ins-go'); if (go) go.onclick = async () => { const p = bip; bip = null; closeModal(); try { await p.prompt(); } catch (e) {} };
+      });
+  }
+  const AL_KINDS = [['exp', 'Expeditions', 'A team is back at the Guild Hall'], ['egg', 'Eggs', 'An egg in a nest is ready to hatch'], ['away', 'Time away', 'Your party has earned all it can without you'], ['ev', 'Events', 'The world boss, the Siege, Marlow’s Cup and festivals begin']];
+  const AL_MAX = 12, AL_NIGHT = 22, AL_MORN = 8, AL_AHEAD = 7.5 * 864e5;
+  const AL = { key: '', sub: null, last: null, lastAway: 0, busy: false };
+  const alSet = () => (S.settings && S.settings.al) || {};
+  const alHas = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const alHere = () => !!(alSet().on && AL.sub); // on for this save, and this device gets them
+  const alOffer = () => !!(AL.key && !DC && !FRAMED && signedIn() && !alHere() && (alHas() ? Notification.permission !== 'denied' : IOS && !inApp()));
+  // Night: an alert due between 10 PM and 8 AM, this device's time, waits for 8 AM.
+  function alDay(t) { if (alSet().night === 0) return t; const d = new Date(t), h = d.getHours(); if (h >= AL_MORN && h < AL_NIGHT) return t; if (h >= AL_NIGHT) d.setDate(d.getDate() + 1); d.setHours(AL_MORN, 0, 0, 0); return d.getTime(); }
+  // Everything coming up, as [kind, when, count]. Ends of the same kind within 15 minutes become one alert at the later time.
+  function alPlan(now) {
+    const c = alSet(), l = [], add = (k, t) => { if (t > now) l.push([k, alDay(t), 1]); }; if (!c.on || !S.hero) return l;
+    if (c.exp !== 0) ((S.exp && S.exp.runs) || []).forEach(r => add('exp', r.end));
+    if (c.egg !== 0) ((S.pets && S.pets.nest) || []).forEach(e => add('egg', e.done));
+    if (c.away !== 0) add('away', now + L.offlineWindow(S) * 1000);
+    if (c.ev !== 0) {
+      const g = L.canUse(S, 'siege') ? L.sgWin(now) : 0, sg = g && (g.start > now ? g.start : g.next); add('siege', sg);
+      if (L.canUse(S, 'boss')) { const w = L.wbWindow(now), t = w.start > now ? w.start : w.start + 7 * 864e5; if (t !== sg) add('boss', t); } // a Siege weekend has a world boss too: one alert is enough
+      if (L.fishOpen(S)) { const q = L.cupAt(now); add('cup', q.start); }
+      const f = L.FESTIVALS.find(x => x.from > now); if (f) add('fest', f.from);
+    }
+    l.sort((a, b) => a[1] - b[1]); const out = [];
+    for (const x of l) { const p = out.find(y => y[0] === x[0] && x[1] - y[1] <= 15 * 60e3); if (p) { p[1] = x[1]; p[2]++; } else if (x[1] - now < AL_AHEAD) out.push(x); }
+    return out.sort((a, b) => a[1] - b[1]).slice(0, AL_MAX);
+  }
+  // Times go out as "ms from now", so a phone whose clock is off still gets its alerts on time.
+  const alOut = (l, now) => l.map(x => [x[0], x[1] - now, x[2]]);
+  async function alSend(leave) {
+    if (!AL.key || !alSet().on || !signedIn() || dormant || !cloudReady || AL.busy) return;
+    const now = Date.now(), l = alPlan(now), sig = x => x[0] + Math.round(x[1] / 6e4) + 'x' + x[2], away = (l.find(x => x[0] === 'away') || [0, 0])[1], was = AL.last;
+    const mine = l.filter(x => x[0] !== 'away').map(sig), gone = (was || []).filter(x => !mine.includes(sig(x)));
+    const same = was && !gone.length && mine.length === was.length;
+    // In the background an alert that just came due is the server's to send: don't take it off the list before it goes out.
+    const due = was && document.hidden && gone.length && gone.every(x => x[1] <= now) && mine.every(k => was.some(x => sig(x) === k));
+    if ((same || due) && Math.abs(away - AL.lastAway) < (leave ? 5 : 30) * 60e3) return;
+    AL.busy = true;
+    try { const r = await api('POST', { act: 'plan', at: alOut(l, now) }, '/push', leave); AL.last = l.filter(x => x[0] !== 'away'); AL.lastAway = away; if (r && r.devs === 0) { S.settings.al = Object.assign({}, alSet(), { on: 0 }); save(); } } catch (e) {}
+    AL.busy = false;
+  }
+  const unB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  async function alJoin() {
+    const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }); await navigator.serviceWorker.ready;
+    let s = await reg.pushManager.getSubscription(); const k = unB64(AL.key);
+    if (s && s.options && s.options.applicationServerKey && String(new Uint8Array(s.options.applicationServerKey)) !== String(k)) { await s.unsubscribe(); s = null; }
+    if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+    const now = Date.now(), l = alPlan(now), r = await api('POST', { act: 'on', sub: s.toJSON(), at: alOut(l, now) }, '/push'); if (!r) throw new Error('no server');
+    AL.sub = s; AL.last = l.filter(x => x[0] !== 'away'); AL.lastAway = (l.find(x => x[0] === 'away') || [0, 0])[1];
+    try { localStorage.setItem('lh_push', String(now)); } catch (e) {}
+  }
+  async function alOn() {
+    // The question has to come straight from the tap, before anything else is waited for (iPhone refuses it otherwise).
+    const p = await Notification.requestPermission(); if (p !== 'granted') return false;
+    const was = S.settings.al; S.settings.al = Object.assign({}, was, { on: 1 });
+    try { await alJoin(); save(); pushCloud(true); return true; } catch (e) { S.settings.al = was; throw e; }
+  }
+  async function alOff(all) {
+    const s = AL.sub; AL.sub = null; AL.last = null; try { localStorage.removeItem('lh_push'); } catch (e) {}
+    let r = null; try { if (signedIn() && (s || all)) r = await api('POST', all ? { act: 'clear' } : { act: 'off', ep: s.endpoint }, '/push'); } catch (e) {}
+    try { if (s) await s.unsubscribe(); } catch (e) {}
+    return r ? r.devs : 0;
+  }
+  // Settings > Phone app and alerts.
+  function alHtml() {
+    if (DC || FRAMED) return '';
+    const c = alSet(), on = alHere(), ins = canInstall() ? '<div class="row"><button class="btn ghost" id="al-ins">' + (IOS || DROID ? 'Add to home screen' : 'Install on this computer') + '</button></div>' : '';
+    let a = '';
+    if (!CL || !AL.key && signedIn()) a = '';
+    else if (!signedIn()) a = '<p class="setnote">Sign in to get alerts, such as when an expedition is back.</p>';
+    else if (!alHas()) a = IOS && !inApp() ? '<p class="setnote">On iPhone and iPad, alerts work in the home screen app. Add it first, then turn them on there.</p>' : '<p class="setnote">This browser can’t show alerts.</p>';
+    else if (Notification.permission === 'denied') a = '<p class="setnote">Your browser is blocking alerts from Lanternhold. Allow notifications for this site in its settings, then come back.</p>';
+    else a = '<label class="setrow setnotif"><span>Alerts on this device<small>A note from your phone or computer while the game is closed</small></span><input type="checkbox" id="al-on"' + (on ? ' checked' : '') + '></label>' +
+      (on ? AL_KINDS.map(([k, n, d]) => '<label class="setrow setnotif alsub"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-al="' + k + '"' + (c[k] === 0 ? '' : ' checked') + '></label>').join('') +
+        '<label class="setrow setnotif alsub"><span>Quiet at night<small>Anything from 10 PM to 8 AM waits for the morning</small></span><input type="checkbox" data-al="night"' + (c.night === 0 ? '' : ' checked') + '></label>' +
+        '<div class="row"><button class="btn ghost" id="al-test">Send a test alert</button></div>' : '');
+    return a || ins ? '<h3 class="sethead">' + (a ? 'Phone app and alerts' : 'Phone app') + '</h3><div id="al-box">' + a + ins + '</div>' : '';
+  }
+  function alBind(m) {
+    const box = m.querySelector('#al-box'); if (!box) return;
+    const redo = () => { const d = document.createElement('div'); d.innerHTML = alHtml(); const n = d.querySelector('#al-box'); if (n && box.isConnected) { box.replaceWith(n); alBind(m); } };
+    const ins = box.querySelector('#al-ins'); if (ins) ins.onclick = openInstall;
+    const o = box.querySelector('#al-on'); if (o) o.onchange = async () => {
+      o.disabled = true;
+      if (o.checked) { let ok = false; try { ok = await alOn(); } catch (e) { toast('lock', 'Could not turn on alerts', 'Try again in a moment.', 'warn'); } if (ok) toast('star', 'Alerts are on', 'Send a test to see one.', 'feat'); }
+      else { const left = await alOff(); if (!left) { S.settings.al = Object.assign({}, alSet(), { on: 0 }); save(); } }
+      redo();
+    };
+    box.querySelectorAll('[data-al]').forEach(i => i.onchange = () => { S.settings.al = Object.assign({}, alSet(), { [i.dataset.al]: i.checked ? 1 : 0 }); save(); AL.last = null; alSend(); });
+    const t = box.querySelector('#al-test'); if (t) t.onclick = async () => {
+      t.disabled = true; let ok = false; try { const r = AL.sub && await api('POST', { act: 'test', ep: AL.sub.endpoint }, '/push'); ok = !!(r && r.ok); } catch (e) {}
+      if (!ok) toast('lock', 'No test alert this time', 'Wait half a minute and try again, or turn alerts off and on.', 'warn'); setTimeout(() => { t.disabled = false; }, 20000);
+    };
+  }
+  // The Expedition Board asks once the first team is out: that is when an alert is worth having.
+  const alAsk = () => alOffer() ? '<button class="linkbtn alask" data-alask>Alert me when they are back</button>' : '';
+  async function alAskGo() {
+    if (!alHas()) { openInstall(); return; }
+    try { if (await alOn()) { toast('star', 'Alerts are on', 'Pick which ones in Settings, Phone app and alerts.', 'feat'); paintBoard(); } } catch (e) { toast('lock', 'Could not turn on alerts', 'Try again in a moment.', 'warn'); }
+  }
+  // Tapping an alert opens the right place, once the save is in and nothing else is on screen.
+  function alGo(k) {
+    const go = { exp: () => { switchTab('guild'); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 200); }, egg: () => openHatchery(), boss: () => openBoss(), siege: () => openSiege(), cup: () => openFishing('cup'), fest: () => switchTab('guild') }[k];
+    if (!go) return; let n = 0;
+    const t = setInterval(() => { if (++n > 120 || dormant) { clearInterval(t); return; } if (!S.hero || document.hidden || !$('modal').hidden || (CL && signedIn() && !cloudReady)) return; clearInterval(t); go(); }, 500);
+  }
+  if (CL && !DC && !FRAMED) {
+    try { const q = new URLSearchParams(location.search), k = q.get('go'); if (k != null) { q.delete('go'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); alGo(k); } } catch (e) {}
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.lhgo != null) alGo(e.data.lhgo); });
+    const clean = async () => { try { const g = await navigator.serviceWorker.getRegistration('/'); if (g && g.getNotifications) (await g.getNotifications()).forEach(n => n.close()); } catch (e) {} };
+    const start = async () => {
+      if (!signedIn() || AL.key || dormant) return;
+      let r = null; try { r = await api('GET', null, '/push'); } catch (e) {} if (!r || !r.key) return; AL.key = r.key;
+      if (!alHas() || Notification.permission !== 'granted') return;
+      try {
+        const at = +localStorage.getItem('lh_push') || 0; if (!at) return;
+        const g = await navigator.serviceWorker.getRegistration('/'); AL.sub = g ? await g.pushManager.getSubscription() : null;
+        // Once a day the device says it is still here (the server forgets one after 90 days); also after the browser changed its address.
+        if (alSet().on && (!AL.sub || Date.now() - at > 864e5)) await alJoin();
+      } catch (e) {}
+    };
+    setTimeout(start, 6000); setInterval(() => { if (!AL.key && signedIn() && !document.hidden) start(); }, 300000);
+    setInterval(alSend, 15000, false);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) alSend(true); else clean(); }); clean();
+  }
+
   // ---------- support link ----------
   if (window.LH_SUPPORT_URL) { const a = $('support'); a.href = window.LH_SUPPORT_URL; a.hidden = false; a.title = 'Buy the developer a coffee (supports the game, not a charity, no in-game reward)'; a.setAttribute('aria-label', 'Support the developer on Buy Me a Coffee'); }
 
@@ -6495,16 +6796,16 @@
     star: 'M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6L12 16.3l-5.4 3 1.3-6-4.6-4.1 6.1-.6z', key: 'M3 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 12h10M18 12v3M15 12v2',
     anvil: 'M4 7h13c0 3-2 4-4 4v3h3v3H7v-3h3v-3C7 11 4 9 4 7zM17 7h3', crown: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
     rose: 'M12 13c-3 0-5-2-5-5 2 0 3 1 3.5 2C11 7 12 5 12 5s1 2 1.5 5c.5-1 1.5-2 3.5-2 0 3-2 5-5 5zM12 13v8M12 17c-2 0-3-1-4-2M12 18c2 0 3-1 4-2',
-    laurel: 'M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zM12 9c2-1 3-3 3-5-2 0-3 2-3 5zM12 13c-3 0-5-2-5-4 2 0 4 1 5 4zM12 13c3 0 5-2 5-4-2 0-4 1-5 4zM12 17c-3 0-5-2-6-4 2 0 5 1 6 4zM12 17c3 0 5-2 6-4-2 0-5 1-6 4z', raven: 'M3 13c3-1 5-4 9-4 3 0 5 2 6 1l3-1-2 3c0 4-4 7-9 7l-2 3v-3c-2-1-4-3-5-6z', rift: 'M12 2c-2 4 3 6 0 10s3 6 0 10M8 7c-2 2-2 8 0 10M16 7c2 2 2 8 0 10',
+    laurel: 'M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zM12 9c2-1 3-3 3-5-2 0-3 2-3 5zM12 13c-3 0-5-2-5-4 2 0 4 1 5 4zM12 13c3 0 5-2 5-4-2 0-4 1-5 4zM12 17c-3 0-5-2-6-4 2 0 5 1 6 4zM12 17c3 0 5-2 6-4-2 0-5 1-6 4z', first1: 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20M13 5l-4 7h5l-3 7', raven: 'M3 13c3-1 5-4 9-4 3 0 5 2 6 1l3-1-2 3c0 4-4 7-9 7l-2 3v-3c-2-1-4-3-5-6z', rift: 'M12 2c-2 4 3 6 0 10s3 6 0 10M8 7c-2 2-2 8 0 10M16 7c2 2 2 8 0 10',
   };
   const COSMETICS = {
-    f: { label: 'Frame', items: [['plain', 'Plain Iron', 0], ['iron', 'Covenant Iron', 150], ['radiant', 'Radiant Gilt', 150], ['tide', 'Tide Maw', 150], ['mercy', 'Mercy Laurel', 150], ['ember', 'Ember Ring', 250], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['rift', 'Riftglass', 400], ['nexus', 'Nexus Crown', 600]] },
-    t: { label: 'Title', items: [['delver', 'Delver', 0], ['lampbearer', 'Lampbearer', 80], ['ashborn', 'Ashborn', 120], ['nightwatch', 'of the Night Watch', 120], ['riftwalker', 'Rift-Walker', 200], ['warden', 'Warden of the Hold', 200], ['stormcaller', 'Stormcaller', 200], ['oathkeeper', 'Oathkeeper', 250], ['heir', 'Heir of the Lamp', 400], ['dawn', 'Dawnbringer', -1, 'hidden'], ['emberchamp', 'Ember Champion', -1, 'hidden']] },
+    f: { label: 'Frame', items: [['plain', 'Plain Iron', 0], ['iron', 'Covenant Iron', 150], ['radiant', 'Radiant Gilt', 150], ['tide', 'Tide Maw', 150], ['mercy', 'Mercy Laurel', 150], ['ember', 'Ember Ring', 250], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['first1', 'First Incursion', -1, 'Season 1'], ['rift', 'Riftglass', 400], ['nexus', 'Nexus Crown', 600]] },
+    t: { label: 'Title', items: [['delver', 'Delver', 0], ['lampbearer', 'Lampbearer', 80], ['ashborn', 'Ashborn', 120], ['nightwatch', 'of the Night Watch', 120], ['riftwalker', 'Rift-Walker', 200], ['warden', 'Warden of the Hold', 200], ['stormcaller', 'Stormcaller', 200], ['oathkeeper', 'Oathkeeper', 250], ['heir', 'Heir of the Lamp', 400], ['dawn', 'Dawnbringer', -1, 'hidden'], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['first1', 'Champion of the First Incursion', -1, 'Season 1']] },
     c: { label: 'Name color', items: [['none', 'Plain', 0], ['gold', 'War Gold', 100], ['violet', 'Nyx Violet', 100], ['ember', 'Ember', 100], ['frost', 'Frost', 100], ['verdant', 'Verdant', 100], ['rift', 'Riftlight', 300]] },
     g: { label: 'Banner', items: [['night', 'Night Watch', 0], ['forge', 'Cinder Forge', 150], ['crypt', 'Mosswater', 150], ['glass', 'Glass Wastes', 150], ['storm', 'Stormglass', 200], ['rift', 'The Rift', 350], ['nexus', 'The Nexus', 500]] },
-    e: { label: 'Emblems', items: [['lantern', 'Lantern', 0], ['shield', 'Shield', 0], ['sword', 'Sword', 0], ['skull', 'Skull', 40], ['flame', 'Flame', 40], ['wave', 'Wave', 40], ['sun', 'Sun', 40], ['moon', 'Moon', 40], ['star', 'Star', 40], ['key', 'Key', 40], ['anvil', 'Anvil', 40], ['crown', 'Crown', 60], ['eye', 'Eye', 60], ['rose', 'Rose', 60], ['raven', 'Raven', 80], ['rift', 'Rift', 100], ['laurel', 'Season Laurel', -1, 'hidden']] },
+    e: { label: 'Emblems', items: [['lantern', 'Lantern', 0], ['shield', 'Shield', 0], ['sword', 'Sword', 0], ['skull', 'Skull', 40], ['flame', 'Flame', 40], ['wave', 'Wave', 40], ['sun', 'Sun', 40], ['moon', 'Moon', 40], ['star', 'Star', 40], ['key', 'Key', 40], ['anvil', 'Anvil', 40], ['crown', 'Crown', 60], ['eye', 'Eye', 60], ['rose', 'Rose', 60], ['raven', 'Raven', 80], ['rift', 'Rift', 100], ['laurel', 'Season Laurel', -1, 'hidden'], ['first1', 'First Incursion', -1, 'Season 1']] },
   };
-  const ttCls = id => { const e = ttEarned(id); return id === 'dawn' ? ' tt-dawn' : e ? ' tt-' + e.t : ''; }; // the one-of-a-kind title glows
+  const ttCls = id => { const e = ttEarned(id); return id === 'dawn' || id === 'first1' ? ' tt-dawn' : e ? ' tt-' + e.t : ''; }; // the one-of-a-kind title glows
   const cosOf = (k, id) => (COSMETICS[k].items.find(x => x[0] === id) || COSMETICS[k].items[0]);
   const emblem = id => EMB[id] ? '<svg viewBox="0 0 24 24" class="emb"><path d="' + EMB[id] + '"/></svg>' : '';
   const sigil = '<svg viewBox="0 0 24 24" class="sigil"><path d="M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg>';
@@ -6534,6 +6835,7 @@
       toast('star', 'Hidden feat: The First Dawn', 'You were the first delver ever to begin Riftfall 1. Title unlocked: Dawnbringer. Wear it from your profile. (+1% party damage)', 'feat dawn');
       modal('<div class="center dawnwin"><div class="dawnsun">' + icon('star') + '</div><small>Hidden feat unlocked</small><h2>The First Dawn</h2><p>No delver had ever carried the lantern into a second dawn. You were the first, and no one else ever can be.</p><p>Title unlocked: <b class="tt-dawn">Dawnbringer</b>. Wear it from your profile.</p><div class="row"><button class="btn" id="dw-ok">Onward</button></div></div>', md => { md.querySelector('#dw-ok').onclick = closeModal; });
     }
+    seasonGift();
     // A verified commander link turns on the hero's Grand War aura.
     const had = JSON.stringify(S.war || null);
     if (prof.wv && prof.wl) { await loadWar(); const c = commander(prof.wl); if (c) S.war = { n: c.n, lv: c.lv | 0, h: c.h.slice(0, 12) }; }
@@ -6541,6 +6843,19 @@
     if (JSON.stringify(S.war || null) !== had) { save(); updatePanel(true); }
     loadWardrobe(); syncTitle();
     return prof;
+  }
+  // Season 1 rewards (season.js gives them once John has checked the winners): shown once, when nothing else is open.
+  function seasonGift() {
+    if (S.s1Gift || !prof || !prof.own || !S.hero) return;
+    const got = ['t', 'f', 'e'].filter(k => prof.own.includes(k + '.first1')); if (!got.length) return;
+    if (!$('modal').hidden || sceneOpen || tutBusy() || awayPage || (awayCap && awayCap.hold) || (S.notesShown || 0) < NOTES_V) { setTimeout(seasonGift, 5000); return; } // after the welcome back page and the patch notes
+    S.s1Gift = Date.now(); save();
+    const top = got.includes('t'), fr = got.includes('f');
+    modal('<div class="center dawnwin s1win"><div class="dawnsun">' + emblem('first1') + '</div><small>Season 1 is over</small><h2>' + (top ? 'You won a Season 1 board' : fr ? 'You placed in Season 1' : 'You were there for Season 1') + '</h2><p>' +
+      (top ? 'Title: <b class="tt-dawn">' + cosOf('t', 'first1')[1] + '</b>.<br>' : '') + (fr ? 'Frame: <b>First Incursion</b>.<br>' : '') + 'Emblem: <b>First Incursion</b>.</p><p>They are yours for good and will never be given again. Your hero and gear carry on into Season 2.</p><div class="row"><button class="btn ghost" id="s1-b">See the boards</button><button class="btn" id="s1-w">Wear them</button></div></div>', md => {
+      md.querySelector('#s1-w').onclick = () => { closeModal(); openProfileEditor(); };
+      md.querySelector('#s1-b').onclick = () => { closeModal(); document.querySelector('[data-tab="codex"]').click(); document.querySelector('#codexseg [data-cx="board"]').click(); document.querySelector('#lbseg [data-lb="season"]').click(); };
+    });
   }
   // The aura block shown on your hero and in the profile editor.
   function auraBox() {
@@ -6660,7 +6975,7 @@
         const have = owns(k, id, price), on = multi ? draft.e.includes(id) : (draft[k] || COSMETICS[k].items[0][0]) === id;
         const sw = k === 'f' ? '<span class="cs-f fr-' + id + '"><i></i></span>' : k === 'c' ? '<span class="cs-c nc-' + id + '">Aa</span>' : k === 'g' ? '<span class="cs-g bn-' + id + '"></span>' : k === 'e' ? emblem(id) : '<span class="cs-t">' + esc(name) + '</span>';
         return '<button class="cos' + (on ? ' on' : '') + (have ? '' : ' locked') + '" data-cos="' + id + '">' + sw + (k === 't' ? '' : '<b>' + esc(name) + '</b>') +
-          '<small>' + (have ? (on ? (multi ? 'Shown' : 'Equipped') : hid ? 'One of a kind' : 'Owned') : sigil + price) + '</small></button>';
+          '<small>' + (have ? (on ? (multi ? 'Shown' : 'Equipped') : hid ? (hid === 'hidden' ? 'One of a kind' : hid) : 'Owned') : sigil + price) + '</small></button>';
       }).join('') + '</div>';
     } else if (edTab === 'b') {
       body = '<label class="note" for="pe-bio">A line or two about your hero. Other players see it on your card. No links.</label><textarea id="pe-bio" maxlength="140" rows="3" placeholder="Sworn to the lantern since the first floor.">' + esc(draft.b) + '</textarea><small class="note" id="pe-bc">' + draft.b.length + ' / 140</small>';
@@ -7339,7 +7654,7 @@
       const next = side ? { side, season: m.season } : null, was = S.warWin;
       S.warWin = next;
       if (next && (!was || was.season !== next.season) && L.warWinOn(S)) toast('crown', 'Victor’s Banner', L.SIDES[side].name + ' won Grand War Season ' + next.season + '. Your heroes get +' + Math.round(L.WARWIN_FX.dps * 100) + '% damage, health, healing and gold until the next season.', 'feat');
-      paintWin(); updatePanel(true);
+      paintWin(); paintWarStrip(); paintWarRoom(); updatePanel(true);
     } catch (e) {}
   }
   setTimeout(loadWarWin, 3000); setInterval(loadWarWin, 9e5); setInterval(paintWin, 5000);
@@ -7478,7 +7793,8 @@
     if (!r.ok) throw new Error(r.status === 403 ? 'This account is not an admin.' : j.error === 'self' ? 'You cannot ban yourself.' : j.error === 'player' ? 'That player has not played since bans were added, so their account cannot be found yet.' : j.error === 'name' ? 'The name you typed does not match the hero.' : 'The server said no (' + r.status + ').');
     return j;
   }
-  let adminList = null, adminQ = '', adminBusy = false, adminLinks = [], adminLog = [], adminHeld = [], adminFlags = [];
+  let adminList = null, adminQ = '', adminBusy = false, adminLinks = [], adminLog = [], adminHeld = [], adminFlags = [], adminSeason = null;
+  const seasonDrop = new Set(); // heroes left out of the Season 1 winners
   function paintAdminTab() { const t = $('tabadmin'); if (t) t.hidden = !isAdmin(); syncEarly(); }
   // Acts Two to Four early (John, 30 Nov 2026): admins, and players an admin gives "Full story" (wallet item
   // L.STORY_ITEM), play past floor 150 before Fri 4 Dec. Held in memory only, worked out again on every sign-in.
@@ -7494,6 +7810,8 @@
     if (S && S.hero) { try { updateStage(); } catch (e) {} }
     if (on && S && S.hero && S.maxFloorEver > L.ACT_ONE_END && Date.now() < L.ACT_TWO_AT) toast('crown', 'Full story unlocked', 'Your account can play Acts Two to Four before they open for everyone.', 'feat');
   }
+  let adminMkt = null;
+  const mktSwitch = () => adminMkt == null ? '' : '<h3 class="sub">Market between Riftfall tiers</h3><div class="adm-row"><span class="adm-n"><b>' + (adminMkt ? 'Open' : 'Closed') + '</b><small>' + (adminMkt ? 'Heroes can buy gear from later tiers, with a daily gold cap for sellers.' : 'Each tier has its own Market.') + '</small></span><span class="adm-act"><button class="btn small ghost" id="adm-mkt">' + (adminMkt ? 'Close it' : 'Open it') + '</button></span></div>';
   async function loadAdmin() {
     $('adminbox').innerHTML = '<p class="note">Loading players…</p>';
     try { adminList = await adminApi('GET', '/admin/players'); } catch (e) { $('adminbox').innerHTML = '<p class="note">' + esc(e.message) + '</p>'; return; }
@@ -7501,11 +7819,25 @@
     try { adminLog = (await adminApi('GET', '/admin/audit')).log || []; } catch (e) { adminLog = []; }
     try { adminHeld = (await adminApi('GET', '/admin/held')).held || []; } catch (e) { adminHeld = []; }
     try { adminFlags = (await adminApi('GET', '/admin/flags')).flags || []; } catch (e) { adminFlags = []; }
+    await loadAdminSeason();
+    try { const m = await adminApi('GET', '/market?mine=1'); adminMkt = 'open' in m ? !!m.open : null; } catch (e) { adminMkt = null; }
     paintAdmin();
+  }
+  async function loadAdminSeason() { try { adminSeason = await adminApi('GET', '/admin/season?drop=' + [...seasonDrop].join(',')); } catch (e) { adminSeason = null; } }
+  // v211 Season 1 winners: who gets what, with Watch list reasons. Leave someone out and the next in line moves up.
+  const SWIN = { run: 'Deepest run', boss: 'Guardian slayers', em: 'Embers', wb: 'World boss', hc: 'Hardcore' };
+  function seasonPanel() {
+    const a = adminSeason; if (!a) return '';
+    const win = w => { const [k, v] = w.split(':'); return k === 'cls' ? 'Best ' + (L.CLASSES[v] ? L.CLASSES[v].name : v) : SWIN[k] + (k === 'hc' ? ', 1st' : ', ' + ['1st', '2nd', '3rd'][v - 1]); };
+    return '<details class="fold adm-season"' + (a.locked && !a.paid ? ' open' : '') + '><summary>Season 1 winners' + (a.paid ? ' (rewards given)' : '') + '</summary>' +
+      '<p class="note">' + (a.paid ? 'Rewards went out ' + new Date(a.paid).toLocaleString() + '.' : a.locked ? 'The boards are locked. Check the names, leave out anyone who should not win, then give the rewards.' : 'Live until ' + new Date(a.end).toLocaleString() + '. You can give the rewards after that.') + ' The emblem goes to ' + a.emblems + ' heroes.</p>' +
+      (a.paid ? '' : '<div class="adm-list">' + a.win.map(w => '<div class="adm-row' + (w.flags.length ? ' adm-flag' : '') + '"><span class="adm-n"><b>' + esc(w.name) + '</b><small>' + w.wins.map(win).join(' &middot; ') + '<br>' + (w.items.includes('t.first1') ? 'Title and frame' : 'Frame') + (w.flags.length ? '<br><b>On the Watch list:</b> ' + w.flags.map(esc).join('; ') : '') + '</small></span><button class="btn small ghost" data-sdrop="' + w.id + '">Leave out</button></div>').join('') +
+        a.drop.map(w => '<div class="adm-row banned"><span class="adm-n"><b>' + esc(w.name) + '</b><small>Left out. Still gets the emblem.</small></span><button class="btn small ghost" data-sdrop="' + w.id + '">Put back</button></div>').join('') + '</div>' +
+        '<div class="row"><button class="btn small" id="adm-sgive"' + (a.locked ? '' : ' disabled') + '>Give the rewards…</button></div>') + '</details>';
   }
   // Where players came from: the first ?ref= tag (or referring site) each signed-in hero arrived with (server field rf).
   // "-" means the hero signed up before tracking, or came straight to the game. Needs the v120 admin Lambda.
-  const REF_NAME = { '-': 'Direct or before tracking', reddit: 'Reddit', itch: 'itch.io', newgrounds: 'Newgrounds', gamejolt: 'Game Jolt', crazygames: 'CrazyGames', facebook: 'Facebook', instagram: 'Instagram', discord: 'Discord', google: 'Google', website: 'Store website', war: 'Grand War site', store: 'In-store QR sign', email: 'Customer email', linktree: 'Linktree', story: 'Instagram/Facebook Story', x: 'X (Twitter)', tiktok: 'TikTok', youtube: 'YouTube' };
+  const REF_NAME = { '-': 'Direct or before tracking', reddit: 'Reddit', itch: 'itch.io', newgrounds: 'Newgrounds', gamejolt: 'Game Jolt', crazygames: 'CrazyGames', facebook: 'Facebook', instagram: 'Instagram', discord: 'Discord', google: 'Google', website: 'Store website', war: 'Grand War site', herocard: 'Shared hero card', store: 'In-store QR sign', email: 'Customer email', linktree: 'Linktree', story: 'Instagram/Facebook Story', x: 'X (Twitter)', tiktok: 'TikTok', youtube: 'YouTube' };
   function refTally(players) {
     if (!players.some(p => 'ref' in p)) return '';
     const wk = Date.now() - 7 * 864e5, t = {};
@@ -7561,19 +7893,39 @@
     const on = adminList.players.filter(p => p.on).length, banned = adminList.players.filter(p => p.banned).length;
     $('adminbox').innerHTML =
       '<div class="adm-stats"><div><small>Players</small><b>' + adminList.players.length + '</b></div><div><small>Online now</small><b>' + on + '</b></div><div><small>Banned</small><b>' + banned + '</b></div><div><small>Last wipe</small><b>' + (adminList.epoch ? new Date(adminList.epoch).toLocaleDateString() : 'never') + '</b></div></div>' +
-      watchList() + heldList() + refTally(adminList.players) +
+      seasonPanel() + watchList() + heldList() + mktSwitch() + refTally(adminList.players) +
       '<div class="adm-bar"><input id="adm-q" type="search" placeholder="Find a player by name" value="' + esc(adminQ) + '"><button class="btn small ghost" id="adm-re">Refresh</button></div>' +
       '<div class="adm-list">' + (list.length ? list.map(p => '<div class="adm-row' + (p.banned ? ' banned' : '') + '"><span class="adm-n"><b>' + esc(p.name || 'Unnamed') + '</b>' + (p.cls ? ' ' + classTag(p.cls) : '') + '<small>' + (p.banned ? 'Banned' : (p.on ? '<span class="online">Online now</span> &middot; ' : 'Seen ' + ago(p.seen) + ' &middot; ') + 'power level ' + p.level + ', floor ' + p.floor) + '</small></span>' +
         '<button class="btn small ghost" data-log="' + p.id + '">View Log</button><button class="btn small ghost" data-saves="' + p.id + '">Saves</button>' +
         (p.canBan ? '<button class="btn small ghost" data-grant="' + p.id + '">Sigils</button><button class="btn small ghost" data-story="' + p.id + '">Full story</button><button class="btn small ghost" data-reset="' + p.id + '">Reset</button>' : '') + (p.banned ? '<button class="btn small ghost" data-unban="' + p.id + '">Unban</button>' : '<button class="btn small danger" data-ban="' + p.id + '"' + (p.canBan ? '' : ' disabled title="They need to play once more before they can be banned"') + '>Ban</button>') + '</div>').join('') : '<p class="note">No players match.</p>') + '</div>' +
       '<h3 class="sub">Grand War links</h3>' + (adminLinks.length ? '<p class="note">Players asking to show their Grand War commander badges. Approve only when you know the player is that commander, for example from Discord.</p><div class="adm-list">' + adminLinks.sort((a, c) => a.wv - c.wv).map(l => '<div class="adm-row"><span class="adm-n"><b>' + esc(l.name || 'Unnamed') + '</b> wants to be <b>' + esc(l.wl) + '</b><small>' + (commander(l.wl) ? warBadge(l.wl) : 'Not on the war ladder right now') + (l.wv ? ' &middot; <span class="online">Verified</span>' : ' &middot; Waiting') + '</small></span>' + (l.wv ? '' : '<button class="btn small" data-lok="' + l.id + '">Approve</button>') + '<button class="btn small ghost" data-lno="' + l.id + '">' + (l.wv ? 'Remove' : 'Reject') + '</button></div>').join('') + '</div>' : '<p class="note">No players have asked to link a Grand War commander yet.</p>') +
-      '<h3 class="sub">Admin log</h3>' + (adminLog.length ? '<div class="adm-list">' + adminLog.map(l => '<div class="adm-row"><span class="adm-n"><b>' + (l.act === 'wipe' ? 'Server wiped' : /^restore/.test(l.act) ? 'Restored a save for ' + esc(l.name || 'a player') : l.act === 'held-drop' ? 'Dropped a held save of ' + esc(l.name || 'a player') : 'Reset ' + esc(l.name || 'a player') + (l.self ? ' (their own account)' : '')) + '</b><small>' + esc(l.by) + ' &middot; ' + new Date(l.at).toLocaleString() + (l.act === 'reset' ? ' &middot; ' + (l.sigils ? 'Sigils and purchases wiped too' : 'Sigils and purchases kept') : '') + '</small></span></div>').join('') + '</div>' : '<p class="note">No player resets or server wipes yet.</p>') +
+      '<h3 class="sub">Admin log</h3>' + (adminLog.length ? '<div class="adm-list">' + adminLog.map(l => '<div class="adm-row"><span class="adm-n"><b>' + (l.act === 'wipe' ? 'Server wiped' : l.act === 'market-open' ? 'Opened the Market to every tier' : l.act === 'market-split' ? 'Gave each tier its own Market' : /^restore/.test(l.act) ? 'Restored a save for ' + esc(l.name || 'a player') : l.act === 'held-drop' ? 'Dropped a held save of ' + esc(l.name || 'a player') : 'Reset ' + esc(l.name || 'a player') + (l.self ? ' (their own account)' : '')) + '</b><small>' + esc(l.by) + ' &middot; ' + new Date(l.at).toLocaleString() + (l.act === 'reset' ? ' &middot; ' + (l.sigils ? 'Sigils and purchases wiped too' : 'Sigils and purchases kept') : '') + '</small></span></div>').join('') + '</div>' : '<p class="note">No player resets or server wipes yet.</p>') +
       '<div class="adm-danger"><h3 class="sub">Wipe the server</h3><p class="note">Deletes every cloud save, every hero on the guild board and every market listing and letter. Everyone, signed in or not, starts over from a new game the next time they open Lanternhold. Bans, Sigils, bought looks, Sigil market listings, store links and Grand War links stay in place. This cannot be undone.</p><button class="btn danger" id="adm-wipe">Wipe the server…</button></div>';
   }
   $('tab-admin').addEventListener('input', e => { if (e.target.id === 'adm-q') { adminQ = e.target.value; const pos = e.target.selectionStart; paintAdmin(); const q = $('adm-q'); q.focus(); q.setSelectionRange(pos, pos); } });
   $('tab-admin').addEventListener('click', async e => {
     if (adminBusy) return;
     if (e.target.closest('#adm-re')) { loadAdmin(); return; }
+    const sd = e.target.closest('[data-sdrop]');
+    if (sd) { const id = sd.dataset.sdrop; if (!seasonDrop.delete(id)) seasonDrop.add(id); adminBusy = true; await loadAdminSeason(); adminBusy = false; paintAdmin(); const d = document.querySelector('.adm-season'); if (d) d.open = true; return; }
+    if (e.target.closest('#adm-sgive')) {
+      modal('<div class="center"><h2>Give the Season 1 rewards?</h2><p>' + adminSeason.win.length + ' winners get their title or frame, and ' + adminSeason.emblems + ' heroes get the emblem.' + (adminSeason.drop.length ? ' Left out: ' + adminSeason.drop.map(x => esc(x.name)).join(', ') + '.' : '') + '</p><p>This fixes the boards for good and can only be done once.</p><div class="row"><button class="btn ghost" id="sg-no">Not yet</button><button class="btn" id="sg-yes">Give the rewards</button></div></div>', md => {
+        md.querySelector('#sg-no').onclick = closeModal;
+        md.querySelector('#sg-yes').onclick = async ev => {
+          ev.target.disabled = true; adminBusy = true;
+          try { const r = await adminApi('POST', '/admin/season', { drop: [...seasonDrop] }); closeModal(); toast('crown', 'Season 1 rewards given', r.win + ' winners, ' + r.n + ' players in all. They see it the next time they open the game.', 'feat'); }
+          catch (x) { closeModal(); toast('lock', 'That did not work', x.message + ' Press it again: nobody gets anything twice.', 'warn'); }
+          adminBusy = false; loadAdmin();
+        };
+      });
+      return;
+    }
+    if (e.target.closest('#adm-mkt')) { // takes effect at once for everyone; nothing listed is lost
+      adminBusy = true;
+      try { const r = await adminApi('POST', '/market/list', { open: !adminMkt }); adminMkt = !!r.open; toast('coin', adminMkt ? 'Market open to every tier' : 'Each tier has its own Market again', '', 'feat'); }
+      catch (x) { toast('lock', 'That did not work', x.message, 'warn'); }
+      adminBusy = false; paintAdmin(); return;
+    }
     const lok = e.target.closest('[data-lok]'), lno = e.target.closest('[data-lno]');
     if (lok || lno) {
       adminBusy = true;
@@ -7778,6 +8130,7 @@
     try {
       if (lbView === 'embers') return await loadEmbers(box);
       if (lbView === 'fish') return await loadFishing(box);
+      if (lbView === 'season') return await loadSeason(box);
       const etv = lbView === 'eternal', hcv = lbView === 'hc' || (etv && HCS);
       const r = await fetch(CL.api.replace(/\/$/, '') + '/leaderboard' + (hcv ? '?hc=1' : '')); if (!r.ok) throw 0;
       const top = (await r.json()).top || [], me = S.hero && S.hero.name;
@@ -7805,6 +8158,30 @@
       (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + whoLink(p.name, p.cls, HCS) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf"><b>' + fmt(p.v) + ' Embers</b></span></li>').join('') + '</ol>'
         : '<p class="note">Nobody has earned Embers yet. Rekindle to be the first.</p>') +
       (S.hero ? '<p class="note small">You: ' + fmt(mine) + ' Embers earned.</p>' : '');
+  }
+  // v211 Season boards (John, 1 Jan 2027: "Build the full plan"): GET /season (infra/lambda/season.js). Nothing is wiped:
+  // Season 1 locks at the end of Jan 24 Eastern, and Season 2 counts only what is gained from Feb 1.
+  const SBOARD = [
+    ['run', 'map', 'Deepest run', ['The furthest Riftfall, then the deepest floor in it', 'New floors beaten this season'], [p => (p.np ? 'Riftfall ' + p.np + ', floor ' : 'Floor ') + fmt(p.v), p => fmt(p.v) + ' floors']],
+    ['boss', 'crown', 'Guardian slayers', ['Most guardians defeated', 'Guardians defeated this season'], [p => fmt(p.v), p => fmt(p.v)]],
+    ['em', 'flame', 'Embers', ['Most Embers earned', 'Embers earned this season'], [p => fmt(p.v), p => fmt(p.v)]],
+    ['wb', 'sword', 'World boss', ['Best single assault on a weekend boss', 'Points for your finish each weekend: 10, 8, 6, 5, 4, 3, 2, then 1 for everyone who fought'], [p => fmt(p.v), p => fmt(p.v) + (p.v === 1 ? ' point' : ' points')]],
+  ];
+  async function loadSeason(box) {
+    const r = await fetch(CL.api.replace(/\/$/, '') + '/season'); if (lbView !== 'season') return;
+    if (r.status === 404) { box.innerHTML = '<p class="note">The season boards open soon.</p>'; return; }
+    if (!r.ok) throw r.status;
+    const j = await r.json(), me = S.hero && S.hero.name, day = t => new Date(t - 1).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' });
+    const row = (ic, name, lead, val, sub, body, mine) => '<details class="hofd' + (mine ? ' me' : '') + '"><summary>' + icon(ic) + '<span class="hofn">' + name + '</span><span class="hofl1">' + lead + '</span><span class="hofv">' + val + '</span></summary><small>' + sub + '</small>' + body + '</details>';
+    const list = (ic, name, sub, l, f, hc) => row(ic, name, l[0] ? '<b>' + esc(l[0].name) + '</b>' : '<i class="hofnone">No one yet</i>', l[0] ? f(l[0]) : '', sub,
+      l.length ? '<ol>' + l.map((p, i) => '<li' + (p.name === me && !!hc === HCS ? ' class="me"' : '') + '><span class="hofr">' + (i + 1) + '.</span><b>' + whoLink(p.name, p.cls, !!hc) + '</b>' + (L.CLASSES[p.cls] ? ' ' + classTag(p.cls) : '') + '<em>' + f(p) + '</em></li>').join('') + '</ol>' : '', l.some(p => p.name === me && !!hc === HCS));
+    const set = (x, n) => '<div class="hof">' + SBOARD.map(([k, ic, name, sub, f]) => list(ic, name, sub[n], x[k] || [], f[n])).join('') +
+      (x.cls ? row('shield', 'Best in class', '', Object.keys(x.cls).length + ' of ' + L.HERO_CLASSES.length, 'Highest power level, then gear rating', '<ol>' + L.HERO_CLASSES.map(c => { const b = x.cls[c]; return '<li' + (b && b.name === me && !HCS ? ' class="me"' : '') + '>' + classTag(c) + (b ? '<b>' + whoLink(b.name, c, false) + '</b><em>' + fmt(b.v) + '</em>' : '<i class="hofnone">No one yet</i>') + '</li>'; }).join('') + '</ol>', !HCS && Object.values(x.cls).some(b => b.name === me)) : '') +
+      list('skull', 'Hardcore', n ? 'New floors beaten this season by a Hardcore hero' : 'The deepest Hardcore run', x.hc || [], SBOARD[0][4][n], 1) + '</div>';
+    const prize = '<details class="fold sprize"><summary>What you can win</summary><p class="note">First on a board: the title <b>Champion of the First Incursion</b> and the First Incursion frame.</p><p class="note">Top 3 on a board, and the best of each class: the frame.</p><p class="note">Everyone who beat floor 10: the First Incursion emblem.</p><p class="note">Looks only, and never given again. The boards lock at midnight Eastern, at the end of ' + day(j.one.end) + '. We check the boards before the rewards go out.</p></details>';
+    const one = '<p class="note">' + (j.one.paid ? 'Season 1 is over. These are the final boards, and the rewards are out.' : j.one.locked ? 'Season 1 is over and the boards are locked. Rewards go out once we have checked them.' : 'Season 1 ends ' + day(j.one.end) + '. Nothing is wiped: your hero, gear and gold carry on. Only the race starts over.') + ' Tap a board to open it.</p>' + set(j.one, 0) + prize;
+    box.innerHTML = j.two.on ? '<h3 class="sub">Season 2</h3><p class="note">' + (Date.now() < j.two.end ? 'Runs to ' + day(j.two.end) + '. ' : 'Season 2 is over. ') + 'Everyone started at zero on ' + day(j.two.start + 1) + '. Only what you gain this season counts.</p>' + set(j.two, 1) + '<details class="fold spast"><summary>Season 1 · ' + SEASON.name + '</summary>' + one + '</details>'
+      : (j.one.locked ? '<p class="note"><b>Season 2 boards open ' + day(j.two.start + 1) + ', with everyone at zero.</b></p>' : '') + one;
   }
   // v209 (John, 1 Jan 2027: "a leaderboard / HOF for fishing"): fishing level, heaviest fish, and every Cup so far.
   async function loadFishing(box) {
@@ -7858,7 +8235,7 @@
           t.some(p => p.name === me));
       };
       const cls = L.HERO_CLASSES, cb = j.cls || {};
-      const best = line('shield', 'Best in class', '', cls.filter(c => cb[c]).length + ' of 5',
+      const best = line('shield', 'Best in class', '', cls.filter(c => cb[c]).length + ' of ' + cls.length,
         '<small>Highest power level, then gear rating</small><ol>' + cls.map(c => { const b = cb[c]; return '<li' + (b && b.name === me ? ' class="me"' : '') + '>' + classTag(c) + (b ? '<span class="hofb"><b>' + whoLink(b.name, c, HCS) + '</b><small>power level ' + b.lv + ' · gear rating ' + fmt(b.gr) + '</small></span>' : '<i class="hofnone">No one yet</i>') + '</li>'; }).join('') + '</ol>' +
         (S.hero ? '<small>You: power level ' + L.lvl(S, 'you') + ' · gear rating ' + fmt(L.gearRating(S, 'you')) + '</small>' : ''), cls.some(c => cb[c] && cb[c].name === me));
       box.innerHTML = '<p class="note small">' + (HCS ? '<b class="hcred">Hardcore Hall of Fame.</b> Only Hardcore heroes are listed here. ' : '') + 'Tap a record for the top 3, then a name for their profile. Updates every few minutes.</p><div class="hof">' + recs.slice(0, 2).map(rec).join('') + best + recs.slice(2).map(rec).join('') + '</div>';
@@ -7876,12 +8253,15 @@
   const WAR_URL = 'https://war.born2gamellc.com/';
   const WAR_IMG = DC && !DC.mock ? location.origin + '/lh-war/' : WAR_URL; // inside Discord the art comes through the /lh-war URL mapping
   const WAR_ART = { covenant: WAR_IMG + 'static/alliance-covenant.jpg', radiant: WAR_IMG + 'static/alliance-ascendancy.jpg', tide: WAR_IMG + 'static/alliance-tide.jpg' };
-  const SEASON = { n: 1, name: 'The First Incursion', start: Date.UTC(2026, 10, 1, 5), week1: Date.UTC(2026, 10, 8, 5), surge: Date.UTC(2027, 0, 24, 5), weeks: 12 };
+  // The season ends with Sunday Jan 24 in the store's time zone (05:00 UTC on the 25th): the last finale is played that
+  // afternoon, and John crowns the winner in Discord after it. Until the war site names a winner, nothing here calls one.
+  const SEASON = { n: 1, name: 'The First Incursion', start: Date.UTC(2026, 10, 1, 5), week1: Date.UTC(2026, 10, 8, 5), surge: Date.UTC(2027, 0, 25, 5), weeks: 12 };
+  const seasonCrowned = () => !!(S.warWin && S.warWin.season >= SEASON.n && L.SIDES[S.warWin.side]);
   function paintWarStrip() {
     const now = Date.now(), wk = Math.max(1, Math.min(SEASON.weeks, Math.floor((now - SEASON.week1) / 6048e5) + 1));
     const left = SEASON.surge - now, d = Math.floor(left / 864e5);
     $('ws-season').textContent = 'Season ' + SEASON.n + ' · ' + SEASON.name + ' · week ' + wk + ' of ' + SEASON.weeks;
-    $('ws-surge').textContent = left > 0 ? 'Rift surge in ' + (d > 0 ? d + ' days' : Math.max(1, Math.floor(left / 36e5)) + ' hours') : 'The Rift has surged. Season 2 is coming.';
+    $('ws-surge').textContent = left > 0 ? 'Rift surge in ' + (d > 0 ? d + (d === 1 ? ' day' : ' days') : Math.max(1, Math.floor(left / 36e5)) + ' h') : seasonCrowned() ? L.SIDES[S.warWin.side].name + ' won Season ' + SEASON.n : 'The Rift has surged. The winner is crowned soon.';
   }
   paintWarStrip(); setInterval(paintWarStrip, 60000);
 
@@ -7904,7 +8284,7 @@
     const left = SEASON.surge - Date.now(), d = Math.max(0, Math.floor(left / 864e5));
     box.innerHTML =
       '<section class="wroom-hero"><small>Born 2 Game · The Shattered Reach</small><h3>The Grand War</h3><p>Three alliances fight for the Nexus, sector by sector, at the Born 2 Game store’s tables. Lanternhold is the war’s only online front: the Lantern Deep, a tear of the Nyx Rift sealed under a Covenant hold.</p>' +
-      '<div class="wstats"><div><b>Season ' + SEASON.n + '</b><small>' + SEASON.name + '</small></div><div><b>' + (left > 0 ? d + ' days' : 'Now') + '</b><small>until the Rift surges</small></div><div><b>Act One</b><small>ends with the season</small></div></div>' +
+      '<div class="wstats"><div><b>Season ' + SEASON.n + '</b><small>' + SEASON.name + '</small></div><div><b>' + (left > 0 ? (d ? d + (d === 1 ? ' day' : ' days') : Math.max(1, Math.floor(left / 36e5)) + ' h') : 'Now') + '</b><small>' + (left > 0 ? 'until the Rift surges' : 'the Rift has surged') + '</small></div><div><b>' + (seasonCrowned() ? esc(L.SIDES[S.warWin.side].name) : left > 0 ? 'Jan 24' : 'Soon') + '</b><small>' + (seasonCrowned() ? 'won the season' : 'the winner is crowned') + '</small></div></div>' +
       '<a class="btn small" href="' + WAR_URL + '" target="_blank" rel="noopener">Open the war room ↗</a></section>' +
       '<h3 class="sub">The alliances</h3><div class="wcards">' + ['covenant', 'radiant', 'tide'].map(k => warCard(k, k === mine)).join('') + '</div>' +
       (mine === 'mercy' || mine === 'unsworn' ? '<div class="wcards one">' + warCard(mine, true) + '</div>' : '') +
@@ -7913,11 +8293,11 @@
       '<p><b>The Nexus.</b> At the centre of the Reach, where every swallowed reality is knotted to every other, burns the Nexus. When the Rift surges at the end of each season, the alliance holding the most sectors seizes it and decides the Rift’s fate: sealed, ruled, or torn wider.</p>' +
       '<p><b>The Lantern Deep.</b> One thin tear of the Rift runs under the Hold, and a lantern that has never gone out sits on top of it like a cork. Every alliance believes the Deep is a back door to the Nexus, and the commanders up top have started to listen: they hold it from home between store nights.</p>' +
       '<p><b>The Mercy Corps.</b> In the middle of it all, medics who answer to no banner carry the wounded out of every battle. In the real world the Corps raises food, toys and funds for local charities, and every supply run reinforces an alliance.</p></div>' +
-      '<h3 class="sub">Seasons and acts</h3><ol class="wtime">' +
-      '<li class="now"><b>Season 1 · The First Incursion</b><small>Nov 1, 2026 to Jan 24, 2027. Lanternhold Act One: fifteen regions down to the Lampmother.</small></li>' +
-      '<li><b>Acts Two to Four</b><small>Open Dec 4, 2026. The rest of the Deep, down to floor 400, and an ending for each alliance.</small></li>' +
-      '<li><b>Season 2 · The Expansion</b><small>2027. The war up top moves into its next season.</small></li>' +
-      '<li><b>The Long War</b><small>Every season after. Each new season of the war opens a new act of the Deep.</small></li></ol>';
+      '<h3 class="sub">Seasons</h3><ol class="wtime">' +
+      '<li class="now"><b>Season 1 · The First Incursion</b><small>Nov 1, 2026 to Jan 24, 2027. The alliance holding the most sectors at the end takes the Nexus.</small></li>' +
+      '<li><b>The Lantern Deep</b><small>All four acts are open, down to floor 400, with an ending for each alliance.</small></li>' +
+      '<li><b>Season 2 · The Expansion</b><small>Feb 1 to Apr 25, 2027. The war up top moves into its next season. Nothing is wiped: your heroes and gear carry on, and the season boards in the Codex start from zero.</small></li>' +
+      '<li><b>The Long War</b><small>Every season after. Sectors change hands, and so does the Nexus.</small></li></ol>';
   }
   $('codexseg').addEventListener('click', e => { if (e.target.closest('[data-cx="war"]')) paintWarRoom(); });
   paintWarRoom();
@@ -9374,7 +9754,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'config.js', 'head.js', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'config.js', 'head.js', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'herocard.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'delve.js', 'delveui.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9532,8 +9912,8 @@
     { id: 'next', tag: 'Coming next', name: 'What’s on the way', when: 'Season 1 ends Jan 24, 2027', st: 'now', pic: 'i:map',
       story: 'All four acts are open. Here is what is still coming to the Hold. Tap any line to open it.',
       items: [
-        ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.']],
-        ['lantern', 'Siege of the Hold', 'A weekend event for everyone', ['Warbands storm the Hold and every player defends a gate.', 'If the Hold stands, everyone shares the rewards.']],
+        ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.', 'The season boards lock that night. Winners get a title and a frame, and everyone who beat floor 10 gets an emblem.', 'Nothing is wiped. Season 2 runs February 1 to April 25, and its boards start with everyone at zero.']],
+        ['lantern', 'Siege of the Hold', 'Jan 29 to 31, 2027, then monthly', ['Three warbands storm the Hold and every player can defend a gate.', 'If two gates stand, every defender shares the rewards. The Guide has the rules, under Events.']],
         ['users', 'Company expeditions and traits', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
         ['star', 'Seasonal festivals', 'March, June and October', ['The Thaw in spring, the Midsummer Ember Games and the Harvest of the Bone Orchard.']],
         ['flame', 'The final week', 'Autumn 2027', ['A world boss that lasts the whole week, with every point of damage counting for the striker’s alliance.', 'A Mercy Corps goal for everyone: reach it and every company gets help, whatever the ending.', 'The alliance holding the Nexus decides how the year ends.']],
@@ -9577,6 +9957,7 @@
       ['While you are away', 'i:refresh', 'The game keeps earning when you close it.', [
         'You earn <b>a quarter</b> of your usual gold for up to <b>8 hours</b>. Nothing is lost while you are gone.',
         '<b>Night Watch</b> (Skills, Skill tree) stretches that up to 3 days.',
+        'After 5 minutes away, <b>Welcome back</b> shows what you earned, what is ready and the best next step. Everything on it is already yours, so closing it loses nothing.',
         '<b>Lanternholder</b> adds 4 more hours.']],
       ['Controls', 'i:help', 'Everything works with taps; keys are shortcuts.', [
         '<b>Tap, Space or Enter</b>: strike',
@@ -9591,6 +9972,8 @@
         '<b>Music</b> opens the player: eight original tracks, skip, shuffle, volume and mute.',
         '<b>Notifications</b> keeps your last 120 pop-ups, sorted into tabs, to read again.',
         'The <b>Why we fight</b> opening plays on your first visit. Replay it any time from Settings.',
+        '<b>Home screen</b>: <b>Get the app</b> in the Menu gives the game its own icon and hides the browser bars. On iPhone and iPad sign in first, because the home screen app starts empty.',
+        '<b>Alerts</b>: Settings, <b>Phone app and alerts</b>, can tell you when an expedition is back, an egg is ready, your party has earned all it can while you are away, or an event begins. They start switched off, you need to be signed in, and they stay quiet at night. On iPhone and iPad they work in the home screen app.',
         'Lanternhold is free. Once the game’s costs are covered, the proceeds go to the Mercy Corps giving: children’s hospitals, food pantries and local schools.']],
       ['Hardcore mode', 'i:flame', 'A second save for players who are ready to lose companions and gear. Pick it from Switch save in the Menu or Settings.', [
         'Hardcore is its own run with its own hero. Heroes, gold and gear never move between your Normal and Hardcore saves, and you need to be signed in.',
@@ -9795,6 +10178,7 @@
         'Each job has a 3-piece job set from floor 20 once your hero reaches hero level ' + L.unlockOf('jset').lv + ': <b>2 pieces +40%</b>, <b>3 pieces +100%</b>.']],
       ['Gear loadouts', 'i:gear-armor', 'Save what your whole party wears and put it back on in one tap.', [
         'The <b>Loadouts</b> row is in the Gear tab, Equipped view. <b>Save</b> remembers what everyone wears now; <b>Wear</b> puts it all back on, at camp like any gear change.',
+        'Tap a saved loadout’s name to call it what you like, such as Boss set.',
         'Everyone gets ' + L.LOADOUT_FREE + ' loadout. Lanternholder gets ' + L.LOADOUT_PASS + '.']],
       ['Locking items', 'i:lock', 'Tap an item in your pack and choose Lock to protect it.', [
         'Locked items show a small padlock and are skipped by <b>Mass scrap</b>, auto-selling when your pack is full, and the <b>Loot Goblin</b>.',
@@ -9901,7 +10285,7 @@
         'Spend points under Skills, Stats. A reset costs 50 Sigils.',
         'Some Rare and Epic <b>rings and trinkets</b> add to a stat while your hero wears them: +' + L.HS_PTS.rare + ' on Rare, +' + L.HS_PTS.epic + ' on Epic, up to +' + L.HS_CAP + ' a stat, even past ' + L.STAT_MAX + '. On a companion the stat does nothing.',
         'A stat from gear counts from the next foe after you put it on. It does not change merge risk or wages.',
-        'Equip best goes by damage and health, so lock a piece you wear for its stat. Mass scrap, auto-scrap and mass merge leave these pieces alone.']],
+        'Equip best goes by damage and health, so lock a piece you wear for its stat. Mass scrap, auto-scrap and the Forge leave these pieces alone unless you tick them, and mass merge always does.']],
       ['Skill Web and Kindling', 'i:flare', 'Rekindling earns Kindling, spent on the Skill Web.', [
         'Open it under Skills, Skill tree. One web for every class. Your hero starts on its class’s spot and learns any node next to one it holds. Tap a far node and Learn path buys the cheapest way there.',
         'Each class’s ground has three branches that fork into two paths: small skills, notables, abilities (keys 6 to 9) and keystones. Keystones are big trade-offs and need an Ascended hero.',
@@ -9955,6 +10339,16 @@
         'The <b>Map of the Deep</b> shows every region and lets you travel to floors you have reached. Each region’s dossier lists its <b>possible loot</b> with your real odds per kill, after your drop bonuses.']],
     ] },
     { id: 'events', name: 'Events', icon: 'flare', topics: [
+      ['The Daily Delve', 'i:lantern', 'One short run a day with a borrowed hero, the same for every player. Your own hero level and gear don’t count.', [
+        'Opens at hero level ' + L.unlockOf('delve').lv + '. Find it at the top of Town or in To do. A new Delve opens every day at midnight UTC.',
+        'Everyone gets the same hero, the same eight rooms, the same twist and the same finds. The hero changes class every day.',
+        'You take turns with the foe and can see what it will do next. <b>Strike</b>, <b>Guard</b> to block a heavy blow and rest your skills faster, or use one of three skills.',
+        'Wounds stay with you. After each room you heal a little and take one of three finds. The fourth room holds an elite and the eighth a guardian.',
+        'There is no luck in it: the same moves always end the same way, and every Delve can be cleared.',
+        '<b>Score</b>: 100 points a room, and part of that for the foe that beat you. Clearing all eight adds up to 200 for health left and 2 for every turn under 90.',
+        'It counts once a day, also if you have a Hardcore hero. You can stop and carry on later the same day. Yesterday’s Delve is open for practice.',
+        '<b>Rewards</b>: each room pays ' + L.DELVE_MIN + ' minutes of your own income in gold, and some Dust. All eight pay ' + (8 * L.DELVE_MIN + L.DELVE_ALL) + ' minutes. Your place on the board earns titles, not power.',
+        'Townsfolk fill the board up to eight. They play by the same rules and make room as real players join.']],
       ['World boss weekends', 's:colossus', 'One giant Rift boss every weekend that all signed-in players fight together.', [
         'Opens at hero level ' + L.unlockOf('boss').lv + '. Runs Friday to Sunday (UTC). Tap the purple bar on the stage to join a <b>two-minute assault</b>, once every 15 minutes.',
         'Your damage is real, so a stronger party chips off more. Every assault hurts the shared health bar, but only your <b>best ' + L.WB_BEST + '</b> count toward your rank, Sigils and Mythic roll.',
@@ -9963,6 +10357,16 @@
         'Afterward tap <b>Claim</b>: 3 Sigils for taking part, 1 more per phase broken (up to 5), 5 more for the top three, and a purse of gold.',
         'Each boss guards a four-piece <b>Mythic</b> set, the strongest gear in the game. Drops are rare (under 3% a weekend), so most delvers earn pieces with Rift tokens (' + L.WB_TOKEN_COST + ' each at the Rift Gate) and upgrade them with boss shards.',
         'The board also shows each delver’s <b>personal best</b> assault, which never resets.']],
+      ['Siege of the Hold', 's:skeleton,eel,beetle', 'One weekend a month, three warbands storm the town and every player helps hold the gates.', [
+        'Opens at hero level ' + L.unlockOf('siege').lv + '. The last full weekend of each month, Friday to Sunday (UTC), beside the world boss. Open it from <b>To do</b> or the red bar over the town map.',
+        'Six waves land, one every 12 hours. Pick a gate and fight for <b>two minutes</b>, up to <b>' + L.SG_PER + ' times a wave</b>. Ten ranks of raiders come, and each is worth 10 points.',
+        '<b>Fair at any floor.</b> Raiders are sized to your own party, so a new player can score as much as a veteran. Auto skills, tapping and the right class raise your score.',
+        L.SG_GATES.map(g => '<b>' + g.name + '</b>: ' + g.band + ', weak to ' + L.CLASSES[g.weak].name + 's').join('. ') + '. Each party member of that class adds ' + L.SG_RIGHT * 100 + '% to your party’s damage there, up to ' + L.SG_RIGHT * L.SG_RIGHT_MAX * 100 + '%.',
+        '<b>The walls.</b> A gate that gets less defense than it needs loses that share of its wall. Extra defense mends a little. At 0% the gate falls for good, and its defenders move to the others. Townsfolk help at every gate but can’t hold one alone.',
+        'How much a gate needs depends on how many players fought in the wave before, so joining always helps.',
+        '<b>The Hold stands</b> if two gates are up after the sixth wave. Defend ' + L.SG_NEED + ' times for 3 Sigils and an hour of your gold income, win or lose. If the Hold stands you get 5 more Sigils and another hour, and 2 more Sigils if all three gates do.',
+        'Fight in all six waves to earn the title <b>Gatekeeper</b>, for looks only.',
+        'A beaten party keeps its points and its gear. Hardcore heroes can join, and nobody dies at the gates. Sigils are paid once per account.']],
       ['The Christmas Road', 'i:star', 'A rift led to a snowy world from Dec 24 to 28, 2026 (Eastern time). The road is closed now, and what you earned is yours to keep.', [
         'The candy cane stall takes your last canes through Dec 31, 2026 (Eastern time). Open it from To do.',
         '<b>Christmas wear</b> goes over any outfit and gear, on any companion, and never changes stats. Tap <b>Christmas wear</b> beside a hero in the Gear tab.',
@@ -9987,7 +10391,8 @@
         'Monsters get tougher with each tier and the deeper you go. Compared with a first playthrough, Riftfall 1 health is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 1 }, f)) + '</b> on floor ' + f).join(', ') + '; Riftfall 3 is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 3 }, f)) + '</b>').join(', ') + '. Damage grows more slowly. They drop more gold, and training costs more. From Riftfall ' + L.NP_TDUST_TIER + ', Healers, Mages, Necromancers and Bards past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
         '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics (half of your raises stay), companions, hires and the story.',
         '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets and pet gear, fishing and cooking, forge recipes, parts and satchels, your profile, journal lore, feats, titles, Ember Ring gear and rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
-        'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
+        'Trading opens 24 hours after you start. Listings, offers and unclaimed mail are cleared. Gear from an earlier tier can not be worn, so the Market only shows gear from your tier and later ones. Mail stays within your tier.',
+        'Heroes on earlier tiers can buy your gear, for up to <b>' + L.MKT_CAP_H + ' hours</b> of your own income a day in total. Boss shards and Sigils sold to any other tier count toward the same total. Your own tier has no limit.',
         'From Riftfall ' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(Riftfall\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.',
         'From Riftfall ' + L.HAZ_NP + ', <b>hazard rooms</b> come more often and hit harder, and more so with every tier: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors and ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder at Riftfall ' + L.HAZ_NP + ', up to ' + Math.round(L.hazChance(L.NP_MAX) * 100) + '% of floors and ' + Math.round((L.hazHit(L.NP_MAX) - 1) * 100) + '% harder at Riftfall ' + L.NP_MAX + '.',
         '<b>What each tier adds</b>: marks from Riftfall ' + L.NP_MARK_TIER + ', night raids on the Hold from Riftfall ' + L.RAID_FROM + ', worse hazard rooms and hunger for a party with no meal from Riftfall ' + L.HAZ_NP + ', guardians with a beast from Riftfall ' + L.GB_NP + ', and rough water for fishing from Riftfall ' + L.ROUGH_NP + '. Hazard rooms, Night raids, Fishing and The Hatchery have the details.']],
@@ -10013,7 +10418,7 @@
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
         'Buy packs with <b>Get Sigils</b> (Menu, or the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
         '<b>Gift Lanternholder</b>: open another player’s profile from the Players Guild and give them 30 days for 500 Sigils.',
-        'Sigils can also be sold to other players for gold on the Sigil exchange in the Market, or bought there with gold.',
+        'Sigils can also be sold to other players for gold on the Sigil exchange in the Market, or bought there with gold. Heroes on other Riftfall tiers can pay you up to <b>' + L.MKT_CAP_H + ' hours</b> of your own income a day.',
         'Every pack bought lights a <b>Lantern Surge</b> for all players: +25% gold and XP. Tick the shout-out box and your hero’s name shows with it.']],
       ['The Wardrobe', 'i:star', 'Outfits, lanterns and war banners, looks only.', [
         'Open it from the <b>Wardrobe</b> button in the Gear tab, from your portrait, or from the Quartermaster.',
@@ -10047,6 +10452,7 @@
       ['Your profile', 'i:user', 'Your hero sheet, and the card other players see.', [
         'Tap your portrait. <b>My hero</b> shows power level, steady damage, health and deepest floor up top, with sections you can fold open.',
         '<b>Public profile</b> lets you choose what other players see, with a live preview. Name, class, power level and looks always show.',
+        '<b>Share my hero</b> makes a picture of your hero, pet and best gear to save or post, with a link to the game. It leaves out whatever your public profile hides.',
         '<b>Customize profile</b>: frame, title, color, banner, emblems and a bio.']],
       ['Chat', 'i:chat', 'Global, Trade, Party and Banner channels.', [
         'Press <b>Chat</b> to open the window, and the dash to tuck it away again. A bubble on the button counts unread messages.',
@@ -10055,6 +10461,7 @@
         'Ctrl+click an item to link it. Tap a name to view their profile, whisper, mute or report. No links, and be kind.']],
       ['Trading Post', 'i:bag', 'Buy and sell gear for gold, or mail it to a player.', [
         'Open <b>Town</b>, <b>Market</b>. It opens for signed-in players.', '<b>Sell</b>: tap an item in Gear, choose <b>Sell on market</b>. Listings last a week.',
+        'One Market serves every Riftfall tier (Hardcore has its own). Gear you can wear now comes first.',
         '<b>Mail</b>: send to someone you recruited or chatted with, as a gift or for a price.',
         'Gold and gear have no real-money value.']],
       ['The Ember Ring (PvP)', 'i:duel', 'Outfit a team of three with Ring gear and fight other players and NPC teams. Opens at hero level ' + L.unlockOf('ring').lv + ' and stays open through a Riftfall.', [
@@ -10076,7 +10483,9 @@
         'A run starts 4 stages below your best of the week. Stages pay the first time you clear them each week, and stages 5, 10, 15 and 20 give a blueprint.',
         'Everyone climbs the same teams. The board shows the highest stage of the week and starts over every Monday.']],
       ['Leaderboards and Hall of Fame', 'i:crown', 'Where the standings live: Codex, Leaderboard.', [
-        'Five boards: <b>Deepest</b> floor, <b>Hardcore</b>, <b>Eternal</b> (crystal depth), <b>Embers</b> (top 10 by Embers earned, all time) and the <b>Hall of Fame</b>.',
+        'The <b>Season</b> board is the race of the Grand War season: deepest run, guardians, Embers and world boss, plus the best of each class.',
+        'When a season ends, <b>nothing is wiped</b>. Heroes, gear, gold and Embers carry on. The season boards lock, winners get a title and a frame, and the next season’s boards start from zero.',
+        'Six all-time boards: <b>Deepest</b> floor, <b>Hardcore</b>, <b>Eternal</b> (crystal depth), <b>Embers</b> (top 10 by Embers earned), <b>Fishing</b> and the <b>Hall of Fame</b>.',
         'The Hall of Fame holds records: fastest to Riftfall 1, net worth, the best of each class by power level and gear rating, guardian slayers and more. On the feats board, a tie goes to whoever reached that count first.',
         'Spending Embers or starting a Riftfall never lowers your place on the Embers board.',
         'The Ember Ring has its own standings under PvP, and each world boss weekend has its own board in the world boss window.']],
@@ -10154,7 +10563,7 @@
   // ---------- Full screen (John, 24 Nov 2026): the whole game fills the screen, no browser bars. Esc leaves. ----------
   const FS_IN = 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', FS_OUT = 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5';
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const fsOk = () => !DC && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); // inside Discord, its own full-screen button is the one to use
   function toggleFull() {
     const d = document.documentElement;
     try {
@@ -10190,6 +10599,24 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 211, date: 'January 2027', title: 'The Daily Delve, the Siege and the end of Season 1', items: [
+      'New in Town from hero level ' + L.unlockOf('delve').lv + ': the Daily Delve. One short run a day with a borrowed hero, the same for every player.',
+      'Every room pays gold and Dust, the best scores are on the day’s board, and there are three new titles.',
+      'New every month: the Siege of the Hold, first on January 29 to 31. Pick a gate and hold it for two minutes, up to three times a wave.',
+      'If two of the three gates stand after six waves, every defender gets Sigils and gold.',
+      'New Season board in Codex, Leaderboard. Season 1 locks at the end of January 24: winners get a title and a frame, and everyone who beat floor 10 gets an emblem.',
+      'Nothing is wiped. Season 2 runs February 1 to April 25, and its boards start from zero.',
+      'Welcome back is now one page: what you earned while away, what is ready and the best next step.',
+      'Share my hero: a picture of your hero, pet and best gear to save, copy or post. Tap your portrait to find it.',
+      'Put Lanternhold on your home screen: Menu, Get the app.',
+      'Turn on alerts in Settings to hear when an expedition is back, an egg is ready or an event begins.',
+      'One Market for every Riftfall tier: buy gear from heroes further along. Gear, boss shards and Sigils can earn a seller up to 4 hours of their own income a day from other tiers.',
+      'Tap a saved loadout’s name in the Gear tab to rename it.',
+      'Mass scrap, auto-scrap and the Forge can now take gear with a hero stat. Tick it to turn it on.',
+      'The Notice Board now lists expeditions that are back.',
+      'Forge satchels can no longer be sold, so a rare one can’t be lost by mistake.',
+      'Playing in Discord now shows your floor and hero to your friends there.',
+    ] },
     { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [
       'Some Rare and Epic rings and trinkets you find now add to a hero stat, like +4 Luck.',
       'They only work on your own hero, up to +' + L.HS_CAP + ' a stat, and count from the next foe after you put them on.',
@@ -10803,6 +11230,10 @@
     // v140: the server checks payments against the gold it trusts this hero to have (the last save it accepted)
     if (c === 'gold' || (e && e.status === 402)) return 'The server could not confirm that much gold yet. Let your game sync for a minute, then try again.';
     // NP+ (v122): the 24 h trade lock after a new playthrough, and mail only between heroes of the same tier
+    // the open Market (1 Jan 2027): sales to an earlier tier have a daily gold cap, and an admin can close it
+    if (c === 'cap' || c === 'busy') return c === 'cap' ? 'That seller has sold as much to other tiers as they can today. Try again after midnight UTC.' : 'Someone else bought from this seller just now. Try again.';
+    if (c === 'tier') return 'That piece is only for sale on its own Riftfall tier now.';
+    if (c === 'ilvl') return 'That piece is from deeper than your hero could have found it, so you can’t sell it yet.';
     if (c === 'lock') return 'Trading opens 24 hours after you start a Riftfall' + (S.npAt ? ' (at ' + new Date(S.npAt + L.NP_LOCK).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ')' : '') + '.';
     if (what === 'send' && e && e.status === 409) return 'Mail only goes between heroes on the same Riftfall tier, and not in the first 24 hours after either of you starts one.';
     if (what === 'send' && e && e.status === 404) return 'That player could not be found. They may need to sign in again.';
@@ -10821,9 +11252,16 @@
   }
   function afterTrade() { save(); try { pushCloud(true); } catch (e) {} updateGear(true); updateSeats(true); }
 
+  // Boss shards and Sigils sell to every tier; other tiers can pay a seller only so much a day (opencap.js, one total with gear).
+  const capNote = r => r && r.cap != null ? '<p class="note small capnote">Heroes on other Riftfall tiers can pay you <b>' + fmt(Math.max(0, r.cap - (r.used || 0))) + '</b> more gold today. Your own tier has no limit.</p>' : '';
+  const capHid = r => r && r.hid ? '<p class="note small caphid">' + r.hid + ' more ' + (r.hid === 1 ? 'is' : 'are') + ' only open to the seller’s own tier today.</p>' : '';
+  const capTag = (r, l) => r && r.cap != null && l.price > r.cap ? ' &middot; your tier only' : '';
+  // What heroes on earlier tiers can still pay this hero today (infra/lambda/opencap.js), or null while that is switched off.
+  const capInfo = r => r.open && L.npPlus(S) ? { cap: r.cap || 0, left: Math.max(0, (r.cap || 0) - (r.used || 0)) } : null;
+  const canUseNow = it => { const id = marketOwner(it); return !!id && L.canWear(S, id, it); };
   async function loadMarket() {
     trade.list = null; trade.msg = 'Opening the stalls…'; paintTrade();
-    try { const r = await chatCall('GET', '/market?' + (trade.mine ? 'mine=1' : 'cls=' + trade.cls)); if (r.hs) hsTrade = true; trade.list = (r.listings || []).filter(l => trade.mine || !(l.at < L.ECON_AT)).map(l => Object.assign(l, { price: nowGold(l.price, l.at) })); trade.me = r.me; trade.msg = ''; if (!trade.mine && trade.list.some(l => l.seller && l.seller !== r.me)) S.mktSeen = { np: L.npTier(S), hc: S.hc ? 1 : 0, at: Date.now() }; }
+    try { const r = await chatCall('GET', '/market?' + (trade.mine ? 'mine=1' : 'all=1&cls=' + trade.cls)); if (r.hs) hsTrade = true; trade.open = !!r.open; if (trade.mine) trade.cap = capInfo(r); trade.list = (r.listings || []).filter(l => trade.mine || !(l.at < L.ECON_AT)).map(l => Object.assign(l, { price: nowGold(l.price, l.at) })); trade.me = r.me; trade.msg = ''; if (!trade.mine) { const peer = trade.list.some(l => l.seller && l.seller !== r.me); if (peer || r.open) S.mktSeen = { np: L.npTier(S), hc: S.hc ? 1 : 0, at: Date.now(), no: peer ? undefined : 1 }; } }
     catch (e) { trade.msg = tradeErr(e); }
     paintTrade();
   }
@@ -10843,10 +11281,10 @@
       const per = l => l.price / l.n, pf = v => v >= 100 ? fmt(Math.round(v)) : (Math.round(v * 10) / 10).toLocaleString();
       const others = x.listings.filter(l => l.seller !== x.me);
       h += '<h3 class="sub">For sale</h3>' + (others.length ? '<div class="tlist">' + others.map(l => '<div class="trow"><div class="tile sigtile">' + sigil + '</div><div class="tinfo"><b>' + l.n.toLocaleString() + ' ' + TOKEN + '</b><small>From ' + esc(l.name) + ' &middot; ' + pf(per(l)) + ' gold each</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span><button class="btn small" data-sbuy="' + l.id + '"' + (l.price > S.gold ? ' disabled title="Not enough gold"' : '') + '>Buy</button></div></div>').join('') + '</div>'
-        : '<div class="mkempty">' + sigil + '<b>No Sigils for sale right now</b><small>Check back later, or sell some of your own below.</small></div>');
+        : '<div class="mkempty">' + sigil + '<b>No Sigils for sale right now</b><small>Check back later, or sell some of your own below.</small></div>') + capHid(x);
       h += '<h3 class="sub">Sell Sigils</h3><div class="sigform"><label>Sigils<input id="s-n" type="number" min="1" step="1" value="100"></label><label>Total price in gold<input id="s-p" type="number" min="1" step="1" placeholder="' + (others[0] ? Math.round(per(others[0]) * 100) : 100) + '"></label><button class="btn small" id="s-list">List for sale</button></div>' +
-        '<p class="note small">Your Sigils are held while they are listed. Take a listing down any time to get them back. When they sell, the gold arrives in your mailbox.' + (others[0] ? ' The cheapest listing right now is ' + pf(per(others[0])) + ' gold per Sigil.' : '') + '</p>';
-      if (x.mine.length) h += '<h3 class="sub">Your listings</h3><div class="tlist">' + x.mine.map(l => '<div class="trow"><div class="tile sigtile">' + sigil + '</div><div class="tinfo"><b>' + l.n.toLocaleString() + ' ' + TOKEN + '</b><small>' + pf(per(l)) + ' gold each</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span><button class="btn ghost small" data-scancel="' + l.id + '">Take down</button></div></div>').join('') + '</div>';
+        '<p class="note small">Your Sigils are held while they are listed. Take a listing down any time to get them back. When they sell, the gold arrives in your mailbox.' + (others[0] ? ' The cheapest listing right now is ' + pf(per(others[0])) + ' gold per Sigil.' : '') + '</p>' + capNote(x);
+      if (x.mine.length) h += '<h3 class="sub">Your listings</h3><div class="tlist">' + x.mine.map(l => '<div class="trow"><div class="tile sigtile">' + sigil + '</div><div class="tinfo"><b>' + l.n.toLocaleString() + ' ' + TOKEN + '</b><small>' + pf(per(l)) + ' gold each' + capTag(x, l) + '</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span><button class="btn ghost small" data-scancel="' + l.id + '">Take down</button></div></div>').join('') + '</div>';
     }
     return h + '</div>';
   }
@@ -10854,7 +11292,7 @@
   // They upgrade that boss's Legendary set and trade here for gold. Listed shards leave your stash until sold or taken down.
   async function loadShards() {
     trade.sh = null; trade.msg = 'Opening the shard stall…'; paintTrade();
-    try { const [a, m] = await Promise.all([chatCall('GET', '/shards'), chatCall('GET', '/shards?mine=1')]); trade.sh = { me: a.me, l: a.l || [], mine: m.l || [] }; trade.msg = ''; }
+    try { const [a, m] = await Promise.all([chatCall('GET', '/shards'), chatCall('GET', '/shards?mine=1')]); trade.sh = { me: a.me, l: a.l || [], mine: m.l || [], hid: a.hid, cap: m.cap, used: m.used }; trade.msg = ''; }
     catch (e) { trade.msg = e && e.status === 404 ? 'The shard stall opens soon.' : tradeErr(e); }
     paintTrade();
   }
@@ -10866,11 +11304,11 @@
     if (trade.msg) h += '<p class="note">' + esc(trade.msg) + '</p>';
     const x = trade.sh; if (!x) return h + '</div>';
     const others = x.l.filter(l => l.seller !== x.me).sort((a, b) => a.price / a.n - b.price / b.n);
-    const row = (l, act) => '<div class="trow">' + shTile(l.k) + '<div class="tinfo"><b>' + shName(l.k, l.n) + '</b><small>' + (act === 'buy' ? 'From ' + esc(l.name) + ' &middot; ' : '') + fmt(Math.round(l.price / l.n)) + ' gold each</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span>' +
+    const row = (l, act) => '<div class="trow">' + shTile(l.k) + '<div class="tinfo"><b>' + shName(l.k, l.n) + '</b><small>' + (act === 'buy' ? 'From ' + esc(l.name) + ' &middot; ' : '') + fmt(Math.round(l.price / l.n)) + ' gold each' + (act === 'buy' ? '' : capTag(x, l)) + '</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span>' +
       (act === 'buy' ? '<button class="btn small" data-hbuy="' + l.id + '"' + (l.price > S.gold ? ' disabled title="Not enough gold"' : '') + '>Buy</button>' : '<button class="btn ghost small" data-hcancel="' + l.id + '">Take down</button>') + '</div></div>';
-    h += '<h3 class="sub">For sale</h3>' + (others.length ? '<div class="tlist">' + others.map(l => row(l, 'buy')).join('') + '</div>' : '<div class="mkempty">' + icon('relic') + '<b>No shards for sale right now</b><small>Check back after the next world boss.</small></div>');
+    h += '<h3 class="sub">For sale</h3>' + (others.length ? '<div class="tlist">' + others.map(l => row(l, 'buy')).join('') + '</div>' : '<div class="mkempty">' + icon('relic') + '<b>No shards for sale right now</b><small>Check back after the next world boss.</small></div>') + capHid(x);
     h += '<h3 class="sub">Sell shards</h3><div class="sigform"><label>Boss<select id="h-k">' + L.WB_SETS.slice(0, L.WB_BOSSES).map((b, k) => '<option value="' + k + '">' + b.word + ' (' + (have[k] || 0) + ')</option>').join('') + '</select></label><label>Shards<input id="h-n" type="number" min="1" max="99" step="1" value="1"></label><label>Total price in gold<input id="h-p" type="number" min="1" step="1"></label><button class="btn" id="h-list">List</button></div>' +
-      '<p class="note small">Your shards are held while they are listed. When they sell, the gold arrives in your mailbox.</p>';
+      '<p class="note small">Your shards are held while they are listed. When they sell, the gold arrives in your mailbox.</p>' + capNote(x);
     if (x.mine.length) h += '<h3 class="sub">Your listings</h3><div class="tlist">' + x.mine.map(l => row(l, 'mine')).join('') + '</div>';
     return h + '</div>';
   }
@@ -10908,12 +11346,14 @@
     if (trade.slot !== 'all') list = list.filter(l => l.item.slot === trade.slot);
     if (trade.rar !== 'all') list = list.filter(l => rarRank(l.item.rar) >= rarRank(trade.rar));
     const by = { cheap: (a, b) => a.price - b.price, new: (a, b) => b.at - a.at, power: (a, b) => L.itemScore(b.item) - L.itemScore(a.item), level: (a, b) => a.item.ilvl - b.item.ilvl };
-    return list.slice().sort(by[trade.sort] || by.cheap);
+    const fn = by[trade.sort] || by.cheap, ok = new Map(list.map(l => [l, trade.mine || canUseNow(l.item) ? 0 : 1]));
+    return list.slice().sort((a, b) => ok.get(a) - ok.get(b) || fn(a, b)); // what someone here can wear today comes first
   }
   // How a listed item compares with what your best-fitting character of that class wears now.
   function marketOwner(it) { const ids = S.unlocked.filter(id => { const m = L.memberById(id); return m && !m.guest && L.usable(m.cls, it); }); return ids.includes('you') ? 'you' : ids[0] || null; }
   function marketCmp(it) {
     const id = marketOwner(it); if (!id) return '';
+    if (!L.canWear(S, id, it)) return '<span class="cmp down">' + (L.npOld(S, it) ? 'Earlier tier' : 'Can’t wear yet') + '</span>';
     const d = Math.round((L.itemScore(it) - L.replaces(S, id, it).reduce((a, x) => a + L.itemScore(x), 0)) * 100);
     return d > 0 ? '<span class="cmp up">&#9650; ' + d + '%</span>' : d < 0 ? '<span class="cmp down">&#9660; ' + (-d) + '%</span>' : '<span class="cmp eq">Same</span>';
   }
@@ -10931,13 +11371,14 @@
       const sel = (id, opts, v) => '<select id="' + id + '">' + opts.map(([k, t]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
       h += '<div class="mkfilters">' + sel('tf-slot', SLOT_FILTER, trade.slot) + sel('tf-rar', RAR_FILTER, trade.rar) + sel('tf-sort', [['cheap', 'Cheapest first'], ['new', 'Newest first'], ['power', 'Strongest first'], ['level', 'Lowest power level first']], trade.sort) + '</div>';
       if (trade.msg) h += '<p class="note">' + esc(trade.msg) + '</p>';
+      if (trade.list && trade.mine && trade.cap) h += '<p class="note small" id="t-cap">Heroes on earlier tiers can pay you <b>' + fmt(trade.cap.left) + '</b> more gold today. Your own tier has no limit.</p>';
       if (trade.list) {
         const list = shownListings();
         h += list.length ? '<div class="mkgrid">' + list.map(l => {
           const it = l.item, mine = trade.mine || l.seller === trade.me, rar = L.RARITY.find(r => r.id === it.rar);
           return '<button class="mkcard r-' + it.rar + '" data-tview="' + l.id + '">' + tradeTile(it) +
             '<span class="mkname r-' + it.rar + '">' + tradeName(it) + '</span>' +
-            '<span class="mkmeta">' + rar.name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' &middot; power level ' + L.reqLevel(it) + '</span>' +
+            '<span class="mkmeta">' + rar.name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' &middot; power level ' + L.reqLevel(it) + (l.tier ? ' &middot; Riftfall ' + l.tier + ' seller' : '') + (trade.mine && trade.cap && l.price > (l.cap || 0) ? ' &middot; your tier only' : '') + '</span>' +
             '<span class="mkfoot"><span class="price">' + icon('coin') + fmt(l.price) + '</span>' + (mine ? '<span class="mkmine">Yours</span>' : marketCmp(it)) + '</span></button>';
         }).join('') + '</div>' : '<div class="mkempty">' + icon('bag') + '<b>' + (trade.mine ? 'Nothing for sale yet' : 'No matching ' + L.CLASSES[trade.cls].name.toLowerCase() + ' gear') + '</b><small>' + (trade.mine ? 'Tap an item in your Gear tab and choose Sell to list it here.' : (trade.list.length ? 'Try a wider filter.' : 'Check back later, or list something of your own.')) + '</small></div>';
       }
@@ -10959,7 +11400,7 @@
         if (mb.outbox.length) h += '<h3 class="sub">Waiting for an answer</h3><div class="tlist">' + mb.outbox.map(l => '<div class="trow">' + tradeTile(l.item) + '<div class="tinfo"><b class="r-' + l.item.rar + '">' + tradeName(l.item) + '</b><small>To ' + esc(l.toName) + (l.price ? ' for ' + fmt(l.price) + ' gold' : ' as a gift') + '</small></div><div class="tact"><button class="btn ghost small" data-trecall="' + l.id + '">Take back</button></div></div>').join('') + '</div>';
       }
     }
-    h += '<p class="note small mknote">To sell or send gear, tap it in your Gear tab. Gold and gear are in-game only and have no real-money value.</p>';
+    h += '<p class="note small mknote">' + (trade.view === 'market' && trade.open && L.npPlus(S) && !trade.mine ? 'You see gear from Riftfall ' + L.npTier(S) + ' and up. Earlier gear can’t be worn here. ' : '') + 'To sell or send gear, tap it in your Gear tab. Gold and gear are in-game only and have no real-money value.</p>';
     box.innerHTML = h;
   }
   // A listing up close: stats, how it compares, and Buy.
@@ -10980,7 +11421,7 @@
       hsBlock(it, null) + (it.aff ? '<div class="iaff">' + icon('flame') + '<span><b>+' + Math.round(it.aff.v * (1 + 0.1 * it.up) * 100) + '% ' + (L.JOBS.find(j => j.id === it.aff.j) || {}).name + ' job</b><small>Counts while the wearer works that job at the campfire.</small></span></div>' : '') +
       (js ? '<div class="iset"><b>' + js.name + '</b><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% job output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% job output</small></div>' : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small></div>' : '') +
-      '<div class="mkseller"><span>' + (mine ? 'Your listing' : 'Sold by <b>' + esc(l.name) + '</b>') + '</span><span class="price big">' + icon('coin') + fmt(l.price) + '</span></div>' +
+      '<div class="mkseller"><span>' + (mine ? 'Your listing' : 'Sold by <b>' + esc(l.name) + '</b>' + (l.tier ? ', Riftfall ' + l.tier : '')) + '</span><span class="price big">' + icon('coin') + fmt(l.price) + '</span></div>' +
       '<div class="iacts">' + (mine ? '<button class="btn ghost" id="l-down">Take it down</button>' : '<button class="btn" id="l-buy"' + (l.price > S.gold ? ' disabled' : '') + '>' + (l.price > S.gold ? 'Not enough gold' : 'Buy for ' + fmt(l.price) + ' gold') + '</button>') + '<button class="btn ghost" id="l-close">Back to market</button></div></div>', md => {
         md.querySelector('#l-x').onclick = closeModal; md.querySelector('#l-close').onclick = closeModal;
         const b = md.querySelector('#l-buy'); if (b) b.onclick = () => { closeModal(); doBuy(l.id); };
@@ -10991,7 +11432,7 @@
     const l = trade.list.find(x => x.id === id); if (!l) return;
     if (bagFull()) { toast('bag', 'Your pack is full', 'Salvage something first.', 'warn'); return; }
     if (l.price > S.gold) return;
-    const r = await chatCall('POST', '/market/buy', { id: l.id, cls: l.cls, name: S.hero.name });
+    const r = await chatCall('POST', '/market/buy', { id: l.id, cls: l.cls, t: l.tier, name: S.hero.name });
     S.gold -= r.price; S.bag.push(fromServer(r.item)); L.qEv(S, 'mbuy', { g: r.price, top: Math.max(r.price, ...trade.list.map(x => x.price || 0)) }); afterTrade(); sfx.coin();
     toast('bag', 'Bought ' + L.gearName(L.normItem(r.item)), 'It is in your pack now.', 'feat'); loadMarket();
   });
@@ -11089,10 +11530,15 @@
     const sug = Math.max(10, Math.round(L.salvageValue(it) * 3));
     modal('<div class="itemhead r-' + it.rar + '">' + tradeTile(it) + '<div><h2>Sell ' + tradeName(it) + '</h2><small>' + tradeSub(it) + '</small></div></div>' +
       '<p>Set a price in gold. Other players can buy it for a week. If nobody does, take it down from the market to get it back.' + (L.npPlus(S) ? ' On the Riftfall market a 5% fee is taken from the gold when it sells.' : '') + '</p>' +
-      '<label class="field">Price<input id="t-price" type="number" min="1" step="1" inputmode="numeric" value="' + sug + '"></label><small class="note">Salvage value is ' + fmt(L.salvageValue(it)) + ' gold.</small>' +
+      '<label class="field">Price<input id="t-price" type="number" min="1" step="1" inputmode="numeric" value="' + sug + '"></label><small class="note">Salvage value is ' + fmt(L.salvageValue(it)) + ' gold.</small><p class="note" id="t-reach" hidden></p>' +
       (L.wearer(S, uid) ? '<p class="note">' + esc(L.memberById(L.wearer(S, uid)).name) + ' will take it off.</p>' : '') +
       '<div class="row"><button class="btn" id="t-sell">List for sale</button><button class="btn ghost" id="t-cancel">Cancel</button></div>', md => {
         md.querySelector('#t-cancel').onclick = () => itemModal(uid);
+        if (L.npPlus(S)) chatCall('GET', '/market?mine=1').then(r => { // who can buy it at this price
+          const c = capInfo(r), el = md.querySelector('#t-reach'), inp = md.querySelector('#t-price'); if (!c || !el || !inp) return;
+          const say = () => { const p = Math.floor(+inp.value) || 0; el.hidden = false; el.innerHTML = !c.cap ? 'Only your own tier can buy it until your hero has played here a little longer.' : p <= c.cap ? 'Heroes on earlier tiers can buy it too' + (p > c.left ? ', from midnight UTC.' : '.') : 'Only your own tier can buy it at this price. Up to <b>' + fmt(c.cap) + '</b> gold, earlier tiers can too.'; };
+          inp.addEventListener('input', say); say();
+        }).catch(() => {});
         md.querySelector('#t-sell').onclick = () => tradeAct(async () => {
           const price = Math.floor(+md.querySelector('#t-price').value);
           if (!(price >= 1)) { md.querySelector('#t-price').focus(); return; }
@@ -11207,7 +11653,8 @@
   function paintBoss() {
     const el = $('wbbar'), x = wbState(), inA = S.wb && S.wb.until > x.now;
     let h = '';
-    if (inA) h = icon('skull') + '<span><b>Assault on ' + esc(S.wb.name) + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · your damage <b>' + wbNum(S.wb.score, S.wb.old) + '</b></span><em>Escape</em>';
+    if (inA && L.sgOn(S)) h = icon('shield') + '<i class="cb">' + L.sgPts(S.wb) + '</i><span><b>Defending ' + L.SG_GATES[S.wb.sg].name + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · <b>' + L.sgPts(S.wb) + '</b> points</span><em>Leave</em>';
+    else if (inA) h = icon('skull') + '<span><b>Assault on ' + esc(S.wb.name) + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · your damage <b>' + wbNum(S.wb.score, S.wb.old) + '</b></span><em>Escape</em>';
     else if (x.claim) h = icon('crown') + '<span><b>The world boss has fallen back.</b> Your reward is waiting.</span><em>Claim</em>';
     else if (x.live) {
       const ph = L.wbPhase(x.total, x.w.id);
@@ -11262,7 +11709,9 @@
   // v143 (John, 27 Nov 2026): world bosses can kill, so the party can always get out. The damage dealt still counts.
   function escapeBoss() {
     if (!S.wb || S.wb.gob) return;
-    const dn = S.party.filter(id => id && S.down[id]).length;
+    const dn = S.party.filter(id => id && S.down[id]).length, sgd = L.sgOn(S);
+    if (sgd) { modal('<div class="center"><h2 class="hch">' + icon('shield') + 'Leave the gate?</h2><p>You keep the ' + L.sgPts(S.wb) + ' points you have so far' + (L.sgPts(S.wb) < L.SG_MIN ? ', but a defense only counts once you beat the first rank' : ', and this counts as one of your ' + L.SG_PER + ' defenses this wave') + '.</p></div><div class="row" style="justify-content:center"><button class="btn ghost" id="es-no">Keep fighting</button><button class="btn" id="es-go">Leave</button></div>', md => {
+      md.querySelector('#es-no').onclick = closeModal; md.querySelector('#es-go').onclick = () => { closeModal(); if (L.sgOn(S) && L.fleeAssault(S, events)) { save(); paintBoss(); } }; }); return; }
     modal('<div class="center"><h2 class="hch">' + icon('skull') + 'Escape the assault?</h2><p>Your party pulls back from ' + esc(S.wb.name) + '. The damage you dealt still counts' + (HCS ? (dn ? ', and your healer can still raise anyone who is down before time runs out' : '') + '. In Hardcore, staying until the whole party falls loses everything they wear.' : '.') + '</p></div>' +
       '<div class="row" style="justify-content:center"><button class="btn ghost" id="es-no">Keep fighting</button><button class="btn" id="es-go">Escape</button></div>', md => {
         md.querySelector('#es-no').onclick = closeModal;
@@ -11371,6 +11820,123 @@
   setTimeout(() => loadBoss().then(paintBoss), 3000);
   setInterval(() => { if (!document.hidden) loadBoss().then(paintBoss); }, 120000);
   setInterval(paintBoss, 1000);
+  // ---------- Siege of the Hold (John, 1 Jan 2027: "Build it, monthly") ----------
+  // Three gates, six waves of 12 hours, the last full weekend of each month. The fight and the calendar are in core.js
+  // (startSiege, sgWin); infra/lambda/siege.js keeps the points and the walls. `none`: the server part is not there yet.
+  const sg = { st: null, at: 0, none: false, busy: false, hello: '' }, SG_LATE = 150e3, SG_SOON = 3 * 864e5;
+  const sgClsN = c => L.CLASSES[c].name + 's', sgWeak = g => L.SG_GATES[g].weak, sgH = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)), h = Math.floor(m / 60), d = Math.floor(h / 24), n = (v, w) => v + ' ' + w + (v === 1 ? '' : 's'); return d ? n(d, 'day') + (h % 24 ? ' ' + n(h % 24, 'hour') : '') : h ? n(h, 'hour') : n(m, 'minute'); };
+  const sgDates = w => { const f = (t, o) => new Date(t).toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o)); return f(w.start, { month: 'long', day: 'numeric' }) + ' to ' + f(w.end - 1, { day: 'numeric' }); };
+  async function loadSiege() {
+    if (!CL || !signedIn()) { sg.st = null; return; }
+    try { const r = await chatCall('GET', '/siege'); if (r && r.w && r.gates) { sg.st = r; sg.none = false; } } catch (e) { if (!e || !e.status ? !sg.st : e.status === 404) sg.none = true; } // some browsers only see a failed call when the address is missing
+    sg.at = Date.now();
+  }
+  const sgGot = id => !!(S.siege && S.siege.got && S.siege.got[id]);
+  function sgState() {
+    const now = Date.now(), w = L.sgWin(now), st = sg.st && sg.st.w.id === w.id ? sg.st : null, live = now >= w.start && now < w.end, wave = L.sgWaveAt(w, now), me = st ? st.me : null;
+    const owed = o => o && !(o.cl && sgGot(o.id)) && (o.n >= L.SG_NEED || o.all), cur = me && { id: w.id, n: me.n, cl: me.cl, all: me.k.every(x => x > 0) };
+    const claim = now >= w.end + SG_LATE && owed(cur) ? w.id : sg.st && sg.st.prev && owed(sg.st.prev) ? sg.st.prev.id : null;
+    // the wave on show is over and the new one not loaded yet: nothing of the old one counts any more
+    const fresh = !!(st && live && st.w.wave === wave), used = fresh ? me.k[wave] || 0 : 0, next = now < w.start ? w.start : w.next;
+    // the gate that needs help most: the biggest share still missing, then the weakest wall
+    let need = -1; if (fresh) { const k = st.gates.map((g, i) => [g.wall > 0 ? (1 - g.score / st.need) * 10 - g.wall : -99, i]).sort((a, b) => b[0] - a[0])[0]; if (k[0] > -99) need = k[1]; }
+    const over = !!(st && now >= w.end && st.w.wave >= L.SG_WAVES);
+    return { now, w, st, live, wave, me, claim, fresh, used, left: L.SG_PER - used, next, need, soon: next - now < SG_SOON, over, scar: over && st.up < 2 && now < w.end + L.SG_SCAR, end: w.start + (wave + 1) * L.SG_WAVE };
+  }
+  // What the red bar over the town map and the To do entry say. null = nothing to show.
+  function sgNews() {
+    if (!S.hero) return null; const x = sgState(), lock = !L.canUse(S, 'siege');
+    if (L.sgOn(S)) return { t: 'Defending ' + L.SG_GATES[S.wb.sg].name, s: wbDur(S.wb.until - x.now) + ' left · ' + L.sgPts(S.wb) + ' points', b: 'Leave' };
+    if (x.claim) return { t: 'The Siege is over', s: 'Your reward is waiting', b: 'Collect', n: 1, ready: 1 };
+    if (lock) return null;
+    if (x.live) {
+      const t = 'Siege of the Hold, wave ' + (x.wave + 1) + ' of ' + L.SG_WAVES;
+      if (sg.none) return { t: 'Siege of the Hold', s: 'The gates open soon', b: 'See' };
+      if (!CL || !signedIn()) return { t, s: 'Sign in to defend a gate', b: 'See' };
+      if (!x.fresh) return { t, s: 'Lands in ' + sgH(x.end - x.now), b: 'See' };
+      if (x.need < 0) return { t, s: 'Every gate has fallen', b: 'See' };
+      return { t, s: (x.left > 0 ? L.SG_GATES[x.need].name + ' needs defenders' : 'You have done your part this wave') + ' · lands in ' + sgH(x.end - x.now), b: x.left > 0 ? 'Defend' : 'See', n: x.left > 0 ? 1 : 0 };
+    }
+    if (x.over && x.now < x.w.end + L.SG_SCAR) return { t: x.st.up >= 2 ? 'The Hold stands' : 'The Hold was overrun', s: x.st.up + ' of 3 gates held through the Siege', b: 'See' };
+    if (x.soon) return { t: 'Siege of the Hold', s: 'Three warbands arrive in ' + sgH(x.next - x.now), b: 'Details' };
+    return null;
+  }
+  const sgBar = () => { const n = sgNews(); return n ? '<button class="sgstrip" data-siege><span><b>' + esc(n.t) + '</b><small>' + esc(n.s) + '</small></span><em>' + esc(n.b) + '</em></button>' : ''; };
+  const SG_AT = { tall: [[13, 70], [40, 93], [87, 67.5]], wide: [[9.2, 51.5], [32, 91.5], [92.5, 65.5]] };
+  const sgFlag = z => '<svg width="' + 34 * z + '" height="' + 40 * z + '" viewBox="0 0 34 40"><path d="M6 2v37" stroke="#2c1508" stroke-width="3"/><path d="M8 4h23l-6 8 6 8H8z" fill="#a32a1a" stroke="#2c1508" stroke-width="1.6"/><path d="M14 8l8 8M22 8l-8 8" stroke="#ffe9c4" stroke-width="2.2"/></svg>';
+  const sgSoot = '<svg width="96" height="62" viewBox="0 0 96 62"><g fill="#1b0f08"><ellipse cx="48" cy="40" rx="44" ry="17" opacity=".3"/><ellipse cx="44" cy="39" rx="29" ry="11" opacity=".42"/><path d="M14 42l12-9 5 6 9-14 8 13 10-10 6 11 15-4-9 9-16 4-27-1z" opacity=".55"/></g><path d="M34 27q-9-8 0-15t-2-12M58 28q9-9 1-15t4-11" stroke="#4b4038" stroke-opacity=".55" stroke-width="5" fill="none" stroke-linecap="round"/></svg>';
+  // Banners with each wall's strength while it runs; scorch marks for three days at the gates of a Hold that fell.
+  function sgMarks(tall) {
+    if (!S.hero || !L.canUse(S, 'siege')) return ''; const x = sgState(), at = SG_AT[tall ? 'tall' : 'wide'], put = (i, c, h) => '<div class="sgmk ' + c + '" style="left:' + at[i][0] + '%;top:' + at[i][1] + '%">' + h + '</div>';
+    if (x.live && x.st) return x.st.gates.map((g, i) => put(i, g.wall > 0 ? '' : 'gone', (g.wall > 0 ? sgFlag(.82) : sgSoot) + '<b>' + L.SG_GATES[i].name.replace(' Gate', '') + ' ' + (g.wall > 0 ? Math.round(g.wall * 100) + '%' : 'fell') + '</b>')).join('');
+    return x.scar ? x.st.gates.map((g, i) => (g.wall > 0 ? '' : put(i, 'scar', sgSoot))).join('') : '';
+  }
+  const sgMeter = (p, c) => '<div class="t"><i class="' + c + '" style="width:' + Math.max(0, Math.min(100, p)) + '%"></i></div>';
+  const sgGateArt = ok => '<svg width="84" height="78" viewBox="0 0 84 78"><path d="M4 74V22h7v-7h9v7h8v-7h8v7h12v-7h8v7h8v-7h9v7h7v52z" fill="' + (ok ? '#a8977a' : '#7c6a58') + '" stroke="#2c1c10" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 36h16M12 50h10M60 36h16M62 50h12M10 63h12M62 63h14" stroke="#2c1c10" stroke-opacity=".35" stroke-width="1.6"/><path d="M27 74V48a15 16 0 0 1 30 0v26z" fill="' + (ok ? '#5b3618' : '#1c100a') + '" stroke="#2c1c10" stroke-width="2.4"/>' + (ok ? '<path d="M34 35v39M42 32v42M50 35v39M27 54h30" stroke="#2c1c10" stroke-width="1.6"/>' : '<path d="M29 74l9-22 6 9 10-13M33 74l18-8" stroke="#6a4020" stroke-width="4"/><path d="M62 15l-8 15 7 8-9 13" stroke="#1c100a" stroke-width="2.6" fill="none"/>') + '</svg>';
+  const sgHead = (t, s) => '<div class="maphead"><div><h2>' + t + '</h2><small>' + s + ' ' + helpQ('events', 'Siege of the Hold') + '</small></div><button class="iconbtn" data-sgx aria-label="Close">&times;</button></div>';
+  function sgBoard(st) {
+    if (!st || !st.top.length) return ''; const row = r => '<li' + (S.hero && r.name === S.hero.name && !!r.hc === HCS ? ' class="me"' : '') + '><span class="lbn"><b class="c-' + esc(r.cls) + '">' + whoLink(r.name, r.cls, r.hc) + (r.hc ? hcTag() : '') + '</b><small>' + r.n + (r.n === 1 ? ' defense' : ' defenses') + '</small></span><span class="lbf"><b>' + r.pts.toLocaleString('en-US') + '</b></span></li>', a = st.top.slice(0, 5), b = st.top.slice(5);
+    return '<h3 class="sub">Defenders <small>' + st.n + (st.n === 1 ? ' player' : ' players') + '</small></h3><ol class="lboard">' + a.map(row).join('') + '</ol>' + (b.length ? '<details class="qfold"><summary>' + (st.n - 5) + ' more</summary><ol class="lboard">' + b.map(row).join('') + '</ol></details>' : '');
+  }
+  const sgPrizes = me => { const n = me ? me.n : 0, k = me ? me.k.filter(v => v > 0).length : 0; return '<ul class="sgprize"><li><b>Defend ' + L.SG_NEED + ' times</b><span>' + (n >= L.SG_NEED ? 'Done: ' : n ? n + ' of ' + L.SG_NEED + ': ' : '') + '3 Sigils and 1 hour of your gold income</span></li><li><b>The Hold stands</b><span>5 more Sigils and 1 more hour</span></li><li><b>All three gates stand</b><span>2 more Sigils</span></li><li><b>Defend in all ' + L.SG_WAVES + ' waves</b><span>Title: Gatekeeper, looks only (' + k + ' of ' + L.SG_WAVES + ')</span></li></ul>'; };
+  function openSiege() {
+    if (L.sgOn(S)) { escapeBoss(); return; }
+    const x = sgState(); if (!x.claim && !gateUse('siege')) return;
+    if (x.claim && x.claim !== x.w.id) { claimSiege(x.claim, null, true); return; }
+    const on = md => { md.querySelectorAll('[data-sgx]').forEach(b => b.onclick = closeModal); md.querySelectorAll('[data-sgate]').forEach(b => b.onclick = () => defendGate(+b.dataset.sgate)); const i = md.querySelector('#sg-in'); if (i) i.onclick = () => { closeModal(); authForm('in'); }; const c = md.querySelector('#sg-claim'); if (c) c.onclick = () => claimSiege(x.claim, c); };
+    if (x.over && (x.claim || x.now < x.w.end + 14 * 864e5)) {
+      const me = x.me, ok = me.n >= L.SG_NEED, up = x.st.up, all = me.k.every(v => v > 0), sig = ok ? 3 + (up >= 2 ? 5 : 0) + (up === 3 ? 2 : 0) : 0, hr = ok ? 1 + (up >= 2 ? 1 : 0) : 0;
+      modal(sgHead(up >= 2 ? 'The Hold stands' : 'The Hold was overrun', 'Siege of ' + sgDates(x.w)) + '<div class="sgend"><p class="note">' + (up === 3 ? 'All three gates' : up ? ['', 'One', 'Two'][up] + ' of three gates' : 'No gate') + ' held through all six waves.' + (up < 2 ? ' The townsfolk put out the fires. Nothing you own was lost.' : '') + '</p><div class="sgthree">' + x.st.gates.map((g, i) => '<div>' + sgGateArt(g.wall > 0) + '<b>' + L.SG_GATES[i].name + '</b><small>' + (g.wall > 0 ? 'Wall ' + Math.max(1, Math.round(g.wall * 100)) + '%' : 'Fell in wave ' + g.fell) + '</small></div>').join('') + '</div>' +
+        (sig || all ? '<div class="sgsc">' + (sig ? '<span><b>' + sig + '</b>Sigils</span><span><b>' + hr + (hr === 1 ? ' hour' : ' hours') + '</b>of your gold income</span>' : '') + (all ? '<span><b>Gatekeeper</b>title</span>' : '') + '</div>' : '<p class="note small">' + (me.n ? 'You defended ' + me.n + (me.n === 1 ? ' time' : ' times') + '. ' : '') + L.SG_NEED + ' defenses earn a reward next time.</p>') + '</div>' + sgBoard(x.st) +
+        '<div class="row">' + (x.claim ? '<button class="btn" id="sg-claim">Collect</button>' : '') + '<button class="btn ghost" data-sgx>Close</button></div>', on);
+      return;
+    }
+    const need = CL && signedIn() ? '' : '<div class="row"><button class="btn" id="sg-in">Sign in to defend</button></div>';
+    const open = x.live && x.fresh && !sg.none, gates = L.SG_GATES.map((G, i) => { const g = open ? x.st.gates[i] : null, down = g && g.wall <= 0, r = L.sgRight(S, i);
+      return '<div class="sgate' + (open && i === x.need && x.left > 0 ? ' need' : '') + (down ? ' down' : '') + '"><img src="' + SP.spriteURL(G.sprite, 3, G.hue) + '" alt=""><div><h4>' + G.name + '</h4><small>' + G.band + '. ' + (down ? 'Fell in wave ' + g.fell : 'Weak to ' + sgClsN(G.weak) + (r ? ': your party hits ' + Math.round(r * 100) + '% harder' : '')) + '</small></div>' +
+        (open && !down ? '<button class="btn small' + (i === x.need ? '' : ' ghost') + '" data-sgate="' + i + '"' + (x.left > 0 ? '' : ' disabled') + '>Defend</button><div class="sgbars"><span>Wall</span>' + sgMeter(g.wall * 100, g.wall > .8 ? 'ok' : 'mid') + '<b>' + Math.round(g.wall * 100) + '%</b><span>Defense</span>' + sgMeter(g.score / x.st.need * 100, g.score >= x.st.need ? 'ok' : 'low') + '<b>' + fmt(g.score) + ' / ' + fmt(x.st.need) + '</b></div>' : '') + '</div>'; }).join('');
+    const pips = Array.from({ length: L.SG_WAVES }, (_, i) => '<i class="' + (i < x.wave ? (x.me && x.me.k[i] ? 'ok' : 'past') : i === x.wave ? 'now' : '') + '"></i>').join('');
+    modal(sgHead('Siege of the Hold', x.live ? sgDates(x.w) + ' · ends in ' + wbDur(x.w.end - x.now) : 'Starts in ' + sgH(x.next - x.now)) +
+      (x.live ? '<div class="sgwave"><div><b>Wave ' + (x.wave + 1) + ' of ' + L.SG_WAVES + '</b><small>Lands in ' + sgH(x.end - x.now) + '</small></div><div class="sgpips" title="Green: waves you fought in">' + pips + '</div></div>' : '<p class="note">Three warbands storm the town. Pick a gate and hold it for two minutes, up to three times a wave. If two gates stand after six waves, the Hold stands and every defender is paid.</p>') + gates +
+      (sg.none && x.live ? '<p class="note"><b>The gates open soon.</b> The Siege is still being set up. Check back in a little while.</p>' : x.live && !need ? '<p class="note">' + (!x.fresh ? 'Checking the walls…' : x.need < 0 ? '<b>Every gate has fallen.</b> The Siege is lost, but your defenses still earn their reward.' : x.left > 0 ? '<b>' + x.left + ' of your ' + L.SG_PER + ' defenses left</b> this wave. ' + L.SG_GATES[x.need].name + ' needs help most.' : '<b>You have used your ' + L.SG_PER + ' defenses</b> this wave. Come back in ' + sgH(x.end - x.now) + '.') + '</p>' : '') + need +
+      '<h3 class="sub">' + (x.me && x.me.n ? 'Your Siege <small>' + x.me.pts.toLocaleString('en-US') + ' points, ' + x.me.n + (x.me.n === 1 ? ' defense' : ' defenses') + '</small>' : 'Rewards') + '</h3>' + sgPrizes(x.live ? x.me : null) + (x.live ? sgBoard(x.st) : ''), on);
+    if (x.live && !x.fresh && !sg.none && CL && signedIn()) loadSiege().then(() => { if (document.querySelector('#modal:not([hidden]) .sgate') && sgState().fresh) openSiege(); });
+  }
+  function defendGate(g) {
+    const x = sgState(); if (!gateUse('siege')) return; if (!x.live || !x.fresh || x.left <= 0 || !signedIn()) return openSiege();
+    if (L.resting(S, x.now)) { toast('flame', 'Your party is resting', 'Head back into the deep first, then defend a gate.', 'warn'); return; }
+    if (HCS && S.party.some(id => id && S.down[id])) { toast('skull', 'Someone is down', 'Get your party back on its feet first.', 'warn'); return; }
+    if (!L.startSiege(S, x.now, g, x.w.id, x.wave)) { toast('shield', 'Your party is busy', 'Finish what it is doing first: a shop visit or another fight.', 'warn'); return; }
+    closeModal(); if (phone()) setPage(false); sfx.boss(); updateStage(); paintBoss(); const G = L.SG_GATES[g]; toast('shield', 'To the ' + G.name + '!', 'Two minutes against ' + G.band.replace(/^The/, 'the') + '. Strike and use your abilities. Every rank you beat is worth 10 points.', 'feat');
+  }
+  async function sendDefense(e, again) {
+    const G = L.SG_GATES[e.g]; updateStage(); paintBoss();
+    if (e.pts < L.SG_MIN) { toast('shield', 'The raiders pushed you back', 'Beat at least one rank for a defense to count. This one was not used up.', ''); return; }
+    try {
+      const r = await chatCall('POST', '/siege/defend', { id: e.id, w: e.w, g: e.g, pts: e.pts, ck: e.ck, iv: e.iv }); sg.st = Object.assign({ prev: sg.st && sg.st.prev }, r); sg.at = Date.now(); sg.none = false;
+      const x = sgState(); toast('shield', r.add + ' points for the ' + G.name, (e.fell ? 'Your party fell back, but every point counts. ' : e.ranks >= 10 ? 'You beat all ten ranks! ' : 'You beat ' + e.ranks + ' of 10 ranks. ') + (x.fresh ? x.left + (x.left === 1 ? ' defense' : ' defenses') + ' left this wave.' : ''), 'feat');
+    } catch (x) {
+      const c = x && x.code; // no answer: send it again. If it did arrive the first time, the server says 'limit' to the repeat.
+      if (!c && (again || 0) < 4) { if (!again) toast('shield', 'Sending your points', 'The connection dropped. Trying again.', ''); setTimeout(() => sendDefense(e, (again || 0) + 1), [4e3, 1e4, 2e4, 4e4][again || 0]); return; }
+      if (!(c === 'limit' && again)) toast('lock', 'That defense did not count', c === 'fallen' ? 'The ' + G.name + ' had already fallen.' : c === 'limit' ? 'This hero has already defended ' + L.SG_PER + ' times this wave, or less than a minute ago.' : c === 'wave' ? 'That wave was already over.' : 'The server could not record it.', 'warn');
+      await loadSiege();
+    }
+    paintTownPage(false); paintTodo(); if (document.querySelector('#modal:not([hidden]) .sgate')) openSiege();
+  }
+  async function claimSiege(id, btn) {
+    if (sg.busy) return; sg.busy = true; if (btn) btn.disabled = true;
+    try {
+      const r = await chatCall('POST', '/siege/claim', { id }), p = L.siegePaid(S, id, r) || { gold: 0 }; if (r.bal != null && typeof prof !== 'undefined' && prof) prof.bal = r.bal; save(); try { pushCloud(true); } catch (e) {}
+      closeModal(); sfx.relic(); toast('shield', r.up >= 2 ? 'The Hold stands!' : 'Siege reward', [r.sig ? '+' + r.sig + ' Sigils' : '', p.gold ? '+' + fmt(p.gold) + ' gold' : ''].filter(Boolean).join(' and ') + (r.sig || !r.h || r.again ? '' : '. Your account already got this Siege’s Sigils') + (r.sig || p.gold ? '. ' : '') + (r.gk ? 'You earned the title Gatekeeper.' : 'Thank you for holding the line.'), 'feat');
+    } catch (e) { if (btn) btn.disabled = false; toast('lock', 'Could not collect yet', e && e.code === 'open' ? 'The last defenses are still being counted. Try again in a few minutes.' : 'Try again in a moment.', 'warn'); }
+    sg.busy = false; await loadSiege(); paintTownPage(false); paintTodo(); updatePanel(true);
+  }
+  function siegeBeat() {
+    if (document.hidden || !S.hero) return; const x = sgState(), age = x.now - sg.at; if (x.now < x.w.start - 36e5) return; // nothing to ask before the first one
+    const lag = x.live ? (x.fresh ? 12e4 : 15e3) : x.now < x.w.end + 36e5 || x.claim ? 12e4 : 18e5; if (age < (sg.none ? 3e5 : lag)) return;
+    sg.at = x.now; loadSiege().then(() => { const y = sgState(); if (y.live && y.fresh && !y.me.n && sg.hello !== y.w.id && L.canUse(S, 'siege') && y.need >= 0) { sg.hello = y.w.id; let was = ''; try { was = localStorage.getItem('lh_sghello'); localStorage.setItem('lh_sghello', y.w.id); } catch (e) {} if (was !== y.w.id) { toastKind = 'events'; toast('shield', 'The Hold is under siege!', 'Three warbands are at the gates until Sunday night, UTC. Open To do to defend one.', 'feat'); toastKind = null; } } paintTownPage(false); });
+  }
+  setTimeout(siegeBeat, 4000); setInterval(siegeBeat, 5000);
   // ---------- NP+ gold sinks (v125): Pip the Dicer's wagon and Gulp the Hoard Mimic ----------
   // Both are visited shops (S.shopK 'dicer' / 'gulp') that only NP+ heroes see. Pip sells Lucky Crates for gold and
   // keeps the Curio shelf; Gulp eats morsels of gold for the whole NP+ community (server gulp.js) and, very rarely,
@@ -11672,7 +12238,7 @@
   const ringDays = t => Math.max(1, Math.ceil((t - Date.now()) / 864e5));
   const ringSeasonNo = sn => { const [y, m] = sn.split('-').map(Number); return (y - 2026) * 12 + m - 11; };
   const ringSeasonEnds = z => ringDays(z.ends) + (ringDays(z.ends) === 1 ? ' day' : ' days');
-  function ringSeasonChip(st) { const z = st.season; return z ? '<span class="rseason" data-tip="' + esc('Ring Season ' + z.no + ' ends in ' + ringSeasonEnds(z) + '. See Standings for the rewards.') + '" tabindex="0">' + icon('star') + 'Season ' + z.no + ' <small>' + ringDays(z.ends) + 'd</small></span>' : ''; }
+  function ringSeasonChip(st) { const z = st.season; return z ? '<span class="rseason" data-tip="' + esc('Ring Season ' + z.no + ' ends in ' + ringSeasonEnds(z) + '. See Standings for the rewards.') + '" tabindex="0">' + icon('star') + 'Ring Season ' + z.no + ' <small>' + ringDays(z.ends) + 'd</small></span>' : ''; }
   const ringAwards = sa => (sa || []).map(a => a.split(':')).sort().map(([sn, p]) => '<span class="rtitle sm raward" title="' + esc('Finished Ring Season ' + ringSeasonNo(sn) + ' in place ' + p) + '">S' + ringSeasonNo(sn) + ' #' + p + '</span>').join('');
   function ringSeasonBox(st) {
     const z = st.season; if (!z) return '';
@@ -12373,7 +12939,7 @@
   if (!S.hero && HCS && CL && signedIn()) hcLoading();
   else if (!S.hero) setup(S.migratedFromV1 ? 'Lanternhold has grown. You now lead a party of five, the story has begun, and monsters fight back. Your Embers and relics carried over.' : '');
   else {
-    bootAway = () => { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); };
+    bootAway = () => { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); awayStart(away, AWAY_LOAD); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); };
     // v145: signed in, the account save is checked before this copy plays (not right after a load from the account)
     let fresh = false; try { fresh = sessionStorage.getItem('lh_fresh') === '1'; sessionStorage.removeItem('lh_fresh'); } catch (e) {}
     if (CL && !DC && signedIn() && !fresh) cloudWaitOn(); else cloudWaitOff(true);
@@ -12385,7 +12951,7 @@
   window.addEventListener('pagehide', save);
   // v144: the debug handle (the live game state) only exists on a local test server. On the live site it let anyone set
   // their gold or script strikes from the browser console.
-  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, getSigils, save, L, events, lootBoss, visitEnch, paintTonics, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
+  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, getSigils, save, L, events, lootBoss, visitEnch, paintTonics, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, siege: { sg, state: sgState, open: () => openSiege(), load: loadSiege, news: sgNews }, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
   // ---------- v178 Lantern look (John, 24 Dec 2026: "less cluttered and easier to follow", "more themed with the game") ----------
   // The top bar keeps the lamp, gold, Embers, To do and Menu. Everything else that sat there lives in the Menu; everything
   // waiting for the player (events, points to spend, quests, the chapter goal) is one list, the Notice Board. The real
@@ -12399,6 +12965,7 @@
   { const main = $('mb-main'), more = $('mb-more'), mv = (id, to) => { const e = $(id); if (!e) return; const l = { 'btn-notes': 'Notifications', 'btn-guide': 'Guide', 'btn-settings': 'Settings', 'btn-music': 'Music', 'btn-full': 'Full screen', 'btn-discord': 'Discord' }[id]; if (l) e.dataset.l = l; to.appendChild(e); };
     main.appendChild(menuRow('mb-chat', 'chat', 'Chat', () => $('btn-chat').click()));
     ['btn-notes', 'btn-guide', 'btn-settings', 'btn-music', 'btn-full'].forEach(id => mv(id, main));
+    main.appendChild(menuRow('mb-app', 'lamp', 'Get the app', openInstall));
     if (CL) more.appendChild(menuRow('mb-slots', 'flame', 'Switch save', () => openSlots()));
     ['online', 'sigils', 'btn-discord', 'support', 'warstrip'].forEach(id => mv(id, more));
     mv('ver', $('mb-foot'));
@@ -12412,9 +12979,14 @@
   function paintMenuDot() {
     const n = $('notedot'), c = $('chatdot'), chatHid = !$('btn-chat') || $('btn-chat').hidden;
     const cn = c && !c.hidden && phone() ? 1 : 0, nn = n && !n.hidden ? 1 : 0;
-    $('menudot').hidden = !(cn || nn); $('mb-chat').hidden = !phone() || chatHid; $('mb-chat').classList.toggle('hasnew', !!cn);
+    $('menudot').hidden = !(cn || nn); $('mb-chat').hidden = !phone() || chatHid; $('mb-app').hidden = !canInstall(); $('mb-chat').classList.toggle('hasnew', !!cn);
   }
   setInterval(paintMenuDot, 1000); paintMenuDot();
+
+  // The Daily Delve (v211): rules in delve.js, its window in delveui.js.
+  const DVU = window.LHDelveUI ? LHDelveUI({ get S() { return S; }, L, SP, RIG, BEAST, rigUp, icon, esc, fmt, toast, flog, modal, closeModal, save, sfx, classTag, whoLink, helpQ, call: chatCall, signedIn: () => !!CL && signedIn(), canSign: !!CL, HCS, calm: () => !LOOK.motion }) : null;
+  const delveOn = () => !!DVU && !!S.hero && L.canUse(S, 'delve');
+  if (DVU) setInterval(() => { try { DVU.tick(); } catch (e) { console.error(e); } }, 5000);
 
   // The Notice Board. Each row: group, title, line, button, what it does, and whether it counts on the To do badge.
   function todoRows(full) {
@@ -12423,7 +12995,9 @@
     if (!S.hero) return r;
     if (xmUp()) { const e = $('xmchip'), t = (e.querySelector('b') || {}).textContent || '', dot = !!e.querySelector('.dot'), on = e.classList.contains('on');
       add(0, 'Christmas Road', dot ? 'Something is waiting for you' : on ? 'You are on the road: ' + t : t === 'Christmas Road' ? 'Open through ' + xmDate(L.XMAS.to) : t, on ? 'See' : 'Go', () => openXmas(), dot, 'xmas'); }
-    if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
+    if (delveOn()) { const b = DVU.brief(); add(0, 'Daily Delve', b.s, b.done ? 'See' : b.half ? 'Carry on' : 'Play', DVU.open, !b.done, 'delve'); }
+    if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = L.sgOn(S) ? null : chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
+    if (typeof sgNews === 'function') { const c = sgNews(); if (c) add(c.ready ? 1 : 0, c.t, c.s, c.b, openSiege, c.n, 'siege'); }
     { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
     if (L.canUse(S, 'guild')) { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
     if (L.fishOpen(S) && S.fish) { const n = Date.now(), c = L.cupAt(n), v = L.cupScore(S, c.m); if (c.live) add(0, 'Marlow’s Cup', (v ? fmt(v) + ' points. ' : 'Cast by hand to enter. ') + 'Ends in ' + cupLeft(c.end - n), 'Fish', () => openFishing('cup'), !v, 'cup'); }
@@ -12434,13 +13008,14 @@
     if (heldAt()) add(1, 'Holding above floor ' + heldAt(), 'It beat your party ' + L.WIPE_HOLD + ' times. Train or change gear, then go down again.', 'Go down', goAgain, 1, 'held');
     if (hp > 0) add(1, hp + ' stat point' + (hp === 1 ? '' : 's'), 'Make your hero stronger', 'Spend', () => view('stats'), 1, 'stats');
     if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1, 'kindling');
+    { const x = S.exp && S.exp.runs ? S.exp.runs.filter(q => q.end <= now).length : 0; if (x) add(1, x === 1 ? 'An expedition is back' : x + ' expeditions are back', 'See how it went and collect', 'See', () => { guildV = 'exp'; switchTab('guild'); }, 1, 'exp'); }
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
     { const x = L.HOLD_BUILD.find(q => L.holdBroken(S, q.id)); if (x) add(1, x.name + ' is broken', 'A warband got in. Its perks are off until it is repaired', 'Repair', openWorks, 1, 'raid'); else if (full && L.raidOn(S) && L.guardsOf(S).length < L.RAID_GUARDS) add(1, 'Room on the wall', L.guardsOf(S).length + ' of ' + L.RAID_GUARDS + ' guards for the next raid', 'Guard', openGuards); }
     if (L.fishOpen(S) && S.fish) { const n = Date.now(); if (L.cupOwed(S, n).length) add(1, 'Marlow’s Cup is over', 'See your place and collect', 'Collect', () => openFishing('cup'), 1, 'cupwon'); }
     if (L.fishOpen(S) && S.fish) { const x = orderLeft(); if (x.ready) add(1, 'Marlow’s orders', x.ready === 1 ? 'You have fish for one of them' : 'You have fish for ' + x.ready + ' of them', 'Hand over', () => openFishing('bag'), 1, 'forder'); }
     if (fishFull()) add(1, 'Your fish basket is full', 'The line waits until you make room', 'Fish', () => openFishing('bag'), 1, 'fish');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
-    if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
+    if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }, 0, 'gear'); }
     if (S.enchAt == null || !S.enchAt) { const rc = L.RECIPES.find(x => !L.forgeWhy(S, x.id) && !S.bag.some(it => it.pw === x.id)); if (rc) add(1, 'Ready to forge', rc.name + ', at the Armorer', 'Forge', () => { visitEnch('arm'); awReset('fg'); paintEnchPanel(true); }, 1, 'forge'); }
     if (full && titleN() && !L.titleOn(S)) add(1, 'Wear a title', 'You have earned ' + titleN() + '. The one you wear gives a small bonus.', 'Pick', openTitles);
     const rd = questsReady(), q = L.questState(S);
@@ -12508,7 +13083,7 @@
     const box = $('townbox'); if (!box || tab !== 'town' || !window.LHTown) return;
     const hs = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
     const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '', tall = box.clientWidth < 440, night = townNight(), cup = L.fishOpen(S) && S.fish && (L.cupAt(Date.now()).live || L.cupOwed(S, Date.now()).length) ? 'Cup' : 0;
-    const raid = raidBars(), key = JSON.stringify([hs, raid, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const raid = sgBar() + (DVU ? DVU.strip() : '') + raidBars(), marks = sgMarks(tall), key = JSON.stringify([hs, raid, marks, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
     // what each spot on the map is: [data-hold id, name, what it does, badge, sign button]
     const at = { map: ['map', 'Map', 'Floors you have reached'] }, SUB = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
@@ -12524,13 +13099,14 @@
     const spot = ([k, x, y], i) => { const bw = wide[i], [id, n, sub, dot, sign] = at[k], lock = sign && sign.classList.contains('locked');
       return '<button class="' + (sign ? 'tsign' : 'tplace') + (lock ? ' locked' : '') + '" ' + (sign ? 'data-tsign' : 'data-hold') + '="' + id + '" style="left:' + pc(x - bw / 2, map.W) + ';top:' + pc(y + 18 - bh, map.H) + ';width:' + pc(bw, map.W) + ';height:' + pc(bh, map.H) + '"' + (sub ? ' title="' + esc(sub) + '"' : '') + '><b>' + (lock ? icon('lock') : '') + '<span>' + esc(n) + '</span>' + (dot ? '<i class="tdot">' + esc(String(dot)) + '</i>' : '') + '</b></button>'; };
     const old = box.querySelector('.tmap img'), src = townPics.get(picKey) || (old ? old.src : '');
-    box.innerHTML = raid + '<div class="tmap' + (night ? ' night' : '') + (tall ? ' tall' : '') + '" style="aspect-ratio:' + map.W + '/' + map.H + '"><img alt="Map of the Hold"' + (src ? ' src="' + src + '"' : '') + '><h3 style="left:' + pc(map.title[0], map.W) + ';top:' + pc(map.title[1], map.H) + '">The Hold</h3>' + helpQ('camp', '') + map.places.map(spot).join('') + '</div>';
+    box.innerHTML = raid + '<div class="tmap' + (night ? ' night' : '') + (tall ? ' tall' : '') + '" style="aspect-ratio:' + map.W + '/' + map.H + '"><img alt="Map of the Hold"' + (src ? ' src="' + src + '"' : '') + '><h3 style="left:' + pc(map.title[0], map.W) + ';top:' + pc(map.title[1], map.H) + '">The Hold</h3>' + helpQ('camp', '') + marks + map.places.map(spot).join('') + '</div>';
     townPicKey = picKey; townMap = map; if (!townPics.has(picKey)) townPic(picKey, map, url => { const im = box.querySelector('.tmap img'); if (im && url && townPicKey === picKey) im.src = url; });
   }
   setInterval(() => paintTownPage(false), 1500);
   $('tab-town').addEventListener('click', e => {
+    if (e.target.closest('[data-delve]')) { DVU.open(); return; }
     const s = e.target.closest('[data-tsign]'); if (s) { document.querySelector('.tabs [data-tab="' + s.dataset.tsign + '"]').click(); return; }
-    const f = e.target.closest('[data-fix]'); if (f) { repairUi(f.dataset.fix); return; } if (e.target.closest('[data-guards]')) { openGuards(); return; }
+    const f = e.target.closest('[data-fix]'); if (f) { repairUi(f.dataset.fix); return; } if (e.target.closest('[data-guards]')) { openGuards(); return; } if (e.target.closest('[data-siege]')) { openSiege(); return; }
     const b = e.target.closest('[data-hold]'); if (b) holdGo(b.dataset.hold);
   });
   $('townback').addEventListener('click', () => switchTab('town'));
