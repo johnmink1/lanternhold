@@ -94,7 +94,6 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - To check after 29 to 31 Jan: players who joined and players online, against the world boss weekend of 22 to 24 Jan.
 - Tests: `tests/siege.test.js`, `infra/test/siege.test.js`, `tests/ui/siege.ui.js` (plays against the real server code).
 
-## v210 (shipped 1 Jan 2027 UTC, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 ## v211 (shipped 1 Jan 2027, PR #275): one Market for all Riftfall tiers, with a gold cap (John, 1 Jan 2027: "should we open up the markets to all rift levels?", then "ok that sounds good" to "Open it, with a gold cap")
 
 - A hero also sees and buys gear listed on LATER tiers. Gear from an earlier tier can't be worn (`npOld`), so it is neither shown nor sold: gear moves down the tiers, gold moves up. A player on the highest tier gains buyers, not more to buy.
