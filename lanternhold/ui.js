@@ -1,4 +1,4 @@
-/* lh-build 202701010543 */
+/* lh-build 202701010610 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3962,7 +3962,7 @@
     profTab = tabs ? (tab || profTab) : 'me'; if (profTab === 'pub' && !pubOk) profTab = 'me';
     const c = L.CLASSES[m.cls], now = Date.now(), side = SIDE_OF_MEMBER(id), sd = side && L.SIDES[side];
     const guest = L.isGuest(S, id), lv = L.lvl(S, id) || 1, inParty = S.party.includes(id), g0 = guest && (S.guests || []).find(x => x.id === id);
-    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small' + (me && L.titleOn(S) ? ' class="tt-' + L.titleOn(S).t + '"' : '') + '>' + esc(guest ? 'Another player’s hero' : me && L.titleOn(S) ? L.titleOn(S).name : m.title) + '</small>' + (me ? '<button class="linkbtn pttl" data-ptitles>' + (L.titleOn(S) ? 'Change title' : 'Titles') + '</button>' : '') + '<div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
+    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small' + (me && L.titleOn(S) ? ' class="tt-' + L.titleOn(S).t + '"' : '') + '>' + esc(guest ? 'Another player’s hero' : me && L.titleOn(S) ? L.titleOn(S).name : m.title) + '</small>' + (me ? '<button class="linkbtn pttl" data-ptitles>' + (L.titleOn(S) ? 'Change title' : 'Titles') + '</button>' : '') + '<div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div>' + (me && !DC ? '<button class="btn small ghost pshare" data-pshare>' + icon('share') + 'Share my hero</button>' : '') + '</div></div>';
     const seg = tabs ? '<div class="seg ptabs" role="tablist"><button data-ptab="me" class="' + (profTab === 'me' ? 'on' : '') + '" role="tab">My hero</button><button data-ptab="perks" class="' + (profTab === 'perks' ? 'on' : '') + '" role="tab">Perks</button>' + (pubOk ? '<button data-ptab="pub" class="' + (profTab === 'pub' ? 'on' : '') + '" role="tab">Public profile</button>' : '') + '</div>' : '';
     // v165 (Kyvia, Discord 5 Dec 2026): Legendary companions showed "Power 70%" though they grow far stronger per level
     // than story companions; the tile now says Legendary, like the stats list below.
@@ -4055,6 +4055,7 @@
       md.querySelector('.prof').addEventListener('click', e => {
         const t = e.target;
         if (t.closest('[data-ptitles]')) { openTitles(); return; }
+        if (t.closest('[data-pshare]')) { shareHero(); return; }
         const pt = t.closest('[data-ptab]'); if (pt) { profTab = pt.dataset.ptab; paint(); return; }
         const pv = t.closest('[data-pv]');
         if (pv && prof) {
@@ -4077,6 +4078,48 @@
       });
 
       if (me && CL && signedIn() && !prof) Promise.all([loadProfile(), loadWar()]).then(() => { if ($('modalbody') === md && md.querySelector('#p-body') === body && profTab === 'pub') paint(); });
+    });
+  }
+
+  // ---------- share my hero (John, 1 Jan 2027): a picture to post anywhere, drawn by herocard.js ----------
+  // The link carries ?ref=herocard, so Admin > "Where players came from" counts the heroes it brings. Sharing earns nothing
+  // in the game, on purpose: most sites ban rewards for posting. Not offered inside Discord's frame, which blocks downloads.
+  const SHARE_URL = 'https://lanternhold.born2gamellc.com/?ref=herocard';
+  function heroCard() {
+    const o = myPublic(), ps = o.ps, c = L.CLASSES[o.cls], g = S.gear.you || {}, r = ps.r, n = v => fmt(+v || 0), t = L.titleOn(S), sp = ps.pt && petSpr(ps.pt[0]);
+    const best = ps.g ? L.openPos(S, 'you').filter(p => !(p === 'legs' && L.robeOn(S, 'you'))).map(p => g[p] && L.itemOf(S, g[p])).filter(Boolean).sort((a, b) => L.gearPct(b) - L.gearPct(a)).slice(0, 3) : [];
+    const stats = [['Power level', n(o.level)]]; if (o.floor) stats.push(['Deepest floor', n(o.floor)]); if (ps.s) stats.push(['Damage', n(ps.s.d) + '/s']);
+    return { name: o.name, title: t ? t.name : ttName(o.pf.t), cls: o.cls, hue: lookHue(L.memberById('you')), clsName: c.name, clsColor: c.color,
+      tags: (HCS ? ['Hardcore'] : []).concat(o.np ? ['Riftfall ' + o.np] : []), pet: sp ? { art: sp[0], hue: sp[1], size: PET_SIZE[ps.pt[2]] } : null,
+      banner: o.wd && BANNERS[o.wd.b] ? bannerSVG(o.wd.b) : '', stats, head: best.length ? 'Best gear' : 'Records',
+      rows: best.length ? best.map(it => ({ img: itemIco(it), name: L.gearName(it), note: it.up ? '+' + it.up : '', rar: it.rar }))
+        : r ? [['Monsters beaten', r.k], ['Guardians beaten', r.b], ['Feats', r.f]].map(([k, v]) => ({ name: k, note: n(v) })) : [] };
+  }
+  function shareHero() {
+    const name = S.hero.name, say = 'Meet ' + name + ', my ' + L.CLASSES[S.hero.cls].name + ' in Lanternhold, a free idle dungeon crawler. ' + SHARE_URL;
+    const file = (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero') + '-lanternhold.png';
+    modal('<h2>Share my hero</h2><div class="hcardbox"><span class="note" role="status">Drawing your hero…</span></div><div class="hcardacts"></div>' +
+      '<p class="note">' + (signedIn() ? 'Leaves out whatever your public profile hides.' : 'Your picture stays on this device until you post it.') + '</p><div class="row"><button class="btn ghost" id="hs-back">Back</button></div>', async md => {
+      md.classList.add('hcardsheet'); md.querySelector('#hs-back').onclick = () => profileModal('you');
+      const box = md.querySelector('.hcardbox'), acts = md.querySelector('.hcardacts'); let blob = null;
+      try {
+        if (CL && signedIn() && !prof && !(await loadProfile())) throw new Error('profile'); // never guess what the player hides
+        const cv = await window.LHCard.draw(heroCard()); blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); cv.width = cv.height = 0;
+      } catch (e) { blob = null; }
+      if (!box.isConnected) return;
+      if (!blob) { box.innerHTML = '<span class="note">The picture could not be drawn.</span>'; acts.innerHTML = '<button class="btn" id="hs-again">Try again</button>'; acts.firstChild.onclick = shareHero; return; }
+      const url = URL.createObjectURL(blob), f = new File([blob], file, { type: 'image/png' });
+      box.innerHTML = '<img src="' + url + '" width="1200" height="630" alt="' + esc(name) + '’s hero card">';
+      const gone = setInterval(() => { if (box.isConnected && !$('modal').hidden) return; clearInterval(gone); URL.revokeObjectURL(url); }, 3000);
+      // Share opens the phone's own list of apps; a computer gets Copy picture there instead.
+      let can = false; try { can = matchMedia('(pointer:coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (e) {}
+      const copy = !can && !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+      acts.innerHTML = (can ? '<button class="btn" id="hs-share">' + icon('share') + 'Share</button>' : copy ? '<button class="btn" id="hs-copy">Copy picture</button>' : '') +
+        '<a class="btn' + (can || copy ? ' ghost' : '') + '" id="hs-save" href="' + url + '" download="' + file + '">Save picture</a><button class="btn ghost" id="hs-link">Copy link</button>';
+      const done = (b, t) => { const was = b.innerHTML; b.textContent = t; setTimeout(() => { if (b.isConnected) b.innerHTML = was; }, 1800); };
+      if (can) acts.querySelector('#hs-share').onclick = () => navigator.share({ files: [f], text: say }).catch(e => { if (e && e.name !== 'AbortError') toast('lock', 'Could not open sharing', 'Save the picture and post it from your photos.', 'warn'); });
+      if (copy) acts.querySelector('#hs-copy').onclick = e => { const b = e.currentTarget; navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => done(b, 'Copied')).catch(() => toast('lock', 'Could not copy', 'Use Save picture instead.', 'warn')); };
+      acts.querySelector('#hs-link').onclick = e => { const b = e.currentTarget; Promise.resolve().then(() => navigator.clipboard.writeText(SHARE_URL)).then(() => done(b, 'Copied')).catch(() => toast('lock', 'Could not copy', 'The link is ' + SHARE_URL, 'warn')); };
     });
   }
 
@@ -7719,7 +7762,7 @@
   }
   // Where players came from: the first ?ref= tag (or referring site) each signed-in hero arrived with (server field rf).
   // "-" means the hero signed up before tracking, or came straight to the game. Needs the v120 admin Lambda.
-  const REF_NAME = { '-': 'Direct or before tracking', reddit: 'Reddit', itch: 'itch.io', newgrounds: 'Newgrounds', gamejolt: 'Game Jolt', crazygames: 'CrazyGames', facebook: 'Facebook', instagram: 'Instagram', discord: 'Discord', google: 'Google', website: 'Store website', war: 'Grand War site', store: 'In-store QR sign', email: 'Customer email', linktree: 'Linktree', story: 'Instagram/Facebook Story', x: 'X (Twitter)', tiktok: 'TikTok', youtube: 'YouTube' };
+  const REF_NAME = { '-': 'Direct or before tracking', reddit: 'Reddit', itch: 'itch.io', newgrounds: 'Newgrounds', gamejolt: 'Game Jolt', crazygames: 'CrazyGames', facebook: 'Facebook', instagram: 'Instagram', discord: 'Discord', google: 'Google', website: 'Store website', war: 'Grand War site', herocard: 'Shared hero card', store: 'In-store QR sign', email: 'Customer email', linktree: 'Linktree', story: 'Instagram/Facebook Story', x: 'X (Twitter)', tiktok: 'TikTok', youtube: 'YouTube' };
   function refTally(players) {
     if (!players.some(p => 'ref' in p)) return '';
     const wk = Date.now() - 7 * 864e5, t = {};
@@ -9630,7 +9673,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'herocard.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -10317,6 +10360,7 @@
       ['Your profile', 'i:user', 'Your hero sheet, and the card other players see.', [
         'Tap your portrait. <b>My hero</b> shows power level, steady damage, health and deepest floor up top, with sections you can fold open.',
         '<b>Public profile</b> lets you choose what other players see, with a live preview. Name, class, power level and looks always show.',
+        '<b>Share my hero</b> makes a picture of your hero, pet and best gear to save or post, with a link to the game. It leaves out whatever your public profile hides.',
         '<b>Customize profile</b>: frame, title, color, banner, emblems and a bio.']],
       ['Chat', 'i:chat', 'Global, Trade, Party and Banner channels.', [
         'Press <b>Chat</b> to open the window, and the dash to tuck it away again. A bubble on the button counts unread messages.',
@@ -10467,6 +10511,9 @@
       'Pick a gate and hold it for two minutes, up to three times a wave. Raiders match your own party, so every player can help.',
       'If two of the three gates stand after six waves, every defender gets Sigils and gold.',
       'Fight in all six waves for the title Gatekeeper.',
+    ] },
+    { v: 211, date: 'January 2027', title: 'Share your hero', items: [
+      'Share my hero: a picture of your hero, pet and best gear to save, copy or post. Tap your portrait to find it.',
     ] },
     { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [
       'Some Rare and Epic rings and trinkets you find now add to a hero stat, like +4 Luck.',

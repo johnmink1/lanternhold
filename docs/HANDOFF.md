@@ -50,6 +50,15 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - The Notice Board now also lists finished expeditions (it never did).
 - Tests: `tests/ui/welcome.ui.js`, `tests/ui/away.ui.js`.
 
+## v211 (not shipped yet): share my hero (John picked it from the "what else are we missing" list, 1 Jan 2027)
+
+- Tap your portrait, then **Share my hero**. `shareHero` in `ui.js` opens the window, `heroCard` picks what goes on it, `lanternhold/herocard.js` (`LHCard.draw`) draws a 1200x630 PNG in the browser. Nothing is uploaded and no server change is needed.
+- It follows the Public profile switches (`myPublic`). Signed in with the profile not loaded, it refuses to draw rather than guess. The pet's own name is never on it. With gear hidden or none worn, three records take its place.
+- Phones get Share (the phone's own app list), computers get Copy picture; both get Save picture and Copy link. Hidden inside Discord's frame.
+- The link is `/?ref=herocard`, counted in Admin under "Where players came from" as "Shared hero card" (new signed-in heroes only, not clicks). People who type the address off the picture count as direct. Baseline 0 on 1 Jan 2027.
+- No reward for sharing, on purpose: most sites ban it.
+- Test: `tests/ui/herocard.ui.js`.
+
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 ## v211 (not shipped yet): Siege of the Hold (John: "Build it, monthly", 1 Jan 2027)
 
