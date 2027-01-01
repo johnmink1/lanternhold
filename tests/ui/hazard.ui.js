@@ -40,13 +40,14 @@ const box = pg => pg.evaluate(() => { const r = document.getElementById('arena')
     const np = await pg.evaluate(() => { const e = document.getElementById('npnote'); e.scrollIntoView({ block: 'center' }); return { on: /Hazard rooms are 35% of floors and hit 50% harder/.test(e.textContent) && e.offsetWidth > 0, wide: document.documentElement.scrollWidth - innerWidth }; });
     T.ok(np.on && np.wide <= 0, `${size}: the NP+ page says rooms are harder`); if (D) await pg.screenshot({ path: `${D}/np4-${size}.png` });
     await clear(pg); await pg.evaluate(() => { const S = window.LHDebug.S; S.np = 0; S.maxFloorEver = window.__f; document.querySelector('.tabs [data-tab="party"]').click(); });
-    await put(''); await pg.waitForTimeout(400); T.ok(await pg.evaluate(() => document.getElementById('roomchip').hidden && document.getElementById('roomglow').hidden), `${size}: a calm floor shows nothing`);
+    await put(''); /* the repaint can lag on a busy machine */ T.ok(await pg.waitForFunction(() => document.getElementById('roomchip').hidden && document.getElementById('roomglow').hidden, null, { timeout: 3000 }).then(() => true, () => false), `${size}: a calm floor shows nothing`);
     await pg.evaluate(() => { const b = document.querySelector('[data-tab="gear"]'); if (b) b.click(); }); await pg.waitForTimeout(500);
     await pg.evaluate(() => { const b = document.querySelector('[data-uid="wardring"],[data-item="wardring"],[data-it="wardring"]'); if (b) b.click(); }); await pg.waitForTimeout(400);
     const w = await pg.evaluate(() => { const m = document.getElementById('modal'); return m.hidden ? '' : m.innerText; }); T.ok(/Fireproof: blocks 23% of burn damage/.test(w) && /Bound to your Hold/.test(w), `${size}: a warded ring says what it blocks (${w.slice(0, 80)})`);
     if (D) await pg.screenshot({ path: `${D}/ring-${size}.png` });
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
     const o = await boot(br, url, size, mk); await o.pg.evaluate(() => { const S = window.LHDebug.S; S.seenNotes = S.notesShown = 195; window.LHDebug.save(); }); await o.pg.reload(); await o.pg.waitForTimeout(6000);
+    await o.pg.waitForFunction(() => !document.getElementById('modal').hidden && /Hazards and hunger in Riftfall 4/.test(document.getElementById('modal').innerText), null, { timeout: 8000 }).catch(() => {});
     const n = await o.pg.evaluate(() => document.getElementById('modal').hidden ? '' : document.getElementById('modal').innerText); T.ok(/Hazards and hunger in Riftfall 4/.test(n), `${size}: What's new opens on an old save`); if (D) await o.pg.screenshot({ path: `${D}/whats-new-${size}.png` }); await o.ctx.close();
   }));
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);

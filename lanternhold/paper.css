@@ -730,7 +730,6 @@ b.kind{color:var(--ember)}
 .cstat{background:var(--panel);border:1px solid var(--line)}
 .cstat.fav{border-color:light-dark(rgba(96,58,20,0.56),rgba(245,194,66,.35))}
 .cscore{border-right:1px solid var(--line)}
-.cscore small{color:var(--muted)}
 .ctx small{color:var(--muted)}
 .cfav{color:var(--gold);border:1px solid light-dark(rgba(96,58,20,0.64),rgba(245,194,66,.4))}
 #foetag.ambush{background:rgba(232,96,74,.15);color:light-dark(#731e0d,#ff9a85);border-color:rgba(232,96,74,.5)}

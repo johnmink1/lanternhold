@@ -114,6 +114,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 ## Hotfix 1 Jan 2027 UTC: Luck's bonuses were cut off on the Stats page (John)
 
 - Each stat box held its bonuses on one line and cut the rest, so Luck hid its last ones on a computer. The text now wraps, and the hover lists every bonus. The other six stats already fit.
+- The small number under each score was a leftover, (score - 10) / 2, that no rule used (Kyvia took it for the class bonus). It is gone, and the two stats a class favours say “Class bonus ×1.5”.
 - `tests/ui/statbox.ui.js` checks all seven on computer and phone.
 
 ## Hotfix 1 Jan 2027 UTC: the Hold works building on the map opened the Guild (Kyvia, Discord)
