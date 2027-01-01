@@ -7819,7 +7819,7 @@
       list('skull', 'Hardcore', n ? 'New floors beaten this season by a Hardcore hero' : 'The deepest Hardcore run', x.hc || [], SBOARD[0][4][n], 1) + '</div>';
     const prize = '<details class="fold sprize"><summary>What you can win</summary><p class="note">First on a board: the title <b>Champion of the First Incursion</b> and the First Incursion frame.</p><p class="note">Top 3 on a board, and the best of each class: the frame.</p><p class="note">Everyone who beat floor 10: the First Incursion emblem.</p><p class="note">Looks only, and never given again. The boards lock at midnight Eastern, at the end of ' + day(j.one.end) + '. We check the boards before the rewards go out.</p></details>';
     const one = '<p class="note">' + (j.one.paid ? 'Season 1 is over. These are the final boards, and the rewards are out.' : j.one.locked ? 'Season 1 is over and the boards are locked. Rewards go out once we have checked them.' : 'Season 1 ends ' + day(j.one.end) + '. Nothing is wiped: your hero, gear and gold carry on. Only the race starts over.') + ' Tap a board to open it.</p>' + set(j.one, 0) + prize;
-    box.innerHTML = j.two.on ? '<h3 class="sub">Season 2</h3><p class="note">Everyone started at zero on ' + day(j.two.start + 1) + '. Only what you gain this season counts.</p>' + set(j.two, 1) + '<details class="fold spast"><summary>Season 1 · ' + SEASON.name + '</summary>' + one + '</details>'
+    box.innerHTML = j.two.on ? '<h3 class="sub">Season 2</h3><p class="note">' + (Date.now() < j.two.end ? 'Runs to ' + day(j.two.end) + '. ' : 'Season 2 is over. ') + 'Everyone started at zero on ' + day(j.two.start + 1) + '. Only what you gain this season counts.</p>' + set(j.two, 1) + '<details class="fold spast"><summary>Season 1 · ' + SEASON.name + '</summary>' + one + '</details>'
       : (j.one.locked ? '<p class="note"><b>Season 2 boards open ' + day(j.two.start + 1) + ', with everyone at zero.</b></p>' : '') + one;
   }
   // v209 (John, 1 Jan 2027: "a leaderboard / HOF for fishing"): fishing level, heaviest fish, and every Cup so far.
@@ -7935,7 +7935,7 @@
       '<h3 class="sub">Seasons</h3><ol class="wtime">' +
       '<li class="now"><b>Season 1 · The First Incursion</b><small>Nov 1, 2026 to Jan 24, 2027. The alliance holding the most sectors at the end takes the Nexus.</small></li>' +
       '<li><b>The Lantern Deep</b><small>All four acts are open, down to floor 400, with an ending for each alliance.</small></li>' +
-      '<li><b>Season 2 · The Expansion</b><small>2027. The war up top moves into its next season. Nothing is wiped: your heroes and gear carry on, and the season boards in the Codex start from zero on February 1.</small></li>' +
+      '<li><b>Season 2 · The Expansion</b><small>Feb 1 to Apr 25, 2027. The war up top moves into its next season. Nothing is wiped: your heroes and gear carry on, and the season boards in the Codex start from zero.</small></li>' +
       '<li><b>The Long War</b><small>Every season after. Sectors change hands, and so does the Nexus.</small></li></ol>';
   }
   $('codexseg').addEventListener('click', e => { if (e.target.closest('[data-cx="war"]')) paintWarRoom(); });
@@ -9551,7 +9551,7 @@
     { id: 'next', tag: 'Coming next', name: 'What’s on the way', when: 'Season 1 ends Jan 24, 2027', st: 'now', pic: 'i:map',
       story: 'All four acts are open. Here is what is still coming to the Hold. Tap any line to open it.',
       items: [
-        ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.', 'The season boards lock that night. Winners get a title and a frame, and everyone who beat floor 10 gets an emblem.', 'Nothing is wiped. Season 2 boards open February 1 with everyone at zero.']],
+        ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.', 'The season boards lock that night. Winners get a title and a frame, and everyone who beat floor 10 gets an emblem.', 'Nothing is wiped. Season 2 runs February 1 to April 25, and its boards start with everyone at zero.']],
         ['lantern', 'Siege of the Hold', 'A weekend event for everyone', ['Warbands storm the Hold and every player defends a gate.', 'If the Hold stands, everyone shares the rewards.']],
         ['users', 'Company expeditions and traits', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
         ['star', 'Seasonal festivals', 'March, June and October', ['The Thaw in spring, the Midsummer Ember Games and the Harvest of the Bone Orchard.']],

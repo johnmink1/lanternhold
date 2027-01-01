@@ -70,5 +70,7 @@ const boss = (w, u, score, b) => T.boss.set(JSON.stringify([['s', { S: pidOf(u) 
   boss('2027-02-05', 'a', 10, [10]); boss('2027-02-05', 'c', 20, [20]);
   now = Date.parse('2027-02-06T09:00:00Z'); L = Lm('season.js'); ok((await call(L, 'GET /season')).two.wb.length === 0, 'a running weekend gives no points yet');
   now = Date.parse('2027-02-08T09:00:00Z'); L = Lm('season.js'); ok((await call(L, 'GET /season')).two.wb.map(x => x.name + x.v).join() === 'Cora10,Anna8', 'weekend points by finish');
+  now = Date.parse('2027-04-26T05:00:00Z'); await save('m', { f: 8, bk: 900, em: 0, cr: Date.parse('2027-02-01T09:00:00Z') });
+  L = Lm('season.js'); ok((await call(L, 'GET /season')).two.boss.find(x => x.name === 'Mona').v === 4, 'nothing counts after Season 2 ends on April 25');
   console.log(c + ' passed');
 })().catch(e => { console.error(e); process.exit(1); });

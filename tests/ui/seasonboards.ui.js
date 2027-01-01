@@ -10,11 +10,11 @@ const SESS = { id: 'x.' + b64({ sub: 'u1', email: 'a@example.com', 'cognito:grou
 const nm = ['Promiethius', 'Kyvia', 'BobSixtyFour', 'Test', 'Wren'], cl = ['tank', 'rogue', 'healer', 'mage', 'necro'], row = (k, f) => nm.map((name, i) => ({ name, cls: cl[i], ...f(Math.round(k / (i + 1)), i) }));
 const B1 = { run: row(390, (v, i) => ({ v, np: [2, 2, 1, 0, 0][i] })), boss: row(237985, v => ({ v })), em: row(67707, v => ({ v })), wb: row(9.9e12, v => ({ v })), cls: Object.fromEntries(cl.map((c, i) => [c, { name: nm[i], cls: c, v: 900 - i }])), hc: [{ name: 'Grimm', cls: 'tank', v: 61, np: 0 }] };
 const B2 = { run: row(40, v => ({ v })), boss: row(900, v => ({ v })), em: [], wb: row(10, v => ({ v })), hc: [] };
-const one = x => ({ end: Date.UTC(2027, 0, 25, 5), locked: false, paid: false, ...B1, ...x }), two = { start: Date.UTC(2027, 1, 1, 5), on: false };
+const one = x => ({ end: Date.UTC(2027, 0, 25, 5), locked: false, paid: false, ...B1, ...x }), two = { start: Date.UTC(2027, 1, 1, 5), end: Date.UTC(2027, 3, 26, 4), on: false };
 const MK = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test', 'covenant'); return s; };
 const CASES = {
   live: [{ one: one(), two }, /Season 1 ends January 24/, 6], locked: [{ one: one({ locked: true }), two }, /Season 2 boards open February 1/, 6],
-  second: [{ one: one({ locked: true, paid: true }), two: { ...two, on: true, ...B2 } }, /Everyone started at zero on February 1/, 11], old: [null, /open soon/, 0] };
+  second: [{ one: one({ locked: true, paid: true }), two: { ...two, on: true, ...B2 } }, /Runs to April 25. Everyone started at zero on February 1/, 11], old: [null, /open soon/, 0] };
 async function view(br, url, size, k) {
   const [j, re, n] = CASES[k], api = (r, u) => (/\/season/.test(u) ? J(r, j || {}, j ? 200 : 404) : 0);
   const { ctx, pg, errs } = await boot(br, url, size, MK, { api }); await clear(pg);

@@ -32,7 +32,7 @@ async function load(now) {
   const heroes = items.filter(i => i.name && !i.ban).map(i => ({ id: i.pid.S, name: i.name.S, u: i.u ? i.u.S : '', hc: !!i.hc, adm: !!(i.u && adm.has(i.u.S)), cls: i.cls ? i.cls.S : '',
     one: X.one(i, now), two: X.js(i.s2, null), c0: X.nOf(i, 'c0') || now }));
   const ok = new Set(heroes.filter(h => !h.hc && !h.adm).map(h => h.id));
-  if (now >= X.S2_START) for (const w of X.weekends(X.S2_START, Infinity, now)) if (now > w.end)
+  if (now >= X.S2_START) for (const w of X.weekends(X.S2_START, X.S2_END, now)) if (now > w.end)
     (await weekend(w, now)).filter(i => ok.has(i.s.S)).sort((a, b) => b.score.N - a.score.N).forEach((i, k) => { pts[i.s.S] = (pts[i.s.S] || 0) + X.wbPts(k); });
   return { heroes, best, pts, paid: paid ? { at: +paid.at.N, boards: X.js(paid.boards, null) } : null };
 }
@@ -64,7 +64,7 @@ exports.handler = async (e) => {
   if (rk === 'GET /season') {
     if (!body || now - bodyAt > 120000) {
       const d = await load(now), on = now >= X.S2_START;
-      body = JSON.stringify({ one: { end: X.S1_END, locked: now >= X.S1_END, paid: !!d.paid, ...((d.paid && d.paid.boards) || bare(first(d, new Set()))) }, two: { start: X.S2_START, on, ...(on ? bare(second(d)) : {}) } });
+      body = JSON.stringify({ one: { end: X.S1_END, locked: now >= X.S1_END, paid: !!d.paid, ...((d.paid && d.paid.boards) || bare(first(d, new Set()))) }, two: { start: X.S2_START, end: X.S2_END, on, ...(on ? bare(second(d)) : {}) } });
       bodyAt = now;
     }
     return res(200, JSON.parse(body), { 'cache-control': 'public, max-age=120' });

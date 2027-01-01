@@ -3,11 +3,11 @@
 // Season 1 locks at the end of Sunday Jan 24, 2027 Eastern. The first save after that copies the hero's last record numbers
 // from before it (hf) to s1, with the floor, Riftfall, power level and class the row had, so nothing has to run at midnight and
 // the lock is exact. A hero who has not saved since is read straight from the row: nothing on it has changed.
-// Season 2 opens Feb 1 and counts only gains. s2 = { b: { <game created>: [guardians, Embers] at its first save of the season },
+// Season 2 runs Feb 1 to the end of Sunday Apr 25 Eastern (John, 1 Jan 2027) and counts only gains; after it s2 just stops. s2 = { b: { <game created>: [guardians, Embers] at its first save of the season },
 // g: [guardians, Embers] gained, n/f: the Riftfall and floor it started on, h: { <Riftfall>: deepest floor this season } }. Every
 // number only goes up, so loading an old copy of a save never counts the same floors, guardians or Embers twice.
 'use strict';
-const S1_END = Date.UTC(2027, 0, 25, 5), S2_START = Date.UTC(2027, 1, 1, 5), S1_WB = Date.UTC(2026, 10, 27);
+const S1_END = Date.UTC(2027, 0, 25, 5), S2_START = Date.UTC(2027, 1, 1, 5), S2_END = Date.UTC(2027, 3, 26, 4), S1_WB = Date.UTC(2026, 10, 27);
 const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
 const js = (x, d) => { try { return (x && JSON.parse(x.S)) || d; } catch (e) { return d; } };
 const nOf = (i, k) => (i && i[k] ? +i[k].N || 0 : 0);
@@ -19,7 +19,7 @@ function stamp(now) {
 }
 // The hero's Season 2 record after a save with record numbers h; old = the row as it was before that save.
 function race(old, h, now) {
-  if (now < S2_START) return null;
+  if (now < S2_START || now >= S2_END) return null;
   // A hero with no record from before, but older than the season (played signed out), starts from what it has now.
   const was = js(old && old.hf, null) || (h.cr && h.cr < S2_START ? h : null), cr = String(h.cr || 0);
   const x = js(old && old.s2, null) || { b: {}, g: [0, 0], n: was ? num(was.np) || nOf(old, 'np') : h.np, f: was ? num(was.f) || nOf(old, 'fl') || 1 : 1, h: {} };
@@ -50,4 +50,4 @@ function weekends(from, to, now) {
   return out;
 }
 const WB_PTS = [10, 8, 6, 5, 4, 3, 2], wbPts = place => WB_PTS[place] || 1;
-module.exports = { S1_END, S2_START, S1_WB, stamp, race, floors, one, weekends, wbPts, js, nOf };
+module.exports = { S1_END, S2_START, S2_END, S1_WB, stamp, race, floors, one, weekends, wbPts, js, nOf };

@@ -2,19 +2,19 @@
 # Paste into AWS CloudShell. Locks the season boards at the end of Jan 24 Eastern, starts Season 2 counting on Feb 1, and adds the
 # winners list to the Admin tab. Nothing is given to anyone by this script. Also does everything v209/server.sh does.
 # New: Lambda lanternhold-season with its own role, routes GET /season, GET and POST /admin/season. No new tables.
-# Code comes from GitHub at commit 9e10a13be927e77a3517e6af9ae45774d5ee9de5 and is checked by md5. The live functions must be versions this script
+# Code comes from GitHub at commit COMMIT and is checked by md5. The live functions must be versions this script
 # expects BEFORE anything changes; they are backed up to ~/lhbak. Safe to run twice. Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1 AWS_PAGER=""
 API=nyu3u8gc73; B=https://$API.execute-api.us-east-1.amazonaws.com; SE=lanternhold-season; ROLE=lanternhold-season-role
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv211 && cd ~/lhv211
 ACC=$(aws sts get-caller-identity --query Account --output text)
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/9e10a13be927e77a3517e6af9ae45774d5ee9de5/infra/deploy/v211/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v211/dist/
 echo "1/4 fetching the new code"
-curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "628057fe647c2ce41701356845fb72f6" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
+curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "75d11d3a8a489ed5e689e7ec16f450ee" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-hof.js "${RAW}lanternhold-hof.js" && [ "$(md5sum < lanternhold-hof.js | cut -c1-32)" = "b6da425fb50ee176f1e0203132d9f854" ] || { echo "lanternhold-hof: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-heroes.js "${RAW}lanternhold-heroes.js" && [ "$(md5sum < lanternhold-heroes.js | cut -c1-32)" = "8ebc82fc818844f51f8aba91f29863ed" ] || { echo "lanternhold-heroes: download failed or changed. Stopping; nothing changed."; exit 1; }
-curl -sf -o lanternhold-season.js "${RAW}lanternhold-season.js" && [ "$(md5sum < lanternhold-season.js | cut -c1-32)" = "dbf4c719d6096f3b443d728217c72228" ] || { echo "lanternhold-season: download failed or changed. Stopping; nothing changed."; exit 1; }
+curl -sf -o lanternhold-season.js "${RAW}lanternhold-season.js" && [ "$(md5sum < lanternhold-season.js | cut -c1-32)" = "c3102b6f9ecbdc9f8643180a5720ccb0" ] || { echo "lanternhold-season: download failed or changed. Stopping; nothing changed."; exit 1; }
 echo "2/4 checking the live code"
 DO=""
 UNDO=""
@@ -27,7 +27,7 @@ F=lanternhold-save
 curl -s -o ~/lhbak/$F-$TS.zip "$(aws lambda get-function --function-name $F --query Code.Location --output text)"
 rm -rf live-$F && mkdir live-$F && unzip -q -o ~/lhbak/$F-$TS.zip -d live-$F
 L=$(md5sum < live-$F/index.js | cut -c1-32)
-if [ "$L" = "628057fe647c2ce41701356845fb72f6" ]; then echo "$F: already this code"; elif case " 4136ca5d637efc5db4b872b813c78101 7b0bea455ae8775622efe83638c66b4c 0e294288659ac27b22cd209060c9bf32 0324f5b69c84af8d3a900c0d45ddf0fb aaf4d2ef099b260bada9d135fd5adec0 " in *" $L "*) true;; *) false;; esac; then DO="$DO $F"; else echo "$F: live code is not the version this script expects ($L). Stopping; nothing changed. Ask Claude."; exit 1; fi
+if [ "$L" = "75d11d3a8a489ed5e689e7ec16f450ee" ]; then echo "$F: already this code"; elif case " 4136ca5d637efc5db4b872b813c78101 7b0bea455ae8775622efe83638c66b4c 0e294288659ac27b22cd209060c9bf32 0324f5b69c84af8d3a900c0d45ddf0fb aaf4d2ef099b260bada9d135fd5adec0 " in *" $L "*) true;; *) false;; esac; then DO="$DO $F"; else echo "$F: live code is not the version this script expects ($L). Stopping; nothing changed. Ask Claude."; exit 1; fi
 F=lanternhold-hof
 curl -s -o ~/lhbak/$F-$TS.zip "$(aws lambda get-function --function-name $F --query Code.Location --output text)"
 rm -rf live-$F && mkdir live-$F && unzip -q -o ~/lhbak/$F-$TS.zip -d live-$F
