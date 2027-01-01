@@ -1,4 +1,4 @@
-/* lh-build 202701010657 */
+/* lh-build 202701010710 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4547,7 +4547,7 @@
       '<p>Enter Riftfall ' + t + '? This starts the whole story over from floor 1. It can not be undone.</p></div>' +
       '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold, Dust and Rift-glass</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack (warded gear too), except Mythics</li><li>Embers, and relics except half of your raises</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
       '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Mythic gear and its upgrades, back at a low item level</li><li>Rift tokens, boss shards and Gilded shards</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
-      '<p class="note">At Riftfall ' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the Riftfall ' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
+      '<p class="note">At Riftfall ' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the Riftfall ' + t + ' badge. Trading opens 24 hours after you start.</p>' +
       '<label class="field">Type Riftfall ' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
       '<div class="row"><button class="btn" id="m-yes" disabled>Enter Riftfall ' + t + '</button><button class="btn ghost" id="m-no">Not yet</button></div>', m => {
       const inp = m.querySelector('#np-type'), yes = m.querySelector('#m-yes');
@@ -7756,6 +7756,8 @@
     if (S && S.hero) { try { updateStage(); } catch (e) {} }
     if (on && S && S.hero && S.maxFloorEver > L.ACT_ONE_END && Date.now() < L.ACT_TWO_AT) toast('crown', 'Full story unlocked', 'Your account can play Acts Two to Four before they open for everyone.', 'feat');
   }
+  let adminMkt = null;
+  const mktSwitch = () => adminMkt == null ? '' : '<h3 class="sub">Market between Riftfall tiers</h3><div class="adm-row"><span class="adm-n"><b>' + (adminMkt ? 'Open' : 'Closed') + '</b><small>' + (adminMkt ? 'Heroes can buy gear from later tiers, with a daily gold cap for sellers.' : 'Each tier has its own Market.') + '</small></span><span class="adm-act"><button class="btn small ghost" id="adm-mkt">' + (adminMkt ? 'Close it' : 'Open it') + '</button></span></div>';
   async function loadAdmin() {
     $('adminbox').innerHTML = '<p class="note">Loading players…</p>';
     try { adminList = await adminApi('GET', '/admin/players'); } catch (e) { $('adminbox').innerHTML = '<p class="note">' + esc(e.message) + '</p>'; return; }
@@ -7764,6 +7766,7 @@
     try { adminHeld = (await adminApi('GET', '/admin/held')).held || []; } catch (e) { adminHeld = []; }
     try { adminFlags = (await adminApi('GET', '/admin/flags')).flags || []; } catch (e) { adminFlags = []; }
     await loadAdminSeason();
+    try { const m = await adminApi('GET', '/market?mine=1'); adminMkt = 'open' in m ? !!m.open : null; } catch (e) { adminMkt = null; }
     paintAdmin();
   }
   async function loadAdminSeason() { try { adminSeason = await adminApi('GET', '/admin/season?drop=' + [...seasonDrop].join(',')); } catch (e) { adminSeason = null; } }
@@ -7836,13 +7839,13 @@
     const on = adminList.players.filter(p => p.on).length, banned = adminList.players.filter(p => p.banned).length;
     $('adminbox').innerHTML =
       '<div class="adm-stats"><div><small>Players</small><b>' + adminList.players.length + '</b></div><div><small>Online now</small><b>' + on + '</b></div><div><small>Banned</small><b>' + banned + '</b></div><div><small>Last wipe</small><b>' + (adminList.epoch ? new Date(adminList.epoch).toLocaleDateString() : 'never') + '</b></div></div>' +
-      seasonPanel() + watchList() + heldList() + refTally(adminList.players) +
+      seasonPanel() + watchList() + heldList() + mktSwitch() + refTally(adminList.players) +
       '<div class="adm-bar"><input id="adm-q" type="search" placeholder="Find a player by name" value="' + esc(adminQ) + '"><button class="btn small ghost" id="adm-re">Refresh</button></div>' +
       '<div class="adm-list">' + (list.length ? list.map(p => '<div class="adm-row' + (p.banned ? ' banned' : '') + '"><span class="adm-n"><b>' + esc(p.name || 'Unnamed') + '</b>' + (p.cls ? ' ' + classTag(p.cls) : '') + '<small>' + (p.banned ? 'Banned' : (p.on ? '<span class="online">Online now</span> &middot; ' : 'Seen ' + ago(p.seen) + ' &middot; ') + 'power level ' + p.level + ', floor ' + p.floor) + '</small></span>' +
         '<button class="btn small ghost" data-log="' + p.id + '">View Log</button><button class="btn small ghost" data-saves="' + p.id + '">Saves</button>' +
         (p.canBan ? '<button class="btn small ghost" data-grant="' + p.id + '">Sigils</button><button class="btn small ghost" data-story="' + p.id + '">Full story</button><button class="btn small ghost" data-reset="' + p.id + '">Reset</button>' : '') + (p.banned ? '<button class="btn small ghost" data-unban="' + p.id + '">Unban</button>' : '<button class="btn small danger" data-ban="' + p.id + '"' + (p.canBan ? '' : ' disabled title="They need to play once more before they can be banned"') + '>Ban</button>') + '</div>').join('') : '<p class="note">No players match.</p>') + '</div>' +
       '<h3 class="sub">Grand War links</h3>' + (adminLinks.length ? '<p class="note">Players asking to show their Grand War commander badges. Approve only when you know the player is that commander, for example from Discord.</p><div class="adm-list">' + adminLinks.sort((a, c) => a.wv - c.wv).map(l => '<div class="adm-row"><span class="adm-n"><b>' + esc(l.name || 'Unnamed') + '</b> wants to be <b>' + esc(l.wl) + '</b><small>' + (commander(l.wl) ? warBadge(l.wl) : 'Not on the war ladder right now') + (l.wv ? ' &middot; <span class="online">Verified</span>' : ' &middot; Waiting') + '</small></span>' + (l.wv ? '' : '<button class="btn small" data-lok="' + l.id + '">Approve</button>') + '<button class="btn small ghost" data-lno="' + l.id + '">' + (l.wv ? 'Remove' : 'Reject') + '</button></div>').join('') + '</div>' : '<p class="note">No players have asked to link a Grand War commander yet.</p>') +
-      '<h3 class="sub">Admin log</h3>' + (adminLog.length ? '<div class="adm-list">' + adminLog.map(l => '<div class="adm-row"><span class="adm-n"><b>' + (l.act === 'wipe' ? 'Server wiped' : /^restore/.test(l.act) ? 'Restored a save for ' + esc(l.name || 'a player') : l.act === 'held-drop' ? 'Dropped a held save of ' + esc(l.name || 'a player') : 'Reset ' + esc(l.name || 'a player') + (l.self ? ' (their own account)' : '')) + '</b><small>' + esc(l.by) + ' &middot; ' + new Date(l.at).toLocaleString() + (l.act === 'reset' ? ' &middot; ' + (l.sigils ? 'Sigils and purchases wiped too' : 'Sigils and purchases kept') : '') + '</small></span></div>').join('') + '</div>' : '<p class="note">No player resets or server wipes yet.</p>') +
+      '<h3 class="sub">Admin log</h3>' + (adminLog.length ? '<div class="adm-list">' + adminLog.map(l => '<div class="adm-row"><span class="adm-n"><b>' + (l.act === 'wipe' ? 'Server wiped' : l.act === 'market-open' ? 'Opened the Market to every tier' : l.act === 'market-split' ? 'Gave each tier its own Market' : /^restore/.test(l.act) ? 'Restored a save for ' + esc(l.name || 'a player') : l.act === 'held-drop' ? 'Dropped a held save of ' + esc(l.name || 'a player') : 'Reset ' + esc(l.name || 'a player') + (l.self ? ' (their own account)' : '')) + '</b><small>' + esc(l.by) + ' &middot; ' + new Date(l.at).toLocaleString() + (l.act === 'reset' ? ' &middot; ' + (l.sigils ? 'Sigils and purchases wiped too' : 'Sigils and purchases kept') : '') + '</small></span></div>').join('') + '</div>' : '<p class="note">No player resets or server wipes yet.</p>') +
       '<div class="adm-danger"><h3 class="sub">Wipe the server</h3><p class="note">Deletes every cloud save, every hero on the guild board and every market listing and letter. Everyone, signed in or not, starts over from a new game the next time they open Lanternhold. Bans, Sigils, bought looks, Sigil market listings, store links and Grand War links stay in place. This cannot be undone.</p><button class="btn danger" id="adm-wipe">Wipe the server…</button></div>';
   }
   $('tab-admin').addEventListener('input', e => { if (e.target.id === 'adm-q') { adminQ = e.target.value; const pos = e.target.selectionStart; paintAdmin(); const q = $('adm-q'); q.focus(); q.setSelectionRange(pos, pos); } });
@@ -7862,6 +7865,12 @@
         };
       });
       return;
+    }
+    if (e.target.closest('#adm-mkt')) { // takes effect at once for everyone; nothing listed is lost
+      adminBusy = true;
+      try { const r = await adminApi('POST', '/market/list', { open: !adminMkt }); adminMkt = !!r.open; toast('coin', adminMkt ? 'Market open to every tier' : 'Each tier has its own Market again', '', 'feat'); }
+      catch (x) { toast('lock', 'That did not work', x.message, 'warn'); }
+      adminBusy = false; paintAdmin(); return;
     }
     const lok = e.target.closest('[data-lok]'), lno = e.target.closest('[data-lno]');
     if (lok || lno) {
@@ -10328,7 +10337,8 @@
         'Monsters get tougher with each tier and the deeper you go. Compared with a first playthrough, Riftfall 1 health is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 1 }, f)) + '</b> on floor ' + f).join(', ') + '; Riftfall 3 is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 3 }, f)) + '</b>').join(', ') + '. Damage grows more slowly. They drop more gold, and training costs more. From Riftfall ' + L.NP_TDUST_TIER + ', Healers, Mages, Necromancers and Bards past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
         '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics (half of your raises stay), companions, hires and the story.',
         '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets and pet gear, fishing and cooking, forge recipes, parts and satchels, your profile, journal lore, feats, titles, Ember Ring gear and rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
-        'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
+        'Trading opens 24 hours after you start. Listings, offers and unclaimed mail are cleared. Gear from an earlier tier can not be worn, so the Market only shows gear from your tier and later ones. Mail stays within your tier.',
+        'Heroes on earlier tiers can buy your gear, for up to <b>' + L.MKT_CAP_H + ' hours</b> of your own income a day in total. Boss shards and Sigils sold to any other tier count toward the same total. Your own tier has no limit.',
         'From Riftfall ' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(Riftfall\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.',
         'From Riftfall ' + L.HAZ_NP + ', <b>hazard rooms</b> come more often and hit harder, and more so with every tier: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors and ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder at Riftfall ' + L.HAZ_NP + ', up to ' + Math.round(L.hazChance(L.NP_MAX) * 100) + '% of floors and ' + Math.round((L.hazHit(L.NP_MAX) - 1) * 100) + '% harder at Riftfall ' + L.NP_MAX + '.',
         '<b>What each tier adds</b>: marks from Riftfall ' + L.NP_MARK_TIER + ', night raids on the Hold from Riftfall ' + L.RAID_FROM + ', worse hazard rooms and hunger for a party with no meal from Riftfall ' + L.HAZ_NP + ', guardians with a beast from Riftfall ' + L.GB_NP + ', and rough water for fishing from Riftfall ' + L.ROUGH_NP + '. Hazard rooms, Night raids, Fishing and The Hatchery have the details.']],
@@ -10354,7 +10364,7 @@
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
         'Buy packs with <b>Get Sigils</b> (Menu, or the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
         '<b>Gift Lanternholder</b>: open another player’s profile from the Players Guild and give them 30 days for 500 Sigils.',
-        'Sigils can also be sold to other players for gold on the Sigil exchange in the Market, or bought there with gold.',
+        'Sigils can also be sold to other players for gold on the Sigil exchange in the Market, or bought there with gold. Heroes on other Riftfall tiers can pay you up to <b>' + L.MKT_CAP_H + ' hours</b> of your own income a day.',
         'Every pack bought lights a <b>Lantern Surge</b> for all players: +25% gold and XP. Tick the shout-out box and your hero’s name shows with it.']],
       ['The Wardrobe', 'i:star', 'Outfits, lanterns and war banners, looks only.', [
         'Open it from the <b>Wardrobe</b> button in the Gear tab, from your portrait, or from the Quartermaster.',
@@ -10397,6 +10407,7 @@
         'Ctrl+click an item to link it. Tap a name to view their profile, whisper, mute or report. No links, and be kind.']],
       ['Trading Post', 'i:bag', 'Buy and sell gear for gold, or mail it to a player.', [
         'Open <b>Town</b>, <b>Market</b>. It opens for signed-in players.', '<b>Sell</b>: tap an item in Gear, choose <b>Sell on market</b>. Listings last a week.',
+        'One Market serves every Riftfall tier (Hardcore has its own). Gear you can wear now comes first.',
         '<b>Mail</b>: send to someone you recruited or chatted with, as a gift or for a price.',
         'Gold and gear have no real-money value.']],
       ['The Ember Ring (PvP)', 'i:duel', 'Outfit a team of three with Ring gear and fight other players and NPC teams. Opens at hero level ' + L.unlockOf('ring').lv + ' and stays open through a Riftfall.', [
@@ -10545,9 +10556,11 @@
       'Share my hero: a picture of your hero, pet and best gear to save, copy or post. Tap your portrait to find it.',
       'Put Lanternhold on your home screen: Menu, Get the app.',
       'Turn on alerts in Settings to hear when an expedition is back, an egg is ready or an event begins.',
+      'One Market for every Riftfall tier: buy gear from heroes further along. Gear, boss shards and Sigils can earn a seller up to 4 hours of their own income a day from other tiers.',
       'Tap a saved loadout’s name in the Gear tab to rename it.',
       'Mass scrap, auto-scrap and the Forge can now take gear with a hero stat. Tick it to turn it on.',
       'The Notice Board now lists expeditions that are back.',
+      'Playing in Discord now shows your floor and hero to your friends there.',
     ] },
     { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [
       'Some Rare and Epic rings and trinkets you find now add to a hero stat, like +4 Luck.',
@@ -11162,6 +11175,10 @@
     // v140: the server checks payments against the gold it trusts this hero to have (the last save it accepted)
     if (c === 'gold' || (e && e.status === 402)) return 'The server could not confirm that much gold yet. Let your game sync for a minute, then try again.';
     // NP+ (v122): the 24 h trade lock after a new playthrough, and mail only between heroes of the same tier
+    // the open Market (1 Jan 2027): sales to an earlier tier have a daily gold cap, and an admin can close it
+    if (c === 'cap' || c === 'busy') return c === 'cap' ? 'That seller has sold as much to other tiers as they can today. Try again after midnight UTC.' : 'Someone else bought from this seller just now. Try again.';
+    if (c === 'tier') return 'That piece is only for sale on its own Riftfall tier now.';
+    if (c === 'ilvl') return 'That piece is from deeper than your hero could have found it, so you can’t sell it yet.';
     if (c === 'lock') return 'Trading opens 24 hours after you start a Riftfall' + (S.npAt ? ' (at ' + new Date(S.npAt + L.NP_LOCK).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ')' : '') + '.';
     if (what === 'send' && e && e.status === 409) return 'Mail only goes between heroes on the same Riftfall tier, and not in the first 24 hours after either of you starts one.';
     if (what === 'send' && e && e.status === 404) return 'That player could not be found. They may need to sign in again.';
@@ -11180,9 +11197,16 @@
   }
   function afterTrade() { save(); try { pushCloud(true); } catch (e) {} updateGear(true); updateSeats(true); }
 
+  // Boss shards and Sigils sell to every tier; other tiers can pay a seller only so much a day (opencap.js, one total with gear).
+  const capNote = r => r && r.cap != null ? '<p class="note small capnote">Heroes on other Riftfall tiers can pay you <b>' + fmt(Math.max(0, r.cap - (r.used || 0))) + '</b> more gold today. Your own tier has no limit.</p>' : '';
+  const capHid = r => r && r.hid ? '<p class="note small caphid">' + r.hid + ' more ' + (r.hid === 1 ? 'is' : 'are') + ' only open to the seller’s own tier today.</p>' : '';
+  const capTag = (r, l) => r && r.cap != null && l.price > r.cap ? ' &middot; your tier only' : '';
+  // What heroes on earlier tiers can still pay this hero today (infra/lambda/opencap.js), or null while that is switched off.
+  const capInfo = r => r.open && L.npPlus(S) ? { cap: r.cap || 0, left: Math.max(0, (r.cap || 0) - (r.used || 0)) } : null;
+  const canUseNow = it => { const id = marketOwner(it); return !!id && L.canWear(S, id, it); };
   async function loadMarket() {
     trade.list = null; trade.msg = 'Opening the stalls…'; paintTrade();
-    try { const r = await chatCall('GET', '/market?' + (trade.mine ? 'mine=1' : 'cls=' + trade.cls)); if (r.hs) hsTrade = true; trade.list = (r.listings || []).filter(l => trade.mine || !(l.at < L.ECON_AT)).map(l => Object.assign(l, { price: nowGold(l.price, l.at) })); trade.me = r.me; trade.msg = ''; if (!trade.mine && trade.list.some(l => l.seller && l.seller !== r.me)) S.mktSeen = { np: L.npTier(S), hc: S.hc ? 1 : 0, at: Date.now() }; }
+    try { const r = await chatCall('GET', '/market?' + (trade.mine ? 'mine=1' : 'all=1&cls=' + trade.cls)); if (r.hs) hsTrade = true; trade.open = !!r.open; if (trade.mine) trade.cap = capInfo(r); trade.list = (r.listings || []).filter(l => trade.mine || !(l.at < L.ECON_AT)).map(l => Object.assign(l, { price: nowGold(l.price, l.at) })); trade.me = r.me; trade.msg = ''; if (!trade.mine) { const peer = trade.list.some(l => l.seller && l.seller !== r.me); if (peer || r.open) S.mktSeen = { np: L.npTier(S), hc: S.hc ? 1 : 0, at: Date.now(), no: peer ? undefined : 1 }; } }
     catch (e) { trade.msg = tradeErr(e); }
     paintTrade();
   }
@@ -11202,10 +11226,10 @@
       const per = l => l.price / l.n, pf = v => v >= 100 ? fmt(Math.round(v)) : (Math.round(v * 10) / 10).toLocaleString();
       const others = x.listings.filter(l => l.seller !== x.me);
       h += '<h3 class="sub">For sale</h3>' + (others.length ? '<div class="tlist">' + others.map(l => '<div class="trow"><div class="tile sigtile">' + sigil + '</div><div class="tinfo"><b>' + l.n.toLocaleString() + ' ' + TOKEN + '</b><small>From ' + esc(l.name) + ' &middot; ' + pf(per(l)) + ' gold each</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span><button class="btn small" data-sbuy="' + l.id + '"' + (l.price > S.gold ? ' disabled title="Not enough gold"' : '') + '>Buy</button></div></div>').join('') + '</div>'
-        : '<div class="mkempty">' + sigil + '<b>No Sigils for sale right now</b><small>Check back later, or sell some of your own below.</small></div>');
+        : '<div class="mkempty">' + sigil + '<b>No Sigils for sale right now</b><small>Check back later, or sell some of your own below.</small></div>') + capHid(x);
       h += '<h3 class="sub">Sell Sigils</h3><div class="sigform"><label>Sigils<input id="s-n" type="number" min="1" step="1" value="100"></label><label>Total price in gold<input id="s-p" type="number" min="1" step="1" placeholder="' + (others[0] ? Math.round(per(others[0]) * 100) : 100) + '"></label><button class="btn small" id="s-list">List for sale</button></div>' +
-        '<p class="note small">Your Sigils are held while they are listed. Take a listing down any time to get them back. When they sell, the gold arrives in your mailbox.' + (others[0] ? ' The cheapest listing right now is ' + pf(per(others[0])) + ' gold per Sigil.' : '') + '</p>';
-      if (x.mine.length) h += '<h3 class="sub">Your listings</h3><div class="tlist">' + x.mine.map(l => '<div class="trow"><div class="tile sigtile">' + sigil + '</div><div class="tinfo"><b>' + l.n.toLocaleString() + ' ' + TOKEN + '</b><small>' + pf(per(l)) + ' gold each</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span><button class="btn ghost small" data-scancel="' + l.id + '">Take down</button></div></div>').join('') + '</div>';
+        '<p class="note small">Your Sigils are held while they are listed. Take a listing down any time to get them back. When they sell, the gold arrives in your mailbox.' + (others[0] ? ' The cheapest listing right now is ' + pf(per(others[0])) + ' gold per Sigil.' : '') + '</p>' + capNote(x);
+      if (x.mine.length) h += '<h3 class="sub">Your listings</h3><div class="tlist">' + x.mine.map(l => '<div class="trow"><div class="tile sigtile">' + sigil + '</div><div class="tinfo"><b>' + l.n.toLocaleString() + ' ' + TOKEN + '</b><small>' + pf(per(l)) + ' gold each' + capTag(x, l) + '</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span><button class="btn ghost small" data-scancel="' + l.id + '">Take down</button></div></div>').join('') + '</div>';
     }
     return h + '</div>';
   }
@@ -11213,7 +11237,7 @@
   // They upgrade that boss's Legendary set and trade here for gold. Listed shards leave your stash until sold or taken down.
   async function loadShards() {
     trade.sh = null; trade.msg = 'Opening the shard stall…'; paintTrade();
-    try { const [a, m] = await Promise.all([chatCall('GET', '/shards'), chatCall('GET', '/shards?mine=1')]); trade.sh = { me: a.me, l: a.l || [], mine: m.l || [] }; trade.msg = ''; }
+    try { const [a, m] = await Promise.all([chatCall('GET', '/shards'), chatCall('GET', '/shards?mine=1')]); trade.sh = { me: a.me, l: a.l || [], mine: m.l || [], hid: a.hid, cap: m.cap, used: m.used }; trade.msg = ''; }
     catch (e) { trade.msg = e && e.status === 404 ? 'The shard stall opens soon.' : tradeErr(e); }
     paintTrade();
   }
@@ -11225,11 +11249,11 @@
     if (trade.msg) h += '<p class="note">' + esc(trade.msg) + '</p>';
     const x = trade.sh; if (!x) return h + '</div>';
     const others = x.l.filter(l => l.seller !== x.me).sort((a, b) => a.price / a.n - b.price / b.n);
-    const row = (l, act) => '<div class="trow">' + shTile(l.k) + '<div class="tinfo"><b>' + shName(l.k, l.n) + '</b><small>' + (act === 'buy' ? 'From ' + esc(l.name) + ' &middot; ' : '') + fmt(Math.round(l.price / l.n)) + ' gold each</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span>' +
+    const row = (l, act) => '<div class="trow">' + shTile(l.k) + '<div class="tinfo"><b>' + shName(l.k, l.n) + '</b><small>' + (act === 'buy' ? 'From ' + esc(l.name) + ' &middot; ' : '') + fmt(Math.round(l.price / l.n)) + ' gold each' + (act === 'buy' ? '' : capTag(x, l)) + '</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span>' +
       (act === 'buy' ? '<button class="btn small" data-hbuy="' + l.id + '"' + (l.price > S.gold ? ' disabled title="Not enough gold"' : '') + '>Buy</button>' : '<button class="btn ghost small" data-hcancel="' + l.id + '">Take down</button>') + '</div></div>';
-    h += '<h3 class="sub">For sale</h3>' + (others.length ? '<div class="tlist">' + others.map(l => row(l, 'buy')).join('') + '</div>' : '<div class="mkempty">' + icon('relic') + '<b>No shards for sale right now</b><small>Check back after the next world boss.</small></div>');
+    h += '<h3 class="sub">For sale</h3>' + (others.length ? '<div class="tlist">' + others.map(l => row(l, 'buy')).join('') + '</div>' : '<div class="mkempty">' + icon('relic') + '<b>No shards for sale right now</b><small>Check back after the next world boss.</small></div>') + capHid(x);
     h += '<h3 class="sub">Sell shards</h3><div class="sigform"><label>Boss<select id="h-k">' + L.WB_SETS.slice(0, L.WB_BOSSES).map((b, k) => '<option value="' + k + '">' + b.word + ' (' + (have[k] || 0) + ')</option>').join('') + '</select></label><label>Shards<input id="h-n" type="number" min="1" max="99" step="1" value="1"></label><label>Total price in gold<input id="h-p" type="number" min="1" step="1"></label><button class="btn" id="h-list">List</button></div>' +
-      '<p class="note small">Your shards are held while they are listed. When they sell, the gold arrives in your mailbox.</p>';
+      '<p class="note small">Your shards are held while they are listed. When they sell, the gold arrives in your mailbox.</p>' + capNote(x);
     if (x.mine.length) h += '<h3 class="sub">Your listings</h3><div class="tlist">' + x.mine.map(l => row(l, 'mine')).join('') + '</div>';
     return h + '</div>';
   }
@@ -11267,12 +11291,14 @@
     if (trade.slot !== 'all') list = list.filter(l => l.item.slot === trade.slot);
     if (trade.rar !== 'all') list = list.filter(l => rarRank(l.item.rar) >= rarRank(trade.rar));
     const by = { cheap: (a, b) => a.price - b.price, new: (a, b) => b.at - a.at, power: (a, b) => L.itemScore(b.item) - L.itemScore(a.item), level: (a, b) => a.item.ilvl - b.item.ilvl };
-    return list.slice().sort(by[trade.sort] || by.cheap);
+    const fn = by[trade.sort] || by.cheap, ok = new Map(list.map(l => [l, trade.mine || canUseNow(l.item) ? 0 : 1]));
+    return list.slice().sort((a, b) => ok.get(a) - ok.get(b) || fn(a, b)); // what someone here can wear today comes first
   }
   // How a listed item compares with what your best-fitting character of that class wears now.
   function marketOwner(it) { const ids = S.unlocked.filter(id => { const m = L.memberById(id); return m && !m.guest && L.usable(m.cls, it); }); return ids.includes('you') ? 'you' : ids[0] || null; }
   function marketCmp(it) {
     const id = marketOwner(it); if (!id) return '';
+    if (!L.canWear(S, id, it)) return '<span class="cmp down">' + (L.npOld(S, it) ? 'Earlier tier' : 'Can’t wear yet') + '</span>';
     const d = Math.round((L.itemScore(it) - L.replaces(S, id, it).reduce((a, x) => a + L.itemScore(x), 0)) * 100);
     return d > 0 ? '<span class="cmp up">&#9650; ' + d + '%</span>' : d < 0 ? '<span class="cmp down">&#9660; ' + (-d) + '%</span>' : '<span class="cmp eq">Same</span>';
   }
@@ -11290,13 +11316,14 @@
       const sel = (id, opts, v) => '<select id="' + id + '">' + opts.map(([k, t]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
       h += '<div class="mkfilters">' + sel('tf-slot', SLOT_FILTER, trade.slot) + sel('tf-rar', RAR_FILTER, trade.rar) + sel('tf-sort', [['cheap', 'Cheapest first'], ['new', 'Newest first'], ['power', 'Strongest first'], ['level', 'Lowest power level first']], trade.sort) + '</div>';
       if (trade.msg) h += '<p class="note">' + esc(trade.msg) + '</p>';
+      if (trade.list && trade.mine && trade.cap) h += '<p class="note small" id="t-cap">Heroes on earlier tiers can pay you <b>' + fmt(trade.cap.left) + '</b> more gold today. Your own tier has no limit.</p>';
       if (trade.list) {
         const list = shownListings();
         h += list.length ? '<div class="mkgrid">' + list.map(l => {
           const it = l.item, mine = trade.mine || l.seller === trade.me, rar = L.RARITY.find(r => r.id === it.rar);
           return '<button class="mkcard r-' + it.rar + '" data-tview="' + l.id + '">' + tradeTile(it) +
             '<span class="mkname r-' + it.rar + '">' + tradeName(it) + '</span>' +
-            '<span class="mkmeta">' + rar.name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' &middot; power level ' + L.reqLevel(it) + '</span>' +
+            '<span class="mkmeta">' + rar.name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' &middot; power level ' + L.reqLevel(it) + (l.tier ? ' &middot; Riftfall ' + l.tier + ' seller' : '') + (trade.mine && trade.cap && l.price > (l.cap || 0) ? ' &middot; your tier only' : '') + '</span>' +
             '<span class="mkfoot"><span class="price">' + icon('coin') + fmt(l.price) + '</span>' + (mine ? '<span class="mkmine">Yours</span>' : marketCmp(it)) + '</span></button>';
         }).join('') + '</div>' : '<div class="mkempty">' + icon('bag') + '<b>' + (trade.mine ? 'Nothing for sale yet' : 'No matching ' + L.CLASSES[trade.cls].name.toLowerCase() + ' gear') + '</b><small>' + (trade.mine ? 'Tap an item in your Gear tab and choose Sell to list it here.' : (trade.list.length ? 'Try a wider filter.' : 'Check back later, or list something of your own.')) + '</small></div>';
       }
@@ -11318,7 +11345,7 @@
         if (mb.outbox.length) h += '<h3 class="sub">Waiting for an answer</h3><div class="tlist">' + mb.outbox.map(l => '<div class="trow">' + tradeTile(l.item) + '<div class="tinfo"><b class="r-' + l.item.rar + '">' + tradeName(l.item) + '</b><small>To ' + esc(l.toName) + (l.price ? ' for ' + fmt(l.price) + ' gold' : ' as a gift') + '</small></div><div class="tact"><button class="btn ghost small" data-trecall="' + l.id + '">Take back</button></div></div>').join('') + '</div>';
       }
     }
-    h += '<p class="note small mknote">To sell or send gear, tap it in your Gear tab. Gold and gear are in-game only and have no real-money value.</p>';
+    h += '<p class="note small mknote">' + (trade.view === 'market' && trade.open && L.npPlus(S) && !trade.mine ? 'You see gear from Riftfall ' + L.npTier(S) + ' and up. Earlier gear can’t be worn here. ' : '') + 'To sell or send gear, tap it in your Gear tab. Gold and gear are in-game only and have no real-money value.</p>';
     box.innerHTML = h;
   }
   // A listing up close: stats, how it compares, and Buy.
@@ -11339,7 +11366,7 @@
       hsBlock(it, null) + (it.aff ? '<div class="iaff">' + icon('flame') + '<span><b>+' + Math.round(it.aff.v * (1 + 0.1 * it.up) * 100) + '% ' + (L.JOBS.find(j => j.id === it.aff.j) || {}).name + ' job</b><small>Counts while the wearer works that job at the campfire.</small></span></div>' : '') +
       (js ? '<div class="iset"><b>' + js.name + '</b><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% job output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% job output</small></div>' : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small></div>' : '') +
-      '<div class="mkseller"><span>' + (mine ? 'Your listing' : 'Sold by <b>' + esc(l.name) + '</b>') + '</span><span class="price big">' + icon('coin') + fmt(l.price) + '</span></div>' +
+      '<div class="mkseller"><span>' + (mine ? 'Your listing' : 'Sold by <b>' + esc(l.name) + '</b>' + (l.tier ? ', Riftfall ' + l.tier : '')) + '</span><span class="price big">' + icon('coin') + fmt(l.price) + '</span></div>' +
       '<div class="iacts">' + (mine ? '<button class="btn ghost" id="l-down">Take it down</button>' : '<button class="btn" id="l-buy"' + (l.price > S.gold ? ' disabled' : '') + '>' + (l.price > S.gold ? 'Not enough gold' : 'Buy for ' + fmt(l.price) + ' gold') + '</button>') + '<button class="btn ghost" id="l-close">Back to market</button></div></div>', md => {
         md.querySelector('#l-x').onclick = closeModal; md.querySelector('#l-close').onclick = closeModal;
         const b = md.querySelector('#l-buy'); if (b) b.onclick = () => { closeModal(); doBuy(l.id); };
@@ -11350,7 +11377,7 @@
     const l = trade.list.find(x => x.id === id); if (!l) return;
     if (bagFull()) { toast('bag', 'Your pack is full', 'Salvage something first.', 'warn'); return; }
     if (l.price > S.gold) return;
-    const r = await chatCall('POST', '/market/buy', { id: l.id, cls: l.cls, name: S.hero.name });
+    const r = await chatCall('POST', '/market/buy', { id: l.id, cls: l.cls, t: l.tier, name: S.hero.name });
     S.gold -= r.price; S.bag.push(fromServer(r.item)); L.qEv(S, 'mbuy', { g: r.price, top: Math.max(r.price, ...trade.list.map(x => x.price || 0)) }); afterTrade(); sfx.coin();
     toast('bag', 'Bought ' + L.gearName(L.normItem(r.item)), 'It is in your pack now.', 'feat'); loadMarket();
   });
@@ -11448,10 +11475,15 @@
     const sug = Math.max(10, Math.round(L.salvageValue(it) * 3));
     modal('<div class="itemhead r-' + it.rar + '">' + tradeTile(it) + '<div><h2>Sell ' + tradeName(it) + '</h2><small>' + tradeSub(it) + '</small></div></div>' +
       '<p>Set a price in gold. Other players can buy it for a week. If nobody does, take it down from the market to get it back.' + (L.npPlus(S) ? ' On the Riftfall market a 5% fee is taken from the gold when it sells.' : '') + '</p>' +
-      '<label class="field">Price<input id="t-price" type="number" min="1" step="1" inputmode="numeric" value="' + sug + '"></label><small class="note">Salvage value is ' + fmt(L.salvageValue(it)) + ' gold.</small>' +
+      '<label class="field">Price<input id="t-price" type="number" min="1" step="1" inputmode="numeric" value="' + sug + '"></label><small class="note">Salvage value is ' + fmt(L.salvageValue(it)) + ' gold.</small><p class="note" id="t-reach" hidden></p>' +
       (L.wearer(S, uid) ? '<p class="note">' + esc(L.memberById(L.wearer(S, uid)).name) + ' will take it off.</p>' : '') +
       '<div class="row"><button class="btn" id="t-sell">List for sale</button><button class="btn ghost" id="t-cancel">Cancel</button></div>', md => {
         md.querySelector('#t-cancel').onclick = () => itemModal(uid);
+        if (L.npPlus(S)) chatCall('GET', '/market?mine=1').then(r => { // who can buy it at this price
+          const c = capInfo(r), el = md.querySelector('#t-reach'), inp = md.querySelector('#t-price'); if (!c || !el || !inp) return;
+          const say = () => { const p = Math.floor(+inp.value) || 0; el.hidden = false; el.innerHTML = !c.cap ? 'Only your own tier can buy it until your hero has played here a little longer.' : p <= c.cap ? 'Heroes on earlier tiers can buy it too' + (p > c.left ? ', from midnight UTC.' : '.') : 'Only your own tier can buy it at this price. Up to <b>' + fmt(c.cap) + '</b> gold, earlier tiers can too.'; };
+          inp.addEventListener('input', say); say();
+        }).catch(() => {});
         md.querySelector('#t-sell').onclick = () => tradeAct(async () => {
           const price = Math.floor(+md.querySelector('#t-price').value);
           if (!(price >= 1)) { md.querySelector('#t-price').focus(); return; }

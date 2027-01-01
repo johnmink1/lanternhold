@@ -8,8 +8,8 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 
 ## v211 (not shipped yet): the bundle, and its ONE AWS paste
 
-- In it: #269 season end, #270 stat gear mass scrap, #271 install and alerts, #272 loadout names, #273 share card, #274 Siege, #277 welcome back, #278 Daily Delve. Each has its own section below. Not in it: #275 the open Market.
-- **AWS**: `infra/deploy/v211/all.sh`, run by John in CloudShell before the game ships and by January 14, 2027 (it also brings save, hof and heroes up to v209, which Marlow's Cup needs on the 15th). It runs the season1, delve and alerts scripts, so don't run those or `siege.sh` apart. Changed any of the three? Run its build.py, push, then `COMMIT=<pushed commit> python3 infra/deploy/v211/build_all.py`. Keep branch `claude/project-thread-asvai4`: the paste downloads from it.
+- In it: #269 season end, #270 stat gear mass scrap, #271 install and alerts, #272 loadout names, #273 share card, #274 Siege, #277 welcome back, #278 Daily Delve, #275 the open Market, #281 Discord version fixes and the Terms page. Each has its own section below.
+- **AWS**: `infra/deploy/v211/all.sh`, run by John in CloudShell before the game ships and by January 14, 2027 (it also brings save, hof and heroes up to v209, which Marlow's Cup needs on the 15th). It runs the season1, delve, alerts and openmarket scripts, so don't run those or `siege.sh` apart. John ran the delve part on 1 Jan 2027. Changed any of the four? Run its build.py, push, then `COMMIT=<pushed commit> python3 infra/deploy/v211/build_all.py`. Keep branch `claude/project-thread-asvai4`: the paste downloads from it.
 - When the game opens, windows come one at a time: welcome back, then What's new, then a Season 1 reward. A new window that opens by itself must wait for `awayPage`, `awayCap` and `notesShown` too (see `seasonGift`).
 - Added while bundling: the Siege has its own phone alert (and replaces the world boss alert that weekend, they start together); the Siege and the Delve are on the welcome back page (`AWAY_ORDER`: a new `todoRows` key shows there only if it is in that list); the strips above the town map are tighter on phones.
 - Test: `tests/ui/together.ui.js`, the busiest day there could be, on computer and phone.
@@ -94,6 +94,19 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Tests: `tests/siege.test.js`, `infra/test/siege.test.js`, `tests/ui/siege.ui.js` (plays against the real server code).
 
 ## v210 (shipped 1 Jan 2027 UTC, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
+## Held for the next bundle (PR #275): one Market for all Riftfall tiers, with a gold cap (John, 1 Jan 2027: "should we open up the markets to all rift levels?", then "ok that sounds good" to "Open it, with a gold cap")
+
+- A hero also sees and buys gear listed on LATER tiers. Gear from an earlier tier can't be worn (`npOld`), so it is neither shown nor sold: gear moves down the tiers, gold moves up. A player on the highest tier gains buyers, not more to buy.
+- **Cap** (`infra/lambda/opencap.js`, `CAP_H` 4, same number as `MKT_CAP_H` in core.js): earlier tiers can pay a seller 4 hours of the seller's own income a UTC day, all sales together. Income = gold earned on this tier over the trusted save points, in real time, over a day at least. The seller's cap is kept on the listing (`cap`) when it is listed; `mcap#<seller>`/`<day>` counts what was paid. A listing above the cap, or above what is left today, only shows on its own tier. Own-tier sales have no cap, as before.
+- Unchanged: the 5% fee (by the seller's tier), the 24 h wait, a Riftfall clearing listings, Mail within a tier, Hardcore's own Market, payment checks.
+- **Off switch**: Admin tab, "Market between Riftfall tiers" (`POST /market/list {open}`, admins only, row `cfg#market` in the trade table). Listings stay in per-tier partitions (`mkt#<cls>#<tier>`), so closing it is the old Market at once.
+- **Server**: `infra/deploy/openmarket/server.sh` (market, loot and exchange; loot and exchange get read access to heroes and saves) must run BEFORE the game part ships. The cap on shards and Sigils starts when it runs, in every game version; the gear part waits for the release. Keep branch `claude/project-thread-q7sq8u`, the script pins a commit on it.
+- Listings show who can't wear what ("Can't wear yet", sorted last). In a Riftfall the selling quest can roll once the Market is open, the buying quest still needs something to buy.
+- **Measured on the activity log, 2 Dec to 1 Jan**: 6 gear listings and no gear sale seen in 30 days. The suggested price of an Epic was 0.005 to 0.35 hours of the seller's income (median per player), at worst 0.65, so 4 hours never blocks normal prices. Kyvia 25 hours into Riftfall 3: the cap was 805M, while she held 203Qa the day before.
+- **Boss shards and Sigils** (John, 1 Jan 2027: "Cap both the same way") already traded across tiers with no cap. Now a sale to ANY other tier, up or down, counts toward the same 4 hours and the same `mcap#` row as gear. Their listings survive a Riftfall, so the seller's tier and cap are read when somebody looks or buys (`sellers()` in opencap.js), not at listing. Not tied to the off switch. Hardcore shards use the Hardcore save. Why: 1 shard sold for 100M to a hero with 3.6K gold earned ever, who went from floor 40 to 86 in two hours (9 Dec); 10 shards for 500B, about 60 times that seller's cap (8 Dec).
+- Tests: `infra/test/openmarket.test.js`, `tests/ui/openmarket.ui.js`, `tests/mktquest.test.js`.
+
+## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
 - The Guide's "Rarity and sets" topic says so and reads the floors from `RECIPES`. The topic is now called "Alliance sets".
