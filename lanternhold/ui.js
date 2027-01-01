@@ -1,4 +1,4 @@
-/* lh-build 202701010139 */
+/* lh-build 202701010204 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2161,8 +2161,8 @@
       ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting (gear and fishing poles), forging, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, bounties.'],
       ['dust', 'Rift-glass', fmt(S.rglass || 0), 'Raising a tier IX enchant to tier X at the Enchanter (' + L.RIFT_COST + ' each, plus ' + L.RIFT_DUST + ' Dust). Resets with a New Playthrough.', 'Some guardians past floor ' + L.RIFT_FROM + ', and Hard or tougher expeditions once you have been that deep.'],
       ['hammer', 'Forge parts', fmt(L.forgeOf(S).p) + ' / ' + fmt(L.satchelById(L.forgeOf(S).on).cap), 'Forging gear with powers at the Armorer, and upgrading it. Your satchel sets how many you can carry.', 'Breaking down Common to Epic gear.'],
-      ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes and fishing gear.', 'Cleaning fish (Town, Fishmonger).'],
-      ['fish', 'Deep Pearls', fmt(L.fishOf(S).pr), 'The Mythic Tidecaller fishing set (' + L.PEARL_COST + ' a piece).', 'Legendary fish, Epic trophies, finished pools and Marlow’s Cup.'],
+      ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes and fishing gear.', 'Cleaning fish and filling Marlow’s orders (Town, Fishmonger).'],
+      ['fish', 'Deep Pearls', fmt(L.fishOf(S).pr), 'The Mythic Tidecaller fishing set (' + L.PEARL_COST + ' a piece).', 'Legendary fish, Epic trophies, finished pools, Marlow’s weekly orders and Marlow’s Cup.'],
       ['flame', 'Embers (bonus)', fmt(S.embers), '+4% damage and gold each, for good. Resets with a New Playthrough.', 'Rekindling from floor ' + L.REKINDLE_FLOOR + ' or deeper.'],
       ['flame', 'Embers to spend', fmt(L.emberLeft(S)), 'Hold works and Pip’s Gilded Casket. Spending never lowers the bonus.', 'Every Ember a Rekindle pays, plus ' + L.QUEST_EMBERS + ' for finishing all three daily quests.'],
       ['star', 'Kindling', fmt(S.kindling || 0), 'Skill Web, bigger pack and extra gear slots (Skills tab).', 'Rekindling.'],
@@ -8932,25 +8932,52 @@
     if (!c) return '<div class="fcatch"><div><b>' + (o.late ? 'Too slow' : 'It got away') + '</b><small>' + (o.lost ? 'That felt like a ' + FRARN[o.lost.r] + ' fish. ' : '') + '+' + fmt(o.xp) + ' fishing XP' + (bits.length ? ' · ' + bits.join(' · ') : '') + '</small></div></div>';
     return '<div class="fcatch r-' + FRAR[c.sp.r] + '"><img src="' + fImg('fish', c.sp) + '" alt=""><div><b>' + esc(c.sp.n) + '</b><small>' + FRARN[c.sp.r] + ' · ' + L.FISH_GRADE[c.g] + ' · ' + fLen(c.len) + ', ' + fWt(c.w) + (c.isNew ? ' · <span class="good">New to your log</span>' : c.best ? ' · <span class="good">Your best yet</span>' : '') + '</small><small>+' + fmt(o.xp) + ' fishing XP' + (bits.length ? ' · ' + bits.join(' · ') : '') + '</small></div></div>';
   }
-  const fishSoon = () => { const f = L.fishOf(S); return fishFull() ? 'Basket full. The line waits until you make room.' : 'Line in the water. Next bite in ' + fmtTime(Math.max(0, (f.at + L.fishEvery(S) * 1000 - Date.now()) / 1000)) + '.'; };
+  // Weather and time of day (v209). skyName: 'Rain, night'.
+  const skyNow = (pool, now) => L.fishSky(pool || L.fishOf(S).pool, now), skyIcon = k => '<img class="fwx" src="' + fImg('wx', k.w === 'clear' ? (k.night ? 'night' : 'day') : k.w) + '" alt="">', skyName = k => L.FISH_SKY[k.w].n + (k.night ? ', night' : ', day');
+  const skyIn = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; }, WHEN = { night: 'at night', rain: 'in rain', fog: 'in fog', storm: 'in a storm' };
+  function fishSkyBar() {
+    const f = L.fishOf(S), now = Date.now(), k = skyNow(0, now), fx = {}, add = o => { for (const x in o) fx[x] = (fx[x] || 0) + o[x]; }; add(L.FISH_SKY[k.w].s); if (k.night) add(L.NIGHT_S); const rough = k.w === 'clear' ? 0 : L.roughWater(S); if (rough) fx.hook = (fx.hook || 0) - rough;
+    const eff = Object.keys(fx).map(x => (fx[x] < 0 ? '−' : '+') + fPct(Math.abs(fx[x])) + ' ' + L.FISH_STATS[x]).join(', '), up = L.FISH.filter(x => x.w && x.pool === f.pool && L.skyHas(k, x.w));
+    return '<div class="fsky">' + skyIcon(k) + '<div><b>' + skyName(k) + '</b><small>' + (eff || 'Calm water, nothing special') + '</small>' + up.map(x => '<small class="fwild">Biting only ' + WHEN[x.w] + ': <b class="r-' + FRAR[x.r] + '">' + (f.log[x.id] ? esc(x.n) : 'a kind you have not caught') + '</b></small>').join('') +
+      '<small>' + L.FISH_SKY[k.next].n + (k.next === k.w ? ' again' : '') + ' in ' + skyIn(k.end - now) + ' · ' + (k.night ? 'Day' : 'Night') + ' in ' + skyIn(k.flip - now) + '</small></div></div>';
+  }
+  const fishSoon = () => { const f = L.fishOf(S); return fishFull() ? 'Basket full. The line waits until you make room.' : 'Line in the water. Next bite in ' + fmtTime(Math.max(0, (f.at + L.fishEvery(S, L.fishStatsAt(S)) * 1000 - Date.now()) / 1000)) + '.'; };
   function fishWater() {
-    const f = L.fishOf(S), pool = L.FISH_POOLS.find(p => p.id === f.pool), left = L.castsLeft(S), lu = L.fishLure(S), full = fishFull(), c = FX.cast;
+    const f = L.fishOf(S), pool = L.FISH_POOLS.find(p => p.id === f.pool), left = L.castsLeft(S), lu = L.fishLure(S), full = fishFull(), c = FX.cast, sky = skyNow(), st = L.fishStatsAt(S);
     const tip = { wait: 'Wait for the bite...', bite: 'A bite! Tap in the gold.' }[c && c.st] || '';
-    return '<div class="fpond' + (c ? ' ' + c.st : '') + '"><img class="fbg" src="' + fImg('pond', pool.hue) + '" alt=""><div class="fline"><i class="ffloat"></i></div><img class="frod" src="' + fImg('pole', f.pole) + '" alt=""><div class="fplace"><b>' + esc(pool.n) + '</b><small>' + esc(L.biomeOf(pool.f).name) + ', floor ' + pool.f + '</small></div>' +
+    return '<div class="fpond' + (c ? ' ' + c.st : '') + '"><img class="fbg" src="' + fImg('pond', pool.hue) + '" alt="">' + (sky.w !== 'clear' || sky.night ? '<img class="fbg" src="' + fImg('sky', { id: sky.w + +sky.night, w: sky.w, night: sky.night }) + '" alt="">' : '') + '<div class="fline"><i class="ffloat"></i></div><img class="frod" src="' + fImg('pole', f.pole) + '" alt=""><div class="fplace"><b>' + esc(pool.n) + '</b><small>' + esc(L.biomeOf(pool.f).name) + ', floor ' + pool.f + '</small></div>' +
       (c && c.st === 'bite' ? '<div class="freel"><i class="fz1"></i><i class="fz2"></i><i class="fmk" id="fmk"></i></div>' : '') + '</div>' +
       (c ? '' : cupStrip()) + '<p class="fstat" id="fstat">' + (tip || esc(fishSoon())) + '</p>' +
       '<div class="row fcastrow">' + (c && c.st === 'bite' ? '<button class="btn" data-f="reel">Reel in!</button>' : '<button class="btn" data-f="cast"' + (c || left <= 0 || full ? ' disabled' : '') + '>' + (left <= 0 ? 'No casts left today' : 'Cast by hand · ' + left + ' left today') + '</button>') + '</div>' +
-      (FX.last && !c ? fishCatch(FX.last) : '') +
-      '<div class="ffacts"><span>Lure <b>' + esc(lu.n) + (lu.cost ? ' × ' + f.lures[lu.id] : '') + '</b></span><span>Common fish land <b>' + Math.round(L.fishChance(S, f.pool, 0) * 100) + '%</b></span><span>Legendary land <b>' + Math.round(L.fishChance(S, f.pool, 4) * 100) + '%</b></span><span>Basket <b>' + f.bag.length + ' / ' + L.fishBox(S).fish + '</b></span></div>' +
-      '<h3 class="sub">Pools</h3><div class="fpools">' + fishPools() + '</div>' +
+      (FX.last && !c ? fishCatch(FX.last) : '') + fishSkyBar() + (c ? '' : orderStrip()) +
+      '<div class="ffacts"><span>Lure <b>' + esc(lu.n) + (lu.cost ? ' × ' + f.lures[lu.id] : '') + '</b></span><span>Common fish land <b>' + Math.round(L.fishChance(S, f.pool, 0, null, st) * 100) + '%</b></span><span>Legendary land <b>' + Math.round(L.fishChance(S, f.pool, 4, null, st) * 100) + '%</b></span><span>Basket <b>' + f.bag.length + ' / ' + L.fishBox(S).fish + '</b></span></div>' +
+      '<h3 class="sub">Pools</h3><div class="fpools">' + fishPools() + '</div><h3 class="sub">By boat</h3><div class="fpools">' + fishPools(true) + '</div>' +
       '<p class="note small">Your line fishes on its own, even while you are away (up to a day). Casting by hand lands more, bigger fish and pays double fishing XP. Every fishing level past a pool’s own makes its fish easier to land.</p>';
   }
-  function fishPools() {
-    const f = L.fishOf(S), next = L.FISH_POOLS.findIndex(p => L.poolWhy(S, p) === 'floor');
-    return L.FISH_POOLS.filter((p, i) => next < 0 || i <= next).map(p => {
-      const w = L.poolWhy(S, p), got = L.FISH.filter(x => x.pool === p.id && f.log[x.id]).length;
-      return '<button class="fpool' + (f.pool === p.id ? ' on' : '') + '" data-fpool="' + p.id + '"' + (w ? ' disabled' : '') + ' style="--ph:' + p.hue + '"><b>' + (w === 'floor' ? 'A deeper pool' : esc(p.n)) + '</b><small>' + (w === 'floor' ? 'Reach floor ' + p.f + (L.fishLv(S) < p.lv ? ' and fishing level ' + p.lv : '') : w === 'lv' ? 'Needs fishing level ' + p.lv : 'Floor ' + p.f + ' · ' + got + ' of 8 kinds') + '</small></button>';
+  // Pools up to the next one still out of reach; with `boat`, the waters Marlow's boats go to.
+  const poolsSeen = boat => { const l = boat ? L.FISH_POOLS.filter(p => p.boat) : L.FISH_SHORE, next = l.findIndex(p => /floor|boat/.test(L.poolWhy(S, p))); return l.filter((p, i) => next < 0 || i <= next); };
+  function fishPools(boat) {
+    const f = L.fishOf(S), now = Date.now();
+    return poolsSeen(boat).map(p => {
+      if (L.poolWhy(S, p) === 'boat') { const b = L.FISH_BOATS[p.boat - 1]; return '<button class="fpool" data-fv="bag" style="--ph:' + p.hue + '"><b>' + esc(b.n) + '</b><small>' + L.fishStamps(S) + ' of ' + b.at + ' stamps from Marlow’s orders. It reaches new water.</small></button>'; }
+      const w = L.poolWhy(S, p), k = skyNow(p.id, now), got = L.FISH.filter(x => x.pool === p.id && f.log[x.id]).length;
+      return '<button class="fpool' + (f.pool === p.id ? ' on' : '') + '" data-fpool="' + p.id + '"' + (w ? ' disabled' : '') + ' style="--ph:' + p.hue + '"><b>' + (w === 'floor' ? 'A deeper pool' : esc(p.n)) + '</b><small>' + (w === 'floor' ? 'Reach floor ' + p.f + (L.fishLv(S) < p.lv ? ' and fishing level ' + p.lv : '') : w === 'lv' ? 'Needs fishing level ' + p.lv : skyIcon(k) + L.FISH_SKY[k.w].n + ' · ' + got + ' of ' + L.FISH.filter(x => x.pool === p.id).length) + '</small></button>';
     }).join('');
+  }
+  // Marlow's orders (v209): three a day, three a week, handed over from the basket. Stamps bring the boats.
+  const orderText = o => { const n = o.n, p = o.p && L.FISH_POOLS.find(x => x.id === o.p); return o.t === 'sp' ? (n > 1 ? n + ' × ' : '') + esc(L.FISH_BY[o.id].n) : o.t === 'r' ? (n > 1 ? n + ' fish, ' : 'A fish, ') + FRARN[o.r] + ' or better' : o.t === 'big' ? 'A Big or Trophy fish from ' + esc(p.n) : o.t === 'p' ? n + ' fish from ' + esc(p.n) : n + ' fish that bite only at night or in rain, fog or a storm'; };
+  const orderLeft = () => { const a = L.fishOrders(S), l = a.d.l.concat(a.w.l); return { a, done: a.d.l.filter(o => o.h >= o.n).length, ready: l.filter(o => o.h < o.n && L.orderHave(S, o) > 0).length }; };
+  function orderStrip() {
+    const x = orderLeft(), b = L.FISH_BOATS[L.boatOf(S)];
+    return '<button class="cupstrip fordstrip' + (x.ready ? '' : ' dim') + '" data-fv="bag"><img src="' + fImg('monger', 0) + '" alt=""><span><b>Marlow’s orders</b><small>' + (x.ready ? 'You have fish he wants' : x.done + ' of 3 filled today') + (b ? ' · ' + L.fishStamps(S) + ' of ' + b.at + ' stamps for a boat' : '') + '</small></span><em>' + (x.ready ? 'Hand over' : 'See') + '</em></button>';
+  }
+  function fishOrdersHtml() {
+    const now = Date.now(), { a, done } = orderLeft(), nb = L.boatOf(S), b = L.FISH_BOATS[nb], st = L.fishStamps(S), day = (Math.floor(now / 864e5) + 1) * 864e5;
+    const row = (k, o, i) => { const sp = o.t === 'sp' && L.FISH_BY[o.id], have = L.orderHave(S, o), ok = o.h >= o.n, at = o.t === 'sp' ? L.FISH_POOLS.find(p => p.id === sp.pool).n : '';
+      return '<div class="frow ford' + (ok ? ' done' : '') + '">' + (sp ? '<img src="' + fImg('fish', sp) + '" alt="">' : '') + '<div class="finfo"><b>' + orderText(o) + '</b><small>' + (at ? esc(at) + ' · ' : '') + (o.n > 1 ? o.h + ' of ' + o.n + ' handed in · ' : '') + fmt(o.sc) + ' Scales' + (k === 'd' ? ' and a stamp' : '') + '</small></div><div class="fact">' + (ok ? '<span class="good">Filled</span>' : '<button class="btn small" data-forder="' + k + ':' + i + '"' + (have ? '' : ' disabled') + '>' + (have ? 'Hand over' + (o.n > 1 ? ' ' + have : '') : 'None in basket') + '</button>') + '</div></div>'; };
+    return '<div class="fboat"><img src="' + fImg('boat', b ? nb + 1 : nb) + '" alt=""><div><b>' + (b ? 'Next boat: ' + esc(b.n) : esc(L.FISH_BOATS[nb - 1].n)) + '</b>' + (b ? '<div class="qbar"><i style="width:' + Math.min(100, st / b.at * 100).toFixed(1) + '%"></i></div><small>' + st + ' of ' + b.at + ' stamps. It reaches ' + (L.FISH_POOLS.find(p => p.boat === nb + 1).n) + '.</small>' : '<small>You have every boat. Orders still pay Scales and pearls.</small>') + '</div></div>' +
+      '<h3 class="sub">Today’s orders <small>' + done + ' of 3 · new in ' + skyIn(day - now) + '</small></h3>' + a.d.l.map((o, i) => row('d', o, i)).join('') +
+      '<h3 class="sub">This week <small>new in ' + cupLeft(L.weekEnd(now) - now) + ' · all three: ' + L.ORDER_WEEK + ' stamps and ' + L.ORDER_PEARLS + ' Deep Pearl' + (L.ORDER_PEARLS === 1 ? '' : 's') + '</small></h3>' + a.w.l.map((o, i) => row('w', o, i)).join('');
   }
   // Marlow buys whole fish for gold (a day's limit) or cleans them: Scales and fillets.
   function fishBasket() {
@@ -8958,11 +8985,11 @@
     for (const e of f.bag) if (L.FISH_BY[e[0]]) (g[e[0]] = g[e[0]] || []).push(e);
     const rows = Object.keys(g).map(id => L.FISH_BY[id]).sort((a, b) => (b === w) - (a === w) || b.r - a.r || (a.id < b.id ? -1 : 1)).map(sp => {
       const l = g[sp.id], big = l.reduce((a, b) => b[1] > a[1] ? b : a), sum = fn => l.reduce((a, b) => a + fn(b), 0), nf = sum(L.fishFillets), all = l.length > 1 ? ' all' : '';
-      return '<div class="frow r-' + FRAR[sp.r] + '"><img src="' + fImg('fish', sp) + '" alt=""><div class="finfo"><b>' + esc(sp.n) + (l.length > 1 ? ' × ' + l.length : '') + '</b>' + (sp === w ? ' <span class="good">Wanted today</span>' : '') + '<small>' + FRARN[sp.r] + ' · biggest ' + fLen(big[1]) + ', ' + fWt(big[2]) + '</small><small>Cleans into ' + fmt(sum(L.fishPay)) + ' Scales and ' + nf + ' ' + L.FISH_FIL[sp.m].n + (nf === 1 ? ' fillet' : ' fillets') + '</small></div>' +
+      return '<div class="frow r-' + FRAR[sp.r] + '"><img src="' + fImg('fish', sp) + '" alt=""><div class="finfo"><b>' + esc(sp.n) + (l.length > 1 ? ' × ' + l.length : '') + '</b>' + (sp === w ? ' <span class="good">Wanted today</span>' : '') + (L.orderWants(S, sp.id) ? ' <span class="good">On order</span>' : '') + '<small>' + FRARN[sp.r] + ' · biggest ' + fLen(big[1]) + ', ' + fWt(big[2]) + '</small><small>Cleans into ' + fmt(sum(L.fishPay)) + ' Scales and ' + nf + ' ' + L.FISH_FIL[sp.m].n + (nf === 1 ? ' fillet' : ' fillets') + '</small></div>' +
         '<div class="fact"><button class="btn small" data-fclean="' + sp.id + '">Clean' + all + '</button><button class="btn small ghost" data-fsell="' + sp.id + '"' + (left > 0 ? '' : ' disabled') + '>Sell' + all + ' · ' + fmt(sum(e => L.fishGold(S, e, now))) + ' gold</button></div></div>';
     }).join('');
     const com = f.bag.some(e => (L.FISH_BY[e[0]] || {}).r === 0) ? '' : ' disabled', any = f.bag.length ? '' : ' disabled';
-    return '<div class="fmong"><img src="' + fImg('monger', 0) + '" alt=""><div><b>Marlow, the fishmonger</b><small>“' + (left > 0 ? 'Whole fish, I pay gold. Or I clean them for you, and you keep the lot. Today I’m after ' + esc(w.n) + ': ' + L.FISH_WISH + ' times the price.' : 'That’s my purse empty until tomorrow. I’ll still clean them for you.') + '”</small><small>Gold left today: <b>' + fmt(left * L.fishRate(S)) + '</b></small></div></div>' +
+    return '<div class="fmong"><img src="' + fImg('monger', 0) + '" alt=""><div><b>Marlow, the fishmonger</b><small>“' + (left > 0 ? 'Whole fish, I pay gold. Or I clean them for you, and you keep the lot. Today I’m after ' + esc(w.n) + ': ' + L.FISH_WISH + ' times the price.' : 'That’s my purse empty until tomorrow. I’ll still clean them for you.') + '”</small><small>Gold left today: <b>' + fmt(left * L.fishRate(S)) + '</b></small></div></div>' + fishOrdersHtml() +
       '<h3 class="sub">Basket <small>' + f.bag.length + ' / ' + L.fishBox(S).fish + '</small></h3>' +
       '<div class="row fbulk"><button class="btn small" data-fclean="common"' + com + '>Clean Commons</button><button class="btn small" data-fclean="all"' + any + '>' + (FX.sell === 'clean' ? 'Tap again to clean everything' : 'Clean everything') + '</button><button class="btn small ghost" data-fsell="common"' + (left > 0 ? com : ' disabled') + '>Sell Commons</button><button class="btn small ghost" data-fsell="all"' + (left > 0 ? any : ' disabled') + '>' + (FX.sell === 'sell' ? 'Tap again to sell everything' : 'Sell everything') + '</button></div>' +
       '<label class="fauto"><input type="checkbox" data-fauto' + (f.auto ? ' checked' : '') + '> Clean Commons as the line lands them (never a new kind or a trophy)</label>' +
@@ -9017,11 +9044,11 @@
       fold('myth', 'Tidecaller set', 'Mythic · ' + set + ' of 5 worn', '<p class="note small">Made only from Deep Pearls. Every Legendary fish holds one, so does every Epic trophy, and catching all 8 kinds in a pool gives ' + L.PEARL_POOL + '.</p><ul class="fset">' + L.FISH_SET.text.map(([n, t]) => '<li class="' + (set >= n ? 'good' : '') + '"><b>' + n + ' pieces</b> ' + t + '</li>').join('') + '</ul>' + myth);
   }
   function fishLogHtml() {
-    const f = L.fishOf(S), n = L.fishKinds(S), sp = FX.sp && L.FISH_BY[FX.sp], e = sp && f.log[sp.id], next = L.FISH_POOLS.findIndex(p => L.poolWhy(S, p) === 'floor');
+    const f = L.fishOf(S), n = L.fishKinds(S), sp = FX.sp && L.FISH_BY[FX.sp], e = sp && f.log[sp.id];
     return '<p class="note"><b>' + n + ' of ' + L.FISH.length + '</b> kinds caught: +' + fPct(n * L.FISH_COLL) + ' hero XP. ' + fmt(S.stats.fish || 0) + ' fish landed, ' + fmt(S.stats.fishTrophy || 0) + ' trophies.</p>' +
-      L.FISH_POOLS.filter((p, i) => next < 0 || i <= next).map(p => { const hid = L.poolWhy(S, p) === 'floor', l = L.FISH.filter(x => x.pool === p.id);
-        return '<div class="ltitle">' + (hid ? 'A deeper pool (floor ' + p.f + ')' : esc(p.n) + ' <small>' + l.filter(x => f.log[x.id]).length + ' of 8</small>') + '</div>' + (hid ? '' : '<div class="flog">' + l.map(x => { const g = f.log[x.id]; return '<button class="ftile r-' + FRAR[x.r] + (g ? '' : ' unk') + (FX.sp === x.id ? ' on' : '') + '" data-fsp="' + x.id + '" aria-label="' + esc(g ? x.n : 'Not caught yet') + '"><img src="' + fImg('fish', x) + '" alt=""><small>' + (g ? esc(x.n) : '???') + '</small></button>'; }).join('') + '</div>' +
-          (sp && sp.pool === p.id ? '<div class="fcatch r-' + FRAR[sp.r] + '"><div><b>' + (e ? esc(sp.n) : 'Not caught yet') + '</b><small>' + FRARN[sp.r] + (e ? ' · ' + fmt(e[0]) + ' caught · longest ' + fLen(e[1]) + ' · heaviest ' + fWt(e[2]) + ' · grows to ' + fLen(sp.b) : '') + '</small></div></div>' : '')); }).join('');
+      poolsSeen().concat(poolsSeen(true)).map(p => { const hid = /floor|boat/.test(L.poolWhy(S, p)), l = L.FISH.filter(x => x.pool === p.id);
+        return '<div class="ltitle">' + (hid ? (p.boat ? 'New water (by boat)' : 'A deeper pool (floor ' + p.f + ')') : esc(p.n) + ' <small>' + l.filter(x => f.log[x.id]).length + ' of ' + l.length + '</small>') + '</div>' + (hid ? '' : '<div class="flog">' + l.map(x => { const g = f.log[x.id]; return '<button class="ftile r-' + FRAR[x.r] + (g ? '' : ' unk') + (FX.sp === x.id ? ' on' : '') + '" data-fsp="' + x.id + '" aria-label="' + esc(g ? x.n : 'Not caught yet') + '"><img src="' + fImg('fish', x) + '" alt=""><small>' + (g ? esc(x.n) : '???') + '</small>' + (x.w ? '<img class="fwx" src="' + fImg('wx', x.w) + '" alt="">' : '') + '</button>'; }).join('') + '</div>' +
+          (sp && sp.pool === p.id ? '<div class="fcatch r-' + FRAR[sp.r] + '"><div><b>' + (e ? esc(sp.n) : 'Not caught yet') + '</b><small>' + FRARN[sp.r] + (sp.w ? ' · bites only ' + WHEN[sp.w] : '') + (e ? ' · ' + fmt(e[0]) + ' caught · longest ' + fLen(e[1]) + ' · heaviest ' + fWt(e[2]) + ' · grows to ' + fLen(sp.b) : '') + '</small></div></div>' : '')); }).join('');
   }
   // ---------- Marlow's Cup (v209), the monthly contest ----------
   // Real anglers come from GET /hof `fish`. Until the server sends that part, only the townsfolk are on the table.
@@ -9073,7 +9100,7 @@
     Object.assign(FX, { v: view || 'water', msg: '', cast: null, last: null, sell: 0, sp: null, stove: null, dish: null });
     const live = () => !$('modal').hidden && $('fishbody'), stop = () => { clearInterval(FX.t); clearTimeout(FX.wait); cancelAnimationFrame(FX.raf); FX.cast = null; if (FX.stove) { FX.stove = null; L.cookDone(S, 0); save(); } };
     const paint = top => { const b = $('fishbody'), m = $('modalbody'); if (!b) return; const y = m.scrollTop; b.innerHTML = fishHtml(); m.scrollTop = top ? 0 : y; key = sig(); };
-    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S), L.servings(S), S.autoeat, FX.v === 'cup' || FX.v === 'water' && L.cupAt().live ? CN.at + ':' + !!CN.j + CN.err + !!CN.p + Math.floor(Date.now() / 6e4) : ''].join(); }; let key = '';
+    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S), L.servings(S), S.autoeat, FX.v === 'water' ? (k => k.w + k.night + Math.floor(Date.now() / 6e4))(skyNow()) : '', FX.v === 'cup' || FX.v === 'water' && L.cupAt().live ? CN.at + ':' + !!CN.j + CN.err + !!CN.p + Math.floor(Date.now() / 6e4) : ''].join(); }; let key = '';
     const reel = q => { const c = FX.cast; if (!c || c.st !== 'bite') return; cancelAnimationFrame(FX.raf); clearTimeout(FX.wait); const ev = [], o = L.fishReel(S, q, Date.now(), Math.random, ev); FX.last = o; if (o && o.got.length) { o.got[0].sp.r >= 2 || o.got[0].isNew ? sfx.relic() : sfx.coin(); } else sfx.fail();
       if (o && !o.got.length && c.late) o.late = 1; FX.cast = null; fishEvents(ev.filter(isFishEv), true); ev.filter(e => !isFishEv(e)).forEach(e => events.push(e)); save(); paint(); };
     const mark = () => { const c = FX.cast; return c ? (1 - Math.cos((performance.now() - c.t0) / c.per * Math.PI * 2)) / 2 : 0; };
@@ -9096,7 +9123,7 @@
       body.addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('[data-ffold]'); if (d) FX.open[d.dataset.ffold] = d.open; }, true);
       body.addEventListener('change', e => { if (e.target.matches('[data-fauto]')) { L.fishOf(S).auto = e.target.checked ? 1 : 0; save(); } else if (e.target.matches('[data-fnoauto]')) { L.fishOf(S).noauto = e.target.checked ? 0 : 1; save(); } });
       const act = e => {
-        const t = e.target.closest('[data-f],[data-fv],[data-fcup],[data-fpool],[data-fcook],[data-fquick],[data-feat],[data-fclean],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
+        const t = e.target.closest('[data-f],[data-fv],[data-fcup],[data-forder],[data-fpool],[data-fcook],[data-fquick],[data-feat],[data-fclean],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
         if (d.f === 'reel') { const x = Math.abs(mark() - 0.5); reel(x <= 0.09 ? 2 : x <= 0.27 ? 1 : 0); return; } if (d.f === 'cast') { cast(); return; } if (d.f === 'off') { takeOff(); return; }
         if (FX.cast || FX.stove) return; const sell = FX.sell; FX.msg = ''; FX.sell = 0; FX.dish = null;
         if (d.f === 'auto') { stop(); openAutoEat(() => openFishing('cook')); return; }
@@ -9111,6 +9138,8 @@
         else if (d.fcook) { const r = L.cookStart(S, d.fcook); if (r.ok) { FX.stove = { id: d.fcook, z: 45 + Math.random() * 37, ms: 2600 + Math.random() * 900, t0: performance.now() }; save(); sfx.thud(); paint(true); burn(); return; } FX.msg = r.why + '.'; }
         else if (d.feat) { const r = L.eatMeal(S, d.feat, Date.now()); FX.msg = r.ok ? esc(r.r.n) + ': +' + fPct(r.v) + ' ' + fUp(r.r) + '.' : r.why + '.'; if (r.ok) sfx.buy(); }
         else if (d.fclean) { if (d.fclean === 'all' && sell !== 'clean') { FX.sell = 'clean'; paint(); return; } const r = L.cleanFish(S, d.fclean); if (r.n) { sfx.buy(); FX.msg = 'Cleaned ' + r.n + ' fish: ' + fmt(r.pay) + ' Scales and ' + fmt(r.fil) + (r.fil === 1 ? ' fillet.' : ' fillets.'); } }
+        else if (d.forder) { const [k, i] = d.forder.split(':'), r = L.orderGive(S, k, +i, Date.now()); if (r.ok) { r.boat ? sfx.relic() : sfx.coin(); if (r.boat) toast('fish', r.boat.n + ' is yours', 'You can row to ' + L.FISH_POOLS.find(p => p.boat === L.boatOf(S)).n + ' now. Look under Fish, By boat.', 'feat'); if (r.done) flog('loot', 'Filled an order for Marlow: <b>' + fmt(r.sc) + '</b> Scales'); }
+          FX.msg = !r.ok ? r.why + '.' : r.done ? 'Order filled: ' + fmt(r.sc) + ' Scales' + (r.st ? ', ' + r.st + (r.st === 1 ? ' stamp' : ' stamps') : '') + (r.pr ? ', ' + r.pr + ' Deep Pearl' + (r.pr === 1 ? '' : 's') : '') + '.' : 'Handed over ' + r.n + ' fish.'; }
         else if (d.fsell) { if (d.fsell === 'all' && sell !== 'sell') { FX.sell = 'sell'; paint(); return; } const r = L.sellFish(S, d.fsell, Date.now()); if (r.n) { sfx.coin(); flog('loot', 'Sold ' + r.n + ' fish to Marlow for <b>' + fmt(r.gold) + '</b> gold'); }
           FX.msg = (r.n ? 'Sold ' + r.n + ' fish for ' + fmt(r.gold) + ' gold.' : '') + (r.kept ? ' Marlow can’t afford ' + (r.n ? 'the other ' + r.kept : 'that') + ' today.' : ''); }
         else if (d.fwear) { const [k, id] = d.fwear.split(':'); L.fishWear(S, k, id); sfx.thud(); }
@@ -9706,7 +9735,10 @@
       ['Fishing', 'i:fish', 'Fish the dungeon’s pools for strange fish, meals and tackle (Town, hero level ' + L.FISH_HLV + ').', [
         'Your line fishes on its own, about every 10 minutes, even while you are away (up to a day) and until your basket is full. You can also cast by hand ' + L.FISH_CASTS + ' times a day: reel in while the marker is in the gold. Those casts land more, bigger fish and pay double fishing XP.',
         '<b>Fishing level</b> goes up on its own, to ' + L.FISH_MAX + '. It opens pools deeper in the dungeon (each also needs its floor reached once) and raises your chance to land a fish.',
-        'There are ' + L.FISH.length + ' kinds in ' + L.FISH_POOLS.length + ' pools, from Common to Legendary, each with its own length and weight. Your <b>Fish Log</b> keeps your records, and every kind adds +0.1% hero XP.',
+        'There are ' + L.FISH.length + ' kinds in ' + L.FISH_SHORE.length + ' pools and ' + L.FISH_BOATS.length + ' boat waters, from Common to Legendary, each with its own length and weight. Your <b>Fish Log</b> keeps your records, and every kind adds +0.1% hero XP.',
+        '<b>Weather</b> changes every ' + L.SKY_MS / 36e5 + ' hours and each pool has its own. Rain brings faster bites, fog brings rarer fish, and a storm brings bigger ones that are harder to land. Night falls for ' + (L.SKY_DAY - L.SKY_NIGHT) / 36e5 + ' hours out of every ' + L.SKY_DAY / 36e5 + ' and brings rarer fish too. Every pool has two kinds that bite only at night or in one kind of weather.',
+        '<b>Marlow’s orders</b>: three a day and three a week, handed over from your basket for Scales. Every daily order is a stamp, and a whole week is ' + L.ORDER_WEEK + ' stamps and a Deep Pearl. Stamps bring you boats, at ' + L.FISH_BOATS.map(b => b.at).join(', ').replace(/, (\d+)$/, ' and $1') + ', and each boat reaches new water with its own fish. Stamps are never used up.',
+        'From <b>NP+' + L.ROUGH_NP + '</b> the water is rough: in rain, fog and storms fish are ' + Math.round(L.ROUGH * 100) + '% harder to land, and ' + Math.round(L.ROUGH_UP * 100) + '% more with every tier after. Each boat you own takes a third of that away.',
         '<b>Tackle</b>: poles, lures, hats, vests, boots, nets and tackle boxes cost <b>Scales</b>, which you get for cleaning fish. A few Legendary pieces only turn up on the line. Poles can be enchanted for Dust.',
         'Your hero’s <b>Luck</b> stat brings rarer fish. Now and then the line pulls up ordinary gear too, up to ' + L.EV_DAY.fgear + ' pieces a day.',
         '<b>Marlow the fishmonger</b> buys whole fish for gold, up to ' + L.FISH_GOLD_DAY / 60 + ' minutes of your own income a day, and pays ' + L.FISH_WISH + ' times the price for the fish he wants that day. Or he cleans a fish into Scales and fillets. It is one or the other.',
@@ -9817,7 +9849,7 @@
         'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
         'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.',
         'From NP+' + L.HAZ_NP + ', <b>hazard rooms</b> come more often and hit harder, and more so with every tier: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors and ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder at NP+' + L.HAZ_NP + ', up to ' + Math.round(L.hazChance(L.NP_MAX) * 100) + '% of floors and ' + Math.round((L.hazHit(L.NP_MAX) - 1) * 100) + '% harder at NP+' + L.NP_MAX + '.',
-        '<b>What each tier adds</b>: marks from NP+' + L.NP_MARK_TIER + ', night raids on the Hold from NP+' + L.RAID_FROM + ', worse hazard rooms and hunger for a party with no meal from NP+' + L.HAZ_NP + ', and guardians with a beast from NP+' + L.GB_NP + '. Hazard rooms, Night raids, Fishing and The Hatchery have the details.']],
+        '<b>What each tier adds</b>: marks from NP+' + L.NP_MARK_TIER + ', night raids on the Hold from NP+' + L.RAID_FROM + ', worse hazard rooms and hunger for a party with no meal from NP+' + L.HAZ_NP + ', guardians with a beast from NP+' + L.GB_NP + ', and rough water for fishing from NP+' + L.ROUGH_NP + '. Hazard rooms, Night raids, Fishing and The Hatchery have the details.']],
       ['NP+: Pip, Gulp and gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
         '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
         '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
@@ -10017,12 +10049,16 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 209, date: 'January 2027', title: 'Marlow’s Cup', items: [
+    { v: 209, date: 'January 2027', title: 'Marlow’s Cup, weather and boats', items: [
       'New every month, the 15th to the 21st: Marlow’s Cup, a fishing contest. Cast by hand and your best five fish are your score.',
       'Rarer fish score more, and so do big ones for their kind, so every pool can win.',
       'The top three win Deep Pearls, Scales and a title. Everyone who enters five fish gets a prize.',
       'Townsfolk enter too when few players do.',
       'New fishing boards in the Codex: fishing level, heaviest fish and Cup winners.',
+      'The fishing pools have weather, day and night now. 26 new fish bite only at night or in one kind of weather.',
+      'Marlow has orders for you: three a day and three a week, for Scales and stamps.',
+      'Stamps bring you three boats, and each reaches new water with its own fish.',
+      'From NP+5 bad weather makes fish harder to land. Each boat takes a third of that away.',
     ] },
     { v: 208, date: 'January 2027', title: 'Dark mode', items: [
       'New in Settings: Dark mode, with dark leather and light text instead of parchment. Each device keeps its own choice.',
@@ -12246,6 +12282,7 @@
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
     { const x = L.HOLD_BUILD.find(q => L.holdBroken(S, q.id)); if (x) add(1, x.name + ' is broken', 'A warband got in. Its perks are off until it is repaired', 'Repair', openWorks, 1, 'raid'); else if (full && L.raidOn(S) && L.guardsOf(S).length < L.RAID_GUARDS) add(1, 'Room on the wall', L.guardsOf(S).length + ' of ' + L.RAID_GUARDS + ' guards for the next raid', 'Guard', openGuards); }
     if (L.fishOpen(S) && S.fish) { const n = Date.now(); if (L.cupOwed(S, n).length) add(1, 'Marlow’s Cup is over', 'See your place and collect', 'Collect', () => openFishing('cup'), 1, 'cupwon'); }
+    if (L.fishOpen(S) && S.fish) { const x = orderLeft(); if (x.ready) add(1, 'Marlow’s orders', x.ready === 1 ? 'You have fish for one of them' : 'You have fish for ' + x.ready + ' of them', 'Hand over', () => openFishing('bag'), 1, 'forder'); }
     if (fishFull()) add(1, 'Your fish basket is full', 'The line waits until you make room', 'Fish', () => openFishing('bag'), 1, 'fish');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
     if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
