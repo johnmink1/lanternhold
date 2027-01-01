@@ -28,6 +28,13 @@ const mk = L => { const s = L.newState(); s.kindling = 22; L.startGame(s, 'multi
     T.ok(!(await see('#btn-settings')), `${size}: Settings is not on the top bar`);
     await ck('#btn-menu'); T.ok(await see('#btn-settings') && await see('#btn-guide') && await see('#btn-notes') && await see('#btn-music'), `${size}: Menu holds Settings, Guide, Notifications and Music`);
     const cut = await pg.evaluate(() => { const b = document.getElementById('menubox').getBoundingClientRect(); return b.left < 0 || b.right > innerWidth; }); T.ok(!cut, `${size}: Menu fits`);
+    // John, 1 Jan 2027: the Music button lost its word while music played, and Notifications was cut short beside its 9+
+    const words = await pg.evaluate(() => { const was = document.getElementById('btn-music').className, d = document.getElementById('notedot'), dt = d.textContent, dh = d.hidden, bad = []; document.getElementById('btn-music').classList.add('on'); d.hidden = false; d.textContent = '9+';
+      const c = document.createElement('canvas').getContext('2d'); let n = 0;
+      for (const b of document.querySelectorAll('#menubox .iconbtn')) { if (!b.offsetParent) continue; n++; const a = getComputedStyle(b, '::after'), t = b.dataset.l; c.font = a.fontWeight + ' ' + a.fontSize + ' ' + a.fontFamily;
+        if (a.content !== JSON.stringify(t)) bad.push(t + ' has no word'); else if (parseFloat(a.width) < c.measureText(t).width - 1) bad.push(t + ' is cut (' + a.width + ' of ' + Math.round(c.measureText(t).width) + ')'); }
+      window.__undo = () => { document.getElementById('btn-music').className = was; d.textContent = dt; d.hidden = dh; }; return { n, bad }; });
+    await shot('menu'); await pg.evaluate(() => window.__undo()); T.ok(words.n >= 5 && !words.bad.length, `${size}: every Menu button shows its whole word, with music on and 9+ waiting (${words.n} buttons; ${words.bad.join(', ') || 'all fine'})`);
     await ck('#btn-settings'); T.ok(await see('#s-close') && !(await see('#menubox')), `${size}: picking Settings closes the Menu`);
     const st = await pg.evaluate(() => [...document.querySelectorAll('#modal details.fold')].map(d => d.open)); T.ok(st.length >= 4 && st.every(o => !o), `${size}: settings are folded (${st.length} groups)`); await ck('#s-close');
     // Notice Board
