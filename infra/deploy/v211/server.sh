@@ -2,14 +2,14 @@
 # Paste into AWS CloudShell. Locks the season boards at the end of Jan 24 Eastern, starts Season 2 counting on Feb 1, and adds the
 # winners list to the Admin tab. Nothing is given to anyone by this script. Also does everything v209/server.sh does.
 # New: Lambda lanternhold-season with its own role, routes GET /season, GET and POST /admin/season. No new tables.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live functions must be versions this script
+# Code comes from GitHub at commit 9e10a13be927e77a3517e6af9ae45774d5ee9de5 and is checked by md5. The live functions must be versions this script
 # expects BEFORE anything changes; they are backed up to ~/lhbak. Safe to run twice. Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1 AWS_PAGER=""
 API=nyu3u8gc73; B=https://$API.execute-api.us-east-1.amazonaws.com; SE=lanternhold-season; ROLE=lanternhold-season-role
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv211 && cd ~/lhv211
 ACC=$(aws sts get-caller-identity --query Account --output text)
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v211/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/9e10a13be927e77a3517e6af9ae45774d5ee9de5/infra/deploy/v211/dist/
 echo "1/4 fetching the new code"
 curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "628057fe647c2ce41701356845fb72f6" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-hof.js "${RAW}lanternhold-hof.js" && [ "$(md5sum < lanternhold-hof.js | cut -c1-32)" = "b6da425fb50ee176f1e0203132d9f854" ] || { echo "lanternhold-hof: download failed or changed. Stopping; nothing changed."; exit 1; }
