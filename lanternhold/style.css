@@ -1,4 +1,4 @@
-/* lh-build 202701010654 */
+/* lh-build 202701010657 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -1769,7 +1769,7 @@ body.resting .esmeter,body.atench .esmeter{display:none}
 .cgrid{gap:4px}
 .cstat{padding:5px 10px;gap:8px}
 .cscore{width:38px;padding-right:6px}.cscore b{font-size:17px}
-.ctx b{font-size:13.5px}.ctx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx b{font-size:13.5px}.ctx small{overflow-wrap:break-word}/* every bonus shows: Luck's list was cut off (John, 1 Jan 2027) */
 .cbtns .btn.small{padding:5px 10px}
 .chead{margin:0 0 8px}.chead h3{font-size:18px}
 @media (max-width:520px){.seat.bench{grid-template-columns:40px minmax(0,1fr)}.seat.bench .acts{grid-column:1/-1}}
