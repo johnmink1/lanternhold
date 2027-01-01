@@ -1,12 +1,12 @@
 # Lanternhold hero stat gear: lets players sell and send rings and trinkets that carry a hero stat.
 # Paste into AWS CloudShell, before or after the game with these pieces goes live. Updates lanternhold-mail and -market only.
 # No new tables, routes or permissions. Until it runs, the game keeps these pieces untradeable.
-# Code comes from GitHub at commit COMMIT and is checked by md5. Both live functions must be a
+# Code comes from GitHub at commit 9d9c13a7aaddc38ae158be42339826174624dfc8 and is checked by md5. Both live functions must be a
 # version this script expects BEFORE anything changes; each is backed up to ~/lhbak. Safe to run twice. Prints the undo.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv210 && cd ~/lhv210 && rm -rf new live && mkdir new live
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v210/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/9d9c13a7aaddc38ae158be42339826174624dfc8/infra/deploy/v210/dist/
 sum() { md5sum < "$1" | cut -c1-32; }
 get() { curl -sf -o "new/$1" "${RAW}$1" && [ "$(sum "new/$1")" = "$2" ] || { echo "$1: download failed or changed. Stopping; nothing changed."; exit 1; }; }
 echo "1/3 fetching the new code"
