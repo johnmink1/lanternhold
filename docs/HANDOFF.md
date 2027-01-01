@@ -14,7 +14,9 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - The drawing is made once per state and kept as a flat picture (last three states), because its ink filters are too heavy to leave on the page. A new place: add it to `M` and both position tables in `townmap.js`, then to `at` in `paintTownPage`.
 - `holdart.js` (the old street) now only supplies the small pictures in the Hold works window.
 - Test: `tests/ui/hold.ui.js` (names never touch or leave the map, buttons 44 px or more, every build changes the map).
-- Client only, no AWS.
+- While Marlow's Cup runs, or a Cup prize waits, Fishing wears a red "Cup" seal.
+- The map is client only.
+
 ## v209 (built 1 Jan 2027, not shipped): Marlow's Cup and the fishing boards
 
 John: "put in a fishing event once a month for the largest fish & rarity. Or another metric. put in NPC opponents as well if there isn't enough people playing. Have a top 3 for prizing. Also a leaderboard / HOF for fishing." Cooking gets the same later ("lets expand fishing first").
@@ -28,6 +30,15 @@ John: "put in a fishing event once a month for the largest fish & rarity. Or ano
 - The Cup entry sits on the hero row (`fs<month>`, `fe<month>`), so past results stay. Admin heroes are left off the boards as always: John sees his own row in his game, other players don't.
 - Boards: Codex > Leaderboard > Fishing (fishing level, heaviest fish, Cup winners) and three Hall of Fame lines. Hardcore has its own.
 - Tests: tests/fishcup.test.js, infra/test/fishcup.test.js, tests/ui/fishcup.ui.js.
+
+## v209 (built 1 Jan 2027, not live yet): raise relics with Dust (John, after Kyvia's "Rekindling is 99% of my power"; he picked "Build it, keep half")
+
+- Codex > Relics: one raise a day on a found relic (`raiseRelic`), a second on a UTC day with `RAISE_WINS` (3) Expedition wins brought home (`evd.n.raise`, `evd.n.expw`). Price `raiseCost` = 10 x (10 + 1.2 x deepest floor) x (1 + raises / 5).
+- Raises are `s.relUp`, apart from found levels `s.relics`. Read a relic's level with `relicLv`. A Rekindle keeps both; a New Playthrough wipes found levels and keeps half of each relic's raises, rounded up (`raiseHalf`), and they count before the relic is found again.
+- Limits: 10 / 15 / 20 / 25 raises a relic by act (`RAISE_CAP`), Lamp 5 (uncapped lantern time made guardians 6 to 7 times easier), Ember Heart never (it feeds Rekindling, and the save check reads it). Relics with a limited effect stop there.
+- Expedition Dust x3 (`EXP_DUST`): a day of Expeditions paid 600 to 5,600 Dust against 9,000 or more an hour from guardians. Two visits a day now pay for about one raise a day.
+- Measured before building (test parties, strength against guardians, today = 1): share of damage from Embers 0% on a first run, 90% at floor 150, 98% at floor 255, 99.9% at floor 325. Raises: a week 1.3 to 1.4, a month 2.2 to 3.0, the Act Four limit 4.1 to 4.2. Floor 75 of a new tier after a month of raises: 3.2 with all kept, 1.8 with half. Scripts: project files `rekindle-power/`.
+- Client only. Tests: tests/relicraise.test.js, tests/ui/relicraise.ui.js.
 
 ## v208 (31 Dec 2026, John: "can you build in a dark mode?"): dark mode, and the second nest stays open
 

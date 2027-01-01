@@ -1,4 +1,4 @@
-/* lh-build 202701010146 */
+/* lh-build 202701010202 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1421,7 +1421,7 @@
       unlocked: [], levels: {}, party: [null, null, null, null, null],
       hp: {}, down: {}, abil: {}, minions: [], items: { draught: 1, oil: 0 }, campUntil: 0, jobs: {},
       skills: {}, kindling: 0, bagUps: 0, autoScrap: { on: false, r: ['common'], up: false, pt: false }, unlocks: {}, kup: {}, autoTrain: {},
-      relics: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {}, heroRar: 'rare', ladV: 1,
+      relics: {}, relUp: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {}, heroRar: 'rare', ladV: 1,
       bag: [], gear: {}, lore: { hold: 1 },
       story: { seen: {}, queue: [] },
       autoAdvance: true, autoCast: true, retryAt: 0, formation: 1, formationManual: false,
@@ -1480,7 +1480,39 @@
   const foeDps = (f, boss) => deepAtk(f) * 1.1 * Math.pow(Math.pow(1.205, f - 1) * (f > 60 ? Math.pow(1.025, f - 60) : 1) * Math.sqrt(rawTough(f)), POW) * (boss ? 2.2 : 1);
   const FOE_SWING = 1.6;
 
-  function relicVal(s, id) { const r = RELICS.find(x => x.id === id); return (s.relics[id] || 0) * r.per; }
+  // ---------- raising relics with Dust (v209) ----------
+  // John, 1 Jan 2027, after Kyvia's "Rekindling is 99% of my power": lasting power that does not come from Rekindling. He
+  // picked "Build it, keep half". One raise a day on a found relic, a second once RAISE_WINS Expeditions are won that day.
+  // Raises live in s.relUp, apart from found levels (s.relics): a Rekindle keeps both, a New Playthrough wipes found levels
+  // and keeps half the raises. Each relic stops at RAISE_CAP by act; the Lamp at 5, since lantern time alone made guardians
+  // 6 to 7 times easier. Ember Heart is left out: it would feed Rekindling, and the server checks it.
+  const RAISE_CAP = [10, 15, 20, 25, 25], RAISE_OWN = { lamp: 5 }, RAISE_NO = { heart: 1 }, RAISE_WINS = 3, RAISE_BASE = 10;
+  const relicUps = (s, id) => (s.relUp && s.relUp[id]) | 0;
+  const relicLv = (s, id) => ((s.relics || {})[id] || 0) + relicUps(s, id);
+  const raiseCap = (s, id) => RAISE_NO[id] ? 0 : Math.min(RAISE_OWN[id] || Infinity, RAISE_CAP[actOf(s.maxFloorEver || 1) - 1]);
+  // Dust for the next raise: RAISE_BASE x the Dust a locked chest pays at your deepest floor, 20% more per raise already on it.
+  const raiseCost = (s, id) => Math.round(RAISE_BASE * (10 + 1.2 * lootF(Math.max(1, s.maxFloorEver || 1))) * (1 + relicUps(s, id) / 5));
+  function raisesToday(s, now) {
+    const t = now || Date.now(), n = s.evd && s.evd.d === new Date(t).toISOString().slice(0, 10) ? s.evd.n : {}, wins = n.expw || 0, max = 1 + (wins >= RAISE_WINS ? 1 : 0);
+    return { used: n.raise || 0, max, left: Math.max(0, max - (n.raise || 0)), wins };
+  }
+  // 'ok', or why not: 'none' (not found yet), 'never', 'full' (the effect is at its limit), 'cap', 'day' or 'dust'.
+  function raiseWhy(s, id, now) {
+    const r = RELICS.find(x => x.id === id); if (!r || !(s.relics || {})[id]) return 'none';
+    if (RAISE_NO[id]) return 'never';
+    const top = (RELIC_FX[id] || [])[2]; if (top && relicVal(s, id) >= top - 1e-9) return 'full';
+    if (relicUps(s, id) >= raiseCap(s, id)) return 'cap';
+    if (!raisesToday(s, now).left) return 'day';
+    return (s.dust || 0) < raiseCost(s, id) ? 'dust' : 'ok';
+  }
+  function raiseRelic(s, id, now) {
+    if (raiseWhy(s, id, now) !== 'ok') return 0;
+    const c = raiseCost(s, id); s.dust -= c; s.relUp = s.relUp || {}; s.relUp[id] = relicUps(s, id) + 1; evUse(s, 'raise', now || Date.now());
+    s.stats.raised = (s.stats.raised || 0) + 1; return c;
+  }
+  // What a New Playthrough carries over: half of each relic's raises, rounded up.
+  const raiseHalf = s => { const o = {}; for (const k in s.relUp || {}) { const n = Math.ceil(relicUps(s, k) / 2); if (n > 0) o[k] = n; } return o; };
+  function relicVal(s, id) { const r = RELICS.find(x => x.id === id); return relicLv(s, id) * r.per; }
   function milestoneMult(lvl, g) { const a = g ? g[0] : 2, b = g ? g[1] : 3; let m = 1; for (const t of MILESTONES) if (lvl >= t) m *= (t >= 200 ? b : a); return m; }
   function nextMilestone(lvl) { return MILESTONES.find(t => t > lvl) || null; }
 
@@ -1811,6 +1843,7 @@
   function dayLimits(s, now) {
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
     const out = Object.keys(EV_NAME).filter(k => k === 'egg' || k === 'pgear' ? hatchOpen(s) : k === 'fgear' ? fishOpen(s) : k !== 'ward' || (s.maxFloorEver || 1) >= HAZ_FLOOR).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
+    if (Object.keys(s.relics || {}).length) { const r = raisesToday(s, t); out.splice(1, 0, { k: 'raise', name: 'Relic raises', note: 'Codex, Relics. Win ' + RAISE_WINS + ' Expeditions in a day for a second one.', used: r.used, max: r.max }); }
     if (npPlus(s)) out.push({ k: 'press', name: 'Dust Press', note: 'Dust pressed at the Enchanter.', used: PRESS_DAY - Math.max(0, pressLeft(s, t)), max: PRESS_DAY });
     if (fishOpen(s)) out.push({ k: 'fgold', name: 'Fishmonger', note: 'Minutes of your income Marlow pays for whole fish.', used: Math.min(FISH_GOLD_DAY / 60, Math.round((FISH_GOLD_DAY - fishGoldLeft(s, t)) / 60)), max: FISH_GOLD_DAY / 60 });
     return { list: out, reset: Date.parse(d + 'T00:00:00Z') + 864e5 };
@@ -5088,6 +5121,8 @@
   // on Deadly and Legendary jobs a hired NPC can fall and leave the company (gear stays in the bag). The Mercy Corps can
   // carry a fallen hire home for a day. Story and Legendary companions never fall. Successes earn ranks with perks.
   // Gold is kept to at most a few minutes of normal income (the server's save check allows 50x a player's own rate).
+  // Dust is three times what it was before v209, so two visits a day pay for about one relic raise a day.
+  const EXP_DUST = 1.8;
   const EXP_ROTATE = 4 * 3600e3, EXP_OFFERS = 4, EXP_RUNS = 3, EXP_TEAM = 3, EXP_FALL_MS = 24 * 3600e3;
   const EXP_SKILLS = {
     might: { name: 'Might', cls: ['tank', 'paladin'] }, mending: { name: 'Mending', cls: ['healer', 'paladin', 'bard'] },
@@ -5168,7 +5203,7 @@
     const d = expDiff(o), f = Math.max(1, o.f), sq = Math.sqrt(o.h), rk = 1 + Math.max(0, ...ids.map(id => expRank(s, id).rw));
     return {
       gold: foeGold(f, false) * goldBase(s) * npGold(s) * 8 * d.rw * sq * rk * (o.k === 'contract' ? 1.5 : 1),
-      dust: Math.round((10 + f * 1.2) * 0.6 * d.rw * sq * rk * npBonus(s)),
+      dust: Math.round((10 + f * 1.2) * EXP_DUST * d.rw * sq * rk * npBonus(s)),
       xp: 2 * d.rw * sq * rk,
       gear: Math.min(1, 0.25 + 0.1 * d.rw), rset: d.rw >= 4 ? 0.02 * d.rw : 0,
     };
@@ -5218,7 +5253,7 @@
       if (expDiff(run.o).rw >= 2.5 && (s.maxFloorEver || 0) > RIFT_FROM) { out.glass = 1 + (expDiff(run.o).rw >= 4 ? 1 : 0) + (expDiff(run.o).rw >= 7 ? 1 : 0); s.rglass = (s.rglass || 0) + out.glass; }
       if (expDiff(run.o).rw >= 2.5) { const eg = eggFind(s, 'exp', f, r, events, now); if (eg) out.egg = eg; }
       for (const id of team) x.wins[id] = (x.wins[id] || 0) + 1;
-      s.stats.expWon = (s.stats.expWon || 0) + 1; qEv(s, 'expwin');
+      s.stats.expWon = (s.stats.expWon || 0) + 1; evUse(s, 'expw', now); qEv(s, 'expwin');
       if (run.o.k === 'contract' || run.o.k === 'nexus') { const wk = Math.floor(now / 6048e5); x.ally = x.ally && x.ally.w === wk ? x.ally : { w: wk, n: 0 }; x.ally.n++; s.stats.allyJobs = (s.stats.allyJobs || 0) + 1; }
     } else {
       for (const id of team) if (!run.fell.includes(id)) x.rest[id] = now + Math.min(6, 1 + run.o.h / 4) * 3600e3;
@@ -6897,10 +6932,10 @@
     // v143 (John, 27 Nov 2026): a Hardcore hero has its own NP+ tier (GET /np?hc=1). The run's death and lost-gear counts
     // stay (the server refuses a Hardcore save whose counts go down); carried gear and the Lost Pack belong to the old
     // tier and go with it.
-    const ring = canUse(s, 'ring'), myth = npMythics(s);
+    const ring = canUse(s, 'ring'), myth = npMythics(s), ups = raiseHalf(s);
     const hc = s.hc ? Object.assign(hcNorm(s.hc), { carry: {}, pack: null, dyingLoad: null }) : null;
     for (const k of Object.keys(s)) delete s[k];
-    Object.assign(s, newState(), keep);
+    Object.assign(s, newState(), keep); s.relUp = ups;
     s.np = tier; s.npAt = at || Date.now();
     if (s.hw) s.hw = { r: s.hw.r || {} }; // building ranks stay; guards, damage and the raid clock start over
     s.npLog = (keep.npLog || []).concat([{ t: tier, at: s.npAt }]);
@@ -8274,8 +8309,8 @@
     add('path', pa ? pa.name : '', pa ? pa.icon : '', pa ? [st('gold', pa.gold || 0), { n: 'Embers from this run', k: 'ember', v: pa.ember || 0, u: '%' }, st('pheal', -(pa.heal || 0)), { n: 'Lantern time', k: 'lamp', v: -(pa.oil || 0), u: '%' },
       pa.rolls ? { n: 'Gear', t: pa.up } : null, pa.bossHp || pa.foeHp ? { n: 'Harder foes', t: pa.down } : null] : []);
     add('kindle', 'Kindling upgrades', 'flare', KINDLE_UPS.map(u => { const r = (s.kup || {})[u.id] || 0, f = KUP_FX[u.id]; return r && f ? { n: u.name, d: cap(f[1]) + ' · rank ' + r + '/' + u.max, k: u.id === 'edge' ? 'pdps' : u.id === 'purse' ? 'gold' : u.id, v: kup(s, u.id), u: f[0] } : null; }));
-    add('relics', 'Relics', 'relic', RELICS.map(r => { const n = (s.relics || {})[r.id] || 0, f = RELIC_FX[r.id]; if (!n || !f) return null; const v = f[2] ? Math.min(f[2], relicVal(s, r.id)) : relicVal(s, r.id);
-      return { n: r.name, d: cap(f[1]) + ' · level ' + n + (f[2] && relicVal(s, r.id) >= f[2] ? ' (max)' : ''), k: { locket: 'gold', crown: 'pdps', dice: 'crit', ward: 'php', censer: 'pheal', moth: 'chest' }[r.id] || r.id, v, u: f[0] }; }));
+    add('relics', 'Relics', 'relic', RELICS.map(r => { const n = relicLv(s, r.id), f = RELIC_FX[r.id]; if (!n || !f) return null; const v = f[2] ? Math.min(f[2], relicVal(s, r.id)) : relicVal(s, r.id);
+      return { n: r.name, d: cap(f[1]) + ' · level ' + n + (relicUps(s, r.id) ? ' (' + relicUps(s, r.id) + ' raised)' : '') + (f[2] && relicVal(s, r.id) >= f[2] ? ' (max)' : ''), k: { locket: 'gold', crown: 'pdps', dice: 'crit', ward: 'php', censer: 'pheal', moth: 'chest' }[r.id] || r.id, v, u: f[0] }; }));
     add('mastery', 'Region mastery', 'map', MASTERY.map(m => st(m.k, masteryVal(s, m.k))).concat([st('xp', masteryXp(s))]));
     const side = sideOf(s);
     if (side && SIDES[side]) add('banner', SIDES[side].name + ' banner', 'shield', ['dps', 'hp', 'gold', 'heal'].map(k => st(k, sidePerk(s, k) - 1)));
@@ -8331,6 +8366,7 @@
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, ASET_GUARD, ASET_PDPS, ASET_TRADE, rollAllySet, asetBonus, asetCounts, asetParty, asetSpares, asetOffers, asetTrade, RSET_SLOTS, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
+    RAISE_CAP, RAISE_OWN, RAISE_NO, RAISE_WINS, relicUps, relicLv, raiseCap, raiseCost, raisesToday, raiseWhy, raiseRelic, raiseHalf, EXP_DUST,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npMythics, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,

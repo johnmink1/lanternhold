@@ -1,4 +1,4 @@
-/* lh-build 202701010146 */
+/* lh-build 202701010202 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2158,7 +2158,7 @@
     const sh = L.shardsOf(S).reduce((a, b) => a + (b || 0), 0), sg = $('sigilct'), sgn = sg && !$('sigils').hidden ? sg.textContent : '';
     const rows = [
       ['coin', 'Gold', fmt(S.gold), 'Training, Market buys, NPC hires and wages, upgrades at the Armorer, the Store.', 'Every monster, chest and bounty.'],
-      ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting (gear and fishing poles), forging, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, bounties.'],
+      ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting (gear and fishing poles), forging, raising relics, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, Expeditions, bounties.'],
       ['dust', 'Rift-glass', fmt(S.rglass || 0), 'Raising a tier IX enchant to tier X at the Enchanter (' + L.RIFT_COST + ' each, plus ' + L.RIFT_DUST + ' Dust). Resets with a New Playthrough.', 'Some guardians past floor ' + L.RIFT_FROM + ', and Hard or tougher expeditions once you have been that deep.'],
       ['hammer', 'Forge parts', fmt(L.forgeOf(S).p) + ' / ' + fmt(L.satchelById(L.forgeOf(S).on).cap), 'Forging gear with powers at the Armorer, and upgrading it. Your satchel sets how many you can carry.', 'Breaking down Common to Epic gear.'],
       ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes and fishing gear.', 'Cleaning fish (Town, Fishmonger).'],
@@ -4252,15 +4252,32 @@
   $('g-boh').addEventListener('click', () => openBoh());
   $('b-oil').addEventListener('click', () => { if (L.useOil(S)) { sfx.relic(); save(); toast('oil', 'The lantern flares', '+15 seconds of oil for this guardian.', 'feat'); } });
   // ---------- panel: relics, feats, ledger, rekindle ----------
+  // What the relic buttons depend on, so they wake up when enough Dust or a new day arrives.
+  const relicKey = () => L.RELICS.map(r => L.raiseWhy(S, r.id) + L.relicLv(S, r.id)).join() + L.raisesToday(S).wins;
   function updateRelics() {
+    updateRelics.k = relicKey();
     const box = $('relics');
     box.innerHTML = L.RELICS.map(r => {
-      const lv = S.relics[r.id] || 0;
-      return lv ? '<div class="relic">' + icon('relic') + '<span class="lvl">Relic level ' + lv + '</span><b>' + r.name + '</b><small>' + r.desc + '</small></div>'
+      const lv = L.relicLv(S, r.id), up = L.relicUps(S, r.id), why = L.raiseWhy(S, r.id), act = L.raiseCap(S, r.id);
+      const btn = why === 'none' || why === 'never' ? '' : why === 'full' ? 'At its limit' : why === 'cap' ? 'Raised as far as it goes for now' : '';
+      return lv ? '<div class="relic">' + icon('relic') + '<span class="lvl">Relic level ' + lv + '</span><b>' + r.name + '</b><small>' + r.desc + '</small>' +
+          '<div class="rraise"><small>' + (up || act ? 'Raised ' + up + (act ? ' of ' + Math.max(up, act) : '') : 'Can’t be raised') + (why === 'none' ? '. Find it again to raise it' : '') + '</small>' +
+          (why === 'none' || why === 'never' ? '' : btn ? '<small class="rfull">' + btn + '</small>' : '<button class="btn small" data-raise="' + r.id + '"' + (why === 'ok' ? '' : ' disabled') + '><span>' + (why === 'day' ? 'Raised today' : 'Raise') + '</span><small>' + fmt(L.raiseCost(S, r.id)) + ' Dust</small></button>') + '</div></div>'
                 : '<div class="relic unknown">' + icon('relic') + '<span class="lvl">Undiscovered</span><b>???</b><small>Found somewhere in the deep.</small></div>';
     }).join('');
     $('relcount').textContent = Object.keys(S.relics).length + '/' + L.RELICS.length;
+    const d = L.raisesToday(S), none = !Object.keys(S.relics).length;
+    $('relraise').hidden = none;
+    $('relraise').innerHTML = none ? '' : '<div><b>Raises left today: ' + d.left + '</b><small>' + (d.max > 1 ? 'Second raise earned with ' + L.RAISE_WINS + ' Expedition wins.' : 'Win ' + L.RAISE_WINS + ' Expeditions today for a second one (' + Math.min(d.wins, L.RAISE_WINS) + '/' + L.RAISE_WINS + ').') + '</small></div><span><b>' + fmt(S.dust || 0) + '</b> Dust</span>';
   }
+  // Raising is permanent and once a day, so the first tap only asks.
+  $('relics').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-raise]'); if (!b || b.disabled) return;
+    if (!b.classList.contains('arm')) { $('relics').querySelectorAll('.arm').forEach(x => { x.classList.remove('arm'); x.firstElementChild.textContent = 'Raise'; }); b.classList.add('arm'); b.firstElementChild.textContent = 'Tap again to raise'; return; }
+    const id = b.dataset.raise, r = L.RELICS.find(x => x.id === id);
+    if (L.raiseRelic(S, id)) { sfx.relic(); save(); flog('loot', 'Raised <b>' + esc(r.name) + '</b> to level ' + L.relicLv(S, id)); toast('relic', r.name + ' raised', 'Now level ' + L.relicLv(S, id) + '. ' + r.desc + '.', 'relic'); }
+    updateRelics();
+  });
   // Hidden feats stay out of the list and the count until earned.
   const featsShown = () => L.FEATS.filter(f => !f.hidden || S.feats[f.id]);
   // Earned and listed feats, keepsakes included, so the count matches the list (Kyvia, Discord 31 Dec 2026).
@@ -4438,7 +4455,7 @@
     const t = L.npTier(S) + 1;
     modal('<div class="center npconfirm"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-star"/></svg><h2>Start NP+' + t + '?</h2>' +
       '<p>This starts the whole story over from floor 1. It can not be undone.</p></div>' +
-      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold, Dust and Rift-glass</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack (warded gear too), except Mythics</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
+      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold, Dust and Rift-glass</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack (warded gear too), except Mythics</li><li>Embers, and relics except half of your raises</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
       '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Mythic gear and its upgrades, back at a low item level</li><li>Rift tokens, boss shards and Gilded shards</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
       '<p class="note">At NP+' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the NP+' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
       '<label class="field">Type NP+' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
@@ -4844,7 +4861,7 @@
       if (cx === 'journal' && force) updateJournal();
       if (cx === 'war' && force) paintWarRoom();
       if (cx === 'road' && (force || now - (updateRoad.at || 0) > 1000)) updateRoad(force);
-      if (cx === 'relics' && (force || lastRelicCount !== Object.keys(S.relics).length)) updateRelics();
+      if (cx === 'relics' && (force || updateRelics.k !== relicKey())) updateRelics();
       if (cx === 'titles') updateTitles(force);
       if (cx === 'stats') { if (force || lastFeatCount !== Object.keys(S.feats).length) updateFeats(); updateLedger(); }
     }
@@ -9751,6 +9768,12 @@
         '<b>Head start</b>: begin the next descent deeper for 1 Kindling per ' + L.HEAD_STEP + ' floors skipped, up to about half your deepest floor. It pays full Embers and Kindling once you are back to ' + Math.round(L.HEAD_FULL * 100) + '% of your deepest floor. Not in Hardcore.',
         '<b>Paths</b>, if you want one, last until your next Rekindle. ' + L.PATHS.map(p => 'The <b>' + p.name + '</b>: ' + p.up.charAt(0).toLowerCase() + p.up.slice(1) + ', but ' + p.down.charAt(0).toLowerCase() + p.down.slice(1) + '.').join(' '),
         'In NP+ every Rekindle pays more Embers: twice as many in NP+1, three times in NP+2, and so on.']],
+      ['Raising relics', 'i:relic', 'Spend Dust to raise a relic you have found. A Rekindle never takes it away.', [
+        'Open <b>Town, Codex, Relics</b>. You get <b>one raise a day</b>, and a <b>second</b> on days you win <b>' + L.RAISE_WINS + ' Expeditions</b>. Days turn over at midnight UTC.',
+        'The Dust price grows with your deepest floor and with every raise on that relic. Expeditions are a steady source of Dust.',
+        'Each relic can be raised <b>' + L.RAISE_CAP.slice(0, 4).join(', ') + '</b> times in Acts One to Four. The Lamp of the First Delve stops at ' + L.RAISE_OWN.lamp + '. Ember Heart can’t be raised.',
+        'For guardians, the Deepglass Lens and the Ashen Circlet help most.',
+        'A Riftfall wipes the relics you found but keeps <b>half of your raises</b>, rounded up. They work right away, and you can raise a relic again once you find it.']],
       ['Hero Ascension', 'i:crown', 'Raise your own hero’s rarity for much more power from the same gold.', [
         'Your hero starts <b>Rare</b>. Ascend to <b>Epic</b> after beating floor ' + L.ASCEND[0].floor + ' for ' + L.ASCEND[0].embers + ' Embers to spend, then to <b>Legendary</b> after floor ' + L.ASCEND[1].floor + ' for ' + L.ASCEND[1].embers + '.',
         'Open your hero (tap your portrait), My hero, Rarity. The button says what is still missing.',
@@ -9812,7 +9835,7 @@
         'Open it from <b>Skills</b>, Rekindle & NP+. Tiers go from <b>NP+1</b> to <b>NP+10</b>, at most one a week.',
         'Each start pays <b>+' + L.NP_SIGILS + ' Sigils</b>, and each tier gives <b>+2%</b> damage, health and gold for good. Gear drops at <b>+10%</b> item level per tier.',
         'Monsters get tougher with each tier and the deeper you go. Compared with a first playthrough, NP+1 health is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 1 }, f)) + '</b> on floor ' + f).join(', ') + '; NP+3 is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 3 }, f)) + '</b>').join(', ') + '. Damage grows more slowly. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages, Necromancers and Bards past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
-        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics, companions, hires and the story.',
+        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics (half of your raises stay), companions, hires and the story.',
         '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets and pet gear, fishing and cooking, forge recipes, parts and satchels, your profile, journal lore, feats, titles, Ember Ring gear and rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
         'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
         'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.',
@@ -10017,13 +10040,13 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 209, date: 'January 2027', title: 'The town map and Marlow’s Cup', items: [
-      'Town is now an inked map of the Hold seen from above. Tap a place to go there.',
-      'What you build in Hold works shows up on the map, and so does raid damage. In Dark mode the map turns to night.',
+    { v: 209, date: 'January 2027', title: 'The town map, Marlow’s Cup and stronger relics', items: [
+      'Town is now an inked map of the Hold seen from above. Tap a place to go there. What you build, and raid damage, shows on it.',
+      'New in Codex, Relics: spend Dust to raise a relic you have found. One raise a day, and a second on days you win ' + L.RAISE_WINS + ' Expeditions.',
+      'A Rekindle never touches raises. Half of them carry into a Riftfall.',
+      'Expeditions pay three times as much Dust.',
       'New every month, the 15th to the 21st: Marlow’s Cup, a fishing contest. Cast by hand and your best five fish are your score.',
-      'Rarer fish score more, and so do big ones for their kind, so every pool can win.',
       'The top three win Deep Pearls, Scales and a title. Everyone who enters five fish gets a prize.',
-      'Townsfolk enter too when few players do.',
       'New fishing boards in the Codex: fishing level, heaviest fish and Cup winners.',
       'The Guide now explains Gear Rating: what counts, what doesn’t, and where it is used.',
     ] },
