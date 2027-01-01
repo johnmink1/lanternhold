@@ -1,4 +1,4 @@
-/* lh-build 202701010842 */
+/* lh-build 202701010844 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -10599,6 +10599,10 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 212, date: 'January 2027', title: 'Buy in Discord', items: [
+      'Playing inside Discord? Sigil packs, the Starter pack and the Lanternholder membership are now sold there too, at the same prices as the website.',
+      'Discord takes the payment. Buying works in Discord on a computer and on discord.com, and what you buy lands on your hero everywhere.',
+    ] },
     { v: 211, date: 'January 2027', title: 'The Daily Delve, the Siege and the end of Season 1', items: [
       'New in Town from hero level ' + L.unlockOf('delve').lv + ': the Daily Delve. One short run a day with a borrowed hero, the same for every player.',
       'Every room pays gold and Dust, the best scores are on the day’s board, and there are three new titles.',
