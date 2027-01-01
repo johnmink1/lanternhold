@@ -3,12 +3,12 @@
 # Paste into AWS CloudShell BEFORE the game release that has it. The cap on shards and Sigils starts at once; gear waits for the release.
 # Updates lanternhold-market, -loot and -exchange. Loot and exchange also get read access to heroes and saves. No new tables or routes.
 # Off switch for the open gear Market: Admin tab, Market between Riftfall tiers.
-# Code comes from GitHub at commit COMMIT and is checked by md5. Every live function must be a
+# Code comes from GitHub at commit 5e0291fe905915595dc9a601b9a94dbb1dfacf51 and is checked by md5. Every live function must be a
 # version this script expects BEFORE anything changes; each is backed up to ~/lhbak. Safe to run twice. Prints the undo.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhopenmarket && cd ~/lhopenmarket && rm -rf new live && mkdir new live
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/openmarket/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/5e0291fe905915595dc9a601b9a94dbb1dfacf51/infra/deploy/openmarket/dist/
 sum() { md5sum < "$1" | cut -c1-32; }
 get() { curl -sf -o "new/$1" "${RAW}$1" && [ "$(sum "new/$1")" = "$2" ] || { echo "$1: download failed or changed. Stopping; nothing changed."; exit 1; }; }
 echo "1/3 fetching the new code"
