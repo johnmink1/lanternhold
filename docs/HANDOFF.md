@@ -29,7 +29,7 @@ John: "put in a fishing event once a month for the largest fish & rarity. Or ano
 - **Harder NP+**: from NP+5 fish are 10% harder to land in any weather but clear, 2 points more a tier (`roughWater`). Each boat takes a third off. The tier is Claude's choice.
 - Measured (simulated, 8 players, 90 days, every order filled, 30 casts a day): fishing level 45 to 46, Scales +14%, Deep Pearls 202 to 248 (+23%), boats on day 4, 20 and 48. With 8 casts a day: level 40 to 42, Scales +18%, Pearls 151 to 204. That is the ceiling; orders were always filled. The whole Fish Log is now worth 13% hero XP, was 8%.
 - The Cup odds above were simulated before weather was added.
-- A second server script, same file: it also knows the 50 new fish. With only the first one live, they are left out of a Cup entry and the heaviest fish board.
+- The server script was rebuilt twice, same file: the second knows the 50 new fish (with only the first one live, they are left out of a Cup entry and the heaviest fish board), the third also updates lanternhold-heroes for the walking pet in the chat pop-up. Each runs after any earlier one, so only the newest line matters.
 - Tests: tests/fishsky.test.js, tests/ui/fishsky.ui.js.
 
 ## v208 (31 Dec 2026, John: "can you build in a dark mode?"): dark mode, and the second nest stays open
