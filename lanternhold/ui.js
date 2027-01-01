@@ -1,4 +1,4 @@
-/* lh-build 202701010543 */
+/* lh-build 202701010643 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -7327,9 +7327,9 @@
     const h = L.heroLevel(S), pts = L.heroPoints(S), pri = L.STAT_CLASS[cls] || [], c = L.CLASSES[cls];
     const row = st => {
       const gp = L.gearPts(S, st.id), n = ((S.attr || {})[st.id] || 0) + gp, sc = L.statScore(S, st.id), fav = pri.includes(st.id), mult = fav ? L.STAT_AFFINITY : 1;
-      const fx = Object.keys(st.fx).map(k => pctTxt(st.fx[k] * Math.max(n, 0) * mult) + ' ' + STAT_LBL[k]).join(', ');
+      const fxl = Object.keys(st.fx).map(k => pctTxt(st.fx[k] * Math.max(n, 0) * mult) + ' ' + STAT_LBL[k]), fx = fxl.join(', ');
       return '<div class="cstat' + (fav ? ' fav' : '') + '"><div class="cscore"><b>' + (sc + gp) + '</b><small>' + statMod(sc + gp) + '</small></div>' +
-        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Favoured by your class, so it counts half again.' : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Favoured</span>' : '') + (gp ? ' <span class="cfav cgear">+' + gp + ' from gear</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
+        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Favoured by your class, so it counts half again.' : '') + (n ? '\nYour bonuses:\n' + fxl.join('\n') : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Favoured</span>' : '') + (gp ? ' <span class="cfav cgear">+' + gp + ' from gear</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
         '<div class="cbtns"><button class="btn small" data-stat="' + st.id + '"' + (pts > 0 && sc < L.STAT_MAX ? '' : ' disabled') + ' aria-label="Add a point to ' + st.name + '">+1</button>' +
         (pts >= 5 ? '<button class="btn small ghost" data-stat5="' + st.id + '"' + (sc + 5 <= L.STAT_MAX ? '' : ' disabled') + '>+5</button>' : '') + '</div></div>';
     };
