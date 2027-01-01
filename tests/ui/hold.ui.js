@@ -7,7 +7,7 @@ const { suite } = require('../lib');
 const T = suite('town map');
 const early = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Testa', 'unsworn'); s.levels.you = 120; s.maxFloor = s.maxFloorEver = 60; s.floor = 51; return s; };
 const built = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Testa', 'unsworn'); s.levels.you = 200; s.hxp = 5e7; s.maxFloor = s.maxFloorEver = 160; s.floor = 148; s.np = 1; s.fish = { at: Date.now() };
-  s.hold = { barracks: 1, forge: 1, tower: 1, gate: 1 }; s.reno = { tower: 1, bath: 1, fire: 1, garden: 1, trim: 1, fount: 1, statue: 1, moth: 1 }; return s; };
+  s.hold = { barracks: 1, forge: 1, tower: 1, gate: 1, maproom: 1 }; s.reno = { tower: 1, bath: 1, fire: 1, garden: 1, trim: 1, fount: 1, statue: 1, moth: 1 }; return s; };
 const open = pg => pg.evaluate(() => { const b = document.createElement('button'); b.dataset.camp = 'hold'; document.body.appendChild(b); b.click(); b.remove(); });
 const look = pg => pg.evaluate(() => { const i = document.querySelector('.tmap img'), m = document.querySelector('.tmap').getBoundingClientRect(), bs = [...document.querySelectorAll('.tmap :is(.tplace,.tsign) b')].map(b => [b.textContent, b.getBoundingClientRect()]), hit = [];
   bs.forEach(([n, r], a) => { if (r.left < m.left || r.right > m.right || r.bottom > m.bottom) hit.push(n + ' leaves the map'); bs.slice(a + 1).forEach(([o, q]) => { if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) hit.push(n + ' on ' + o); }); });
@@ -42,6 +42,11 @@ const drawn = pg => pg.waitForFunction(() => { const i = document.querySelector(
       const a = await look(pg);
       T.ok(a.ok && a.night === dark, `${at}: the map loads`); T.ok(a.lots === 'arm,camp,cook,dicer,ench,fish,gulp,hatch,map,monger,portal,store,workswin' && a.signs === 5, `${at}: all 18 places (${a.lots}, ${a.signs} signs)`);
       T.ok(!a.hit.length, `${at}: names are clear of each other and inside the map (${a.hit.join('; ')})`); T.ok(!a.small, `${at}: every button is 44 px or more (${a.small} smaller)`);
+      // Kyvia, 1 Jan 2027: the Hold works building opened the Guild, its name opened Hold works. Building and name must agree, everywhere.
+      const off = await pg.evaluate(async () => { const bad = []; for (const b of document.querySelectorAll('.tmap :is(.tplace,.tsign)')) { b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), n = b.querySelector('b').getBoundingClientRect(), k = r.width / 110, x = r.left + r.width / 2, pts = [[n.left + 3, n.top + n.height / 2], [n.right - 3, n.top + n.height / 2]];
+        for (const dx of [-28, 0, 28]) for (const dy of [5, 25, 45]) pts.push([x + dx * k, r.top + dy * k]);
+        for (const [px, py] of pts) { const e = document.elementFromPoint(px, py), h = e && e.closest('button'); if (h !== b) { bad.push(b.textContent + ' gives ' + (h ? h.textContent || h.title : e && e.className)); break; } } } return bad; });
+      T.ok(!off.length, `${at}: every building opens the same place as its name (${off.join('; ')})`);
       T.ok(a.pageW <= a.vw, `${at}: no sideways page scroll`);
       if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/map-built-' + size + (dark ? '-night' : '') + '.png' });
       await pg.evaluate(() => document.documentElement.classList.toggle('dark')); await pg.waitForFunction(was => { const i = document.querySelector('.tmap img'); return i.src !== was && i.complete; }, a.src, { timeout: 20000 });

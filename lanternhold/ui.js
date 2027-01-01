@@ -1,4 +1,4 @@
-/* lh-build 202701010257 */
+/* lh-build 202701010317 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -8708,7 +8708,7 @@
   function openHold() { closeModal(); switchTab('town'); const p = document.querySelector('.panel .tabbody:not([hidden])'); if (p) p.scrollTop = 0; }
   function holdGo(k) {
     if (k === 'hatch') { openHatchery(); return; } if (k === 'fish') { openFishing(); return; } if (k === 'monger' || k === 'cook') { openFishing(k === 'cook' ? 'cook' : 'bag'); return; } if (k === 'workswin') { openWorks(); return; } if (k === 'map') { openMap(); return; }
-    if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); else switchTab('camp'); } else if (k === 'works') { if (L.holdHas(S, 'maproom')) { guildV = 'exp'; document.querySelector('.tabs [data-tab="guild"]').click(); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 120); } else openWorks(); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
+    if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); else switchTab('camp'); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
   }
   // ---------- The Hatchery (v162) ----------
   // Eggs warm in nests, hatch into pets, and one pet walks with the party (core.js "The Hatchery").
@@ -12435,13 +12435,13 @@
     if (L.npPlus(S) || L.holdOpen(S)) at.works = ['workswin', 'Hold works', 'Build and repair'];
     signs.forEach(b => { const k = TOWN_TABS[b.dataset.tab]; if (k) at[k] = [b.dataset.tab, b.querySelector('span').textContent.trim(), '', k === 'market' ? mail : 0, b]; });
     const show = Object.keys(at).reduce((a, k) => { a[k] = 1; return a; }, {}), st = { show, hold: hs.hold, rank: hs.rank, broke: hs.broke, reno: hs.reno };
-    const picKey = JSON.stringify([st, tall, night]), map = townMap && townMap.key === picKey ? townMap : Object.assign(LHTown.draw(st, tall, night), { key: picKey }), pc = (v, of) => (v / of * 100).toFixed(2) + '%', bw = tall ? 112 : 104, bh = 70;
-    const spot = ([k, x, y]) => { const [id, n, sub, dot, sign] = at[k], lock = sign && sign.classList.contains('locked');
+    const picKey = JSON.stringify([st, tall, night]), map = townMap && townMap.key === picKey ? townMap : Object.assign(LHTown.draw(st, tall, night), { key: picKey }), pc = (v, of) => (v / of * 100).toFixed(2) + '%', bh = 70,
+      // neighbors in a row share the space between them, so no button covers the next building
+      wide = map.places.map(([k, x, y]) => Math.min(tall ? 112 : 104, ...map.places.filter(p => p[0] !== k && Math.abs(p[2] - y) < bh).map(p => Math.abs(p[1] - x))));
+    const spot = ([k, x, y], i) => { const bw = wide[i], [id, n, sub, dot, sign] = at[k], lock = sign && sign.classList.contains('locked');
       return '<button class="' + (sign ? 'tsign' : 'tplace') + (lock ? ' locked' : '') + '" ' + (sign ? 'data-tsign' : 'data-hold') + '="' + id + '" style="left:' + pc(x - bw / 2, map.W) + ';top:' + pc(y + 18 - bh, map.H) + ';width:' + pc(bw, map.W) + ';height:' + pc(bh, map.H) + '"' + (sub ? ' title="' + esc(sub) + '"' : '') + '><b>' + (lock ? icon('lock') : '') + '<span>' + esc(n) + '</span>' + (dot ? '<i class="tdot">' + esc(String(dot)) + '</i>' : '') + '</b></button>'; };
-    // the Map Room, once built, is its own way to the expeditions
-    const wk = map.places.find(p => p[0] === 'works'), room = wk && L.holdHas(S, 'maproom') ? '<button class="hlot" data-hold="works" aria-label="Map Room: expeditions" title="Map Room: expeditions" style="left:' + pc(wk[1] - 34, map.W) + ';top:' + pc(wk[2] - 52, map.H) + ';width:' + pc(68, map.W) + ';height:' + pc(48, map.H) + '"></button>' : '';
     const old = box.querySelector('.tmap img'), src = townPics.get(picKey) || (old ? old.src : '');
-    box.innerHTML = raid + '<div class="tmap' + (night ? ' night' : '') + (tall ? ' tall' : '') + '" style="aspect-ratio:' + map.W + '/' + map.H + '"><img alt="Map of the Hold"' + (src ? ' src="' + src + '"' : '') + '><h3 style="left:' + pc(map.title[0], map.W) + ';top:' + pc(map.title[1], map.H) + '">The Hold</h3>' + helpQ('camp', '') + map.places.map(spot).join('') + room + '</div>';
+    box.innerHTML = raid + '<div class="tmap' + (night ? ' night' : '') + (tall ? ' tall' : '') + '" style="aspect-ratio:' + map.W + '/' + map.H + '"><img alt="Map of the Hold"' + (src ? ' src="' + src + '"' : '') + '><h3 style="left:' + pc(map.title[0], map.W) + ';top:' + pc(map.title[1], map.H) + '">The Hold</h3>' + helpQ('camp', '') + map.places.map(spot).join('') + '</div>';
     townPicKey = picKey; townMap = map; if (!townPics.has(picKey)) townPic(picKey, map, url => { const im = box.querySelector('.tmap img'); if (im && url && townPicKey === picKey) im.src = url; });
   }
   setInterval(() => paintTownPage(false), 1500);
