@@ -1,4 +1,4 @@
-/* lh-build 202701011306 */
+/* lh-build 202701011710 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -4021,3 +4021,12 @@ body.atench .roomglow{display:none}
 /* v211: the strips above the town map (Siege, Delve, raids) sit closer on a phone, so the map stays on the first screen */
 @media(max-width:560px){.sgstrip,.cupstrip.dvstrip{margin:0 0 6px;min-height:44px;padding-top:5px;padding-bottom:5px}.cupstrip.dvstrip svg{width:22px;height:22px}.cupstrip.dvstrip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgstrip~.raidbar,.dvstrip~.raidbar{margin-top:6px;padding:5px 10px}.raidbar.hit b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .btn[data-riftgo] svg{width:15px;height:15px;vertical-align:-2px;margin-right:5px}
+
+/* Discord on phones: its title and Leave buttons sit over the top of the Activity. Keep the game's top bar below them
+   (Discord's own safe-area value when it sends one, at least 52px). */
+html.dcmobile{--dctop:max(var(--discord-safe-area-inset-top,0px),env(safe-area-inset-top,0px),52px)}
+html.dcmobile .top{padding-top:calc(8px + var(--dctop))}
+html.dcmobile #toasts{top:calc(8px + var(--dctop))}
+html.dcmobile #lh-intro .i-skip{top:calc(8px + var(--dctop))}
+html.dcmobile .modal{padding-top:calc(8px + var(--dctop))}
+html.dcmobile .mus-panel,html.dcmobile #menubox{top:calc(52px + var(--dctop));max-height:calc(100vh - 72px - var(--dctop))}
