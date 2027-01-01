@@ -22,6 +22,14 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     const st = await pg.evaluate(() => { const e = [...document.querySelectorAll('#charsheet .cstat')].find(x => /Luck/.test(x.textContent)); const r = document.getElementById('charsheet'); return { t: e.textContent, n: e.querySelector('.cscore b').textContent, wide: r.scrollWidth > r.clientWidth + 1 }; });
     T.ok(st.n === '28' && /\+8 from gear/.test(st.t) && !st.wide, size + ': Stats page shows Luck 28, +8 from gear');
     if (SH) await (await pg.$('#charsheet')).screenshot({ path: SH + '/stats-' + size + '.png' });
+    // Kyvia, 1 Jan 2027: stat pieces could not be mass scrapped. Now a tick takes them, off by default
+    await clear(pg); await pg.evaluate(() => { const S = LHDebug.S, L = LHDebug.L; for (let i = 0; i < 3; i++) S.bag.push(L.normItem({ uid: 'h' + i, cls: 'mage', slot: 'ring', rar: 'epic', ilvl: 10 + i, up: 0, en: '', hs: 'lck' })); });
+    const open = id => pg.evaluate(i => document.getElementById(i).click(), id), fits = () => pg.evaluate(() => { const b = document.getElementById('modalbody'); return b.scrollWidth <= b.clientWidth + 1; });
+    await open('g-scrap'); await pg.locator('[data-opt=epic]').check(); await pg.waitForTimeout(200); const left = () => pg.evaluate(() => LHDebug.S.bag.filter(x => /^h\d/.test(x.uid)).length), label = () => pg.locator('#s-go').innerText();
+    const off = await label(); T.ok(!(await pg.locator('[data-opt=hs]').isChecked()), size + ': the choice starts off'); await pg.locator('[data-opt=hs]').check(); await pg.waitForTimeout(200); const on = await label();
+    T.ok(+on.match(/\d+/)[0] === +off.match(/\d+/)[0] + 3 && await fits(), `${size}: mass scrap ${off} -> ${on}`); if (SH) { await pg.locator('[data-opt=hs]').scrollIntoViewIfNeeded(); await pg.screenshot({ path: SH + '/scrap-' + size + '.png' }); }
+    await pg.click('#s-go'); await pg.waitForTimeout(300); T.ok(await left() === 0 && await pg.evaluate(() => ['a1', 'a2', 'a3'].every(u => LHDebug.L.itemOf(LHDebug.S, u))), size + ': the spares are gone, worn pieces stay'); await clear(pg);
+    await open('g-auto'); await pg.waitForTimeout(200); await pg.locator('#as-hs').check(); await pg.waitForTimeout(200); T.ok(await pg.evaluate(() => LHDebug.S.autoScrap.hs === true) && await pg.locator('#as-hs').isChecked() && await fits(), size + ': auto-scrap has the same choice'); if (SH) { await pg.locator('#as-hs').scrollIntoViewIfNeeded(); await pg.screenshot({ path: SH + '/auto-' + size + '.png' }); } await clear(pg);
     T.ok(!errs.length, size + ': no page errors ' + errs.slice(0, 2));
   }));
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);

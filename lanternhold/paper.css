@@ -1,4 +1,4 @@
-/* lh-build 202701010822 */
+/* lh-build 202701010829 */
 /* Made by paper.py from style.css: do not edit. */
 @supports (color:light-dark(#000,#fff)) and (color:oklch(from #000 .4 c h)){
 :root{--bg:light-dark(#cdb480,#110c08);--bg2:light-dark(#dec99a,#1c130d);--panel:light-dark(#dec99a,#251a11);--panel2:light-dark(#eee0bc,#322419);--line:light-dark(#b08f58,#453528);--line2:#594535;--text:light-dark(#3b2512,#e8eef8);--muted:light-dark(#51361f,#aea08a);--dim:light-dark(#644326,#81735e);--gold:light-dark(#60330b,#f5c242);--gold2:light-dark(#593313,#c8952a);--ember:light-dark(#652f0b,#ff8a3d);--good:light-dark(#284516,#8fcf6a);--bad:light-dark(#8c2312,#e8604a);--sky:light-dark(#114255,#9fd6ec);--violet:light-dark(#690d77,#e879f9)}
@@ -183,8 +183,8 @@ button.scene:hover{border-color:var(--accent)}
 .joined{background:light-dark(#eee0bc,#2f2218);border:1px solid #664a34;color:light-dark(#402207,#f6dca0)}
 .joined svg{color:var(--gold)}
 .pick.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:color-mix(in srgb,var(--accent) 10%,var(--bg2))}
-.modal input#h-name{background:var(--bg2);color:var(--text);border:1px solid var(--line2)}
-.modal input#h-name:focus{outline:none;border-color:var(--accent)}
+.modal :is(input#h-name,input#lo-name){background:var(--bg2);color:var(--text);border:1px solid var(--line2)}
+.modal :is(input#h-name,input#lo-name):focus{outline:none;border-color:var(--accent)}
 .modal .err{color:light-dark(#731e0d,#ff9c88)}
 .toast.loot svg{color:light-dark(oklch(from var(--rc) .4 c h),var(--rc))}
 .pick.side{border-top:3px solid var(--side)}
@@ -1562,6 +1562,9 @@ details.tmfold[open]>summary{border-bottom:1px solid var(--line)}
 .loadouts .lo-h{color:var(--dim)}
 .loadouts .lo{border:1px solid var(--line);background:var(--bg2)}
 .loadouts .lo.has{border-color:var(--line2)}
+.loadouts .lo-n{border:0;background:none;color:inherit}
+.loadouts .lo-n svg{color:var(--dim)}
+.loadouts .lo-n:hover svg{color:light-dark(oklch(from var(--accent) .4 c h),var(--accent))}
 .loadouts .lo-lock{color:var(--dim)}
 .nextrow .nextstep{background:color-mix(in srgb,var(--panel) 88%,rgba(245,194,66,.25))}
 .paytag{background:#f5c242;color:#1a1205}
@@ -1599,6 +1602,9 @@ body.layedit #arena,body.layedit .stage>.foe,body.layedit #abilities,body.layedi
 .rseasonbox{border:1px solid var(--line,#504034)}
 .rslast i{color:light-dark(#402207,#ffd27a)}
 .fr-emberchamp{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--fa,0deg),#ff8a3d,#ffd27a,#c8452a,#ff8a3d) border-box}
+.fr-first1{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--fa,0deg),#8f7bff,#e9dcff,#4fd0e0,#5a3fd0,#8f7bff) border-box}
+.s1win .dawnsun{background:radial-gradient(circle at 40% 35%,#e9dcff,#8f7bff 65%,#4a33b8);box-shadow:0 0 28px rgba(143,123,255,.6);color:#1c1240}
+.adm-flag{border-color:light-dark(#935d1a,#d98b2b)}
 .dashhead small{color:var(--muted)}
 .dtile{border:1px solid var(--line);background:var(--bg2)}
 .dtile h4{color:var(--muted)}
@@ -2112,4 +2118,78 @@ body:not(.inpage) .panel{background:none;border:0;box-shadow:none}
 .tmap.night :is(.tplace,.tsign) b{color:light-dark(#402207,#ffe9b8);background:light-dark(rgba(206,186,159,0.78),rgba(24,23,48,.78));box-shadow:0 0 4px 2px light-dark(rgba(70,40,10,0.312),rgba(24,23,48,.78))}
 .tmap.night :is(.tplace,.tsign):hover b{background:light-dark(#ddcfbe,#3a3560)}
 .tmap.night :is(.tplace,.tsign):focus-visible{outline-color:light-dark(#a15412,#ffbe55)}
+.linkbtn.alask{color:var(--gold)}
+.sgwave small{color:var(--muted)}
+.sgpips i{background:var(--line)}
+.sgpips .ok{background:#4f9a5e}
+.sgpips .past{background:#8b6f55}
+.sgpips .now{background:#e2a13a}
+.sgate{border:1.5px solid var(--line2,var(--line));background:var(--panel)}
+.sgate small{color:var(--muted)}
+.sgate.need{border-color:#b23b28;box-shadow:0 0 0 1px #b23b28}
+.sgbars .t{background:light-dark(#eee0bc,#2a1a10)}
+.sgbars .ok{background:#4f9a5e}
+.sgbars .mid{background:#d19a3a}
+.sgbars .low{background:#c9512f}
+.sgprize li{border-bottom:1px solid var(--line)}
+.sgprize li:last-child{border:0}
+.sgthree small{color:var(--muted)}
+.sgsc span{border:1px solid var(--line);background:var(--panel)}
+.sgmk b{background:#8f2417;color:#fff4dc;border:1px solid light-dark(#b08f58,#5a1208)}
+.sgstrip{border:1.5px solid #8f2417;background:light-dark(#ebd1ae,#3a120c);color:light-dark(#3c2307,#ffe9cf)}
+.sgstrip small{color:light-dark(#643011,#f0c3a8)}
+.sgstrip em{color:light-dark(#402207,#ffd27a)}
+.sgstrip:hover{background:light-dark(#ebd1ae,#4c1a12)}
+.mod.m-sg{border:1px solid #6a8f3a}
+.wbnews small{color:var(--muted)}
+.dvscene.whoscene{background-position:0 0,50% 45%,0 0,50% 0}
+.dvwho{text-shadow:0 1px 3px light-dark(rgba(0,0,0,0),#000)}
+.dvwho b{color:light-dark(#3f2208,#f3d9a0)}
+.dvtag{background:light-dark(rgba(205,180,128,0.6),rgba(0,0,0,.6));color:light-dark(#402208,#f0cd86)}
+.dvtwist{border:1px solid var(--gold);background:var(--bg2)}
+.dvtwist svg{color:light-dark(#402208,#f0cd86)}
+.dvtwist b{color:light-dark(#402208,#f0cd86)}
+.dvtwist small{color:var(--text)}
+.dvdone{border:1px solid var(--line2);background:var(--bg2)}
+.dvdone b{color:light-dark(#402208,#f0cd86)}
+.dvdone small{color:var(--muted)}
+.dvkit span{color:var(--muted)}
+.dvkit small{color:var(--muted)}
+.dvr{color:var(--muted)}
+.dvpips i{border:2px solid #a87738;background:light-dark(#dec99a,#1c130d)}
+.dvpips .done{background:#f0b452}
+.dvpips .on{background:#fff0c4;box-shadow:0 0 0 2px #c8402c}
+.dvtw small{color:var(--muted)}
+.dvfloat b{color:light-dark(#35281d,#fff);text-shadow:0 0 3px light-dark(rgba(0,0,0,0),#000),0 2px 3px light-dark(rgba(0,0,0,0),#000),0 0 8px light-dark(rgba(0,0,0,0),#000)}
+.dvfloat .hit{color:light-dark(#402207,#ffe08a)}
+.dvfloat .bad{color:light-dark(#731f0d,#ff8a70)}
+.dvfloat .good{color:light-dark(#152e05,#a8f07a)}
+.dvfloat .soft{color:light-dark(#452208,#ffc9a0)}
+.dvbars p .rank{color:light-dark(#6e240c,#ff9a7a)}
+.dvbars p em{border:1px solid var(--line2);background:var(--bg2)}
+.dvbars p .good{color:light-dark(#284516,#8fcf6a)}
+.dvbars p .bad{color:light-dark(#731f0d,#ff8a70)}
+.dvbar{background:light-dark(#cdb480,#170f0a);border:1px solid #7d5a30}
+.dvbar i{background:linear-gradient(#7fb85a,#45762c)}
+.dvbar.them i{background:linear-gradient(#d8583f,#8c2618)}
+.dvbar span{color:light-dark(#35281d,#fff);text-shadow:0 1px 2px light-dark(rgba(0,0,0,0),#000),0 0 3px light-dark(rgba(0,0,0,0),#000)}
+.dvbar em{color:light-dark(#082c45,#a9dcff)}
+.dvnext>small{color:var(--muted)}
+.dvnext li{border:1px solid var(--line2);background:var(--bg2)}
+.dvnext li.now{border:2px solid #c8763a}
+.dvnext li.heavy.now,.dvnext li.dead{border-color:#e8604a}
+.dvnext svg{color:light-dark(#52361e,#c9a06a)}
+.dvnext .heavy svg{color:light-dark(#731f0d,#ff8a70)}
+.dvnext li small{color:var(--muted)}
+.dvlog{color:var(--muted)}
+.dva{border:1px solid #a87738;background:linear-gradient(light-dark(#eee0bc,#3d2c20),light-dark(#eee0bc,#271b14));color:light-dark(#3c2510,#f4ead6)}
+.dva svg{color:light-dark(#60330b,#f0b452)}
+.dva b i{color:light-dark(#402207,#ffe08a)}
+.dva small{color:light-dark(#51361f,#cdbb9a)}
+.dva:hover:not(:disabled){background:linear-gradient(light-dark(#e0c48a,#5a3f22),light-dark(#eee0bc,#3a2716))}
+.dva:focus-visible{outline:2px solid light-dark(#a15412,#ffbe55);outline-offset:2px}
+.dva.rest{border-color:#594535;background:light-dark(#dec99a,#1d140e)}
+.dva.rest b,.dva.rest small{color:light-dark(#644326,#a3937a)}
+.dvsc{color:light-dark(#402208,#f0cd86)}
+.cupstrip.dvstrip svg{color:light-dark(#60330b,#f0b452)}
 }

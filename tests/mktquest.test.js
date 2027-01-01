@@ -24,4 +24,8 @@ for (const id of ['mbuy', 'msold']) {
   for (let i = 0; i < 200; i++) for (const q of L.pickQuests(s, i % 2 ? 'd' : 'b', 3, 'seed' + i)) if (q.id === 'mbuy' || q.id === 'msold') hit++;
   T.ok(hit > 0, 'they come back once another seller is seen (' + hit + ' in 200 boards)');
 }
+{ // open Market (1 Jan 2027): nothing to buy here, but earlier tiers can buy from this hero
+  const s = mk(2); s.mktSeen = { np: 2, hc: 0, at: s.clock, no: 1 };
+  T.ok(def('msold').g(s), 'open Market: the selling quest rolls'); T.ok(!def('mbuy').g(s), 'open Market: the buying quest waits for something to buy');
+}
 process.exit(T.done() ? 1 : 0);

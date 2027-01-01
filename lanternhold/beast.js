@@ -1,4 +1,4 @@
-/* lh-build 202701010822 */
+/* lh-build 202701010829 */
 /* Monsters and pets in moving parts (v205). Every part is drawn where it sits at rest, in the same grid as the art in
    vector.js that it replaces, and turns on its own joint. How to add a creature: docs/HANDOFF.md, "v205". */
 (function (root) {

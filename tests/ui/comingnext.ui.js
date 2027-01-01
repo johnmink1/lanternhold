@@ -15,7 +15,7 @@ const MK = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test'
       return { tab: nav && nav.textContent, track: !!b.querySelector('.rmtrack'), items: b.querySelectorAll('.rmitem').length, txt: b.textContent, wide: document.documentElement.scrollWidth - innerWidth }; });
     T.ok(/Coming next/.test(r.tab), `${size}: tab is named Coming next (${r.tab})`);
     T.ok(!r.track, `${size}: no act-by-act track`);
-    T.ok(r.items >= 5 && /Siege of the Hold/.test(r.txt) && /Jan 24/.test(r.txt), `${size}: lists what's coming (${r.items} items)`);
+    T.ok(r.items >= 5 && /Siege of the Hold/.test(r.txt) && /Jan 24/.test(r.txt) && /Jan 29 to 31/.test(r.txt), `${size}: lists what's coming (${r.items} items)`);
     T.ok(!/Opens Dec 4/.test(r.txt), `${size}: no stale "Opens Dec 4"`);
     T.ok(r.wide <= 0, `${size}: no sideways scroll (${r.wide})`);
     await pg.click('.rmitem summary');

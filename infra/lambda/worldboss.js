@@ -20,6 +20,8 @@
 const D = require('@aws-sdk/client-dynamodb');
 const crypto = require('crypto');
 const RH = require('./rhythm');
+const SG = require('./siege'); // the Siege of the Hold: routes /siege, rows w='siege#<id>'
+const DV = require('./delve');
 const db = new D.DynamoDBClient({}), { BOSS: T, HEROES: H, WALLETS: W, TRADE } = process.env;
 const res = (c, b) => ({ statusCode: c, body: JSON.stringify(b) }), CF = 'ConditionalCheckFailedException';
 const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
@@ -49,6 +51,9 @@ exports.handler = async (e) => {
   if (!cl?.sub) return res(401, { error: 1 });
   const hc = (e.queryStringParameters || {}).hc === '1', me = pidOf(hc ? cl.sub + '#hc' : cl.sub), now = Date.now(), w = win(now), live = now < w.end, pw = win(w.start - 1);
   let b = {}; try { b = JSON.parse(e.isBase64Encoded ? Buffer.from(e.body || '', 'base64').toString() : e.body || '{}'); } catch (x) { return res(400, { error: 1 }); }
+  // v211: the Daily Delve lives in this function too (delve.js).
+  if (/ \/delve$/.test(e.routeKey)) return DV.handle(e.routeKey, { db, T, H, me: pidOf(cl.sub), hero: me, hc, body: b, q: e.queryStringParameters, now, res });
+  if (/ \/siege/.test(e.routeKey)) return SG.handle(e, { db, T, H, W, sub: cl.sub, pidOf, hc, body: b || {} });
   if (e.routeKey === 'GET /boss') {
     const { g, ps } = await ranks(w.id);
     const pr = await row(pw.id, me), t10 = ps.slice(0, 10), pb = await pbs(t10.map(i => i.s.S).concat([me]));

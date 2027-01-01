@@ -31,6 +31,7 @@ const SC = require('./savecheck');
 const HC = require('./hccheck');
 const RH = require('./rhythm');
 const FC = require('./fishcup');
+const SE = require('./seasons');
 const db = new D.DynamoDBClient({});
 const { TABLE, TRADE, HEROES, WALLETS } = process.env, MODE = process.env.SAVECHECK || 'log';
 const DAY = 864e5, SNAP_DAYS = 35, HELD_DAYS = 30, BACK = 1800;
@@ -86,20 +87,25 @@ function hof(s) {
     // v164 Embers board (John, 5 Dec 2026): Embers earned, all time = left to spend + already spent. Both carry through
     // NP+ and spending never lowers it (the power bonus s.embers resets on each NP+ start, so it is not ranked).
     em: Math.floor(n(s.emberSpend) + n(s.emberSpent)),
+    // Season boards (seasons.js): deepest floor of this Riftfall, and the Riftfall.
+    f: Math.floor(n(s.maxFloorEver)), np: Math.floor(n(s.np)),
     // v209 fishing boards: fishing XP, kinds caught, heaviest fish (fishcup.js).
     ...FC.records(s) };
 }
 async function putHof(sub, s) {
   // Only a named, unbanned hero row gets records (a player with no public hero fails the condition, which is fine).
-  const h = hof(s);
-  await db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: 'SET hf=:h, c0=if_not_exists(c0,:c)',
+  const h = hof(s), now = Date.now(), [sx, sv] = SE.stamp(now);
+  const was = (await db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: 'SET hf=:h, c0=if_not_exists(c0,:c)' + sx, ReturnValues: 'ALL_OLD',
     ConditionExpression: 'attribute_exists(#n) AND attribute_not_exists(ban)', ExpressionAttributeNames: { '#n': 'name' },
-    ExpressionAttributeValues: { ':h': { S: JSON.stringify(h) }, ':c': { N: String(h.cr || Date.now()) } } }));
+    ExpressionAttributeValues: { ':h': { S: JSON.stringify(h) }, ':c': { N: String(h.cr || Date.now()) }, ...sv } }))).Attributes;
   // v166 (review of v165): hf.fa comes from the save, so an edited feat date could win a tie. The server keeps its own
   // time instead: fas = when it first saw the hero's current feat count (ftc). Only the first sight ever (no ftc yet)
   // takes the save's time, capped at now; every later rise is stamped with the server clock.
   const up = (expr, cond, vals) => db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: expr,
     ConditionExpression: cond, ExpressionAttributeNames: { '#n': 'name' }, ExpressionAttributeValues: vals })).catch(e => { if (e.name !== 'ConditionalCheckFailedException') throw e; });
+  // The season race (seasons.js): what this hero gained since Season 2 opened.
+  const s2 = SE.race(was, h, now);
+  if (s2) await up('SET s2=:x', 'attribute_exists(#n)', { ':x': { S: JSON.stringify(s2) } });
   const f = { N: String(h.ft) };
   await up('SET ftc=:f, fas=:a', 'attribute_exists(#n) AND attribute_not_exists(ftc)', { ':f': f, ':a': { N: String(Math.min(Date.now(), h.fa || Date.now())) } });
   await up('SET ftc=:f, fas=:t', 'attribute_exists(#n) AND ftc < :f', { ':f': f, ':t': { N: String(Date.now()) } });
