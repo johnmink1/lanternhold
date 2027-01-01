@@ -2142,4 +2142,54 @@ body:not(.inpage) .panel{background:none;border:0;box-shadow:none}
 .sgstrip:hover{background:light-dark(#ebd1ae,#4c1a12)}
 .mod.m-sg{border:1px solid #6a8f3a}
 .wbnews small{color:var(--muted)}
+.dvscene.whoscene{background-position:0 0,50% 45%,0 0,50% 0}
+.dvwho{text-shadow:0 1px 3px light-dark(rgba(0,0,0,0),#000)}
+.dvwho b{color:light-dark(#3f2208,#f3d9a0)}
+.dvtag{background:light-dark(rgba(205,180,128,0.6),rgba(0,0,0,.6));color:light-dark(#402208,#f0cd86)}
+.dvtwist{border:1px solid var(--gold);background:var(--bg2)}
+.dvtwist svg{color:light-dark(#402208,#f0cd86)}
+.dvtwist b{color:light-dark(#402208,#f0cd86)}
+.dvtwist small{color:var(--text)}
+.dvdone{border:1px solid var(--line2);background:var(--bg2)}
+.dvdone b{color:light-dark(#402208,#f0cd86)}
+.dvdone small{color:var(--muted)}
+.dvkit span{color:var(--muted)}
+.dvkit small{color:var(--muted)}
+.dvr{color:var(--muted)}
+.dvpips i{border:2px solid #a87738;background:light-dark(#dec99a,#1c130d)}
+.dvpips .done{background:#f0b452}
+.dvpips .on{background:#fff0c4;box-shadow:0 0 0 2px #c8402c}
+.dvtw small{color:var(--muted)}
+.dvfloat b{color:light-dark(#35281d,#fff);text-shadow:0 0 3px light-dark(rgba(0,0,0,0),#000),0 2px 3px light-dark(rgba(0,0,0,0),#000),0 0 8px light-dark(rgba(0,0,0,0),#000)}
+.dvfloat .hit{color:light-dark(#402207,#ffe08a)}
+.dvfloat .bad{color:light-dark(#731f0d,#ff8a70)}
+.dvfloat .good{color:light-dark(#152e05,#a8f07a)}
+.dvfloat .soft{color:light-dark(#452208,#ffc9a0)}
+.dvbars p .rank{color:light-dark(#6e240c,#ff9a7a)}
+.dvbars p em{border:1px solid var(--line2);background:var(--bg2)}
+.dvbars p .good{color:light-dark(#284516,#8fcf6a)}
+.dvbars p .bad{color:light-dark(#731f0d,#ff8a70)}
+.dvbar{background:light-dark(#cdb480,#170f0a);border:1px solid #7d5a30}
+.dvbar i{background:linear-gradient(#7fb85a,#45762c)}
+.dvbar.them i{background:linear-gradient(#d8583f,#8c2618)}
+.dvbar span{color:light-dark(#35281d,#fff);text-shadow:0 1px 2px light-dark(rgba(0,0,0,0),#000),0 0 3px light-dark(rgba(0,0,0,0),#000)}
+.dvbar em{color:light-dark(#082c45,#a9dcff)}
+.dvnext>small{color:var(--muted)}
+.dvnext li{border:1px solid var(--line2);background:var(--bg2)}
+.dvnext li.now{border:2px solid #c8763a}
+.dvnext li.heavy.now,.dvnext li.dead{border-color:#e8604a}
+.dvnext svg{color:light-dark(#52361e,#c9a06a)}
+.dvnext .heavy svg{color:light-dark(#731f0d,#ff8a70)}
+.dvnext li small{color:var(--muted)}
+.dvlog{color:var(--muted)}
+.dva{border:1px solid #a87738;background:linear-gradient(light-dark(#eee0bc,#3d2c20),light-dark(#eee0bc,#271b14));color:light-dark(#3c2510,#f4ead6)}
+.dva svg{color:light-dark(#60330b,#f0b452)}
+.dva b i{color:light-dark(#402207,#ffe08a)}
+.dva small{color:light-dark(#51361f,#cdbb9a)}
+.dva:hover:not(:disabled){background:linear-gradient(light-dark(#e0c48a,#5a3f22),light-dark(#eee0bc,#3a2716))}
+.dva:focus-visible{outline:2px solid light-dark(#a15412,#ffbe55);outline-offset:2px}
+.dva.rest{border-color:#594535;background:light-dark(#dec99a,#1d140e)}
+.dva.rest b,.dva.rest small{color:light-dark(#644326,#a3937a)}
+.dvsc{color:light-dark(#402208,#f0cd86)}
+.cupstrip.dvstrip svg{color:light-dark(#60330b,#f0b452)}
 }

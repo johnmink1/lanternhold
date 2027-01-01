@@ -3099,6 +3099,7 @@
   const UNLOCKS = [
     { id: 'gear',     lv: 2,  name: 'Gear',              icon: 'bag',    desc: 'Equip the weapons and armor monsters drop.' },
     { id: 'camp',     lv: 3,  name: 'The Campfire',      icon: 'flame',  desc: 'Rest companions at camp, swap your party and train who stays behind.' },
+    { id: 'delve',    lv: 4,  name: 'The Daily Delve',   icon: 'lantern', desc: 'One short run a day with a borrowed hero, the same for every player. Find it in Town.' },
     { id: 'map',      lv: 5,  name: 'Map travel',        icon: 'map',    desc: 'Travel back to any floor you have reached from the Map of the Deep.' },
     { id: 'buy',      lv: 5,  name: 'Market: buying',    icon: 'coin',   desc: 'Buy gear other players have listed.' },
     { id: 'jobs',     lv: 6, name: 'Camp jobs',         icon: 'hammer', desc: 'Put resting companions to work. One job to start, then more at hero levels 10, 15, 20, 25 and 30.' },
@@ -7110,7 +7111,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, other gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'autoeat', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'shards', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest', 'ttl', 'fish', 'hw', 's1Gift', 'siege'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'shards', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest', 'ttl', 'fish', 'hw', 's1Gift', 'siege', 'delve'];
   // v187 (Kyvia, 28 Dec 2026; John picked "Keep both"): Mythics go along into a New Playthrough, since a set takes over a
   // year of weekends. They keep upgrades and enchantments, but drop to the item level of floor 1 in the new tier: the
   // Armorer tempers them back up as the run gets deeper. A Hardcore Lost Pack is not part of the bag, so it stays lost.
@@ -7265,6 +7266,8 @@
         ['wa', 'Worldbreaker', 3, 'boss', 'Fight 25 world boss assaults', st('wbAssaults'), 25], ['ht', 'Nestkeeper', 1, 'loot', 'Hatch 5 eggs', st('hatched'), 5],
         ['fc1', 'Cup Angler', 1, 'loot', 'Finish in the top three of Marlow\u2019s Cup', s => cupWins(s, 3), 1], ['fc2', 'Champion Angler', 3, 'loot', 'Win Marlow\u2019s Cup', s => cupWins(s, 1), 1],
         ['gk', 'Gatekeeper', 3, 'look', 'Defend in all six waves of one Siege of the Hold', s => (s.siege && s.siege.gk ? 1 : 0), 1],
+        ['dv1', 'the Borrowed Blade', 1, 'xp', 'Finish 7 Daily Delves', st('delves'), 7], ['dv2', 'Eight Rooms Deep', 2, 'lamp', 'Clear all eight rooms of a Daily Delve 10 times', st('delveClears'), 10],
+        ['dv3', 'Best of the Day', 3, 'crit', 'Finish a Daily Delve first on the board', s => (delveOf(s).won || [0])[0], 1],
         ['pl', 'Friend to All Beasts', 3, 'crit', 'Grow 15 different pets', s => petCollCount(s), 15], ['ho', 'Pride of the Hold', 3, 'away', 'Finish 5 Hold works', s => HOLD_BUILD.filter(x => s.hold && s.hold[x.id]).length + RENOS.concat(DECOS).filter(x => s.reno && s.reno[x.id]).length, 5],
       ],
       // Hidden: the codex shows only "???" until one is earned. tw = one-off moments noted by titleKill and the clock.
@@ -7314,6 +7317,24 @@
     if (!Object.values((s.gear && s.gear.you) || {}).some(Boolean)) s.stats.twBare = 1;
     const p = s.party.filter(Boolean); if (p.length >= PARTY_SIZE && p.filter(id => !s.down[id]).length === 1) s.stats.twLast = 1;
   }
+
+  // ---------- The Daily Delve (v211, John 1 Jan 2027) ----------
+  // The run itself is delve.js, which knows nothing about this hero. Here is only what the save keeps:
+  // s.delve = { d: day number, m: the moves so far, up: how many the server has, at: score, r: rooms, over, paid, last: [day, score,
+  // rooms] of a finished run whose place isn't known yet, won: [firsts, seconds, thirds], best }.
+  // Pay is a share of this hero's own slow dive income (as bounties), so it is worth the same to everyone.
+  const DELVE_MIN = 2.5, DELVE_ALL = 10;
+  const delveOf = s => s.delve && typeof s.delve === 'object' ? s.delve : {};
+  const delvePay = (s, rooms) => { const m = Math.max(0, Math.min(8, rooms | 0)); return { gold: m ? Math.max(25 * m, Math.round(pipRate(s) * 60 * (m * DELVE_MIN + (m === 8 ? DELVE_ALL : 0)))) : 0, dust: Math.round((3 + (s.maxFloor || 1) * 0.3) * m * 3 / 8) }; };
+  // A run has ended: pays it once. The next day's run can't be older than this one, so a clock turned back pays nothing.
+  function delveEnd(s, day, rooms, score) {
+    const v = s.delve; if (!v || v.d !== day || v.paid || v.paidDay >= day) return null;
+    const p = delvePay(s, rooms); v.paid = 1; v.paidDay = day; v.over = 1; v.r = rooms; v.at = score; v.last = [day, score, rooms]; v.best = Math.max(v.best || 0, score);
+    s.gold += p.gold; s.stats.goldEarned = (s.stats.goldEarned || 0) + p.gold; s.dust = (s.dust || 0) + p.dust; s.stats.delves = (s.stats.delves || 0) + 1; if (rooms === 8) s.stats.delveClears = (s.stats.delveClears || 0) + 1;
+    return p;
+  }
+  // The final place of the last finished run, once the day is over. Counts the top three.
+  function delvePlace(s, day, place) { const v = s.delve; if (!v || !Array.isArray(v.last) || v.last[0] !== day) return false; v.last = 0; v.won = Array.isArray(v.won) ? v.won : [0, 0, 0]; if (place >= 1 && place <= 3) v.won[place - 1]++; return true; }
 
   function checkFeats(s) {
     const got = [];
@@ -8559,7 +8580,7 @@
     PET_LV_GROWN, PET_LV_MAX, PET_LV_ATK, PET_LV_BONUS, PET_LV_S, petLv, petLvNext, petBonusK, PG_SLOTS, PG_RAR, PG_CH, PG_MAX, PG_FORGE, PG_PARTS, PG_FDUST, PG_SET, pgSet, pgSetName, pgSetText, PG_MYTHIC_FLOOR, pgRar, petGearOf, pgById, pgName, pgVal, pgText, pgFits, pgWearer, pgWorn, wearPetGear, pgBest, wearPetBest, takePetGear, pgDust, scrapPetGear, pgSpare, scrapPetSpare, pgUpDust, pgUpParts, upPetGear, pgForgeWhy, forgePetGear, addPetGear, petGearFind, petGearBoss, pgOdds, pgBossOdds,
     PET_CD, PET_ATK, petAtkNum, petAtkText, petFx, petTwist, petBase, petCdLeft, petAtkWhy, petAttack, petWants, GB_NP, GB_WARN, GB_BITE, beastLoss,
     addEgg, eggFind, petFirstEgg, eggBoss, eggFest, eggFestWaits, hatchMs, nestEgg, unnestEgg, hatchEgg, scrapEgg, scrapEggDust, releasePet, petWalk, petRename, petGrow, petTreatCost, petTreatsLeft, petTreat, petLog, eggNeed, petBonusText,
-    TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
+    DELVE_MIN, DELVE_ALL, delveOf, delvePay, delveEnd, delvePlace, TITLES, TITLE_CATS, TITLE_TIER, TITLE_FX, TITLE_BY, titleOn, titleVal, titleText, titleProg, checkTitles, wearTitle,
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, ASET_GUARD, ASET_PDPS, ASET_TRADE, rollAllySet, asetBonus, asetCounts, asetParty, asetSpares, asetOffers, asetTrade, RSET_SLOTS, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
