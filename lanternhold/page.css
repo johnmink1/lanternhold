@@ -14,7 +14,7 @@ body{background:radial-gradient(ellipse 60% 55% at 50% 0,rgba(255,170,70,.3),tra
 .modal .sheet{background-attachment:scroll,scroll}
 
 /* dark on parchment: buttons, item tiles, pictures, scenes */
-:is(.panel,.foe,#abilities,.sheet,#menubox) :is(.btn.ghost,.iconbtn,.seg,.subseg,.toggles .auto,.skill,.tsign,.tile,.hstreet,.fpond,.bar,.wmap,.mapscroll,.mapstage),#menubox :is(.account,.support,.sigils,.warstrip,.onlinect),.sheet.todoboard{color-scheme:dark;color:var(--text)}
+:is(.panel,.foe,#abilities,.sheet,#menubox) :is(.btn.ghost,.iconbtn,.seg,.subseg,.toggles .auto,.skill,.tsign,.tile,.hstreet,.fpond,.bar,.whoscene,.wmap,.mapscroll,.mapstage),#menubox :is(.account,.support,.sigils,.warstrip,.onlinect),.sheet.todoboard{color-scheme:dark;color:var(--text)}
 
 /* old light text that sat on brass, and counts on a picked tab */
 .shophead .leave{color:#2a1604}.tabs em{color:inherit}#menubox #notedot,#chatdock .dk{background:#c8402c}.seg button.on em,.subseg button.on em{color:inherit}

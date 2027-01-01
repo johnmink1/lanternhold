@@ -6,6 +6,12 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## The window behind a name in chat (built 1 Jan 2027 for v209, John: "put their character there and pet")
+
+- `whoMenu` in ui.js: the player's hero and walking pet stand by a lantern (`whoScene`, drawn with rig.js and beast.js, still pictures if those are off), over View profile, Whisper, Mute and Report. Class comes from the chat message, the rest from `GET /heroes?v=`, kept a minute per player. The name plate keeps its height so no button moves while it loads.
+- **Server**: pets need `infra/lambda/heroes.js` deployed (John's CloudShell). It keeps `ps.pt` = [kind, rarity, growth 0-2], sent by `myShowcase`; the pet's name is never sent, and the Records, party & pet switch hides it. Until then the hero stands alone. Add `'lanternhold-heroes': ('lambda/heroes.js', '4f1aa0ebd34118879ab0daa2f6562f81')` (the v199 code) to `FN` in `infra/deploy/v209/build.py` so one script does it all. Players show a pet once their own game has synced after that.
+- Tests: `tests/ui/profileview.ui.js`, `infra/test/v184.test.js`.
+
 ## v208 (31 Dec 2026, John: "can you build in a dark mode?"): dark mode, and the second nest stays open
 
 - Settings > Dark mode, off by default, this device only (`lh_dark` in localStorage, class `dark` on `<html>`, set in the page's head so it never flashes parchment). It flips `color-scheme` on the parchment to dark, so every color shows the style.css side of its `light-dark()`: new features need nothing extra. The dark leather and the few hand-set colors are the last block of page.css.

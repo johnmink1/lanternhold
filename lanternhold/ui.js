@@ -3869,7 +3869,7 @@
   // John (26 Nov 2026): fewer switches. Seven chips, each covering one or two of the server's hide keys.
   const PUB_PARTS = [
     [['fl', 'np'], 'Floor & NP+'], [['on'], 'Online'], [['st'], 'Stats'], [['gr'], 'Gear'],
-    [['rc', 'pa'], 'Records & party'], [['b', 'e'], 'Bio & emblems'], [['w'], 'Grand War'],
+    [['rc', 'pa'], 'Records, party & pet'], [['b', 'e'], 'Bio & emblems'], [['w'], 'Grand War'],
   ];
   const PUB_KEYS = PUB_PARTS.flatMap(x => x[0]);
   let profTab = 'me', pubTimer = 0;
@@ -3878,17 +3878,17 @@
   const ptile = (k, v, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><span>' + k + '</span><b>' + v + '</b></div>';
   // What your hero shows in the Players Guild beyond the card: sent with PUT /hero, trimmed by the server.
   function myShowcase() {
-    const g = S.gear.you || {}, gear = [], st = S.stats || {};
+    const g = S.gear.you || {}, gear = [], st = S.stats || {}, w = L.petWalker(S); // pt: the walking pet's kind, rarity and growth, never its name
     for (const p of L.openPos(S, 'you')) { const it = g[p] && L.itemOf(S, g[p]); if (it && !(p === 'legs' && L.robeOn(S, 'you'))) gear.push([p, L.gearName(it).slice(0, 40), it.rar, it.up | 0]); }
     return { s: { d: Math.round(L.steadyDps(S, 'you') || 0), h: Math.round(L.maxHpOf(S, 'you') || 0), hl: Math.round(L.healPerSec(S, 'you') || 0) },
       g: gear.slice(0, 14), r: { k: Math.floor(st.kills || 0), b: Math.floor(st.bossKills || 0), c: Math.floor(st.chests || 0), t: Math.floor(st.playTime || 0), f: L.featCount(S), rk: Math.floor(st.rekindles || 0) },
-      pa: S.party.filter(x => x && x !== 'you').map(x => { const m = L.memberById(x); return m ? [String(m.name).slice(0, 20), m.cls] : null; }).filter(Boolean).slice(0, 4) };
+      pa: S.party.filter(x => x && x !== 'you').map(x => { const m = L.memberById(x); return m ? [String(m.name).slice(0, 20), m.cls] : null; }).filter(Boolean).slice(0, 4), pt: w ? [w.k, w.r, L.petStage(w)] : undefined };
   }
   // Your own public profile, with your switches applied the same way the server applies them.
   function myPublic() {
     const x = pubOff, pf = Object.assign({}, prof && prof.pf), ps = myShowcase();
     if (x('b')) pf.b = ''; if (x('e')) pf.e = [];
-    if (x('st')) delete ps.s; if (x('gr')) delete ps.g; if (x('rc')) delete ps.r; if (x('pa')) delete ps.pa;
+    if (x('st')) delete ps.s; if (x('gr')) delete ps.g; if (x('rc')) delete ps.r; if (x('pa')) { delete ps.pa; delete ps.pt; }
     return { name: S.hero.name, cls: S.hero.cls, level: L.wearLv(S, 'you'), floor: x('fl') ? 0 : S.maxFloorEver, np: x('np') ? 0 : L.npTier(S), on: !x('on'), wd: S.wd, pf, w: !x('w') && prof && prof.wv ? prof.wl : '', ps };
   }
   // The public profile: the looks card plus whatever the player chose to show.
@@ -8210,12 +8210,50 @@
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (chat.open) pollChat(); bgPoll(); });
   }
+  // The window behind a name in chat (v209, John: "clean this up to fit the theme ... maybe put their character there and pet"):
+  // their hero and walking pet stand by a lantern, with the buttons under it. The message already says the class, so the hero
+  // shows at once; GET /heroes fills in outfit, war banner, pet, title, hero level and floor, minus whatever the owner hides.
+  // The name plate keeps one height while that loads, so no button moves under a finger.
+  const whoSeen = {}; // pid -> [when, hero], so tapping the same name again doesn't ask the server again
+  async function whoHero(pid) {
+    const c = whoSeen[pid]; if (c && Date.now() - c[0] < 6e4) return c[1];
+    const r = await api('GET', null, '/heroes?p=1&v=' + pid), g = (r && r.hero) || null; whoSeen[pid] = [Date.now(), g]; return g;
+  }
+  // Draws the hero, and the pet facing them, on a small canvas until the window closes. o = { cls, hue, pet: [kind, rarity, stage] }, may change while it runs.
+  function whoScene(cv, o) {
+    const W = 300, H = 150, c = cv.getContext('2d'), k = Math.min(3, (window.devicePixelRatio || 1) * 1.5), t0 = performance.now(); cv.width = W * k; cv.height = H * k;
+    const still = (n, hue, x, h, flip) => { const im = SP.render(n, 3, hue); if (!im || !im.height) return; const w = im.width / im.height * h; c.save(); c.translate(x, 140); if (flip) c.scale(-1, 1); c.drawImage(im, -w / 2, -h, w, h); c.restore(); };
+    const draw = now => {
+      if (!cv.isConnected || $('modal').hidden) return;
+      requestAnimationFrame(draw); if (document.hidden) return;
+      const t = (now - t0) / 1000, calm = LOOK.motion ? 1 : 0.35, up = rigUp(), late = t > 1.5, hx = o.pet ? 120 : 150; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
+      // Not loaded yet: wait a moment before falling back to the still picture, so it doesn't flash.
+      if (!(up && RIG.has(o.cls) && RIG.draw(c, o.cls, o.hue, hx, 140, 0.74, { t, calm })) && (!up || late)) still(o.cls, o.hue, hx, 112);
+      if (!o.pet) return;
+      const [n, hue] = petSpr(o.pet[0]), u = 0.84 * PET_SIZE[o.pet[2]], B = up && BEAST && BEAST.has(n) && BEAST.C[n], g = B && (B.grid || [80, 150, 1]);
+      if (!(B && BEAST.draw(c, n, hue, 212 - (g[0] - 50) * u, 140, u / g[2], { t, calm, flip: 1, shadow: true })) && (!up || late)) still(n, hue, 212, 84 * PET_SIZE[o.pet[2]], true);
+    };
+    requestAnimationFrame(draw);
+  }
+  const petShown = p => Array.isArray(p) && L.petKind(p[0]) && PET_SIZE[p[2]] ? p : null;
   function whoMenu(from, id, name, ch, leader) {
-      modal('<h2>' + esc(name) + '</h2><p>Mute hides everything this player says, on this device. Report flags this message for review; messages with several reports are hidden for everyone.</p><div class="row"><button class="btn" id="c-prof">View profile</button><button class="btn" id="c-dm">Whisper</button><button class="btn ghost" id="c-mute">Mute ' + esc(name) + '</button><button class="btn danger" id="c-rep">Report message</button><button class="btn ghost" id="c-x">Cancel</button></div>', md => {
+      const said = Object.values(chat.msgs).flat().find(m => m && m.from === from && L.CLASSES[m.cls]), o = { cls: said ? said.cls : 'mage', hue: 0, pet: null }; let hero = null;
+      const meta = g => '<div class="pftags">' + classTag(o.cls) + (g && g.hc ? hcTag() : '') + (g && g.on ? '<span class="online">Online now</span>' : '') + (g && g.level ? '<span class="pflv">Power level ' + g.level + (g.floor ? ' · floor ' + g.floor : '') + '</span>' : '') + '</div>';
+      modal('<div class="whoscene"><span class="whoban"></span><canvas aria-hidden="true"></canvas><button type="button" class="whox" id="c-x" aria-label="Close">×</button></div><div class="whoplate"><h2>' + esc(name) + '</h2><div id="c-meta">' + meta() + '</div></div>' +
+        '<div class="whoacts"><button class="btn" id="c-prof">' + icon('user') + 'View profile</button><button class="btn ghost" id="c-dm">' + icon('chat') + 'Whisper</button></div>' +
+        '<div class="whoquiet"><button type="button" id="c-mute"><b>Mute</b><small>Hides them on this device</small></button><button type="button" id="c-rep"><b>Report message</b><small>Sends it for review</small></button></div>', md => {
+        md.classList.add('whosheet'); const scene = md.querySelector('.whoscene'); whoScene(scene.querySelector('canvas'), o);
+        if (CL && signedIn()) whoHero(from).then(g => {
+          if (!g || !scene.isConnected) return; hero = g;
+          if (L.CLASSES[g.cls]) o.cls = g.cls; o.hue = outfitHue(g.wd && g.wd.k && g.wd.k.you); o.pet = petShown(g.ps && g.ps.pt);
+          if (g.wd && BANNERS[g.wd.b]) scene.querySelector('.whoban').innerHTML = bannerSVG(g.wd.b);
+          const pf = g.pf || {}, tt = ttName(pf.t); md.querySelector('#c-meta').innerHTML = (tt ? '<small class="pftitle' + ttCls(pf.t) + '">' + esc(tt) + '</small>' : '') + meta(g);
+          if (o.pet) scene.title = name + ' and a ' + L.petKind(o.pet[0]).pet;
+        }).catch(() => {});
         md.querySelector('#c-mute').onclick = () => { chat.muted.add(from); try { localStorage.setItem('lanternhold.muted', JSON.stringify([...chat.muted])); } catch (e) {} closeModal(); paintChat(); paintPops(true); toast('lock', 'Muted', 'You won’t see messages from ' + name + '.', ''); };
         md.querySelector('#c-rep').onclick = async () => { closeModal(); try { await chatCall('POST', '/report', { ch, leader: leader || undefined, id }); } catch (e) {} toast('lock', 'Reported', 'Thanks. We’ll keep an eye on it.', ''); };
         md.querySelector('#c-x').onclick = closeModal;
-        md.querySelector('#c-prof').onclick = () => openPlayer({ id: from, n: name });
+        md.querySelector('#c-prof').onclick = () => hero ? boardProfile(hero) : openPlayer({ id: from, n: name });
         md.querySelector('#c-dm').onclick = () => { closeModal(); whisperTo(from, name); };
       });
   }
@@ -9955,6 +9993,9 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 209, date: 'January 2027', title: 'Faces in chat', items: [
+      'Tap a name in chat to see that player’s hero and pet.',
+    ] },
     { v: 208, date: 'January 2027', title: 'Dark mode', items: [
       'New in Settings: Dark mode, with dark leather and light text instead of parchment. Each device keeps its own choice.',
       'The second Hatchery nest stays open in every New Playthrough once you have earned it.',

@@ -8,7 +8,7 @@ const T = suite('player profiles');
 const shots = process.argv[2], ME = '00000000000000aa', KY = '00000000000000bb';
 const sess = { refresh: 'r', id: 'a.' + Buffer.from(JSON.stringify({ sub: 'u1', email: 'a@b.c', exp: 9e9 })).toString('base64') + '.c', exp: 9e12, email: 'a@b.c' };
 const KYVIA = { id: KY, name: 'Kyvia', cls: 'rogue', level: 812, floor: 366, side: 'radiant', on: true, np: 2, w: '', wd: null, bp: null, ni: 0, pf: { b: 'Deeper than yesterday.', t: 'delver', f: '', c: 'gold', g: '', e: [] },
-  ps: { s: { d: 4.2e12, h: 8.8e9, hl: 0 }, g: [['main', 'Lamplighter Knives', 'legend', 9], ['head', 'Hood of the Quiet Stair', 'epic', 4]], r: { k: 912000, b: 5400, c: 8800, t: 2.1e6, f: 74, rk: 26 }, pa: [['Moss', 'healer'], ['Greaves', 'tank']] } };
+  ps: { s: { d: 4.2e12, h: 8.8e9, hl: 0 }, g: [['main', 'Lamplighter Knives', 'legend', 9], ['head', 'Hood of the Quiet Stair', 'epic', 4]], r: { k: 912000, b: 5400, c: 8800, t: 2.1e6, f: 74, rk: 26 }, pa: [['Moss', 'healer'], ['Greaves', 'tank']], pt: ['ember', 'epic', 2] } };
 const row = (name, cls, floor) => ({ name, cls, level: floor * 2, floor, side: 'radiant' });
 const ringRow = (id, n, c, r) => ({ id, n, c, r, w: 9, l: 2, k: [0, 0, 0, 0], m: 0, s: {}, sk: {}, lo: { a: [], p: [] } });
 const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test', 'unsworn'); s.grand = Object.assign({}, s.grand, { ring: 1, boss: 1 }); s.floor = 51; s.maxFloor = s.maxFloorEver = 121; s.hiredEver = 5; return s; };
@@ -73,7 +73,16 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Test'
       if (size === 'phone') { await pg.evaluate(() => document.getElementById('btn-chat').click()); }
       else await pg.locator('[data-dock="global"]').click();
       await pg.locator('.msg .who:visible').first().waitFor(); await pg.locator('.msg .who:visible').first().click();
+      if (mode === 'new') { // v209: their hero and pet stand in the window, and filling it in moves nothing
+        const at = () => pg.evaluate(() => ['#c-prof', '#c-dm', '#c-mute', '#c-rep'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); }));
+        const early = await at(); await pg.waitForFunction(() => /floor 366/.test(document.getElementById('c-meta').textContent), null, { timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(900);
+        T.ok(/Delver[\s\S]*Online now[\s\S]*floor 366/i.test(await text()), tag + 'name menu shows title, online and floor');
+        T.ok(JSON.stringify(early) === JSON.stringify(await at()), tag + 'buttons stay put while it loads'); T.ok(early.every(r => r[3] >= 44), tag + 'buttons are big enough to tap');
+        const ink = await pg.evaluate(() => { const c = document.querySelector('.whoscene canvas'), x = c.getContext('2d'), n = (a, b) => { const d = x.getImageData(c.width * a, 0, c.width * (b - a), c.height).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) k++; return k; }; return [n(0.2, 0.55), n(0.6, 0.9)]; });
+        T.ok(ink[0] > 2000 && ink[1] > 1000, tag + 'hero and pet are drawn (' + ink + ')');
+      }
       await shot('chatmenu');
+      if (shots && mode === 'new') { await pg.evaluate(() => document.documentElement.classList.add('dark')); await shot('chatmenu-dark'); await pg.evaluate(() => document.documentElement.classList.remove('dark')); }
       const fit = await pg.evaluate(() => { const m = document.getElementById('modalbody'); return m.scrollWidth <= m.clientWidth + 1; }); T.ok(fit, tag + 'name menu fits');
       await pg.locator('#c-prof').click(); await profile('chat name opens the profile by id'); T.ok(new RegExp('v=' + KY).test(asked.join()), tag + 'asked by id'); await clear(pg);
       if (size === 'desktop') { await pg.locator('[data-dockdm]').first().click(); await pg.locator('.cpop.dm header .plink').waitFor(); await shot('whisper'); await pg.locator('.cpop.dm header .plink').click(); await profile('whisper window opens the profile'); T.ok(!(await pg.evaluate(() => document.querySelector('.cpop.dm').classList.contains('min'))), tag + 'and stays open'); }
