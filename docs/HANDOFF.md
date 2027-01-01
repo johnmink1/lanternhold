@@ -26,6 +26,7 @@ John: "put in a fishing event once a month for the largest fish & rarity. Or ano
 - `tests/ui/paper.ui.js` opens every main screen in both looks.
 - Browsers too old for v207's parchment already have the dark panels, so Settings doesn't show the switch there.
 - The second Hatchery nest stays open in every New Playthrough (PR #255).
+- Hotfix, 1 Jan 2027 (John: "music word"): a Menu button's word is its `::after` (`data-l`), so anything else drawn on a Menu button uses `::before`. The playing dot on Music had replaced its word.
 - Hotfix, 1 Jan 2027 (John: "0 of 546 shown"): the pack remembers its rarity filter between visits. Once the last piece of that rarity was gone, the menu read Any while the filter still hid everything. A menu built from what you own must always list the saved choice too; an empty pack result now has a Show all gear button.
 
 ## v207 (shipped 31 Dec 2026, PR #251, John: "give it the dungeon theme", then "I like the parchment"): the parchment page

@@ -1,4 +1,4 @@
-/* lh-build 202701010123 */
+/* lh-build 202701010139 */
 /* Made by paper.py from style.css: do not edit. */
 @supports (color:light-dark(#000,#fff)) and (color:oklch(from #000 .4 c h)){
 :root{--bg:light-dark(#cdb480,#110c08);--bg2:light-dark(#dec99a,#1c130d);--panel:light-dark(#dec99a,#251a11);--panel2:light-dark(#eee0bc,#322419);--line:light-dark(#b08f58,#453528);--line2:#594535;--text:light-dark(#3b2512,#e8eef8);--muted:light-dark(#51361f,#aea08a);--dim:light-dark(#644326,#81735e);--gold:light-dark(#60330b,#f5c242);--gold2:light-dark(#593313,#c8952a);--ember:light-dark(#652f0b,#ff8a3d);--good:light-dark(#284516,#8fcf6a);--bad:light-dark(#8c2312,#e8604a);--sky:light-dark(#114255,#9fd6ec);--violet:light-dark(#690d77,#e879f9)}
@@ -1065,7 +1065,7 @@ button.stat.quests.done{color:var(--good);background:light-dark(rgba(96,58,20,0.
 .aspack small{color:var(--muted)}
 .aspack.on{border-color:#e8604a66;background:rgba(232,96,74,.06)}
 .musbtn.on{color:var(--gold);border-color:light-dark(rgba(96,58,20,0.72),rgba(245,194,66,.45))}
-.musbtn.on::after{background:#f5c242;box-shadow:0 0 6px var(--gold)}
+.musbtn.on::before{background:#f5c242;box-shadow:0 0 6px var(--gold)}
 .mus-panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);box-shadow:0 18px 50px light-dark(rgba(70,40,10,0.22),rgba(0,0,0,.55))}
 .mus-head small{color:var(--dim)}
 .mus-head b{color:var(--text)}
