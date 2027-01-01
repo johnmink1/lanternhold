@@ -4432,7 +4432,7 @@
     }
     if (asR) {
       const own = new Set(s.bag.filter(it => it.aset === side).map(it => it.slot)).size;
-      rows.push({ id: 'aset', rar: 'set', name: ALLY_SETS[side].name, note: 'Alliance Legendary set · 4 pieces' + (own ? ' · ' + own + ' found' : '') + ' · Nexus expeditions ' + Math.round(ASET_EXP * 100) + '%', src: [['Boss', (1 - rs.boss) * asR]] });
+      rows.push({ id: 'aset', rar: 'set', name: ALLY_SETS[side].name, note: 'Alliance set · 4 pieces' + (own ? ' · ' + own + ' found' : '') + ' · Nexus expeditions ' + Math.round(ASET_EXP * 100) + '%', src: [['Boss', (1 - rs.boss) * asR]] });
     }
     if (csB) rows.push({ id: 'cset', rar: 'set', name: 'Class set piece', note: 'For a class in your party', src: [['Boss', csB]] });
     if (jsB || jsC) rows.push({ id: 'jset', rar: 'set', name: 'Job set piece', note: 'Camp job gear', src: srcOf({ boss: noB * jsB, chest: (1 - rs.chest) * jsC }) });
@@ -4782,7 +4782,7 @@
     return v;
   }
 
-  // ---------- Alliance Legendary sets (roadmap Act IV, built v146) ----------
+  // ---------- Alliance sets (roadmap Act IV, built v146) ----------
   // One four-piece set per alliance. From floor ASET_FROM, guardians (and Nexus expeditions) can drop a piece of your
   // own alliance's set. 2 pieces: the alliance's own strength (health, damage, gold or healing; all three a little for
   // the Unsworn). 4 pieces: +60% damage and health (and healing on a Healer). Bound to the Hold, like region sets.

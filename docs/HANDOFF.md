@@ -6,6 +6,11 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## HELD for the next bundle after v209: Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
+
+- Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
+- The Guide's "Rarity and sets" topic says so and reads the floors from `RECIPES`. The topic is now called "Alliance sets".
+
 ## Hotfix 1 Jan 2027 UTC: the Hold works building on the map opened the Guild (Kyvia, Discord)
 
 - Once the Map Room was built, an extra button over the Hold works building led to Expeditions, a leftover from the old street. It is gone: building and name both open Hold works. Expeditions are in the Guild.
