@@ -1,4 +1,3 @@
-/* lh-build 202701010829 */
 /* Made by paper.py from style.css: do not edit. */
 @supports (color:light-dark(#000,#fff)) and (color:oklch(from #000 .4 c h)){
 :root{--bg:light-dark(#cdb480,#110c08);--bg2:light-dark(#dec99a,#1c130d);--panel:light-dark(#dec99a,#251a11);--panel2:light-dark(#eee0bc,#322419);--line:light-dark(#b08f58,#453528);--line2:#594535;--text:light-dark(#3b2512,#e8eef8);--muted:light-dark(#51361f,#aea08a);--dim:light-dark(#644326,#81735e);--gold:light-dark(#60330b,#f5c242);--gold2:light-dark(#593313,#c8952a);--ember:light-dark(#652f0b,#ff8a3d);--good:light-dark(#284516,#8fcf6a);--bad:light-dark(#8c2312,#e8604a);--sky:light-dark(#114255,#9fd6ec);--violet:light-dark(#690d77,#e879f9)}
@@ -1896,6 +1895,7 @@ body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 .panel .tabs button,.panel .tabs .townbtn{color:light-dark(#51361f,#b39b78);border-bottom:3px solid transparent;border-right:1px solid light-dark(#b08f58,#4a3419)}
 .panel .tabs button.on{background:radial-gradient(ellipse at 50% 110%,rgba(255,180,70,.5),transparent 70%),light-dark(#eee0bc,#33241a);color:light-dark(#402207,#ffe3a6);border-bottom-color:var(--glow)}
 .panel .tabs button.on svg{color:light-dark(#402207,#ffe3a6)}}
+#pauto.some .sw i{background:var(--accent)}
 #ptools.on{background:var(--lit);color:light-dark(#402207,#ffe3a6)}
 #tab-party #seats .seat:not(.empty){background:linear-gradient(light-dark(#eee0bc,#33261d),light-dark(#eee0bc,#261b15));border:1px solid #6b4c26}
 #tab-party #seats .seat .nm .pname{color:light-dark(#3f2208,#f7e6c2)}

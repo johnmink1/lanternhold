@@ -2359,7 +2359,7 @@
       $('fsum').innerHTML = nw ? 'Formation tips: <b>' + nw + (nw === 1 ? ' warning' : ' warnings') + '</b>' : 'Formation tips: looking good';
       $('fnotes').innerHTML = fns.map(n => '<li class="' + (n.warn ? 'warn' : 'ok') + '">' + esc(n.text) + '</li>').join('') + '<li class="fhint">Healers heal less the farther they stand from who they heal. Some monsters ambush from behind and hit the rear first; a tank at the back guards it.</li>';
     }
-    paintHp();
+    paintPartyAuto(); paintHp();
     const bench = S.unlocked.filter(x => !S.party.includes(x));
     const nComp = L.companions(S).length, cap = L.rosterCap(S), slots = L.jobSlots(S), usedJobs = Object.keys(S.jobs || {}).filter(k => L.jobFree(S, S.jobs[k])).length;
     const nextSlot = L.JOB_SLOT_LV.find(x => x > L.heroLv(S));
@@ -2393,6 +2393,23 @@
     }).join('');
     if (!bench.length) benchHtml = jobsHtml + '<p class="note">No one is at the fire. Companions who rest here can take a job that helps the whole party.</p>';
     if ($('bench').dataset.h !== benchHtml) { $('bench').innerHTML = benchHtml; $('bench').dataset.h = benchHtml; }
+  }
+  // v212 (John): one switch beside Tools for everyone's Auto button. It reads on only when the whole party is on, and
+  // half way when some are. Borrowed heroes can't be trained; companions at camp keep their own setting.
+  const autoIds = () => S.party.filter(id => id && S.unlocked.includes(id) && !L.isGuest(S, id));
+  function paintPartyAuto() {
+    const ids = autoIds(), n = L.passOn(S) ? ids.filter(id => (S.autoTrain || {})[id]).length : 0, all = n > 0 && n === ids.length, b = $('pauto');
+    const k = [all, n, ids.length, L.passOn(S)].join(); if (b.dataset.k === k) return; b.dataset.k = k;
+    b.classList.toggle('locked', !L.passOn(S)); b.classList.toggle('some', n > 0 && !all); b.querySelector('.sw').classList.toggle('on', all);
+    b.setAttribute('aria-checked', all);
+    b.title = 'Auto-train for the whole party: they train whenever you have the gold.' + (L.passOn(S) ? '' : ' Comes with Lanternholder.');
+  }
+  function togglePartyAuto() {
+    if (!L.passOn(S)) { openPass(); return; }
+    const ids = autoIds(), on = !ids.every(id => (S.autoTrain || {})[id]);
+    S.autoTrain = S.autoTrain || {}; ids.forEach(id => { if (on) S.autoTrain[id] = true; else delete S.autoTrain[id]; });
+    save(); sfx.buy(); updateSeats(true);
+    if (on) toast('refresh', 'Auto-train on', 'Your whole party will train whenever you have the gold.', '');
   }
   const partyClick = e => {
     const pf = e.target.closest('[data-prof]'); if (pf) { profileModal(pf.dataset.prof); return; }
@@ -7364,7 +7381,7 @@
     if (CL && signedIn() && !prof) await loadProfile();
     const left = passLeft(), trial = left && !(S.pass > Date.now()), can = prof && prof.bal >= L.PASS_COST;
     modal('<div class="maphead"><div><h2>Lanternholder</h2><small>Premium convenience. Never power.</small></div><button class="iconbtn" id="lp-x" aria-label="Close">&times;</button></div>' +
-      '<ul class="passfx"><li><b>Auto-train</b><span>The Auto button under each Train button: characters train themselves whenever you have the gold.</span></li>' +
+      '<ul class="passfx"><li><b>Auto-train</b><span>The Auto button under each Train button, or one switch for the whole party: characters train themselves whenever you have the gold.</span></li>' +
       '<li><b>+' + L.PASS_BAG + ' bag slots</b><span>More room for loot between trips to the forge.</span></li>' +
       '<li><b>+' + L.PASS_OFFLINE / 3600 + ' hours away</b><span>Your party keeps earning offline for longer.</span></li>' +
       '<li><b>Auto-claim</b><span>Finished bounties and daily quests claim themselves.</span></li>' +
@@ -10167,7 +10184,7 @@
         '<b>Adventure</b>: bring them into the party with <b>Bring</b>. Party members gain power as they fight and can be trained anywhere.',
         '<b>Train with gold</b>: each companion at the fire has a <b>Train</b> button under Party, At camp. It works at the main camp on floor 1.',
         '<b>Drill</b>: put <b>Marshal Greaves</b> on the Quartermaster job. Up to 3 idle companions (no camp job) each gain 1 power level an hour, up to half your strongest fighter\'s power level, even while you are away.',
-        '<b>Auto-train</b> (Lanternholder pass) only spends gold on party members. A companion at the fire keeps its Auto setting and starts again when it rejoins the party.']],
+        '<b>Auto-train</b> (Lanternholder pass) only spends gold on party members. The switch beside <b>Tools</b> turns it on or off for the whole party. A companion at the fire keeps its Auto setting and starts again when it rejoins the party.']],
       ['Camp jobs', 'i:hammer', 'Opens at hero level ' + L.JOB_SLOT_LV[0] + ' with one job slot; one more slot at hero levels ' + L.JOB_SLOT_LV.slice(1).join(', ') + '.', [
         '<b>Forager</b>: gear drops. <b>Runesmith</b>: damage. <b>Herbalist</b>: healing.',
         '<b>Armorer</b>: health. <b>Prospector</b>: gold. <b>Lamplighter</b>: lantern oil. <b>Quartermaster</b>: lower NPC wages, and a hire on this job draws no wage.',
@@ -13007,6 +13024,7 @@
   // Party page: heroes are one line each; the arrow (or the row) opens the details. The rest sits behind Tools.
   document.addEventListener('click', e => {
     const pv = e.target.closest('[data-pv]'); if (pv) { switchTab(pv.dataset.pv); return; }
+    if (e.target.closest('#pauto')) { togglePartyAuto(); return; }
     if (e.target.closest('#ptools')) { partyTools(!$('tab-party').classList.contains('tools')); return; }
     const gf = e.target.closest('[data-gfold]'); if (gf) { const c = 'g' + gf.dataset.gfold; $('tab-gear').classList.toggle(c); updateGear(true); return; }
   });
@@ -13015,7 +13033,7 @@
     if (!row || (!so && e.target.closest('button,a,[data-prof],[data-tip]'))) return;
     seatOpen = seatOpen === row.dataset.sid ? null : row.dataset.sid; updateSeats(true);
   });
-  function paintPartySeg() { const c = S.unlocked.filter(x => !S.party.includes(x)).length; document.querySelectorAll('.partyseg').forEach(s => { const h = '<button data-pv="party" class="' + (tab === 'party' ? 'on' : '') + '">In the party <em>' + S.party.filter(Boolean).length + '</em></button><button data-pv="camp" class="' + (tab === 'camp' ? 'on' : '') + '">At camp <em>' + c + '</em></button>'; if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } }); }
+  function paintPartySeg() { const c = S.unlocked.filter(x => !S.party.includes(x)).length; document.querySelectorAll('.partyseg').forEach(s => { const h = '<button data-pv="party" class="' + (tab === 'party' ? 'on' : '') + '"><i>In the </i><span>party</span> <em>' + S.party.filter(Boolean).length + '</em></button><button data-pv="camp" class="' + (tab === 'camp' ? 'on' : '') + '"><i>At </i><span>camp</span> <em>' + c + '</em></button>'; if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } }); }
   setInterval(paintPartySeg, 1000); paintPartySeg();
 
   // Town (v209, John picked "the inked map"): one map of the Hold. Every place on it is a button, and so are Market, Guild,
