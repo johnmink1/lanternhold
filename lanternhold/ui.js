@@ -1,4 +1,4 @@
-/* lh-build 202701010317 */
+/* lh-build 202701010543 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -10139,6 +10139,15 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [
+      'Some Rare and Epic rings and trinkets you find now add to a hero stat, like +4 Luck.',
+      'They only work on your own hero, up to +' + L.HS_CAP + ' a stat, and count from the next foe after you put them on.',
+      'Lock a ring you wear for its stat: Equip best goes by damage and health.',
+      'Your hero’s Luck stat now helps find Forge recipes.',
+      'Alliance sets are no longer called Legendary, and the Guide says where Legendary gear comes from.',
+      'The Luck row on the Stats page names rare fish luck properly.',
+      'On phones the next-step tip no longer covers the hazard room button.',
+    ] },
     { v: 209, date: 'January 2027', title: 'The town map, Marlow’s Cup and stronger relics', items: [
       'Town is now an inked map of the Hold seen from above. Tap a place to go there. What you build, and raid damage, shows on it.',
       'New Playthrough (NP+) is now called Riftfall: after the story the Rift breaks open again. NP+3 is now Riftfall 3, and only the name changed.',

@@ -20,6 +20,11 @@ const box = pg => pg.evaluate(() => { const r = document.getElementById('arena')
       T.ok(r.on && / Room$/.test(r.t) && r.in && r.wide <= 0, `${size}: ${k} shows (${r.t})`); T.ok(await box(pg) === b0, `${size}: ${k} moves nothing`);
       if (D && (k === 'burn' || k === 'wither')) await pg.screenshot({ path: `${D}/${k}-${size}.png` });
     }
+    // the next-step tip must not cover a room chip (v210: on a phone it did, so the chip could not be tapped)
+    await put('burn'); await pg.waitForTimeout(300);
+    const hit = await pg.evaluate(() => { const $ = i => document.getElementById(i), n = $('nextstep'), c = $('coldchip'), was = [n.hidden, n.innerHTML, c.hidden, c.innerHTML], box = e => e.getBoundingClientRect(), over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, out = [];
+      n.hidden = false; n.innerHTML = '<b>Next</b>Spend your stat point'; for (const cold of [false, true]) { c.hidden = !cold; c.innerHTML = '<b>Hungry party</b>'; out.push(box(n).width > 100 && [$('roomchip'), c].every(x => x.hidden || !over(box(n), box(x)))); }
+      [n.hidden, n.innerHTML, c.hidden, c.innerHTML] = was; return out.join(); }); T.ok(hit === 'true,true', `${size}: the next-step tip covers no room chip (${hit})`);
     await put('burn'); await pg.waitForTimeout(300); await pg.click('#roomchip'); await pg.waitForTimeout(300);
     const t = await pg.evaluate(() => document.getElementById('modal').innerText); T.ok(/Furnace Room/.test(t) && (t.match(/ 0% protected|\n0% protected/g) || []).length === 5 && /A Paladin’s aura blocks 25%/.test(t), `${size}: details list all five heroes, no aura without a Paladin`);
     if (D) await pg.screenshot({ path: `${D}/details-${size}.png` }); await clear(pg);
