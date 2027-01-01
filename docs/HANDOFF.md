@@ -12,6 +12,13 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Neighbors on the map shared some tap space (Pip's wagon and Gulp on a computer, Fishmonger and Fishing on a phone). Each button now ends halfway to the next, and names sit on top.
 - `tests/ui/hold.ui.js` taps every building and name on computer and phone and checks they agree.
 
+## HELD for the next bundle after v209: Luck helps find Forge recipes (John: "luck should work for recipes.. the luck for your character stat that is")
+
+- Only the hero's own Luck stat (`recipe: 0.005` on the `lck` row of `STATS`, read by `recipeLuck`): +0.5% a point, the same as for gear, half again for a Rogue. No pets, tonics, fishing luck or gear-find bonuses, and satchels are not affected.
+- It raises the chance and also how much each miss counts toward the certain find (still twice the odds), so Luck helps the unluckiest too. Counting misses this way, not lowering the limit, means a stat reset can't cash in old misses. `forge.mi` can now hold fractions.
+- Base odds are unchanged. Hours to one Legendary recipe, one try a minute, average / certain: Luck 10 (no points) 87 / 200, 20 points 79 / 182, 45 points 71 / 163, 89 points (the most) 60 / 138, Rogue with 89 points 52 / 120. Before, 87 / 200 for everyone.
+- Also fixed: the Luck row on the Stats page said "undefined" for rare fish luck.
+
 ## v209 (shipped 1 Jan 2027 UTC, PR #261): the window behind a name in chat (John: "put their character there and pet")
 
 - `whoMenu` in ui.js: the player's hero and walking pet stand by a lantern (`whoScene`, drawn with rig.js and beast.js, still pictures if those are off), over View profile, Whisper, Mute and Report. Class comes from the chat message, the rest from `GET /heroes?v=`, kept a minute per player. The name plate keeps its height so no button moves while it loads.

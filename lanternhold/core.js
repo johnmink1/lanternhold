@@ -3064,7 +3064,7 @@
     { id: 'int', name: 'Intelligence', short: 'INT', desc: 'ability power and damage',    fx: { power: 0.01, pdps: 0.002 } },
     { id: 'wis', name: 'Wisdom',       short: 'WIS', desc: 'healing and ability cooldowns', fx: { pheal: 0.008, cd: 0.003 } },
     { id: 'cha', name: 'Charisma',     short: 'CHA', desc: 'gold from every fight and lower hire wages', fx: { gold: 0.008 } },
-    { id: 'lck', name: 'Luck',         short: 'LCK', desc: 'a little of everything: loot, chests, crits, gold, Sigils, ambush spoils and rare fish', fx: { loot: 0.005, chest: 0.0002, crit: 0.0005, gold: 0.003, sig: 0.000002, spoils: 0.01, fish: 0.003 } },
+    { id: 'lck', name: 'Luck',         short: 'LCK', desc: 'a little of everything: loot, Forge recipes, chests, crits, gold, Sigils, ambush spoils and rare fish', fx: { loot: 0.005, recipe: 0.005, chest: 0.0002, crit: 0.0005, gold: 0.003, sig: 0.000002, spoils: 0.01, fish: 0.003 } },
   ];
   const STAT_CLASS = { tank: ['str', 'con'], healer: ['wis', 'cha'], rogue: ['dex', 'lck'], mage: ['int', 'wis'], necro: ['int', 'con'], paladin: ['str', 'wis'], ranger: ['dex', 'str'], bard: ['cha', 'int'] };
   const STAT_BASE = 10, STAT_AFFINITY = 1.5, STAT_MAX = 99;
@@ -7602,13 +7602,14 @@
   const recipeOf = it => (it && it.pw && RECIPE_BY[it.pw]) || null;
   const forgeNew = () => ({ p: 0, on: 'worn', own: { worn: 1 }, k: {}, at: 0, mi: {}, made: 0 });
   const forgeOf = s => s.forge || (s.forge = forgeNew());
+  const miRound = n => Math.round(n * 1000) / 1000; // Luck makes a miss count for a little more than one
   function forgeNorm(o) {
     const f = forgeNew(); if (!o || typeof o !== 'object') return f;
     for (const x of SATCHELS) if (o.own && o.own[x.id]) f.own[x.id] = 1;
     for (const x of RECIPES) if (o.k && o.k[x.id]) f.k[x.id] = o.k[x.id];
     if (f.own[o.on]) f.on = o.on;
     f.p = Math.max(0, Math.min(satchelById(f.on).cap, +o.p || 0)); f.at = +o.at || 0; f.made = o.made | 0; f.g = o.g | 0;
-    for (const k in o.mi || {}) if (o.mi[k] > 0) f.mi[k] = o.mi[k] | 0;
+    for (const k in o.mi || {}) if (o.mi[k] > 0) f.mi[k] = miRound(+o.mi[k]);
     if (o.shop && RECIPE_BY[o.shop.id]) f.shop = { d: String(o.shop.d), id: o.shop.id };
     return f;
   }
@@ -7713,6 +7714,9 @@
   // Finds. At most one roll a minute, on a chest, elite or guardian, so a fast party farming an easy guardian finds no more
   // than a slow one in the deep. odds = one in this many rolls; twice as many misses in a row makes it certain.
   const FORGE_ROLL = 60e3, RECIPE_ODDS = { rare: 180, epic: 1200, legend: 6000 }, FORGE_FROM = 10;
+  // The hero's own Luck stat helps recipes (John, 1 Jan 2027), and nothing else does: no pets, tonics or gear-find bonuses.
+  // It raises the chance and how much each miss counts toward the certain find, so a reset into Luck can't cash in old misses.
+  const recipeLuck = s => s.party.includes('you') ? Math.max(0, statVal(s, 'recipe')) : 0;
   function forgeHunt(s, foe, floor) {
     const f = forgeOf(s), cls = new Set(s.party.filter(x => x && !isGuest(s, x)).map(x => memberById(x).cls)), out = [];
     for (const rar of ['legend', 'epic', 'rare']) {
@@ -7727,7 +7731,8 @@
     if (!s.hero || foe.world || foe.goblin || !(foe.boss || foe.chest || foe.elite) || s.floor < FORGE_FROM) return;
     const f = forgeOf(s), r = rng || Math.random; if (now - f.at < FORGE_ROLL && now >= f.at) return; f.at = now;
     for (const h of forgeHunt(s, foe, s.floor)) {
-      f.mi[h.key] = (f.mi[h.key] || 0) + 1; if (r() >= 1 / h.odds && f.mi[h.key] < h.odds * 2) continue;
+      const n = h.satchel ? 1 : 1 + recipeLuck(s);
+      f.mi[h.key] = miRound((f.mi[h.key] || 0) + n); if (r() >= n / h.odds && f.mi[h.key] < h.odds * 2) continue;
       f.mi[h.key] = 0;
       if (h.satchel) { f.own[h.satchel.id] = 1; events && events.push({ type: 'satchel', id: h.satchel.id }); }
       else { const rc = h.recipes[Math.floor(r() * h.recipes.length)]; f.k[rc.id] = now; events && events.push({ type: 'recipe', id: rc.id }); }
@@ -8355,7 +8360,7 @@
   // boosts you have unlocked"). Display only: it reads the same numbers the game uses and changes nothing.
   // Returns [{ id, name, rows: [text] }] in a fixed order, leaving out sources that give nothing yet.
   const PERK_KEY = { pdps: 'party damage', dps: 'damage for your hero', php: 'party health', hp: 'health for your hero', pheal: 'party healing', heal: 'healing',
-    gold: 'gold', loot: 'gear finds', crit: 'critical chance', dodge: 'dodge', power: 'ability power', cd: 'faster abilities', dur: 'longer abilities',
+    gold: 'gold', loot: 'gear finds', recipe: 'Forge recipe finds', crit: 'critical chance', dodge: 'dodge', power: 'ability power', cd: 'faster abilities', dur: 'longer abilities',
     xp: 'hero XP', chest: 'chest chance', guard: 'less damage taken', lantern: 'lantern time', regen: 'health regen', hregen: 'party health regen a second', leech: 'life steal', block: 'block',
     def: 'less damage taken', pierce: 'piercing', sig: 'Sigil odds', spoils: 'ambush spoils', abil: 'ability strength', revive: 'more heroes raised', minion: 'more skeletons' };
   const RELIC_FX = { locket: ['%', 'gold'], crown: ['%', 'party damage'], whet: ['%', 'strike damage'], hourglass: ['%', 'ability duration'], lamp: ['s', 'lantern time'],
@@ -8448,7 +8453,7 @@
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, ASET_GUARD, ASET_PDPS, ASET_TRADE, rollAllySet, asetBonus, asetCounts, asetParty, asetSpares, asetOffers, asetTrade, RSET_SLOTS, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
+    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, recipeLuck, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     RAISE_CAP, RAISE_OWN, RAISE_NO, RAISE_WINS, relicUps, relicLv, raiseCap, raiseCost, raisesToday, raiseWhy, raiseRelic, raiseHalf, EXP_DUST,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npMythics, npEarly, npFoeTier, canRejoin, rejoinStory,
