@@ -1,4 +1,4 @@
-/* lh-build 202701010211 */
+/* lh-build 202701010215 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';

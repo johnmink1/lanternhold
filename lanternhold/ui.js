@@ -1,4 +1,4 @@
-/* lh-build 202701010211 */
+/* lh-build 202701010215 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -10081,6 +10081,7 @@
   const PATCH_NOTES = [
     { v: 209, date: 'January 2027', title: 'The town map, Marlow’s Cup and stronger relics', items: [
       'Town is now an inked map of the Hold seen from above. Tap a place to go there. What you build, and raid damage, shows on it.',
+      'New Playthrough (NP+) is now called Riftfall: after the story the Rift breaks open again. NP+3 is now Riftfall 3, and only the name changed.',
       'New in Codex, Relics: spend Dust to raise a relic you have found. One raise a day, and a second on days you win ' + L.RAISE_WINS + ' Expeditions.',
       'A Rekindle never touches raises. Half of them carry into a Riftfall.',
       'Expeditions pay three times as much Dust.',
@@ -10091,7 +10092,6 @@
       'Marlow has orders for you: three a day and three a week, for Scales and stamps. Stamps bring three boats that reach new water.',
       'From Riftfall 5 bad weather makes fish harder to land. Each boat takes a third of that away.',
       'The Guide now explains Gear Rating: what counts, what doesn’t, and where it is used.',
-      'New Playthrough (NP+) is now called Riftfall: after the story the Rift breaks open again. NP+3 is now Riftfall 3, and only the name changed.',
     ] },
     { v: 208, date: 'January 2027', title: 'Dark mode', items: [
       'New in Settings: Dark mode, with dark leather and light text instead of parchment. Each device keeps its own choice.',
