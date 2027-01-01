@@ -1,4 +1,4 @@
-/* lh-build 202701010848 */
+/* lh-build 202701011306 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -5029,9 +5029,9 @@
         $('hpbar').style.width = left * 100 + '%'; $('wardbar').style.width = '0%';
         $('hptext').textContent = Math.ceil(left * 100) + '% left · your damage ' + fmt(Math.floor(S.wb.score)) + (L.gobDash(S, Date.now()) ? (L.gobRogue(S) ? ' · it dashes, your Rogue keeps up!' : ' · it dashed away!') : '');
       } else if (f.world && S.wb) {
-        const ph = L.wbPhase(wbState().total + S.wb.score, wbState().w.id), pct = ph.into / ph.need * 100;
+        const ph = L.wbPhase(wbState().total + wbDealt(), wbState().w.id), pct = ph.into / ph.need * 100;
         $('hpbar').style.width = Math.max(0, 100 - pct) + '%'; $('wardbar').style.width = '0%';
-        $('hptext').textContent = 'Phase ' + (ph.broken + 1) + ' · ' + Math.floor(100 - pct) + '% left · your damage ' + wbNum(S.wb.score, S.wb.old);
+        $('hptext').textContent = 'Phase ' + (ph.broken + 1) + ' · ' + Math.floor(100 - pct) + '% left · your damage ' + wbNum(wbDealt(), S.wb.old) + wbFull();
       } else {
         $('hpbar').style.width = Math.max(0, f.hp / f.max * 100) + '%';
         $('wardbar').style.width = Math.min(100, (f.ward || 0) / f.max * 100) + '%';
@@ -11676,7 +11676,7 @@
     const el = $('wbbar'), x = wbState(), inA = S.wb && S.wb.until > x.now;
     let h = '';
     if (inA && L.sgOn(S)) h = icon('shield') + '<i class="cb">' + L.sgPts(S.wb) + '</i><span><b>Defending ' + L.SG_GATES[S.wb.sg].name + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · <b>' + L.sgPts(S.wb) + '</b> points</span><em>Leave</em>';
-    else if (inA) h = icon('skull') + '<span><b>Assault on ' + esc(S.wb.name) + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · your damage <b>' + wbNum(S.wb.score, S.wb.old) + '</b></span><em>Escape</em>';
+    else if (inA) h = icon('skull') + '<span><b>Assault on ' + esc(S.wb.name) + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · your damage <b>' + wbNum(wbDealt(), S.wb.old) + '</b>' + wbFull() + '</span><em>Escape</em>';
     else if (x.claim) h = icon('crown') + '<span><b>The world boss has fallen back.</b> Your reward is waiting.</span><em>Claim</em>';
     else if (x.live) {
       const ph = L.wbPhase(x.total, x.w.id);
@@ -11702,7 +11702,7 @@
       (up ? '<div class="wbphase"><small>The assault opens Friday 00:00 UTC, in ' + wbDur(x.next - x.now) + '. The shared health bar starts fresh at phase 1.</small>' + was + '</div></div></div>' :
       '<div class="wbphase"><div class="wbph"><b>Phase ' + (ph.broken + 1) + '</b><span>' + pct + '%</span></div><div class="bar wbbar2"><i style="width:' + pct + '%"></i></div><small>' + ph.broken + (ph.broken === 1 ? ' phase' : ' phases') + ' broken so far · ' + (st ? st.n : 0) + (st && st.n === 1 ? ' delver has' : ' delvers have') + ' joined</small></div></div></div>') +
       '<ul class="passfx">' + (old ? '<li><b>Assaults</b><span>Two minutes against the boss at the strength of your deepest floor. One every 15 minutes. Strike and use your abilities for more damage.</span></li>' :
-        '<li><b>Assaults</b><span>Two minutes against the boss. One every 15 minutes. Every point of real damage you deal chips the shared health bar, so the stronger your party, the more you deal. Your best ' + L.WB_BEST + ' assaults count toward your rank, Sigils and Mythic roll. It hits hard and uses ' + esc(L.SPECIALS[tr.sp].name) + ': if your party falls, the assault ends.</span></li>' +
+        '<li><b>Assaults</b><span>Two minutes against the boss. One every 15 minutes. Every point of real damage you deal chips the shared health bar, so the stronger your party, the more you deal. One assault counts up to ' + fmt(L.WB_CEIL * L.foeHp(Math.max(1, S.maxFloorEver), false)) + ' at your deepest floor. Your best ' + L.WB_BEST + ' assaults count toward your rank, Sigils and Mythic roll. It hits hard and uses ' + esc(L.SPECIALS[tr.sp].name) + ': if your party falls, the assault ends.</span></li>' +
         '<li><b>' + esc(tr.trait) + '</b><span>' + esc(tr.line) + ' Weak to ' + cn(tr.weak) + ' (+' + Math.round(L.WB_WEAK * 100) + '% damage), resists ' + tr.resist.map(cn).join(' and ') + ' (−' + Math.round(L.WB_RESIST * 100) + '%).</span></li>' +
         '<li><b>Fight beside players</b><span>Hired and story companions deal half damage to the boss. Your hero and other players\' heroes in your party deal full damage.</span></li>') +
       '<li><b>Rewards</b><span>After the weekend: 3 Sigils for taking part, 1 more for every phase the server breaks (up to 5), and 5 more for the top three. Plus a big purse of gold.</span></li>' +
@@ -11790,6 +11790,8 @@
   }
   // Event damage: the preview counted monsters' worth (one decimal), weekend bosses count real damage (v120).
   function wbNum(v, old) { return old ? (Math.floor(v * 10) / 10).toLocaleString('en-US') : fmt(Math.floor(v)); }
+  // The damage of the running assault that will count: it stops at the assault's ceiling, like the score sent at the end.
+  const wbDealt = () => Math.min(S.wb.score, S.wb.cap || Infinity), wbFull = () => (S.wb.cap && S.wb.score >= S.wb.cap ? ' (max)' : '');
   function wbOld() { return L.wbOld(L.wbWindow(Date.now()).id); }
   async function sendAssault(score, fell, ck, iv) {
     if (!(score > 0)) { toast('skull', 'Assault over', fell ? 'Your party fell before landing a blow.' : 'No damage this time.', ''); return; }
@@ -11823,8 +11825,9 @@
     sh[b] = (sh[b] || 0) + (r.sh || 0);
     let it = null; if (r.leg) { it = L.makeLegend(S, b); S.bag.push(it); S.stats.legends = (S.stats.legends || 0) + 1; }
     S.wbTok = (S.wbTok || 0) + (r.tok || 0); // before the cloud push, so the account copy has the tokens too
-    const wbEgg = L.eggBoss(S, Math.round((r.p || 0) / 0.12), Math.random, null, Date.now());
-    const wbPg = L.petGearBoss(S, Math.round((r.p || 0) / 0.12), Math.random, null);
+    // By phases broken (r.ph). This read the Mythic chance instead, which fell to 3% at most in v125, so it always gave the odds of 0 phases.
+    const wbEgg = L.eggBoss(S, r.ph || 0, Math.random, null, Date.now());
+    const wbPg = L.petGearBoss(S, r.ph || 0, Math.random, null);
     save(); try { pushCloud(true); } catch (e) {} updateGear(true);
     const odds = Math.round((r.p || 0) * 1000) / 10, got = (r.sh ? shName(b, r.sh) : 'no shards') + (r.tok ? ' and ' + r.tok + ' Rift tokens (' + fmt(S.wbTok) + ' saved)' : '');
     // The egg first and the loot last: on a phone only the newest pop-up stays while the game loads. The loot always shows
