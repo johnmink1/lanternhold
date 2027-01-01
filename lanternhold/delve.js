@@ -1,4 +1,4 @@
-/* lh-build 202701010626 */
+/* lh-build 202701010644 */
 /* The Daily Delve (v211, John 1 Jan 2027, idea 2 of 6: "I like 1 to 5"). One short run a day, the same for everybody: the same
    borrowed hero, the same eight rooms, the same twist, the same finds. Nothing you own counts, so a first-day player and a
    veteran start even. This file is only the rules. The game plays it (delveui.js) and the server replays it

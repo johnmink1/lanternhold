@@ -1,4 +1,4 @@
-/* lh-build 202701010626 */
+/* lh-build 202701010644 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -9905,7 +9905,7 @@
         'The <b>Map of the Deep</b> shows every region and lets you travel to floors you have reached. Each region’s dossier lists its <b>possible loot</b> with your real odds per kill, after your drop bonuses.']],
     ] },
     { id: 'events', name: 'Events', icon: 'flare', topics: [
-      ['The Daily Delve', 'i:lantern', 'One short run a day with a borrowed hero, the same for every player. Your own level and gear don’t count.', [
+      ['The Daily Delve', 'i:lantern', 'One short run a day with a borrowed hero, the same for every player. Your own hero level and gear don’t count.', [
         'Opens at hero level ' + L.unlockOf('delve').lv + '. Find it at the top of Town or in To do. A new Delve opens every day at midnight UTC.',
         'Everyone gets the same hero, the same eight rooms, the same twist and the same finds. The hero changes class every day.',
         'You take turns with the foe and can see what it will do next. <b>Strike</b>, <b>Guard</b> to block a heavy blow and rest your skills faster, or use one of three skills.',
@@ -10152,7 +10152,7 @@
   const PATCH_NOTES = [
     { v: 211, date: 'January 2027', title: 'The Daily Delve', items: [
       'New in Town from hero level ' + L.unlockOf('delve').lv + ': the Daily Delve, one short run a day with a borrowed hero.',
-      'Everyone gets the same hero, rooms, twist and finds, so your own level and gear don’t matter.',
+      'Everyone gets the same hero, rooms, twist and finds, so your own hero level and gear don’t matter.',
       'You take turns and can see what the foe will do next. Guard, use your skills and pick a find after each room.',
       'Every room pays gold and Dust. The day’s best scores are on the board, and there are three new titles.',
       'Practice on yesterday’s Delve as often as you like.',
