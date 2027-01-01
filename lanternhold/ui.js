@@ -1,4 +1,4 @@
-/* lh-build 202701010543 */
+/* lh-build 202701010626 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -5702,7 +5702,7 @@
     mail: () => { switchTab('market'); const b = document.querySelector('#mktseg [data-mv="mail"]'); if (b) b.click(); },
     rekindle: () => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle [data-v="rekindle"]'); if (b) b.click(); },
     tree: () => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle [data-v="tree"]'); if (b) b.click(); },
-    boss: () => openBoss(), chat: () => openChat(true), layout: () => openLayout(), hero: () => profileModal('you'),
+    boss: () => openBoss(), delve: () => DVU && DVU.open(), chat: () => openChat(true), layout: () => openLayout(), hero: () => profileModal('you'),
     journal: () => { switchTab('codex'); const b = document.querySelector('#codexseg [data-cx="journal"]'); if (b) b.click(); },
     board: () => { switchTab('codex'); const b = document.querySelector('#codexseg [data-cx="board"]'); if (b) b.click(); },
   };
@@ -5718,6 +5718,7 @@
     rekindle: { n: 'Rekindle', i: 'lantern', d: 'Embers you would gain by rekindling now.', v: () => { const ok = L.canUse(S, 'rekindle'), e = L.embersFor(S); return '<b class="dbig">+' + fmt(e) + ' <small>Embers</small></b><p>' + (ok ? (e > 0 ? 'Ready when you are' : 'Go deeper to earn Embers') : 'Opens at hero level ' + L.unlockOf('rekindle').lv) + '</p>' + (S.np ? '<p class="dsub">Riftfall ' + S.np + '</p>' : ''); }, a: () => dF('rekindle', 'Rekindle') },
     places: { n: 'Around the Hold', i: 'lamp', d: 'Quick trips to the shops, the Hold, Hold works, the damage test and camp.', w: 1, v: () => '', a: () => dC('ench', 'Enchanter') + dC('arm', 'Armorer') + dC('store', 'Store') + dC('hold', 'The Hold') + dC('works', 'Hold works') + dC('train', 'Damage test') + dC('go', 'Return to camp') },
     camp: { n: 'Camp', i: 'flame', d: 'Companions resting by the fire and their jobs.', v: () => { const n = (S.unlocked || []).filter(id => id !== 'you' && !S.party.includes(id)).length; return '<b class="dbig">' + n + ' <small>at camp</small></b><p>Companions out of the party work camp jobs</p>'; }, a: () => dLock('camp') || dT('camp', 'Camp') },
+    delve: { n: 'Daily Delve', i: 'lantern', d: 'Today\u2019s run, your score and your place.', v: () => '<p>' + (delveOn() ? esc(DVU.brief().s) : '') + '</p>', a: () => dLock('delve') || dF('delve', 'Daily Delve') },
     boss: { n: 'World boss', i: 'skull', d: 'The weekend world boss and the Golden Loot Goblin.', v: () => { const b = $('wbbar'), g = $('gobbar'); const t = [b, g].filter(x => x && !x.hidden).map(x => esc(x.textContent.trim())).join(' · '); return t ? '<p>' + t + '</p>' : '<p class="dsub">No world boss right now. It comes on weekends.</p>'; }, a: () => dLock('boss') || dF('boss', 'World boss') },
     ring: { n: 'Ember Ring', i: 'duel', d: 'Team battles, duels, NPC teams and the Gauntlet.', v: () => '<p>Outfit a team and fight</p>', a: () => dLock('ring') || dT('ring', 'Go to the Ring') },
     market: { n: 'Market and mail', i: 'coin', d: 'Player market and your mailbox.', v: () => { const m = dTxt('mailn'); return '<p>' + (m ? '<span class="dgood">' + esc(m) + ' in your mailbox</span>' : 'Mailbox is empty') + '</p>'; }, a: () => dLock('buy') || dT('market', 'Market') + dF('mail', 'Mailbox') },
@@ -9323,7 +9324,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'delve.js', 'delveui.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9904,6 +9905,16 @@
         'The <b>Map of the Deep</b> shows every region and lets you travel to floors you have reached. Each region’s dossier lists its <b>possible loot</b> with your real odds per kill, after your drop bonuses.']],
     ] },
     { id: 'events', name: 'Events', icon: 'flare', topics: [
+      ['The Daily Delve', 'i:lantern', 'One short run a day with a borrowed hero, the same for every player. Your own level and gear don’t count.', [
+        'Opens at hero level ' + L.unlockOf('delve').lv + '. Find it at the top of Town or in To do. A new Delve opens every day at midnight UTC.',
+        'Everyone gets the same hero, the same eight rooms, the same twist and the same finds. The hero changes class every day.',
+        'You take turns with the foe and can see what it will do next. <b>Strike</b>, <b>Guard</b> to block a heavy blow and rest your skills faster, or use one of three skills.',
+        'Wounds stay with you. After each room you heal a little and take one of three finds. The fourth room holds an elite and the eighth a guardian.',
+        'There is no luck in it: the same moves always end the same way, and every Delve can be cleared.',
+        '<b>Score</b>: 100 points a room, and part of that for the foe that beat you. Clearing all eight adds up to 200 for health left and 2 for every turn under 90.',
+        'It counts once a day, also if you have a Hardcore hero. You can stop and carry on later the same day. Yesterday’s Delve is open for practice.',
+        '<b>Rewards</b>: each room pays ' + L.DELVE_MIN + ' minutes of your own income in gold, and some Dust. All eight pay ' + (8 * L.DELVE_MIN + L.DELVE_ALL) + ' minutes. Your place on the board earns titles, not power.',
+        'Townsfolk fill the board up to eight. They play by the same rules and make room as real players join.']],
       ['World boss weekends', 's:colossus', 'One giant Rift boss every weekend that all signed-in players fight together.', [
         'Opens at hero level ' + L.unlockOf('boss').lv + '. Runs Friday to Sunday (UTC). Tap the purple bar on the stage to join a <b>two-minute assault</b>, once every 15 minutes.',
         'Your damage is real, so a stronger party chips off more. Every assault hurts the shared health bar, but only your <b>best ' + L.WB_BEST + '</b> count toward your rank, Sigils and Mythic roll.',
@@ -10139,6 +10150,13 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 211, date: 'January 2027', title: 'The Daily Delve', items: [
+      'New in Town from hero level ' + L.unlockOf('delve').lv + ': the Daily Delve, one short run a day with a borrowed hero.',
+      'Everyone gets the same hero, rooms, twist and finds, so your own level and gear don’t matter.',
+      'You take turns and can see what the foe will do next. Guard, use your skills and pick a find after each room.',
+      'Every room pays gold and Dust. The day’s best scores are on the board, and there are three new titles.',
+      'Practice on yesterday’s Delve as often as you like.',
+    ] },
     { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [
       'Some Rare and Epic rings and trinkets you find now add to a hero stat, like +4 Luck.',
       'They only work on your own hero, up to +' + L.HS_CAP + ' a stat, and count from the next foe after you put them on.',
@@ -12365,6 +12383,11 @@
   }
   setInterval(paintMenuDot, 1000); paintMenuDot();
 
+  // The Daily Delve (v211): rules in delve.js, its window in delveui.js.
+  const DVU = window.LHDelveUI ? LHDelveUI({ get S() { return S; }, L, SP, RIG, BEAST, rigUp, icon, esc, fmt, toast, flog, modal, closeModal, save, sfx, classTag, whoLink, helpQ, call: chatCall, signedIn: () => !!CL && signedIn(), canSign: !!CL, HCS, calm: () => !LOOK.motion }) : null;
+  const delveOn = () => !!DVU && !!S.hero && L.canUse(S, 'delve');
+  if (DVU) setInterval(() => { try { DVU.tick(); } catch (e) { console.error(e); } }, 5000);
+
   // The Notice Board. Each row: group, title, line, button, what it does, and whether it counts on the To do badge.
   function todoRows(full) {
     const r = [], now = Date.now(), mute = S.todoMute || {}, add = (g, t, s, b, go, n, k) => r.push({ g, t, s, b, go, k, m: !!(k && mute[k]), n: n && !(k && mute[k]) ? 1 : 0 });
@@ -12372,6 +12395,7 @@
     if (!S.hero) return r;
     if (xmUp()) { const e = $('xmchip'), t = (e.querySelector('b') || {}).textContent || '', dot = !!e.querySelector('.dot'), on = e.classList.contains('on');
       add(0, 'Christmas Road', dot ? 'Something is waiting for you' : on ? 'You are on the road: ' + t : t === 'Christmas Road' ? 'Open through ' + xmDate(L.XMAS.to) : t, on ? 'See' : 'Go', () => openXmas(), dot, 'xmas'); }
+    if (delveOn()) { const b = DVU.brief(); add(0, 'Daily Delve', b.s, b.done ? 'See' : b.half ? 'Carry on' : 'Play', DVU.open, !b.done, 'delve'); }
     if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
     { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
     if (L.canUse(S, 'guild')) { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
@@ -12457,7 +12481,7 @@
     const box = $('townbox'); if (!box || tab !== 'town' || !window.LHTown) return;
     const hs = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
     const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '', tall = box.clientWidth < 440, night = townNight(), cup = L.fishOpen(S) && S.fish && (L.cupAt(Date.now()).live || L.cupOwed(S, Date.now()).length) ? 'Cup' : 0;
-    const raid = raidBars(), key = JSON.stringify([hs, raid, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const raid = (DVU ? DVU.strip() : '') + raidBars(), key = JSON.stringify([hs, raid, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
     // what each spot on the map is: [data-hold id, name, what it does, badge, sign button]
     const at = { map: ['map', 'Map', 'Floors you have reached'] }, SUB = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
@@ -12478,6 +12502,7 @@
   }
   setInterval(() => paintTownPage(false), 1500);
   $('tab-town').addEventListener('click', e => {
+    if (e.target.closest('[data-delve]')) { DVU.open(); return; }
     const s = e.target.closest('[data-tsign]'); if (s) { document.querySelector('.tabs [data-tab="' + s.dataset.tsign + '"]').click(); return; }
     const f = e.target.closest('[data-fix]'); if (f) { repairUi(f.dataset.fix); return; } if (e.target.closest('[data-guards]')) { openGuards(); return; }
     const b = e.target.closest('[data-hold]'); if (b) holdGo(b.dataset.hold);

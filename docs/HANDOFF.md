@@ -6,6 +6,20 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v211 (not shipped yet): the Daily Delve (John picked it from a list of ideas, 1 Jan 2027: "I like 1 to 5")
+
+- One short run a day, midnight to midnight UTC, opens at hero level 4. Everyone gets the same borrowed hero, eight rooms, twist and finds, so a new player can beat an old one. Own hero level, gear and Embers do not count, so the "harder at a later Riftfall" rule does not apply.
+- **Rules file:** `lanternhold/delve.js`. Turn-based, whole numbers only, no luck. The browser and the server both run it. The game sends only the list of moves and the server replays them, so a score cannot be typed in. **If any rule or number in it changes, raise `VER`, build the server again and ship both together** (an older game then says "reload to send your score"). Names and text are safe to change.
+- Each day's foes are tuned by a bot that looks two moves ahead, so every Delve can be cleared (checked over 160 days). Striking alone clears about 3% of days, a careful player nearly all. Eight heroes in turn, ten twists, 14 finds. A run is about 42 turns.
+- **Score:** 100 a room, up to 90 for a part-beaten foe, then for a full clear up to 200 for health left and 2 for each turn under 90. Ties go to whoever was first.
+- **Pay:** gold worth 2.5 minutes of income for each room and 10 more for all eight (30 minutes at most), and a little Dust. Same pay in every place. `DELVE_MIN` and `DELVE_ALL` in core.js. Three titles: finish 7, clear 10, win a day. No new currency or gear.
+- One run a day for each account: the Normal and Hardcore heroes share it. A run can stop and carry on, also on a second device. One begun before midnight can finish until 1 AM UTC. Yesterday's Delve is open as practice, with no pay.
+- Seven townsfolk fill the table until eight real players have a score. They really play the run, with slips.
+- Save: `s.delve` (kept through Riftfall), `stats.delves`, `stats.delveClears`. Screen: `lanternhold/delveui.js`; strip on the Town map, a Notice Board row, a Dashboard tile, a Guide topic.
+- **Server, waits for John's CloudShell:** `infra/deploy/v211/server.sh`. The code sits in the world boss function (`infra/lambda/delve.js`, rows `dv#<date>` in the same table), plus routes GET and POST `/delve`, and 512 MB of memory. No new table. Keep branch `claude/project-thread-h8bowy`, the script fetches from it. Until it runs the game shows townsfolk only and says other players' scores open soon.
+- Known limit: a player could write a program to look for good moves. Nothing stops that, which is why place pays nothing extra.
+- Tests: `tests/delve.test.js`, `infra/test/delve.test.js`, `tests/ui/delve.ui.js` (the last one plays the game against the real server code).
+
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
