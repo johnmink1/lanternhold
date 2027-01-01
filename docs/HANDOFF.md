@@ -45,6 +45,14 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - **Not tested on a real iPhone or Android phone yet.** Send a test alert from Settings on each after the AWS step.
 - Tests: `tests/alerts.test.js`, `tests/ui/alerts.ui.js`, `infra/test/push.test.js`.
 
+## Hotfix after v212: the world boss's health went below zero (Kyvia, 1 Jan 2027)
+
+- `wbPhase` in core.js stopped counting at 30 phases (about 1.07e18 total damage), so past 2.1e18 the last phase showed less than 0% left. It now counts on. Only the display was wrong: the boss never dies, it falls back on Monday, and `worldboss.js` and `loot.js` still stop at 30 phases, which only matters for the claim's gold (x(1 + phases)).
+- The fight also showed damage past the assault's ceiling (`WB_CEIL` 600 x foeHp of the deepest floor), which never counts. `wbDealt` in ui.js stops there and adds "(max)"; the boss window names the ceiling.
+- The ceiling ignores the Riftfall tier on purpose so far: on floor 346, 600 first-playthrough foes are about 13 Riftfall 3 foes. Changing it is John's call. The server's own ceiling still uses the old, steeper curve (`fh`), so it sits above the game's and never cuts anything.
+- `lootBoss` gave the weekend egg and pet gear the odds of 0 phases every time: it worked the phases out from the Mythic chance, which v125 cut to 3%. It now uses `r.ph` from the server, as the Guide says (pet gear 2% to 12% Mythic by phases broken).
+- Tests: `tests/ui/worldboss.ui.js`, `tests/ui/bossloot.ui.js`.
+
 ## v212 (not shipped yet): one Auto-train switch for the party (John, 1 Jan 2027)
 
 - `#pauto` beside Tools on the Party page sets `S.autoTrain` for every party member you own (`togglePartyAuto`). On only when all are on; half way when some are, and a tap then turns everyone on. Borrowed heroes are skipped, camp companions keep their own setting. Without Lanternholder it opens that page, like the Auto buttons. Spending rules are unchanged.

@@ -46,6 +46,26 @@ const T = suite('world boss panel');
     T.ok(/Your personal best: 90(\.0)?B in one assault/.test(r.text) && /Your best 12 assaults: 1(\.0+)?B/.test(r.text), `${size}: own record shown beside this weekend's score`);
     r = await run(Date.parse('2026-12-05T12:00:00Z'), Object.assign({}, live, { me: { score: 0, last: 0, cl: false, pb: 0 } }), { '2026-11-27': 1 });
     T.ok(!/personal best/i.test(r.text), `${size}: no personal best line for a hero who never fought`);
+    // Kyvia, 1 Jan 2027: "it went into negative health". The phase count stopped at 30 (2.1e18 total damage), and the bar
+    // also took in damage past the assault's ceiling, which never counts.
+    const fight = (total, score, cap) => pg.evaluate(async ([total, score, cap]) => {
+      const D = window.LHDebug, S = D.S, L = D.L, w = L.wbWindow(Date.now()), st = { w: Object.assign({ live: true }, w), total, n: 1, top: [], me: { score: 0, last: 0, cl: false }, prev: { id: 'x', score: 0, last: 0, cl: true } };
+      document.getElementById('modal').hidden = true; for (const id of S.party) if (id) { delete S.down[id]; S.hp[id] = L.maxHpOf(S, id); }
+      S.wb = null; S.campUntil = 0; if (!L.startAssault(S, Date.now(), 'The Test Boss')) return { t: 'no assault' };
+      S.wb.cap = cap; S.wb.score = score;
+      Object.defineProperty(D.boss.wb, 'st', { configurable: true, get: () => st, set: () => {} }); // signed out, the game's own timer clears it
+      const el = document.getElementById('hptext'), t0 = Date.now(); el.textContent = ''; while (Date.now() - t0 < 5000 && !(S.foe && S.foe.world && /Phase/.test(el.textContent))) await new Promise(k => setTimeout(k, 50));
+      await new Promise(k => setTimeout(k, 250)); D.boss.wb.key = ''; D.boss.paint();
+      const r = el.getBoundingClientRect(), out = { t: el.textContent, bar: document.getElementById('wbbar').textContent, fits: el.scrollWidth <= el.clientWidth + 1 && r.right <= innerWidth };
+      return out;
+    }, [total, score, cap]);
+    for (const [total, score, cap, want, what] of [[5e8, 0, 1e9, /^Phase 1 · (50|49)% left/, 'phase 1'], [3e18, 1e15, 1e18, /^Phase 32 · \d+% left/, 'past 30 phases'], [5e19, 1e15, 1e18, /^Phase 36 · \d+% left/, 'far past 30 phases'],
+      [5e8, 5e19, 1e9, /^Phase 1 · 50% left · your damage 1(\.0+)?B \(max\)|^Phase 2 · \d+% left · your damage 1(\.0+)?B \(max\)/, 'over the ceiling']]) {
+      const f = await fight(total, score, cap);
+      T.ok(want.test(f.t) && !/-\d/.test(f.t) && f.fits, `${size}: health bar, ${what} (${f.t}${f.fits ? '' : ', does not fit'})`);
+      if (score > cap) T.ok(/your damage 1(\.0+)?B \(max\)/.test(f.bar), `${size}: the banner shows the damage that counts (${f.bar})`);
+    }
+    if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/wb-' + size + '.png' });
     T.ok(!errs.length, `${size}: no page errors (${errs.slice(0, 2).join(' | ')})`);
     await ctx.close();
   }
