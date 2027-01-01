@@ -3,13 +3,13 @@
 # hero row, lanternhold-hof ranks them. No new tables, routes or permissions. Contains v193/ranks.sh and v206/server.sh.
 # Works before or after the v209 game goes live. Second version: also knows the 50 fish of the weather and boat waters. It can be
 # run whether or not the first one (commit c7d80c8) was.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live functions must be
+# Code comes from GitHub at commit 58fabd8378601faf2e15187a165cc71730b1eba7 and is checked by md5. The live functions must be
 # versions this script expects (or already these) BEFORE anything changes; they are backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv209 && cd ~/lhv209
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v209/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/58fabd8378601faf2e15187a165cc71730b1eba7/infra/deploy/v209/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "4136ca5d637efc5db4b872b813c78101" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-hof.js "${RAW}lanternhold-hof.js" && [ "$(md5sum < lanternhold-hof.js | cut -c1-32)" = "b6da425fb50ee176f1e0203132d9f854" ] || { echo "lanternhold-hof: download failed or changed. Stopping; nothing changed."; exit 1; }
