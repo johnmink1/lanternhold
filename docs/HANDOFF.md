@@ -666,7 +666,7 @@ John: gear "seems to be just junk that gets dumped into a bag"; he liked gear wi
 - Costs 40 / 150 / 300 / 1,000 parts plus 50 / 200 / 500 / 1,500 Dust (`FORGE_DUST`). Finds roll at most once a minute on a chest, elite or guardian: Rare 1 in 180, Epic 1 in 1,200, Legendary 1 in 6,000 at its one guardian; certain after twice as many misses. Fine recipes are always for sale, one Rare a day.
 - Foes come one at a time, so no power hits "a second foe" (the drawings said so); the mage staff burns 25% longer instead.
 - Simulated 24 Dec: normal parties earn about 50 to 130 parts an hour farming guardians and 13 to 22 in deep normal fights. Party damage in a five-hero party on an endless guardian: Rare and Epic powers up to about 8% each, Legendary 5 to 22% each (healer and defensive ones 0%). Legendary pairs multiply: Rogue 37%, Necromancer 41%, Mage 18%, Tank 12%; all nine damage Legendaries together 72%, about eighteen pieces worn across the party 120%. Dust: about 100 to 450 an hour deep down, 1,700 to 10,000 when scrapping every drop on easy floors.
-- Mail and Market drop `pw`, so forged gear, recipes and satchels can't be traded between players until infra/lambda/market.js and mail.js learn it (needs John's CloudShell). Found satchels sell to the shop for gold.
+- Mail and Market drop `pw`, so forged gear, recipes and satchels can't be traded between players until infra/lambda/market.js and mail.js learn it (needs John's CloudShell). Satchels can't be sold since v211 (John, 1 Jan 2027: a sold one could be found and sold again).
 - Tests: tests/forge.test.js, tests/ui/forge.ui.js.
 
 ## Release rule (John, 24 Nov 2026)

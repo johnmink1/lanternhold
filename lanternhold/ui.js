@@ -1,4 +1,4 @@
-/* lh-build 202701010744 */
+/* lh-build 202701010751 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3395,12 +3395,11 @@
     const f = L.forgeOf(S), own = L.SATCHELS.filter(b => f.own[b.id]), left = L.SATCHELS.filter(b => !f.own[b.id]);
     const sub = b => '<em>' + rarName(b.rar) + '</em> holds ' + partNum(b.cap) + '<span class="fgpw">' + b.fx + '</span>';
     modal('<div class="maphead"><div><h2>Your satchels</h2><small>A satchel sets how many forge parts you can carry.</small></div><button class="iconbtn" id="st-x" aria-label="Close">&times;</button></div>' +
-      own.map(b => { const on = f.on === b.id, v = L.satchelSell(S, b.id); return fgRow(b.rar, satchelArt(b.id), b.name, sub(b), on ? '<b>Worn</b><small>' + partNum(Math.floor(f.p)) + ' parts</small>' : f.p > b.cap ? '<small>Too small for your ' + partNum(Math.floor(f.p)) + ' parts</small>' : '<button class="btn small" data-stwear="' + b.id + '">Wear</button>' + (v ? '<button class="btn ghost small" data-stsell="' + b.id + '">Sell ' + fmt(v) + '</button>' : ''), on ? 'ready' : ''); }).join('') +
+      own.map(b => { const on = f.on === b.id; return fgRow(b.rar, satchelArt(b.id), b.name, sub(b), on ? '<b>Worn</b><small>' + partNum(Math.floor(f.p)) + ' parts</small>' : f.p > b.cap ? '<small>Too small for your ' + partNum(Math.floor(f.p)) + ' parts</small>' : '<button class="btn small" data-stwear="' + b.id + '">Wear</button>', on ? 'ready' : ''); }).join('') +
       (left.length ? '<div class="ltitle">Still to find</div>' + left.map(b => fgRow(b.rar, satchelArt(b.id), b.name, sub(b), '<small>' + b.src + '</small>', 'unk')).join('') : ''), md => {
         md.querySelector('#st-x').onclick = closeModal;
         const re = () => { save(); updateGear(true); if (S.enchAt) paintEnchPanel(true); openSatchels(); };
         md.querySelectorAll('[data-stwear]').forEach(b => b.onclick = () => { if (L.wearSatchel(S, b.dataset.stwear)) { sfx.buy(); re(); } });
-        md.querySelectorAll('[data-stsell]').forEach(b => b.onclick = () => { if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to sell'; return; } if (L.sellSatchel(S, b.dataset.stsell)) { sfx.coin(); re(); } });
       });
   }
   function awReset(mode, keep) { Object.assign(AW, { mode: mode || AW.mode, a: null, b: null, done: keep ? AW.done : null }); }
@@ -10559,6 +10558,7 @@
       'Tap a saved loadout’s name in the Gear tab to rename it.',
       'Mass scrap, auto-scrap and the Forge can now take gear with a hero stat. Tick it to turn it on.',
       'The Notice Board now lists expeditions that are back.',
+      'Forge satchels can no longer be sold, so a rare one can’t be lost by mistake.',
       'Playing in Discord now shows your floor and hero to your friends there.',
     ] },
     { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [

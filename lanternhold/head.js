@@ -1,4 +1,4 @@
-/* lh-build 202701010744 */
+/* lh-build 202701010751 */
 /* Start-up code that must run before the page draws. Kept out of index.html because Discord's Activity frame
    forbids inline scripts (its CSP allows only 'self' and its own nonce), which silently turned off every inline
    script there, including the one that loads discord/boot.js. */
