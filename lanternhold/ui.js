@@ -1,4 +1,4 @@
-/* lh-build 202701010829 */
+/* lh-build 202701010848 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2359,7 +2359,7 @@
       $('fsum').innerHTML = nw ? 'Formation tips: <b>' + nw + (nw === 1 ? ' warning' : ' warnings') + '</b>' : 'Formation tips: looking good';
       $('fnotes').innerHTML = fns.map(n => '<li class="' + (n.warn ? 'warn' : 'ok') + '">' + esc(n.text) + '</li>').join('') + '<li class="fhint">Healers heal less the farther they stand from who they heal. Some monsters ambush from behind and hit the rear first; a tank at the back guards it.</li>';
     }
-    paintHp();
+    paintPartyAuto(); paintHp();
     const bench = S.unlocked.filter(x => !S.party.includes(x));
     const nComp = L.companions(S).length, cap = L.rosterCap(S), slots = L.jobSlots(S), usedJobs = Object.keys(S.jobs || {}).filter(k => L.jobFree(S, S.jobs[k])).length;
     const nextSlot = L.JOB_SLOT_LV.find(x => x > L.heroLv(S));
@@ -2393,6 +2393,23 @@
     }).join('');
     if (!bench.length) benchHtml = jobsHtml + '<p class="note">No one is at the fire. Companions who rest here can take a job that helps the whole party.</p>';
     if ($('bench').dataset.h !== benchHtml) { $('bench').innerHTML = benchHtml; $('bench').dataset.h = benchHtml; }
+  }
+  // v212 (John): one switch beside Tools for everyone's Auto button. It reads on only when the whole party is on, and
+  // half way when some are. Borrowed heroes can't be trained; companions at camp keep their own setting.
+  const autoIds = () => S.party.filter(id => id && S.unlocked.includes(id) && !L.isGuest(S, id));
+  function paintPartyAuto() {
+    const ids = autoIds(), n = L.passOn(S) ? ids.filter(id => (S.autoTrain || {})[id]).length : 0, all = n > 0 && n === ids.length, b = $('pauto');
+    const k = [all, n, ids.length, L.passOn(S)].join(); if (b.dataset.k === k) return; b.dataset.k = k;
+    b.classList.toggle('locked', !L.passOn(S)); b.classList.toggle('some', n > 0 && !all); b.querySelector('.sw').classList.toggle('on', all);
+    b.setAttribute('aria-checked', all);
+    b.title = 'Auto-train for the whole party: they train whenever you have the gold.' + (L.passOn(S) ? '' : ' Comes with Lanternholder.');
+  }
+  function togglePartyAuto() {
+    if (!L.passOn(S)) { openPass(); return; }
+    const ids = autoIds(), on = !ids.every(id => (S.autoTrain || {})[id]);
+    S.autoTrain = S.autoTrain || {}; ids.forEach(id => { if (on) S.autoTrain[id] = true; else delete S.autoTrain[id]; });
+    save(); sfx.buy(); updateSeats(true);
+    if (on) toast('refresh', 'Auto-train on', 'Your whole party will train whenever you have the gold.', '');
   }
   const partyClick = e => {
     const pf = e.target.closest('[data-prof]'); if (pf) { profileModal(pf.dataset.prof); return; }
@@ -6536,6 +6553,8 @@
     takeTokens(j, j.name);
     if (mine !== sub) toast('user', 'Signed in with Discord', 'Welcome, ' + esc(j.name || 'adventurer') + '. Your progress syncs to your account.', 'feat');
     reconcile();
+    // Anything bought in Discord since last time (or while the game was closed) lands now.
+    setTimeout(() => dcClaim(false), 4000);
   }
   function dcWelcome() {
     $('modal').dataset.lock = '1';
@@ -7071,7 +7090,7 @@
   const b64u = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const rnd = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
   async function wixGo(body, tok) {
-    if (DC) { toast('lock', 'Not in Discord yet', 'Sigil packs and the membership are not sold in the Discord version yet.', 'warn'); return; }
+    if (DC) { toast('lock', 'Use the Discord buttons', 'Inside Discord, packs and the membership are bought through Discord in the shop.', 'warn'); return; }
     if (!tok) tok = (await wixPost('/oauth2/token', { clientId: WIX_APP, grantType: 'anonymous' })).access_token;
     const r = await wixPost('/redirect-session/v1/redirect-session', body, tok);
     save(); if (signedIn()) await Promise.race([pushCloud(true), new Promise(ok => setTimeout(ok, 3000))]);
@@ -7096,9 +7115,50 @@
   }
   async function buyPack(id) {
     shopTrack('checkout', (PACKS.find(p => p[0] === id) || [0, id === SUB_PLAN ? 'member' : id === STARTER_PLAN ? 'starter' : id.slice(0, 8)])[1]);
+    if (DC) return dcBuy(id);
     const tok = await wixToken();
     if (!tok) return storeIntro(id);
     await wixGo({ paidPlansCheckout: { planId: id }, callbacks: { postFlowUrl: homeUrl() + '?store=back', thankYouPageUrl: homeUrl() + '?store=paid' } }, tok);
+  }
+  // ---------- Discord store (Premium Apps) ----------
+  // Inside Discord the same packs, Starter pack and membership are sold through Discord at the same prices (Discord's
+  // rules for apps that sell elsewhere; John chose this 1 Jan 2027). The SKUs in the developer portal are named like
+  // the website's: "500 Sigils" ... "6500 Sigils", "Starter pack", "Lanternholder". Discord takes the payment;
+  // POST /discord/claim (infra/lambda/dcstore.js) checks with Discord what this player owns and credits each purchase once.
+  // Discord lets Activities start a purchase on desktop and web only, so phones get a note instead.
+  const dcSkuName = id => id === STARTER_PLAN ? 'starter pack' : id === SUB_PLAN ? 'lanternholder' : ((PACKS.find(p => p[0] === id) || [])[1] || 0) + ' sigils';
+  let dcSkus = null;
+  async function dcSkuFor(id) {
+    if (!dcSkus) { await DC.ready; dcSkus = (await DC.sdk.commands.getSkus()).skus || []; }
+    const want = dcSkuName(id);
+    return dcSkus.find(k => String(k.name || '').trim().toLowerCase().replace(/,/g, '') === want) || null;
+  }
+  const dcPhone = () => DC && DC.sdk && DC.sdk.platform === 'mobile';
+  async function dcBuy(id) {
+    if (dcPhone()) { toast('lock', 'Buy on a computer', 'Discord lets games sell only in the desktop app and on discord.com. Anything you buy there lands on this hero on every device.', 'warn'); return; }
+    if (!dcTok) { toast('lock', 'Discord sign-in did not finish', 'Close and reopen Lanternhold, then try again.', 'warn'); return; }
+    let k; try { k = await dcSkuFor(id); } catch (e) { k = null; }
+    if (!k) { toast('lock', 'Not on sale in Discord yet', 'This one is not set up in Discord yet. It is still sold on the website.', 'warn'); return; }
+    let r; try { r = await DC.sdk.commands.startPurchase({ sku_id: k.id }); } catch (e) { r = null; }
+    // Whatever Discord answered (bought, closed, failed), ask the server what really went through.
+    await dcClaim(!!(r && r.length));
+  }
+  let dcClaimBusy = false;
+  async function dcClaim(loud) {
+    if (!DC || !dcTok || dcClaimBusy || !CL || !signedIn()) return;
+    dcClaimBusy = true;
+    try {
+      const r = await papi('POST', '/discord/claim', { token: dcTok, shout: !!S.settings.shout });
+      if (prof) { prof.bal = r.bal; if (r.bonus) prof.fp = true; if (r.starter && r.added) prof.own = Array.from(new Set((prof.own || []).concat(['f.plain', 'k.scout']))); }
+      if ((r.sub || 0) !== (S.sub || 0)) {
+        const fresh = r.sub > Date.now() && !(S.sub > Date.now());
+        S.sub = r.sub || 0; if (prof) prof.sub = S.sub; save(); updatePanel(true); updateSeats(true);
+        if (fresh) { sfx.buy(); toast('star', 'Welcome, Lanternholder', 'Auto-train, 10 extra bag slots, 4 more hours away, auto-claim and 4 gear loadouts are on for as long as your membership is active. Thank you!', 'feat'); }
+      }
+      if (r.added) { shopTrack('credit', r.added); sfx.buy(); toast('star', '+' + r.added.toLocaleString() + ' ' + TOKEN, (r.bonus ? 'That includes your first-purchase bonus of +' + r.bonus.toLocaleString() + '. ' : '') + 'Your Discord purchase is in your wallet.', 'feat'); if (document.querySelector('#gs-x')) getSigils(); }
+      else if (loud) toast('star', 'Purchase on its way', 'Discord can take a minute to confirm. It lands on this hero by itself; reopen the shop to check.', '');
+    } catch (e) { if (loud) toast('lock', 'Could not check your purchase', e.code === 'token' ? 'Close and reopen Lanternhold, then open the shop again.' : 'It is safe with Discord. Open the shop again in a minute.', 'warn'); }
+    finally { dcClaimBusy = false; }
   }
   let storeBusy = false;
   async function storeSync(loud) {
@@ -7183,17 +7243,17 @@
       '<li><b>Auto-claim</b><span>Finished bounties and daily quests claim themselves.</span></li>' +
       '<li><b>' + L.LOADOUT_PASS + ' gear loadouts</b><span>Save and swap whole-party gear sets in one tap (1 without).</span></li></ul>' +
       (member ? '<p class="passstate">You are a Lanternholder member. It renews on <b>' + subDate() + '</b>.</p>' : left ? '<p class="passstate">Lanternholder is on for <b>' + left + '</b>.</p>' : '') +
-      '<div class="lhways"><div class="lhway"><small>With ' + TOKEN + '</small><b>' + sigil + L.PASS_COST + '</b><span>30 days. Nothing renews. Buy again to add 30 more.</span><button class="btn" id="gs-pass2"' + (member ? ' disabled' : '') + '>' + (left && !member ? 'Add 30 days' : 'Use ' + L.PASS_COST + ' ' + TOKEN) + '</button></div>' + (DC ? '</div></div>' :
-        '<div class="lhway"><small>Monthly membership</small><b>' + SUB_PRICE + '<i>/month</i></b><span>Renews every month until you cancel in your Born 2 Game account.</span>' +
-        (member ? '<a class="btn ghost" href="' + SUB_MANAGE + '" target="_blank" rel="noopener">Manage or cancel</a>' : '<button class="btn ghost" id="gs-sub">Subscribe</button>') + '</div></div></div>') +
-      // 3. buying Sigils (not inside Discord for now: Discord's rules want paid items sold through Discord too, at the same price)
-      (DC ? '<p class="note small">Packs of ' + TOKEN + ' and the monthly membership are not sold in the Discord version yet.</p>' :
-      '<div class="shopsec"><h3>Buy ' + TOKEN + ' <span class="tag once">One-time</span></h3><p class="shopsub">Pay once. Nothing renews. Every pack also lights a <b>Lantern Surge</b> for everyone: +25% gold and XP, 30 minutes per 500 ' + TOKEN + '.</p></div>' +
+      '<div class="lhways"><div class="lhway"><small>With ' + TOKEN + '</small><b>' + sigil + L.PASS_COST + '</b><span>30 days. Nothing renews. Buy again to add 30 more.</span><button class="btn" id="gs-pass2"' + (member ? ' disabled' : '') + '>' + (left && !member ? 'Add 30 days' : 'Use ' + L.PASS_COST + ' ' + TOKEN) + '</button></div>' + (
+        '<div class="lhway"><small>Monthly membership</small><b>' + SUB_PRICE + '<i>/month</i></b><span>Renews every month until you cancel ' + (DC ? 'in Discord' : 'in your Born 2 Game account') + '.</span>' +
+        (member ? (DC ? '<span class="note small">Manage it in Discord: User Settings, Subscriptions. Bought on the website? <a href="' + SUB_MANAGE + '" target="_blank" rel="noopener">Manage it there</a>.</span>' : '<a class="btn ghost" href="' + SUB_MANAGE + '" target="_blank" rel="noopener">Manage or cancel</a>') : '<button class="btn ghost" id="gs-sub">Subscribe</button>') + '</div></div></div>') +
+      // 3. buying Sigils (inside Discord: the same packs through Discord, see dcBuy)
+      ('<div class="shopsec"><h3>Buy ' + TOKEN + ' <span class="tag once">One-time</span></h3><p class="shopsub">Pay once. Nothing renews. Every pack also lights a <b>Lantern Surge</b> for everyone: +25% gold and XP, 30 minutes per 500 ' + TOKEN + '.</p></div>' +
       (prof && !prof.fp ? '<p class="fpnote">' + sigil + '<span><b>First pack bonus:</b> your first pack ever comes with 50% more ' + TOKEN + ', once.</span></p>' : '') +
       (STARTER_PLAN && signedIn() && prof && !(prof.own || []).includes('k.scout') ? '<button class="pack starter" data-pack="' + STARTER_PLAN + '">' + sigil + '<b>Starter pack</b><small>300 ' + TOKEN + ' + Lantern Scout outfit + 7 days of Lanternholder</small><em>Once per account</em><span>' + STARTER_PRICE + '</span></button>' : '') +
       '<div class="packs">' + tiles + '</div>' +
       (signedIn() ? '<label class="chk shoutchk"><input type="checkbox" id="gs-shout"' + (S.settings.shout ? ' checked' : '') + '><span>Show my hero’s name with the Lantern Surge my pack lights</span></label>' : '') +
       (!signedIn() ? '<p class="note">Sign in to the game first so we know which hero gets the ' + TOKEN + '.</p>' :
+        DC ? (dcPhone() ? '<p class="note">Discord sells these only in its desktop app and on discord.com. Anything you buy there lands on this hero everywhere.</p>' : '') :
         linked ? '<div class="storelink"><span>Store account: <b>' + esc(w.n || 'linked') + '</b></span><button class="btn small ghost" id="gs-sync">Check for purchases</button><button class="btn small ghost" id="gs-out">Unlink</button></div>' :
         '<div class="storelink"><span>Packs and memberships are sold in the Born 2 Game store. Sign in there once and every purchase lands on this hero.</span><button class="btn small" id="gs-in">Sign in with Born 2 Game</button></div>')) +
       // 4. Mercy Corps: real donations to Extra Life, paid on Extra Life's own page
@@ -7201,7 +7261,7 @@
       '<p class="shopsub">Donate to our Extra Life team for Children’s Miracle Network Hospitals. Gifts also light Mercy’s Blessing for every hero' + (warTag() ? ' and credit your alliance (' + esc(warTag()) + ')' : '') + '.</p>' +
       '<div class="row left"><button class="btn" id="gs-give1">Give $1</button><button class="btn ghost" id="gs-giveo">Other amount</button></div>' +
       '<p class="note small">Opens Extra Life’s secure page. The money goes straight to the charity, never to the game, and you get the receipt.</p></div>' +
-      '<p class="note small">' + (DC ? '' : 'Payment is handled by the Born 2 Game store at born2gamellc.com. ') + 'Every account starts with 100 ' + TOKEN + ', and the team hands more out at Grand War events.</p>' +
+      '<p class="note small">' + (DC ? 'Inside Discord, Discord handles the payment. ' : 'Payment is handled by the Born 2 Game store at born2gamellc.com. ') + 'Every account starts with 100 ' + TOKEN + ', and the team hands more out at Grand War events.</p>' +
       '<div class="row"><button class="btn ghost" id="gs-ok">Back</button></div>', md => {
         md.querySelector('#gs-x').onclick = closeModal; md.querySelector('#gs-ok').onclick = () => back();
         const go = async (b, f) => { b.disabled = true; try { await f(); } catch (e) { b.disabled = false; toast('lock', 'Could not reach the store', 'Check your connection and try again.', 'warn'); } };
@@ -7225,6 +7285,7 @@
         const o = md.querySelector('#gs-out'); if (o) o.onclick = () => { wixPut(null); toast('user', 'Store account unlinked', 'This device no longer checks it for purchases.', ''); getSigils(back); };
       });
     if (signedIn() && !prof && CL) loadProfile().then(() => { if (prof && document.querySelector('#gs-x')) getSigils(back); }).catch(() => {});
+    if (DC && !getSigils.dcChecked) { getSigils.dcChecked = 1; dcClaim(false); }
   }
   if (!DC) setTimeout(() => { storeReturn().then(done => { if (!done) storeSync(false); }); }, 1500);
   async function linkCommander(n) {
@@ -7364,7 +7425,7 @@
     if (CL && signedIn() && !prof) await loadProfile();
     const left = passLeft(), trial = left && !(S.pass > Date.now()), can = prof && prof.bal >= L.PASS_COST;
     modal('<div class="maphead"><div><h2>Lanternholder</h2><small>Premium convenience. Never power.</small></div><button class="iconbtn" id="lp-x" aria-label="Close">&times;</button></div>' +
-      '<ul class="passfx"><li><b>Auto-train</b><span>The Auto button under each Train button: characters train themselves whenever you have the gold.</span></li>' +
+      '<ul class="passfx"><li><b>Auto-train</b><span>The Auto button under each Train button, or one switch for the whole party: characters train themselves whenever you have the gold.</span></li>' +
       '<li><b>+' + L.PASS_BAG + ' bag slots</b><span>More room for loot between trips to the forge.</span></li>' +
       '<li><b>+' + L.PASS_OFFLINE / 3600 + ' hours away</b><span>Your party keeps earning offline for longer.</span></li>' +
       '<li><b>Auto-claim</b><span>Finished bounties and daily quests claim themselves.</span></li>' +
@@ -10167,7 +10228,7 @@
         '<b>Adventure</b>: bring them into the party with <b>Bring</b>. Party members gain power as they fight and can be trained anywhere.',
         '<b>Train with gold</b>: each companion at the fire has a <b>Train</b> button under Party, At camp. It works at the main camp on floor 1.',
         '<b>Drill</b>: put <b>Marshal Greaves</b> on the Quartermaster job. Up to 3 idle companions (no camp job) each gain 1 power level an hour, up to half your strongest fighter\'s power level, even while you are away.',
-        '<b>Auto-train</b> (Lanternholder pass) only spends gold on party members. A companion at the fire keeps its Auto setting and starts again when it rejoins the party.']],
+        '<b>Auto-train</b> (Lanternholder pass) only spends gold on party members. The switch beside <b>Tools</b> turns it on or off for the whole party. A companion at the fire keeps its Auto setting and starts again when it rejoins the party.']],
       ['Camp jobs', 'i:hammer', 'Opens at hero level ' + L.JOB_SLOT_LV[0] + ' with one job slot; one more slot at hero levels ' + L.JOB_SLOT_LV.slice(1).join(', ') + '.', [
         '<b>Forager</b>: gear drops. <b>Runesmith</b>: damage. <b>Herbalist</b>: healing.',
         '<b>Armorer</b>: health. <b>Prospector</b>: gold. <b>Lamplighter</b>: lantern oil. <b>Quartermaster</b>: lower NPC wages, and a hire on this job draws no wage.',
@@ -10555,6 +10616,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 212, date: 'January 2027', title: 'Buy in Discord, and one Auto-train switch', items: [
+      'Playing inside Discord? Sigil packs, the Starter pack and the Lanternholder membership are now sold there too, at the same prices as the website.',
+      'Auto-train (Lanternholder) has a switch beside Tools on the Party page that turns it on or off for the whole party.',
+      'Discord takes the payment. Buying works in Discord on a computer and on discord.com, and what you buy lands on your hero everywhere.',
+    ] },
     { v: 211, date: 'January 2027', title: 'The Daily Delve, the Siege and the end of Season 1', items: [
       'New in Town from hero level ' + L.unlockOf('delve').lv + ': the Daily Delve. One short run a day with a borrowed hero, the same for every player.',
       'Every room pays gold and Dust, the best scores are on the day’s board, and there are three new titles.',
@@ -13007,6 +13073,7 @@
   // Party page: heroes are one line each; the arrow (or the row) opens the details. The rest sits behind Tools.
   document.addEventListener('click', e => {
     const pv = e.target.closest('[data-pv]'); if (pv) { switchTab(pv.dataset.pv); return; }
+    if (e.target.closest('#pauto')) { togglePartyAuto(); return; }
     if (e.target.closest('#ptools')) { partyTools(!$('tab-party').classList.contains('tools')); return; }
     const gf = e.target.closest('[data-gfold]'); if (gf) { const c = 'g' + gf.dataset.gfold; $('tab-gear').classList.toggle(c); updateGear(true); return; }
   });
@@ -13015,7 +13082,7 @@
     if (!row || (!so && e.target.closest('button,a,[data-prof],[data-tip]'))) return;
     seatOpen = seatOpen === row.dataset.sid ? null : row.dataset.sid; updateSeats(true);
   });
-  function paintPartySeg() { const c = S.unlocked.filter(x => !S.party.includes(x)).length; document.querySelectorAll('.partyseg').forEach(s => { const h = '<button data-pv="party" class="' + (tab === 'party' ? 'on' : '') + '">In the party <em>' + S.party.filter(Boolean).length + '</em></button><button data-pv="camp" class="' + (tab === 'camp' ? 'on' : '') + '">At camp <em>' + c + '</em></button>'; if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } }); }
+  function paintPartySeg() { const c = S.unlocked.filter(x => !S.party.includes(x)).length; document.querySelectorAll('.partyseg').forEach(s => { const h = '<button data-pv="party" class="' + (tab === 'party' ? 'on' : '') + '"><i>In the </i><span>party</span> <em>' + S.party.filter(Boolean).length + '</em></button><button data-pv="camp" class="' + (tab === 'camp' ? 'on' : '') + '"><i>At </i><span>camp</span> <em>' + c + '</em></button>'; if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } }); }
   setInterval(paintPartySeg, 1000); paintPartySeg();
 
   // Town (v209, John picked "the inked map"): one map of the Hold. Every place on it is a button, and so are Market, Guild,
