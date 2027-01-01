@@ -1,4 +1,4 @@
-/* lh-build 202701010610 */
+/* lh-build 202701010654 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -4014,3 +4014,5 @@ body.atench .roomglow{display:none}
 .cupstrip.dvstrip{margin:0 0 11px;min-height:50px}.cupstrip.dvstrip svg{width:28px;height:28px;flex:none;color:#f0b452}
 @media (max-width:560px){.dvscene.whoscene{height:172px}.dvfinds{grid-template-columns:1fr}.dva.find{flex-direction:row;text-align:left;min-height:58px;padding:8px 12px}.dva.find svg{width:24px;height:24px}.dva{padding:7px 9px}.dvacts .dva:not(.main){grid-column:1/-1;min-height:50px}.dvtw small{font-size:12px}.dvnext li{padding:5px 6px;gap:5px}.dvnext b{font-size:13px}.dvnext svg{width:17px;height:17px}.dvtop{display:block;margin:0 0 7px}.dvtw{text-align:left;margin-top:5px;display:block}.dvtw b{display:inline;font-size:12.5px;margin-right:5px}.dvtw small{display:inline}.running .dvscene.whoscene{height:116px;margin-bottom:5px}.running .dvscene canvas{width:235px;height:116px}.dvsheet .dvtop{margin:-10px 0 6px}.dvnext>small{display:none}.dvnext li.now{flex:1}.dvbars p{min-height:20px;margin-top:3px}.dvnext{margin-top:4px}.dvnext li{min-height:40px}.dvlog{margin:3px 0;min-height:18px;font-size:13px}.dvacts{margin-top:8px}.dvacts{gap:6px}.dva.main{min-height:46px}.dvacts .dva:not(.main){min-height:44px;padding:5px 9px}.dva.main small{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.dvfloat b{animation-duration:.9s;animation-name:dvfade}.dvscene.in canvas{animation:none}}@keyframes dvfade{0%,80%{opacity:1}to{opacity:0}}
+/* v211: the strips above the town map (Siege, Delve, raids) sit closer on a phone, so the map stays on the first screen */
+@media(max-width:560px){.sgstrip,.cupstrip.dvstrip{margin:0 0 6px;min-height:44px;padding-top:5px;padding-bottom:5px}.cupstrip.dvstrip svg{width:22px;height:22px}.cupstrip.dvstrip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgstrip~.raidbar,.dvstrip~.raidbar{margin-top:6px;padding:5px 10px}.raidbar.hit b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}

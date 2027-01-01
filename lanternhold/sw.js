@@ -6,6 +6,7 @@ const TEXT = {
   egg: n => n > 1 ? [n + ' eggs are ready to hatch', 'They are warm and wobbling in the Hatchery.'] : ['Your egg is ready to hatch', 'It is warm and wobbling in the Hatchery.'],
   away: () => ['Your party has stopped to rest', 'They have earned all they can while you are away. Come and collect.'],
   boss: () => ['The world boss is here', 'Every hero fights it together this weekend.'],
+  siege: () => ['The Siege of the Hold has begun', 'Three gates need defenders. Every player can help.'],
   cup: () => ['Marlow’s Cup has begun', 'A week of fishing by hand. Your best five fish count.'],
   fest: () => ['A festival has begun', 'Its quest line is at the top of the Guild tab.'],
   test: () => ['Alerts are on', 'This is how Lanternhold will reach you.'],

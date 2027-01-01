@@ -1,4 +1,4 @@
-/* lh-build 202701010610 */
+/* lh-build 202701010654 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6001,10 +6001,10 @@
   function awayRelease(c) { if (!c.hold) return; c.hold = false; events.push(...c.ev.splice(0)); }
   const awayEv = e => e.type === 'raid' || e.type === 'mended' || isFishEv(e);
   // Most useful first: things that run out or are broken, then rewards, then ways to get stronger.
-  const AWAY_ORDER = ['goblin', 'raid', 'exp', 'cupwon', 'eggs', 'quests', 'stats', 'gear', 'held', 'kindling', 'forge', 'boss', 'forder', 'fish', 'mail', 'fest', 'cup', 'xmas'];
+  const AWAY_ORDER = ['siege', 'goblin', 'raid', 'exp', 'cupwon', 'eggs', 'quests', 'delve', 'stats', 'gear', 'held', 'kindling', 'forge', 'boss', 'forder', 'fish', 'mail', 'fest', 'cup', 'xmas'];
   function awayRows() {
     let all = []; try { all = todoRows(true); } catch (e) {}
-    const at = x => AWAY_ORDER.indexOf(x.k), rows = all.filter(x => at(x) >= 0 && !x.m && (x.n || x.k === 'gear')).sort((a, b) => at(a) - at(b));
+    const at = x => AWAY_ORDER.indexOf(x.k), rows = all.filter(x => at(x) >= 0 && !x.m && (x.n || x.k === 'gear' || (x.k === 'siege' && sgState().live && !sgState().fresh && !sg.none))).sort((a, b) => at(a) - at(b));
     if (!rows.length) { // nothing waits: say what to do anyway
       const e = L.canUse(S, 'exp') && S.mode === 'multi' ? L.expState(S) : null, n = nextStep();
       if (n) rows.push({ t: n.t, s: 'Your party gets stronger', b: 'Go', go: n.go });
@@ -6629,7 +6629,7 @@
         const go = m.querySelector('#ins-go'); if (go) go.onclick = async () => { const p = bip; bip = null; closeModal(); try { await p.prompt(); } catch (e) {} };
       });
   }
-  const AL_KINDS = [['exp', 'Expeditions', 'A team is back at the Guild Hall'], ['egg', 'Eggs', 'An egg in a nest is ready to hatch'], ['away', 'Time away', 'Your party has earned all it can without you'], ['ev', 'Events', 'The world boss, Marlow’s Cup and festivals begin']];
+  const AL_KINDS = [['exp', 'Expeditions', 'A team is back at the Guild Hall'], ['egg', 'Eggs', 'An egg in a nest is ready to hatch'], ['away', 'Time away', 'Your party has earned all it can without you'], ['ev', 'Events', 'The world boss, the Siege, Marlow’s Cup and festivals begin']];
   const AL_MAX = 12, AL_NIGHT = 22, AL_MORN = 8, AL_AHEAD = 7.5 * 864e5;
   const AL = { key: '', sub: null, last: null, lastAway: 0, busy: false };
   const alSet = () => (S.settings && S.settings.al) || {};
@@ -6645,7 +6645,8 @@
     if (c.egg !== 0) ((S.pets && S.pets.nest) || []).forEach(e => add('egg', e.done));
     if (c.away !== 0) add('away', now + L.offlineWindow(S) * 1000);
     if (c.ev !== 0) {
-      if (L.canUse(S, 'boss')) { const w = L.wbWindow(now); add('boss', w.start > now ? w.start : w.start + 7 * 864e5); }
+      const g = L.canUse(S, 'siege') ? L.sgWin(now) : 0, sg = g && (g.start > now ? g.start : g.next); add('siege', sg);
+      if (L.canUse(S, 'boss')) { const w = L.wbWindow(now), t = w.start > now ? w.start : w.start + 7 * 864e5; if (t !== sg) add('boss', t); } // a Siege weekend has a world boss too: one alert is enough
       if (L.fishOpen(S)) { const q = L.cupAt(now); add('cup', q.start); }
       const f = L.FESTIVALS.find(x => x.from > now); if (f) add('fest', f.from);
     }
@@ -6728,7 +6729,7 @@
   }
   // Tapping an alert opens the right place, once the save is in and nothing else is on screen.
   function alGo(k) {
-    const go = { exp: () => { switchTab('guild'); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 200); }, egg: () => openHatchery(), boss: () => openBoss(), cup: () => openFishing('cup'), fest: () => switchTab('guild') }[k];
+    const go = { exp: () => { switchTab('guild'); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 200); }, egg: () => openHatchery(), boss: () => openBoss(), siege: () => openSiege(), cup: () => openFishing('cup'), fest: () => switchTab('guild') }[k];
     if (!go) return; let n = 0;
     const t = setInterval(() => { if (++n > 120 || dormant) { clearInterval(t); return; } if (!S.hero || document.hidden || !$('modal').hidden || (CL && signedIn() && !cloudReady)) return; clearInterval(t); go(); }, 500);
   }
@@ -6818,7 +6819,7 @@
   function seasonGift() {
     if (S.s1Gift || !prof || !prof.own || !S.hero) return;
     const got = ['t', 'f', 'e'].filter(k => prof.own.includes(k + '.first1')); if (!got.length) return;
-    if (!$('modal').hidden || sceneOpen || tutBusy()) { setTimeout(seasonGift, 5000); return; }
+    if (!$('modal').hidden || sceneOpen || tutBusy() || awayPage || (awayCap && awayCap.hold) || (S.notesShown || 0) < NOTES_V) { setTimeout(seasonGift, 5000); return; } // after the welcome back page and the patch notes
     S.s1Gift = Date.now(); save();
     const top = got.includes('t'), fr = got.includes('f');
     modal('<div class="center dawnwin s1win"><div class="dawnsun">' + emblem('first1') + '</div><small>Season 1 is over</small><h2>' + (top ? 'You won a Season 1 board' : fr ? 'You placed in Season 1' : 'You were there for Season 1') + '</h2><p>' +

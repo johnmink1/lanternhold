@@ -14,7 +14,7 @@
 // ahead, so someone who stops playing gets a few alerts and then silence.
 const D = require('@aws-sdk/client-dynamodb'), crypto = require('crypto'), https = require('https');
 const db = new D.DynamoDBClient({}), T = process.env.TRADE;
-const KINDS = ['exp', 'egg', 'away', 'boss', 'cup', 'fest'], DAY = 864e5, AHEAD = 8 * DAY, MAX_AT = 12, MAX_DEV = 5, LATE = 2 * 36e5;
+const KINDS = ['exp', 'egg', 'away', 'boss', 'siege', 'cup', 'fest'], DAY = 864e5, AHEAD = 8 * DAY, MAX_AT = 12, MAX_DEV = 5, LATE = 2 * 36e5;
 // Alerts only ever go to the browser makers' own push services, so a made-up address can't point this server elsewhere.
 const HOST = /^(fcm\.googleapis\.com|(.+\.)?push\.services\.mozilla\.com|.+\.notify\.windows\.com|(.+\.)?push\.apple\.com)$/;
 const res = (c, b) => ({ statusCode: c, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
