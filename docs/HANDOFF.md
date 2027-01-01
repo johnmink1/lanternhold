@@ -6,6 +6,12 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v211 (not shipped yet): players can name their gear loadouts (Kyvia asked, John passed it on 1 Jan 2027)
+
+- Tap a saved loadout's name (Gear tab) to rename it: `nameLoadout` in core.js, `s.loadouts[i].n`, at most `LOADOUT_NAME_MAX` 20, tags stripped, empty goes back to "Set 1". Save over it keeps the name. Only the player sees it, so there is no word filter and no server step.
+- Loadouts, names included, still end with a Riftfall, like the gear in them.
+- Test: `tests/ui/loadout.ui.js`.
+
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.

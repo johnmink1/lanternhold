@@ -3014,19 +3014,30 @@
   const gearOwners = () => { const inCamp = mainCamp(); return S.unlocked.filter(id => { const m = L.memberById(id); return m && !m.guest && (inCamp || S.party.includes(id)); }); };
   let whoRestOpen = false;
   // v138 loadouts row: Wear / Save per set. Sets past the first need Lanternholder (they stay saved if it lapses).
+  const LO_PEN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5l.7-3.2 7.6-7.6a1.2 1.2 0 0 1 1.7 0l.8.8a1.2 1.2 0 0 1 0 1.7l-7.6 7.6z M9.6 3.9l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  // Tap a saved loadout's name to rename it. Only this player sees it.
+  function renameLoadout(i) {
+    const lo = (S.loadouts || [])[i]; if (!lo) return;
+    modal('<div class="center"><h2>Name this loadout</h2><div class="namerow"><input id="lo-name" aria-label="Loadout name" maxlength="' + L.LOADOUT_NAME_MAX + '" value="' + esc(lo.n) + '" placeholder="Set ' + (i + 1) + '" autocomplete="off"></div><p class="note small">Up to ' + L.LOADOUT_NAME_MAX + ' letters. Only you see it.</p><div class="row lo-row"><button type="button" class="btn" id="lo-ok">Save name</button><button type="button" class="btn ghost" id="lo-no">Cancel</button></div></div>', () => {
+      const inp = $('lo-name'), go = () => { if (!L.nameLoadout(S, i, inp.value)) return; save(); closeModal(); updateGear(true); };
+      inp.focus(); inp.select(); $('lo-ok').onclick = go; $('lo-no').onclick = closeModal;
+      inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } };
+    });
+  }
   function paintLoadouts() {
     const el = $('loadouts'); if (!el) return;
     const have = L.loadoutSlots(S), los = S.loadouts || [];
     el.innerHTML = '<span class="lo-h">Loadouts</span>' + Array.from({ length: L.LOADOUT_PASS }, (_, i) => {
       const lo = los[i], open = i < have;
-      if (!open) return '<button class="lo lo-lock" data-lolock="' + i + '" data-tip="More loadouts come with Lanternholder.">' + icon('lock') + '<b>Set ' + (i + 1) + '</b></button>';
-      return '<span class="lo' + (lo ? ' has' : '') + '"><b>' + esc(lo ? lo.n : 'Set ' + (i + 1)) + '</b>' + (lo ? '<button class="btn small" data-lowear="' + i + '">Wear</button>' : '') + '<button class="btn small ghost" data-losave="' + i + '" data-tip="Remember what everyone wears now">Save</button></span>';
+      if (!open) return '<button class="lo lo-lock" data-lolock="' + i + '" data-tip="More loadouts come with Lanternholder.">' + icon('lock') + '<b>' + esc(lo ? lo.n : 'Set ' + (i + 1)) + '</b></button>';
+      return '<span class="lo' + (lo ? ' has' : '') + '">' + (lo ? '<button type="button" class="lo-n" data-loname="' + i + '" data-tip="Rename this loadout" aria-label="Rename ' + esc(lo.n) + '"><b>' + esc(lo.n) + '</b>' + LO_PEN + '</button>' : '<b>Set ' + (i + 1) + '</b>') + (lo ? '<button class="btn small" data-lowear="' + i + '">Wear</button>' : '') + '<button class="btn small ghost" data-losave="' + i + '" data-tip="Remember what everyone wears now">Save</button></span>';
     }).join('');
   }
   document.addEventListener('click', e => {
-    const w = e.target.closest('[data-lowear]'), sv = e.target.closest('[data-losave]'), lk = e.target.closest('[data-lolock]');
+    const w = e.target.closest('[data-lowear]'), sv = e.target.closest('[data-losave]'), lk = e.target.closest('[data-lolock]'), nm = e.target.closest('[data-loname]');
+    if (nm) { renameLoadout(+nm.dataset.loname); return; }
     if (lk) { shopTrack('nudge', 'loadout'); openPass(); return; }
-    if (sv) { const i = +sv.dataset.losave; if (L.saveLoadout(S, i, (S.loadouts && S.loadouts[i] && S.loadouts[i].n) || 'Set ' + (i + 1))) { save(); sfx.buy(); toast('bag', 'Loadout saved', 'Set ' + (i + 1) + ' remembers what everyone wears right now.', ''); updateGear(true); } return; }
+    if (sv) { const i = +sv.dataset.losave, had = (S.loadouts || [])[i]; if (L.saveLoadout(S, i, had && had.n)) { save(); sfx.buy(); toast('bag', 'Loadout saved', S.loadouts[i].n + ' remembers what everyone wears right now.' + (had ? '' : ' Tap its name to rename it.'), ''); updateGear(true); } return; }
     if (w) { if (!campGate()) return; const n = L.wearLoadout(S, +w.dataset.lowear); if (n < 0) return; save(); sfx.buy(); toast('bag', n ? 'Loadout on' : 'Already wearing it', n ? n + ' item' + (n === 1 ? '' : 's') + ' changed. Gear that was sold or scrapped is skipped.' : 'Everyone already wears this set.', ''); updateGear(true); updateSeats(true); updatePanel(true); }
   });
   // Why an empty slot stays empty (John, 30 Nov 2026: "i cant seem to equip npc's in camp"). Gear needs the wearer's
@@ -9744,6 +9755,7 @@
         'Each job has a 3-piece job set from floor 20 once your hero reaches hero level ' + L.unlockOf('jset').lv + ': <b>2 pieces +40%</b>, <b>3 pieces +100%</b>.']],
       ['Gear loadouts', 'i:gear-armor', 'Save what your whole party wears and put it back on in one tap.', [
         'The <b>Loadouts</b> row is in the Gear tab, Equipped view. <b>Save</b> remembers what everyone wears now; <b>Wear</b> puts it all back on, at camp like any gear change.',
+        'Tap a saved loadout’s name to call it what you like, such as Boss set.',
         'Everyone gets ' + L.LOADOUT_FREE + ' loadout. Lanternholder gets ' + L.LOADOUT_PASS + '.']],
       ['Locking items', 'i:lock', 'Tap an item in your pack and choose Lock to protect it.', [
         'Locked items show a small padlock and are skipped by <b>Mass scrap</b>, auto-selling when your pack is full, and the <b>Loot Goblin</b>.',
