@@ -72,7 +72,13 @@ class DynamoDBClient {
     if (c.op === 'query') { const km = (i.KeyConditionExpression || 'pk = :p').match(/^(\w+)\s*=\s*(:\w+)$/), kn = km ? km[1] : 'pk', pk = i.ExpressionAttributeValues[km ? km[2] : ':p'].S; let it = [...t.values()].filter(x => x[kn] && x[kn].S === pk).sort((a, b) => (a.sk || a.s || {}).S < (b.sk || b.s || {}).S ? -1 : 1);
       if (i.ScanIndexForward === false) it.reverse(); if (i.Limit) it = it.slice(0, i.Limit); return { Items: JSON.parse(JSON.stringify(it)), Count: it.length }; }
     if (c.op === 'scan') return { Items: [...t.values()] };
-    if (c.op === 'tx') { for (const x of i.TransactItems) { const [k, v] = Object.entries(x)[0]; await this.send(k === 'Put' ? new E.PutItemCommand(v) : k === 'Delete' ? new E.DeleteItemCommand(v) : new E.UpdateItemCommand(v)); } return {}; }
+    if (c.op === 'tx') {
+      // Like DynamoDB: every condition is checked first; if one fails nothing is written and the reasons come back in order.
+      const why = i.TransactItems.map(x => { const [k, v] = Object.entries(x)[0], tn = tab(v.TableName); let key = v.Key;
+        if (k === 'Put') { key = {}; for (const n of global.__KEYS[v.TableName]) key[n] = v.Item[n]; }
+        return cond(v.ConditionExpression, tn.get(keyOf(v.TableName, key)) || {}, v.ExpressionAttributeValues || {}, v.ExpressionAttributeNames || {}) ? { Code: 'None' } : { Code: 'ConditionalCheckFailed' }; });
+      if (why.some(r => r.Code !== 'None')) { const e = new Error('tx cancelled'); e.name = 'TransactionCanceledException'; e.CancellationReasons = why; throw e; }
+      for (const x of i.TransactItems) { const [k, v] = Object.entries(x)[0]; await this.send(k === 'Put' ? new E.PutItemCommand(v) : k === 'Delete' ? new E.DeleteItemCommand(v) : new E.UpdateItemCommand(v)); } return {}; }
     if (c.op === 'bget') { const out = {}; for (const [tn, q] of Object.entries(i.RequestItems)) out[tn] = q.Keys.map(k => tab(tn).get(keyOf(tn, k))).filter(Boolean).map(x => JSON.parse(JSON.stringify(x))); return { Responses: out }; }
     throw new Error('mock op ' + c.op);
   }

@@ -92,5 +92,6 @@ exports.handler = async (e) => {
   }
   const w = (await db.send(new D.UpdateItemCommand({ TableName: W, Key: { userId: S(cl.sub) }, ReturnValues: 'ALL_NEW',
     UpdateExpression: 'SET bal = if_not_exists(bal, :g), #s = :s', ExpressionAttributeNames: { '#s': 'sub' }, ExpressionAttributeValues: { ':g': N(100), ':s': N(sub) } }))).Attributes;
-  return res(200, { ok: true, name, added: added + bonus, bonus, bal: +w.bal.N, sub });
+  // A Lanternholder membership bought in Discord lives in dsub (dcstore.js); answer whichever runs longer.
+  return res(200, { ok: true, name, added: added + bonus, bonus, bal: +w.bal.N, sub: Math.max(sub, w.dsub ? +w.dsub.N : 0) });
 };

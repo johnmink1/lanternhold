@@ -37,7 +37,11 @@
       authorize: function (o) { calls.push(['authorize', o]); return Promise.resolve({ code: 'mock-code' }); },
       authenticate: function (o) { calls.push(['authenticate', o]); return Promise.resolve({ user: { id: '1', username: 'mock' } }); },
       openExternalLink: function (o) { calls.push(['openExternalLink', o.url]); return Promise.resolve({ opened: true }); },
+      // Store: the test names the SKUs (window.LH_MOCK_SKUS) and what a purchase returns.
+      getSkus: function () { calls.push(['getSkus']); return Promise.resolve({ skus: window.LH_MOCK_SKUS || [] }); },
+      startPurchase: function (o) { calls.push(['startPurchase', o.sku_id]); return Promise.resolve([{ id: 'ent-' + o.sku_id, sku_id: o.sku_id }]); },
     } };
+    DC.sdk.platform = /[?&]mobile\b/.test(location.search) ? 'mobile' : 'desktop';
     DC.ready = Promise.resolve();
   } else {
     var X = window.LHDiscordSDK;
