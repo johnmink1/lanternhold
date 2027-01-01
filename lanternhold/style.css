@@ -1,4 +1,4 @@
-/* lh-build 202701010543 */
+/* lh-build 202701010610 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3945,3 +3945,12 @@ body.atench .roomglow{display:none}
 .tmap.night h3{color:#ffe9b8}.tmap.night .helpq{color:#ffe9b8;border-color:#a08a60;background:#22244a}
 .tmap.night :is(.tplace,.tsign) b{color:#ffe9b8;background:rgba(24,23,48,.78);box-shadow:0 0 4px 2px rgba(24,23,48,.78)}.tmap.night :is(.tplace,.tsign):hover b{background:#3a3560}
 .tmap.night :is(.tplace,.tsign):focus-visible{outline-color:#ffbe55}
+/* share my hero (herocard.js) */
+.pshare{display:inline-flex;align-items:center;gap:7px;margin-top:10px;min-height:40px}.pshare svg{width:17px;height:17px}
+.hcardsheet .hcardacts + .note{margin:10px 0 14px}
+.modal .hcardsheet{max-width:680px}
+.hcardbox{aspect-ratio:1200/630;display:grid;place-items:center;border-radius:6px;overflow:hidden}
+.hcardbox img{display:block;width:100%;height:auto}
+.hcardacts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.hcardacts .btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;text-decoration:none}
+.hcardacts .btn svg{width:20px;height:20px}

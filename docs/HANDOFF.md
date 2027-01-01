@@ -6,6 +6,15 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v211 (not shipped yet): share my hero (John picked it from the "what else are we missing" list, 1 Jan 2027)
+
+- Tap your portrait, then **Share my hero**. `shareHero` in `ui.js` opens the window, `heroCard` picks what goes on it, `lanternhold/herocard.js` (`LHCard.draw`) draws a 1200x630 PNG in the browser. Nothing is uploaded and no server change is needed.
+- It follows the Public profile switches (`myPublic`). Signed in with the profile not loaded, it refuses to draw rather than guess. The pet's own name is never on it. With gear hidden or none worn, three records take its place.
+- Phones get Share (the phone's own app list), computers get Copy picture; both get Save picture and Copy link. Hidden inside Discord's frame.
+- The link is `/?ref=herocard`, counted in Admin under "Where players came from" as "Shared hero card" (new signed-in heroes only, not clicks). People who type the address off the picture count as direct. Baseline 0 on 1 Jan 2027.
+- No reward for sharing, on purpose: most sites ban it.
+- Test: `tests/ui/herocard.ui.js`.
+
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
