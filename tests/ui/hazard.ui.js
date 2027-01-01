@@ -30,7 +30,7 @@ const box = pg => pg.evaluate(() => { const r = document.getElementById('arena')
     // v196: the same room at NP+4 says it burns 50% harder, and the NP+ page says what to bring
     await pg.evaluate(() => { window.LHDebug.S.np = 4; }); await put('burn'); await pg.waitForTimeout(300); await pg.click('#roomchip'); await pg.waitForTimeout(300);
     const n4 = await pg.evaluate(() => document.getElementById('modal').innerText); T.ok(/Burns everyone for 1\.3% of their health/.test(n4), `${size}: NP+4 burns harder (${(n4.match(/Burns[^.]*\.\d*[^.]*/) || [''])[0]})`); await clear(pg);
-    await pg.evaluate(() => { const S = window.LHDebug.S; window.__f = S.maxFloorEver; S.maxFloorEver = 401; document.querySelector('.tabs [data-tab="rekindle"]').click(); }); await pg.waitForTimeout(400); await pg.evaluate(() => { const v = [...document.querySelectorAll('#tab-rekindle button')].find(b => /Rekindle & NP/.test(b.textContent)); if (v) v.click(); }); await pg.waitForTimeout(400);
+    await pg.evaluate(() => { const S = window.LHDebug.S; window.__f = S.maxFloorEver; S.maxFloorEver = 401; document.querySelector('.tabs [data-tab="rekindle"]').click(); }); await pg.waitForTimeout(400); await pg.evaluate(() => { const v = [...document.querySelectorAll('#tab-rekindle button')].find(b => /Rekindle & Riftfall/.test(b.textContent)); if (v) v.click(); }); await pg.waitForTimeout(400);
     await pg.evaluate(() => { for (let e = document.getElementById('npnote'); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }); await pg.waitForTimeout(400);
     const np = await pg.evaluate(() => { const e = document.getElementById('npnote'); e.scrollIntoView({ block: 'center' }); return { on: /Hazard rooms are 35% of floors and hit 50% harder/.test(e.textContent) && e.offsetWidth > 0, wide: document.documentElement.scrollWidth - innerWidth }; });
     T.ok(np.on && np.wide <= 0, `${size}: the NP+ page says rooms are harder`); if (D) await pg.screenshot({ path: `${D}/np4-${size}.png` });
@@ -42,7 +42,7 @@ const box = pg => pg.evaluate(() => { const r = document.getElementById('arena')
     if (D) await pg.screenshot({ path: `${D}/ring-${size}.png` });
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
     const o = await boot(br, url, size, mk); await o.pg.evaluate(() => { const S = window.LHDebug.S; S.seenNotes = S.notesShown = 195; window.LHDebug.save(); }); await o.pg.reload(); await o.pg.waitForTimeout(6000);
-    const n = await o.pg.evaluate(() => document.getElementById('modal').hidden ? '' : document.getElementById('modal').innerText); T.ok(/Hazards and hunger in NP\+4/.test(n), `${size}: What's new opens on an old save`); if (D) await o.pg.screenshot({ path: `${D}/whats-new-${size}.png` }); await o.ctx.close();
+    const n = await o.pg.evaluate(() => document.getElementById('modal').hidden ? '' : document.getElementById('modal').innerText); T.ok(/Hazards and hunger in Riftfall 4/.test(n), `${size}: What's new opens on an old save`); if (D) await o.pg.screenshot({ path: `${D}/whats-new-${size}.png` }); await o.ctx.close();
   }));
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

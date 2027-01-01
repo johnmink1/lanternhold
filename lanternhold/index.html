@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- lh-build 202612310300 -->
+<!-- lh-build 202701010317 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -16,6 +16,7 @@
 <meta property="og:image" content="https://lanternhold.born2gamellc.com/press/img/og-1200x630.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#04070d">
+<script>try{if(localStorage.getItem("lh_dark")==="on")document.documentElement.classList.add("dark")}catch(e){}</script>
 <script>
 /* Lanternhold moved to lanternhold.born2gamellc.com. On the old address, hand this device's progress over in the
    URL hash and go there; the new address restores it before the game starts. Sign-in tokens never travel. */
@@ -60,11 +61,13 @@ for(var i=0;i<M.length&&!r;i++)if(M[i][0].test(h))r=M[i][1];
 if(!r)r=("web-"+h.replace(/[^a-z0-9]+/g,"-")).slice(0,24).replace(/-+$/,"")}
 ls.setItem("lh_ref",r.toLowerCase())})()}catch(e){}</script>
 <script>/* Inside Discord (Activity frame), or localhost with ?discord=mock: load the Discord SDK and the Activity glue (discord/boot.js). */
-if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202612310300"><\/script><script src="discord/boot.js?v=202612310300"><\/script>');</script>
+if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202701010317"><\/script><script src="discord/boot.js?v=202701010317"><\/script>');</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612310300">
+<link rel="stylesheet" href="style.css?v=202701010317">
+<link rel="stylesheet" href="paper.css?v=202701010317">
+<link rel="stylesheet" href="page.css?v=202701010317">
 </head>
 <body>
 <div id="app">
@@ -220,7 +223,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         <div class="bag" id="bag"></div>
       </div>
       <div class="tabbody" id="tab-rekindle" hidden>
-        <div class="seg subseg"><button data-v="stats" class="on">Stats</button><button data-v="tree">Skill tree</button><button data-v="rekindle">Rekindle &amp; NP+</button></div>
+        <div class="seg subseg"><button data-v="stats" class="on">Stats</button><button data-v="tree">Skill tree</button><button data-v="rekindle">Rekindle &amp; Riftfall</button></div>
         <div id="charsheet"></div>
         <div id="skills"></div>
         <div class="rekindle">
@@ -233,17 +236,17 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         </div>
         <div class="rekindle npbox" id="npbox">
           <svg viewBox="0 0 32 32" class="bigflame" aria-hidden="true"><use href="#i-star"/></svg>
-          <h2>New Playthrough <span class="npb" id="nptier" hidden></span><button class="helpq" data-gtopic="end|New Playthrough (NP+)" aria-label="How this works">?</button></h2>
-          <p><span id="nplead">After the Lampmother falls on floor 150, start the whole story again</span> at the next tier, NP+1 up to NP+10. <i class="tipi" data-tip="Everything you earned in play resets: gold, Dust, floors, power and hero levels, stat points, skills, gear except Mythics, Embers, relics, companions, hires and the story. Everything bought with Sigils stays, plus your profile, journal lore, feats and Ember Ring rating. Each tier: monsters get tougher, more so the deeper you go (the Guide has the numbers), gear drops at +10% item level, and you keep +2% damage, health and gold for good.">i</i></p>
+          <h2>Riftfall <span class="npb" id="nptier" hidden></span> <small class="npwas" id="npwas" hidden>was NP+</small><button class="helpq" data-gtopic="end|Riftfall" aria-label="How this works">?</button></h2>
+          <p><span id="nplead">After the Lampmother falls on floor 150, start the whole story again</span> at the next tier, Riftfall 1 up to Riftfall 10. <i class="tipi" data-tip="Everything you earned in play resets: gold, Dust, floors, power and hero levels, stat points, skills, gear except Mythics, Embers, relics, companions, hires and the story. Everything bought with Sigils stays, plus your profile, journal lore, feats, titles, pets, fishing, Hold works, forge recipes, and Ember Ring gear and rating. Each tier: monsters get tougher, more so the deeper you go (the Guide has the numbers), gear drops at +10% item level, and you keep +2% damage, health and gold for good.">i</i></p>
           <div class="gain" id="npgain">+25 Sigils and a new tier badge</div>
           <p class="muted" id="npnote">Beat the floor 150 guardian to open it.</p>
-          <button class="btn big" id="btn-np" disabled>Start New Playthrough</button>
+          <button class="btn big" id="btn-np" disabled>Enter Riftfall 1</button>
           <button class="btn big ghost" id="btn-rejoin" hidden>Rejoin the story at floor 151</button>
         </div>
         <div class="rekindle crystalbox" id="crystalbox" hidden>
           <svg viewBox="0 0 32 32" class="bigflame" aria-hidden="true"><use href="#i-star"/></svg>
           <h2>The Eternal Crystal <span class="npb" id="crystaldepth" hidden></span><button class="helpq" data-gtopic="end|The Eternal Crystal" aria-label="How this works">?</button></h2>
-          <p>Finished the story? Instead of a New Playthrough or a Rekindle, open the Crystal and see how far you can climb. <i class="tipi" data-tip="Floors past the Nyx Heart go on forever, each one harder than the last, with an extra monster trick every 25 crystal floors. Nothing resets. Your best crystal depth goes on the Eternal leaderboard. The Crystal is for glory: it adds no power.">i</i></p>
+          <p>Finished the story? Instead of a Riftfall or a Rekindle, open the Crystal and see how far you can climb. <i class="tipi" data-tip="Floors past the Nyx Heart go on forever, each one harder than the last, with an extra monster trick every 25 crystal floors. Nothing resets. Your best crystal depth goes on the Eternal leaderboard. The Crystal is for glory: it adds no power.">i</i></p>
           <p class="muted" id="crystalnote">Finish the story at the Nyx Heart to open it.</p>
           <button class="btn big" id="btn-crystal" disabled>Open the Crystal</button>
         </div>
@@ -255,10 +258,11 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
         <div id="journal"></div>
       </div>
         <div class="cx" id="cx-war"><div id="warroom"></div></div>
-        <div class="cx" id="cx-board" hidden><div class="seg lbseg" id="lbseg"><button data-lb="deep" class="on">Deepest</button><button data-lb="hc">Hardcore</button><button data-lb="eternal">Eternal</button><button data-lb="embers">Embers</button><button data-lb="hof">Hall of Fame</button></div><div id="boardtop"></div><div id="hoftop" hidden></div></div>
+        <div class="cx" id="cx-board" hidden><div class="seg lbseg" id="lbseg"><button data-lb="deep" class="on">Deepest</button><button data-lb="hc">Hardcore</button><button data-lb="eternal">Eternal</button><button data-lb="embers">Embers</button><button data-lb="fish">Fishing</button><button data-lb="hof">Hall of Fame</button></div><div id="boardtop"></div><div id="hoftop" hidden></div></div>
         <div class="cx" id="cx-road" hidden><div id="roadbox"></div></div>
         <div class="cx" id="cx-relics" hidden>
-        <p class="note">Guardians on floor 10 and below sometimes drop a relic. Relics stay with you forever, and a duplicate raises its level.</p>
+        <p class="note">Guardians on floor 10 and below sometimes drop a relic. A duplicate adds a level, and once a day you can raise one with Dust. A Rekindle keeps your relics and raises. A Riftfall wipes the relics you found and keeps half of your raises.</p>
+        <div class="relbar" id="relraise" hidden></div>
         <div class="relics" id="relics"></div>
       </div>
         <div class="cx" id="cx-titles" hidden><div id="titlebox"></div></div>
@@ -326,7 +330,7 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
     <symbol id="i-discord" viewBox="0 0 24 24"><path d="M8.3 5.2A15 15 0 0 0 4.6 6.4C2.4 9.7 1.8 13 2.1 16.2a15 15 0 0 0 4.6 2.3l1-1.6a9.6 9.6 0 0 1-1.6-.8l.4-.3a10.7 10.7 0 0 0 9 0l.4.3-1.6.8 1 1.6a15 15 0 0 0 4.6-2.3c.4-3.7-.6-7-2.5-9.8a15 15 0 0 0-3.7-1.2l-.5 1a13.7 13.7 0 0 0-4.4 0zM9 14a1.6 1.8 0 1 1 0-3.6A1.6 1.8 0 0 1 9 14zm6 0a1.6 1.8 0 1 1 0-3.6 1.6 1.8 0 0 1 0 3.6z" fill="currentColor"/></symbol>
     <symbol id="i-egg" viewBox="0 0 24 24"><path d="M12 2.5c3.9 0 7 6.2 7 11.2a7 7 0 0 1-14 0c0-5 3.1-11.2 7-11.2z" fill="currentColor"/><path d="M9 8.5c.8-1.6 1.8-2.6 3-2.8" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".55"/></symbol>
     <symbol id="i-fish" viewBox="0 0 24 24"><path d="M2.5 6.5c2 1 3.6 2.6 4.6 4C9.6 7.400 12.300 6 15 6c3.600 0 6 3 7 6-1 3-3.400 6-7 6-2.700 0-5.400-1.400-7.900-4.500-1 1.400-2.600 3-4.600 4 .9-3.700.9-7.300 0-11z" fill="currentColor"/><circle cx="17.200" cy="10.600" r="1.300" fill="#1a120d"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.8l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
 
@@ -335,19 +339,21 @@ if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.
   window.LH_CLOUD = { region: "us-east-1", clientId: "191dppk0cud8d3bdgh3lbmgjr2", api: "https://nyu3u8gc73.execute-api.us-east-1.amazonaws.com" };
 </script>
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<script>window.LH_BUILD = "202612310300";</script>
+<script>window.LH_BUILD = "202701010317";</script>
 <script>window.LH_SUPPORT_URL = "https://buymeacoffee.com/born2gamellc"; /* Buy Me a Coffee page; the button stays hidden while this is empty */</script>
-<script src="music.js?v=202612310300"></script>
-<script src="core.js?v=202612310300"></script>
-<script src="sprites.js?v=202612310300"></script>
-<script src="vector.js?v=202612310300"></script>
-<script src="holdart.js?v=202612310300"></script>
-<script src="fishart.js?v=202612310300"></script>
-<script src="fx.js?v=202612310300"></script>
-<script src="look.js?v=202612310300"></script>
-<script src="rig.js?v=202612310300"></script>
-<script src="beast.js?v=202612310300"></script>
-<script src="ui.js?v=202612310300"></script>
-<script src="intro.js?v=202612310300"></script>
+<script src="music.js?v=202701010317"></script>
+<script src="core.js?v=202701010317"></script>
+<script src="sprites.js?v=202701010317"></script>
+<script src="vector.js?v=202701010317"></script>
+<script src="holdart.js?v=202701010317"></script>
+<script src="townmap.js?v=202701010317"></script>
+<script src="fishart.js?v=202701010317"></script>
+<script src="fx.js?v=202701010317"></script>
+<script src="look.js?v=202701010317"></script>
+<script src="rig.js?v=202701010317"></script>
+<script src="beast.js?v=202701010317"></script>
+<script src="stage.js?v=202701010317"></script>
+<script src="ui.js?v=202701010317"></script>
+<script src="intro.js?v=202701010317"></script>
 </body>
 </html>

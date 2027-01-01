@@ -1,12 +1,104 @@
 # Lanternhold handoff (started 24 Nov 2026, kept current)
 
-This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) shipped 25 Dec 2026; v185 (the Ember Ring overhaul, PR #211) shipped 25 Dec 2026 with infra/deploy/v185/server.sh run first (keep branch `claude/project-thread-chh2ih`, the script pins a commit on it); v186 (safer Rekindle window, Forge store prices per playthrough, PR #216) shipped 27 Dec 2026; v187 (Mythics and boss shards survive a New Playthrough, PR #218) shipped 28 Dec 2026; v188 (hazard rooms, PR #219) shipped 28 Dec 2026; v189 (auras are the Paladin's only) followed the same day; v190 (a simpler Enchanter, PR #221) shipped 29 Dec 2026; v191 (fishing, cooking and pet auras, PR #223) shipped 29 Dec 2026; v193 (building ranks and night raids, PR #227) shipped 29 Dec 2026; v195 (pantry upgrades and auto-eat, PR #232) shipped 30 Dec 2026; v196 (harder hazard rooms and hungry parties from NP+4, PR #224; built as v192, renumbered because v193 and v195 went out first, so there is no v192 or v194) and v197 (forged upgrades take parts) shipped together 30 Dec 2026 (PR #233); v198 (new hit and spell effects, PR #235) shipped 30 Dec 2026; v199 (the Ranger and the Bard, PR #236) and v200 (pet attacks, pet levels and pet gear, PR #238) shipped 31 Dec 2026 UTC; v201 (Paladins, Rangers and Bards for hire, and the Paladin's party aura, PR #239) shipped 31 Dec 2026; v202 (fight motion, light on the walls and fog, PR #241) shipped 31 Dec 2026 UTC; v203 (a tidier Hatchery) and v204 (layered heroes) shipped together 31 Dec 2026 UTC (PR #246); v205 (moving monsters and pets) shipped 31 Dec 2026 UTC; the next free number is v206. Live at https://lanternhold.born2gamellc.com.
+This handoff stands on its own for the new Lanternhold project. v175 went live 23 Dec 2026. v176 (the Christmas Road, PR #192) went live 23 Dec 2026. v177 (Rekindle paths, PR #193) went live 23 Dec 2026. v178 (the lantern look and tidier screens) went live 24 Dec 2026. v179 (the Forge) went live 24 Dec 2026; v180 (the Guide cleanup, pop-up switches and first-hour changes) went live 24 Dec 2026; v181 (Forgebound, the Forge set) shipped 25 Dec 2026 (PR #204); v182 (Rallying Light) shipped 25 Dec 2026 (PR #206); v183 (Titles) shipped 25 Dec 2026 (PR #207), with its server script still to run (use infra/deploy/v184/server.sh, which does both); v184 (player profiles from boards and chat) shipped 25 Dec 2026; v185 (the Ember Ring overhaul, PR #211) shipped 25 Dec 2026 with infra/deploy/v185/server.sh run first (keep branch `claude/project-thread-chh2ih`, the script pins a commit on it); v186 (safer Rekindle window, Forge store prices per playthrough, PR #216) shipped 27 Dec 2026; v187 (Mythics and boss shards survive a New Playthrough, PR #218) shipped 28 Dec 2026; v188 (hazard rooms, PR #219) shipped 28 Dec 2026; v189 (auras are the Paladin's only) followed the same day; v190 (a simpler Enchanter, PR #221) shipped 29 Dec 2026; v191 (fishing, cooking and pet auras, PR #223) shipped 29 Dec 2026; v193 (building ranks and night raids, PR #227) shipped 29 Dec 2026; v195 (pantry upgrades and auto-eat, PR #232) shipped 30 Dec 2026; v196 (harder hazard rooms and hungry parties from NP+4, PR #224; built as v192, renumbered because v193 and v195 went out first, so there is no v192 or v194) and v197 (forged upgrades take parts) shipped together 30 Dec 2026 (PR #233); v198 (new hit and spell effects, PR #235) shipped 30 Dec 2026; v199 (the Ranger and the Bard, PR #236) and v200 (pet attacks, pet levels and pet gear, PR #238) shipped 31 Dec 2026 UTC; v201 (Paladins, Rangers and Bards for hire, and the Paladin's party aura, PR #239) shipped 31 Dec 2026; v202 (fight motion, light on the walls and fog, PR #241) shipped 31 Dec 2026 UTC; v203 (a tidier Hatchery) and v204 (layered heroes) shipped together 31 Dec 2026 UTC (PR #246); v205 (moving monsters and pets) shipped 31 Dec 2026 UTC; the v206 (region rooms and better alliance sets) shipped 31 Dec 2026 UTC (PR #249, bundling #248); v207 (the parchment page, PR #251) shipped 31 Dec 2026; v208 (dark mode, PR #256) shipped 1 Jan 2027 UTC; v209 (the town map, Marlow's Cup with fishing weather, orders and boats, relic raising, the Riftfall name, the chat name window and the Gear Rating Guide card; PR #261, bundling #259, #260, #262, #263 and #264) shipped 1 Jan 2027 UTC on John's "ship it"; next free number is v210. Live at https://lanternhold.born2gamellc.com.
 
 ## Where Lanternhold work happens
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## v206 (31 Dec 2026, HELD for the next bundled update): better alliance sets (Kyvia; John picked "Build it with the trade")
+## Hotfix 1 Jan 2027 UTC: the Hold works building on the map opened the Guild (Kyvia, Discord)
+
+- Once the Map Room was built, an extra button over the Hold works building led to Expeditions, a leftover from the old street. It is gone: building and name both open Hold works. Expeditions are in the Guild.
+- Neighbors on the map shared some tap space (Pip's wagon and Gulp on a computer, Fishmonger and Fishing on a phone). Each button now ends halfway to the next, and names sit on top.
+- `tests/ui/hold.ui.js` taps every building and name on computer and phone and checks they agree.
+
+## v209 (shipped 1 Jan 2027 UTC, PR #261): the window behind a name in chat (John: "put their character there and pet")
+
+- `whoMenu` in ui.js: the player's hero and walking pet stand by a lantern (`whoScene`, drawn with rig.js and beast.js, still pictures if those are off), over View profile, Whisper, Mute and Report. Class comes from the chat message, the rest from `GET /heroes?v=`, kept a minute per player. The name plate keeps its height so no button moves while it loads.
+- **Server**: pets need `infra/lambda/heroes.js` deployed (John's CloudShell). It keeps `ps.pt` = [kind, rarity, growth 0-2], sent by `myShowcase`; the pet's name is never sent, and the Records, party & pet switch hides it. Until then the hero stands alone. Add `'lanternhold-heroes': ('lambda/heroes.js', '4f1aa0ebd34118879ab0daa2f6562f81')` (the v199 code) to `FN` in `infra/deploy/v209/build.py` so one script does it all. Players show a pet once their own game has synced after that.
+- Tests: `tests/ui/profileview.ui.js`, `infra/test/v184.test.js`.
+
+## v209 (shipped 1 Jan 2027 UTC, PR #261; John: "make it an actual map or top down view", then "I like that"): the town map
+
+- The Town tab is one inked map (`lanternhold/townmap.js`, `LHTown.draw(state, tall, night)` returns the drawing as text plus where each place sits). `paintTownPage` in `ui.js` puts a button over every place: Hold places are `.tplace[data-hold]`, tabs (Market, Guild, PvP, Codex, Dashboard) are `.tsign[data-tsign]`.
+- Two layouts: 600x712 on a computer, 390x812 (`tall`) when the panel is under 440 px. Two versions: day on parchment, night in Dark mode and in browsers without parchment.
+- Places that are not open yet are drawn as trees and get no button. Hold works buildings, ranks (gold pennants), renovations, decorations and raid damage all change the drawing.
+- The drawing is made once per state and kept as a flat picture (last three states), because its ink filters are too heavy to leave on the page. A new place: add it to `M` and both position tables in `townmap.js`, then to `at` in `paintTownPage`.
+- `holdart.js` (the old street) now only supplies the small pictures in the Hold works window.
+- Test: `tests/ui/hold.ui.js` (names never touch or leave the map, buttons 44 px or more, every build changes the map).
+- While Marlow's Cup runs, or a Cup prize waits, Fishing wears a red "Cup" seal.
+- The map is client only.
+
+## v209 (shipped 1 Jan 2027 UTC, PR #261): Marlow's Cup and the fishing boards
+
+John: "put in a fishing event once a month for the largest fish & rarity. Or another metric. put in NPC opponents as well if there isn't enough people playing. Have a top 3 for prizing. Also a leaderboard / HOF for fishing." Cooking gets the same later ("lets expand fishing first").
+
+- **When**: the 15th to the 21st of every month, UTC (`CUP_FROM`, `CUP_DAYS`, `cupAt`). First one 15 Jan 2027.
+- **Score**: the best 5 fish landed **by hand** (`cupEnter` in `fishBite`). A fish is worth its rarity (`CUP_BASE` 100/160/260/450/900) times 0.5 to 1 by its size for its own kind. Chosen over raw size, which only the deepest pool could win, and over a single fish, which is one lucky cast. The idle line never enters, so everyone has the same 30 casts a day.
+- **Townsfolk** (`CUP_FOLK`, `cupFolk`): eight anglers, the same for every player, drawn from the month and their name. They fill the table to `CUP_FIELD` 8; the best of them leave first as real players enter. Changing the table or the draw changes past results.
+- **Prizes** (`CUP_PRIZE`): 15 / 10 / 6 Deep Pearls and 60 / 40 / 25 Scales per fishing level; 2 Pearls and 10 Scales per level for anyone else with five fish. Titles Cup Angler (top three) and Champion Angler (win). No Sigils or gold. Collected on the Cup page, once (`cupClaim`), from 65 minutes after the end.
+- Sim, 300 contests alone against the townsfolk, chance of 1st / top three: fishing level 5 with 10 casts a day 1% / 22%; level 10, 30 casts 17% / 73%; level 25, 15 casts 14% / 64%; level 25, 30 casts 36% / 92%; level 60, 30 casts 65% / 99%.
+- **Server**: `infra/deploy/v209/server.sh` (save and hof Lambdas; replaces v193/ranks.sh and v206/server.sh). Needs John's CloudShell, **before 15 Jan**. Without it every player meets only townsfolk, and the boards say "open soon". `fishcup.js` scores entries from the fish, never from a number in the save, and drops impossible ones; an edited save can still claim five real lucky fish. `fishdata.js` is made by `node infra/tools/fishdata.js`: run it after any change to `FISH`, and the test fails if you forget.
+- The Cup entry sits on the hero row (`fs<month>`, `fe<month>`), so past results stay. Admin heroes are left off the boards as always: John sees his own row in his game, other players don't.
+- Boards: Codex > Leaderboard > Fishing (fishing level, heaviest fish, Cup winners) and three Hall of Fame lines. Hardcore has its own.
+- Tests: tests/fishcup.test.js, infra/test/fishcup.test.js, tests/ui/fishcup.ui.js.
+
+### Also in v209: weather at the pools, Marlow's orders and boats (John, 1 Jan 2027, picked both; "lets wrap all this into 209")
+
+- **Weather** (`fishSky`, `FISH_SKY`, `fishStatsAt`): worked out from the clock, the same for every player, nothing saved. Each pool rolls its own every 3 hours: clear 46%, rain 27% (+15% bites), fog 19% (+15% rare luck), storm 8% (+30% size, +10% luck, -5% landing). Day and night run on a 5-hour day, the last 2 hours night (+10% luck), so night moves round the clock. The idle line uses the weather at the time of each bite.
+- **Wild fish** (`w` on a FISH row): two more to a pool, one for the night and one for a weather, 26 in all. They take half the bites of their rarity while it lasts. Not needed to finish a pool; never the daily price; never landed by townsfolk.
+- **Orders** (`fishOrders`, `orderGive`, `s.fish.ord`): three a UTC day and three a week from Monday, only for fish the player can reach. Paid in Scales (3 times cleaning). A daily order is a stamp, a whole week 5 stamps and a Deep Pearl. No gold.
+- **Boats** (`FISH_BOATS`, `s.fish.st`): at 15, 75 and 180 stamps, never spent. Each opens a water (`boat` on a FISH_POOLS row, 8 fish and 2 wild). `FISH_SHORE` is the ten old pools; anything seeded from the pool list must use it, or past Cup results change.
+- **Harder NP+**: from NP+5 fish are 10% harder to land in any weather but clear, 2 points more a tier (`roughWater`). Each boat takes a third off. The tier is Claude's choice.
+- Measured (simulated, 8 players, 90 days, every order filled, 30 casts a day): fishing level 45 to 46, Scales +14%, Deep Pearls 202 to 248 (+23%), boats on day 4, 20 and 48. With 8 casts a day: level 40 to 42, Scales +18%, Pearls 151 to 204. That is the ceiling; orders were always filled. The whole Fish Log is now worth 13% hero XP, was 8%.
+- The Cup odds above were simulated before weather was added.
+- The server script was rebuilt twice, same file: the second knows the 50 new fish (with only the first one live, they are left out of a Cup entry and the heaviest fish board), the third also updates lanternhold-heroes for the walking pet in the chat pop-up. Each runs after any earlier one, so only the newest line matters.
+- Tests: tests/fishsky.test.js, tests/ui/fishsky.ui.js.
+
+## v209 (shipped 1 Jan 2027 UTC, PR #261): raise relics with Dust (John, after Kyvia's "Rekindling is 99% of my power"; he picked "Build it, keep half")
+
+- Codex > Relics: one raise a day on a found relic (`raiseRelic`), a second on a UTC day with `RAISE_WINS` (3) Expedition wins brought home (`evd.n.raise`, `evd.n.expw`). Price `raiseCost` = 10 x (10 + 1.2 x deepest floor) x (1 + raises / 5).
+- Raises are `s.relUp`, apart from found levels `s.relics`. Read a relic's level with `relicLv`. A Rekindle keeps both; a New Playthrough wipes found levels and keeps half of each relic's raises, rounded up (`raiseHalf`), and they count before the relic is found again.
+- Limits: 10 / 15 / 20 / 25 raises a relic by act (`RAISE_CAP`), Lamp 5 (uncapped lantern time made guardians 6 to 7 times easier), Ember Heart never (it feeds Rekindling, and the save check reads it). Relics with a limited effect stop there.
+- Expedition Dust x3 (`EXP_DUST`): a day of Expeditions paid 600 to 5,600 Dust against 9,000 or more an hour from guardians. Two visits a day now pay for about one raise a day.
+- Measured before building (test parties, strength against guardians, today = 1): share of damage from Embers 0% on a first run, 90% at floor 150, 98% at floor 255, 99.9% at floor 325. Raises: a week 1.3 to 1.4, a month 2.2 to 3.0, the Act Four limit 4.1 to 4.2. Floor 75 of a new tier after a month of raises: 3.2 with all kept, 1.8 with half. Scripts: project files `rekindle-power/`.
+- Client only. Tests: tests/relicraise.test.js, tests/ui/relicraise.ui.js.
+
+## v209, the Riftfall name (shipped 1 Jan 2027 UTC, PR #261): New Playthrough (NP+) is called Riftfall
+
+John picked the name on 1 Jan 2027: the lantern holds the Nyx Rift shut, and after the story the Rift breaks open again, stronger. Players read "Riftfall 3" where they used to read "NP+3".
+
+- Words only, in the game, Guide, What's new history, admin log and wiki. Code, saves, tests and the server keep `np`, and older sections of this file still say NP+. No server step: the only server text with NP+ is the save check's private flags.
+- Write "Riftfall 3" for a tier, "a Riftfall" for the thing you start, "Riftfall marks". Never write NP+ in text players read: `tests/riftfall.test.js` fails on it.
+- "was NP+" shows beside the panel's heading and in the Guide until 15 Feb 2027, then hides itself (`WAS_NP` in ui.js); delete it after that. The wiki page keeps one line with the old name and its old address, /wiki/new-playthrough/.
+- The gold pill on a hero's picture shows only the number, and the profile card spells the tier out beside the class. Chat badges now have dark letters (the chat's text color had made them pale on gold).
+- The wiki page said floor 150 opens it; it now says 400.
+- Tests: tests/riftfall.test.js, tests/ui/riftfall.ui.js.
+
+## v208 (31 Dec 2026, John: "can you build in a dark mode?"): dark mode, and the second nest stays open
+
+- Settings > Dark mode, off by default, this device only (`lh_dark` in localStorage, class `dark` on `<html>`, set in the page's head so it never flashes parchment). It flips `color-scheme` on the parchment to dark, so every color shows the style.css side of its `light-dark()`: new features need nothing extra. The dark leather and the few hand-set colors are the last block of page.css.
+- `tests/ui/paper.ui.js` opens every main screen in both looks.
+- Browsers too old for v207's parchment already have the dark panels, so Settings doesn't show the switch there.
+- The second Hatchery nest stays open in every New Playthrough (PR #255).
+- Hotfix, 1 Jan 2027 (John: "music word"): a Menu button's word is its `::after` (`data-l`), so anything else drawn on a Menu button uses `::before`. The playing dot on Music had replaced its word.
+- Hotfix, 1 Jan 2027 (John: "0 of 546 shown"): the pack remembers its rarity filter between visits. Once the last piece of that rarity was gone, the menu read Any while the filter still hid everything. A menu built from what you own must always list the saved choice too; an empty pack result now has a Show all gear button.
+
+## v207 (shipped 31 Dec 2026, PR #251, John: "give it the dungeon theme", then "I like the parchment"): the parchment page
+
+Look only: nothing moved, no rules changed, no server step.
+
+- Panels and windows are parchment in a wooden frame on a block wall, with a lantern between the halves on a computer. Pictures: `lanternhold/paper/`.
+- **style.css stays written for dark panels.** `paper.py` reads it and writes `paper.css`: the same rules with every color as `light-dark(ink on parchment, the color in style.css)`. `stamp.py` runs it, so a new feature gets its parchment colors by itself. Never edit paper.css.
+- **Done against not done** (hotfix, 31 Dec 2026, John: "hard to read what I've achieved"): gold text and muted text both turn brown on parchment, so a color alone can't say "finished". Finished things are filled gold with a tick (`#i-check`), unfinished ones a faint dashed outline; the rule is in page.css (mastery goals, feats, titles, claimed quests). Give any new list the same look.
+- **page.css** (by hand) says where the parchment is (`color-scheme:light`: `.panel`, `.foe`, `#abilities`, `.sheet`, `#menubox`) and what stays dark on it (`color-scheme:dark`: dark buttons, tab groups, item tiles, skill cards, scenes, the Skill Web, the map, the Notice Board's wood). A new scene or picture with light text on it goes in that second list.
+- A text color the game hands over goes in as `style="--ic:#hex"`, never `style="color:#hex"`, so it can turn to ink.
+- Browsers without `light-dark()` or relative colors (before Chrome 123, Safari 18, Firefox 128) skip both files and keep the v178 look.
+- Tests: `tests/ui/paper.ui.js` opens the main screens and measures how readable all text is (`tests/ui/contrast.js`). `CONTRAST=file node tests/ui/<any>.ui.js` does the same on every screen that check opens.
+- Buttons that wrap to two rows in one frame (`.cbseg`, the camp buttons) draw their own top and left lines with a -1px margin, so the lines meet however they wrap (John's screenshot, 31 Dec 2026).
+- tests/ui/clock.ui.js ("an answer 44 minutes late") fails off and on on main too.
+
+## v206 (shipped 31 Dec 2026 UTC with the rooms, PR #249): better alliance sets (Kyvia; John picked "Build it with the trade")
 
 - Kyvia, Discord 31 Dec: alliance sets are weaker than region ("boss") sets. True: 18% base against 22%, 2-piece 25% against 39-52%, 4-piece 60% against 77-93%, limited to one armor weight, and no healing on a Healer.
 - Now: `gearPct` gives `aset` pieces `RSET_PCT`, `usersOf` lets any class wear them, `asetBonus` adds healing at 4 pieces on a Healer. The +60% stays.
@@ -14,7 +106,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Trade: `asetTrade(s, region, slot)` takes `ASET_TRADE` (25) spares, lowest item level first, for one region piece from floor 311 on whose guardian was reached (`asetOffers`). Not spare: worn, locked, upgraded, in a loadout, tier X enchant. Opened from any alliance piece's card (`tradeModal`).
 - Measured on guardians, floors 320 to 400, everyone in the region set = 100: before, a hero in Roadworn did 79 damage at floor 320, and the set did nothing on a Tank or Healer companion. After: 105 damage and 110 to 118 survival on a Tank or Healer companion; 85 to 98 damage on the hero, so a damage region set stays better there. A healing party buff made no measurable difference, so there is none. The trade makes a full region set take about 25% fewer guardians (Nexus expedition pieces not counted).
 - `mergeKey` now includes `aset`: pieces of two alliances could merge before.
-- Server: `infra/deploy/v206/server.sh` (save Lambda, Hall of Fame gear rating counts `aset` at 22%). NOT RUN, John's CloudShell. It contains v193's rank check too, so it replaces `v193/ranks.sh` if that was never run. Before or after the game ships.
+- Server: `infra/deploy/v206/server.sh` (save Lambda, Hall of Fame gear rating counts `aset` at 22%). John said he ran it 31 Dec 2026 04:48 UTC (output not seen). It contains v193's rank check too, so it replaces `v193/ranks.sh`. Before or after the game ships.
 - Tests: tests/allyset.test.js, tests/ui/allytrade.ui.js.
 
 ## Hotfix 31 Dec 2026 UTC: camp tip and feat count (Kyvia, Discord)
@@ -92,6 +184,19 @@ John set the two classes and that Sigils unlock them. John set the price too: 50
 - **Ember Ring:** `RBASE`, `NATURE`, six skills each, only with effect kinds old clients can draw. Equal gear, duels: free ability only Ranger 49%, Bard 53%; full loadouts Ranger 47%, Bard 48%. NPC teams stay on the first six classes (`NPC_CLS`), so this week's Gauntlet doesn't change.
 - **Server:** `infra/deploy/v199/server.sh` (looks, heroes, hof, mail, market, arena). RUN by John, confirmed 31 Dec 2026 00:27 UTC (all six functions on the v199 code). It downloads from commit 7538b6f, so keep branch claude/project-thread-vfbx9z. The Hall of Fame function had been running the first v165 build until then.
 - Two weeks after it ships: how many players bought either, and where their floors and Ring win rates land.
+
+## v206 (shipped 31 Dec 2026 UTC): a room for every region, and hazards you can see (John: "work on the stage backgrounds and hazards using the same logic")
+
+- `lanternhold/stage.js` (`window.LHStage`, `STAGE` in ui.js). Display only: no save, damage or timing. Before this all 40 regions shared one brick room in different colours.
+- **How a room is built:** `buildBackground` calls `begin(name, env)`, then `step('wall')`, `step('floor')`, `step('props')` around its own doorway, stairs and torches. Those are painted once, also into the height picture, so the torches light them. `live(ctx, t, front, 1, jolt)` then draws the moving parts each frame, once behind the fighters and once in front.
+- **A new region needs one line in `ROOM`:** `[wall, floor, doorway, s => { furniture }]` from the lists `WALL`, `FLOOR`, `DOOR` and `K`. Without it the region gets the old bricks, and `tests/ui/stage.ui.js` fails. The room is 240 wide: the party stands from 45 to 140, the door is at 173, torches at 41 and 199, health bars just under the floor line. Fixed pieces go through `at()`, moving ones through `s.L({ x, y, box, mv, art })`, effects through `s.F(fn)`.
+- **Keep it calm** (John, 30 Dec, twice: "still seems like to much"): only the kinds in `MOVES` (flames, water) move. The rest is painted still, the small things in `OUT_OF_ROOM` are left out, nothing stands in front of the fighters, and `veil()` dims the wall, most behind the party. Each hazard has one clear effect.
+- **A new hazard needs** an entry in `HAZ` (drawn over any region, `front` false then true) and, if it glows, a line in `hazLamps`. It grows in over a second and lets go when the floor is cleared. The rules stay in core.js.
+- **Lights:** at most eight in the shader: torches and lantern, two of the room's own, the hazard's, then spells (`roomLamps`).
+- **Slow devices:** new switch Moving rooms (`lh_look_stage`). `LOOK.pace` gives up light, fog, then the rooms' movement, then hero detail. Switched off, the same room stands still, with its moving parts painted in once.
+- Christmas Road, camp and shops keep their own scenes.
+- Measured in the real game, frames a second, automatic pausing held off, rooms still and moving: computer 60 and 60, with light and fog about 57 and 54. Phone size without a graphics chip at a quarter of the speed, light and fog off: no difference, about 14 both ways (Nightbloom Fen). No real phone was measured.
+- Tests: `SHOTS=dir node tests/ui/stage.ui.js`.
 
 ## v205 (shipped 31 Dec 2026 UTC): moving monsters and pets (John, 31 Dec 2026, on the mockup: "I like it.. roll it out")
 
@@ -225,7 +330,7 @@ John: "is the 30 slots in the pantry upgradable?", "lets make it upgradable.. an
 
 - "take out" was an unstyled link, so it showed in the browser's dark blue (contrast 1.95 on the panel, now 11). `:where(a[href])` in style.css now makes any link nobody styled gold.
 - A full nest's egg pop-up says when a nest frees up and, before floor 151, when the second one opens.
-- `petNests` reads `maxFloorEver`, which a Rekindle keeps and `startNP` puts back to 1, so a New Playthrough closes the second nest until floor 151 again. An egg already in it kept warming but was not drawn until the first one left. It now stays in sight. The closing itself is unchanged (a mechanic, John's call).
+- An egg in the second nest was not drawn after a New Playthrough put `maxFloorEver` back to 1. A warming egg is now always drawn. From the release with "second nest stays open" (John, 31 Dec 2026: "you choose and make it so"), `petNests` also counts any New Playthrough tier as having earned the second nest, since each one needs floor 150 beaten first.
 - Test: tests/ui/nests.ui.js.
 
 ## Hotfix after v193: Guild Hall rerolls (Kyvia, 29 Dec 2026: "Rerolling hires never seems to change the three Legendary heroes on hire")
@@ -263,7 +368,7 @@ John: "a thing that levels on its own... gear you equip for it... a tackle box..
 
 - `npFoeText` stopped at floor 150, so NP+3 said x22 health; monsters keep growing to x40 at floor 300 and x52 at 400 (damage x8.1, x13.8, x17.5). The Skills panel and the start window now give floors 1, 150 and 400; the Guide still said +25% per tier (the rule before v125) and now gives the real numbers; the wiki has a table for all ten tiers. Text only: the scaling itself did not change.
 - Why NP+3 felt like a wall: a tier started before 4 Dec (`npEarly`, Kyvia's NP+2) has no NP+ scaling past floor 150, so floor 300 went from x1 to x40 health while 15k to 25k Embers is about x1.7 damage.
-- Chat starred the "rape" inside "scrape". `OKW` in infra/chat/index.js lists everyday words to leave alone; add new ones there. Server only: John runs infra/deploy/chat-words/server.sh in CloudShell (NOT RUN yet). Mail notes (infra/lambda/mail.js) use the same rule and are not changed.
+- Chat starred the "rape" inside "scrape". `OKW` in infra/chat/index.js lists everyday words to leave alone; add new ones there. Server only: infra/deploy/chat-words/server.sh, RUN by John 31 Dec 2026 23:22 UTC. Mail notes (infra/lambda/mail.js) use the same rule and are not changed.
 - No patch note. Tests: tests/nptext.test.js, tests/ui/npkeep.ui.js, infra/test/chatwords.test.js.
 
 ## Hotfix after v190: alliance Legendary sets drop and show their odds (Kyvia, 28 Dec 2026)
@@ -442,7 +547,7 @@ Bug fixes (John, 6 Dec 2026: "dont wait for my ok... just respond if you can fix
 John, 27 Nov 2026 17:14 UTC, after v142: "no more game updates outside of QoL and bug patches." Until he lifts it:
 - Build only quality-of-life changes (layout, wording, readability, phone fixes, small conveniences) and bug or exploit fixes. No new systems, classes, modes, currencies, rewards or balance changes; bring any of those to John as a proposal instead of building them.
 - Discord asks: cosmetic and visual fixes still go in without asking; feature requests are logged for after the freeze.
-- Docs, wiki, Guide, roadmap and itch.io text are kept current through the latest release (last full pass: 27 Nov 2026, through v142; itch.io through v152 on 1 Dec 2026).
+- Docs, wiki, Guide, roadmap and itch.io text are kept current through the latest release (last full pass: 27 Nov 2026, through v142; itch.io through v207 on 31 Dec 2026: page text, 5 new screenshots and devlog 1947630; 133 views, 66 plays, 0 ratings just before).
 - Roadmap (John, 6 Dec 2026): every act is open, so the Guide's Roadmap tab is now one short "Coming next" card (same `ROADMAP` array, one entry, no act track; wiki page /wiki/roadmap/ titled Coming next). Keep it to what is still on the way, spoiler-free. Test tests/ui/comingnext.ui.js.
 
 ## Where the code lives
@@ -622,7 +727,7 @@ Audit doc "Lanternhold cleanup ideas" (Claude Doc, https://claude.ai/artifact/6Y
 John asked (3 Dec 2026) for "a hatchery where they can collect animal eggs and raise them... a bonus depending on the egg class". Design + sim: Claude Doc "Lanternhold Hatchery design" (https://claude.ai/artifact/EUDVByEZtsrApYSrNY825Y). John approved the redrawn art and said "no trading eggs yet".
 - Core (`core.js` "The Hatchery"): `PET_KINDS` ember/stone/bloom/shade/gild/glow give pdps/php/pheal/crit/loot/lamp by rarity (`PET_RAR` common..legend, hatch 1/3/6/12/24 h, grow 2/6/12/24/72 h of fighting). `PET_STAGE` Hatchling 40% / Young 70% / Grown 100%. `petVal(s, k)` feeds partyMult, maxHpOf, healing, critChance, lanternTime and dropGear; no gold ever. `PET_COLL` +0.3% party damage per different Grown pet (`s.pets.got`, capped at 30).
 - Eggs: first Ember egg at hero level 10 (`petFirstEgg` in tick), guardians 2%, chests 1%, Hard+ expeditions 10%, all under `EV_DAY.egg` = 3 (Today's limits row). World boss weekend: one egg per claim (`eggBoss`, ui.js lootBoss, rarity by phases). Festival: Longest Night gives a looks-only Frost egg (`PET_LOOKS`). Region leans to `PET_KINDS[regionNo % 6]`.
-- State `s.pets` {eggs, nest, list, walk, got, treat, first, n}; kept by Rekindle and in `NP_KEEP`. Hardcore has its own (its own save). Bound: no Market/Mail/gift (John: "no trading eggs yet"). Second nest from floor 151. Dust treats `petTreatCost`, 6 a day, half an hour each.
+- State `s.pets` {eggs, nest, list, walk, got, treat, first, n}; kept by Rekindle and in `NP_KEEP`. Hardcore has its own (its own save). Bound: no Market/Mail/gift (John: "no trading eggs yet"). Second nest from floor 151, then open for good. Dust treats `petTreatCost`, 6 a day, half an hour each.
 - Ember Ring: `ringBuild` sets `S.pets` aside, so pets never touch PvP.
 - UI: Hold > Hatchery button (ready count), `openHatchery()` (nests, eggs, pets, Pet Log, egg kinds), the walking pet trots in the arena (`#petwalk`), Perks tab card "Hatchery pets", Guide topic, toasts. Art: `vector.js` ART.pet_* (100x100) and ART.egg_* (70x90).
 - Not built: egg trading, pet looks in the Sigil shop, pets on public profiles, a server save check for pets (edited saves are capped at Legendary Grown + 30 log entries in `petVal`).

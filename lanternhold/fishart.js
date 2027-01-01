@@ -1,4 +1,4 @@
-/* lh-build 202612310300 */
+/* lh-build 202701010317 */
 /* Lanternhold fishing pictures (v191, John 29 Dec 2026). Every fish is drawn from its row in core.js (shape, two colors,
    rarity), so a new fish needs no new drawing. LHFish.fish(sp), pole(id), lure(id), gear(id), box(n), pearl() and pond(hue) return
    SVG strings; ui.js turns them into images. */
@@ -126,6 +126,12 @@
       P('M18 34 C28 27 68 27 78 34 C74 40 22 40 18 34Z', '#d8a838') + P('M30 31 C30 12 40 8 48 8 C56 8 66 12 66 31 C56 34 40 34 30 31Z', '#e8bc4a') + L('M31 28 C42 31 54 31 65 28', '#7a5220', 3) +
       '<g transform="translate(50 66) rotate(-14) scale(.36)">' + P(S.carp.t, '#a8c8d8', ' stroke-width="4"') + P(S.carp.b, '#7aa0b8', ' stroke-width="4"') + C(104, 37, 5, '#fff') + C(105, 37, 3, INK) + '</g>');
   }
+  // Marlow's Cup: n 0 gold, 1 silver, 2 bronze.
+  function cup(n) {
+    const a = ['#f5c242', '#cfd6dc', '#c98a52'][n] || '#f5c242', b = sh(a, -0.3), l = sh(a, 0.5);
+    return svg(64, 64, L('M16 14 C2 12 4 32 20 32 M48 14 C62 12 60 32 44 32', INK, 7) + L('M16 14 C2 12 4 32 20 32 M48 14 C62 12 60 32 44 32', b, 3.6) + P('M14 8 H50 C50 30 44 40 36 42 V48 H28 V42 C20 40 14 30 14 8Z', a) + P('M18 52 C18 48 46 48 46 52 V58 H18Z', b) + L('M20 13 C20 24 23 31 27 35', l, 3) +
+      P('M24 22 C29 15 37 16 41 22 L46 17 V28 L41 23 C37 29 29 29 24 22Z', b, ' stroke-width="1.5"') + C(29, 21.5, 1.3, INK));
+  }
   // The pool behind the float: rock arch, water in the pool's own hue, lantern light. 640 x 260.
   function pond(hue) {
     const w = (s, l, a) => 'hsla(' + hue + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')'; let d = '<defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + w(45, 34) + '"/><stop offset="1" stop-color="' + w(55, 10) + '"/></linearGradient><linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0908"/><stop offset="1" stop-color="' + w(25, 17) + '"/></linearGradient><radialGradient id="pl"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb040" stop-opacity="0"/></radialGradient></defs>';
@@ -138,5 +144,33 @@
     d += '<path d="M560 260 c4 -50 -6 -70 -10 -90 M580 260 c0 -60 10 -80 8 -110 M604 260 c-2 -40 8 -60 16 -84" fill="none" stroke="' + w(35, 26) + '" stroke-width="6" stroke-linecap="round"/><ellipse cx="588" cy="146" rx="6" ry="18" fill="#5a3a22"/>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" preserveAspectRatio="xMidYMax slice" width="1280" height="520">' + d + '</svg>';
   }
-  root.LHFish = Object.freeze({ fish, pole, lure, gear, box, pond, pearl, dish, fillet, hearth, monger });
+  // Weather over the pond (v209), laid on top of the pool picture. o: { w, night }. 640 x 260.
+  function sky(o) {
+    let d = '<defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe8ea" stop-opacity=".1"/><stop offset=".55" stop-color="#dfe8ea" stop-opacity=".5"/><stop offset="1" stop-color="#dfe8ea" stop-opacity=".12"/></linearGradient><radialGradient id="sm"><stop offset="0" stop-color="#dfe8ff" stop-opacity=".6"/><stop offset="1" stop-color="#dfe8ff" stop-opacity="0"/></radialGradient></defs>';
+    if (o.night) { d += '<rect width="640" height="260" fill="#060a24" opacity=".46"/><circle cx="330" cy="96" r="60" fill="url(#sm)"/><path d="M322 74 a24 24 0 1 0 26 32 a19 19 0 0 1 -26 -32Z" fill="#f2f0dc"/><path d="M296 150 h66 M306 164 h48 M314 180 h30" stroke="#e8ecff" stroke-width="3" stroke-linecap="round" opacity=".5"/>'; for (let i = 0; i < 9; i++) d += C(190 + (i * 83) % 270, 78 + (i * 31) % 34, 1.6 + i % 3 * 0.5, '#fff6d0', ' opacity=".8"'); }
+    if (o.w === 'rain' || o.w === 'storm') { const n = o.w === 'storm' ? 90 : 60, t = o.w === 'storm' ? 12 : 5; d += '<rect width="640" height="260" fill="' + (o.w === 'storm' ? '#141030' : '#1c2c3c') + '" opacity="' + (o.w === 'storm' ? 0.4 : 0.22) + '"/>'; for (let i = 0; i < n; i++) { const x = (i * 157) % 660, y = (i * 89) % 230, l = 14 + i % 4 * 5; d += '<path d="M' + x + ' ' + y + ' l' + -t + ' ' + l + '" stroke="#cfe4f4" stroke-width="1.6" opacity="' + (0.35 + i % 3 * 0.12) + '"/>'; } for (let i = 0; i < 14; i++) d += '<ellipse cx="' + (130 + (i * 71) % 480) + '" cy="' + (136 + (i * 37) % 110) + '" rx="11" ry="3" fill="none" stroke="#dcf0ff" stroke-width="1.5" opacity=".55"/>'; }
+    if (o.w === 'storm') d += '<path d="M232 0 L210 46 L230 50 L198 104 L250 42 L228 38 L250 0Z" fill="#fff6b8" stroke="#a890ff" stroke-width="3" transform="translate(156 76) scale(.5)"/>';
+    if (o.w === 'fog') d += '<rect y="60" width="640" height="200" fill="url(#sf)"/>' + [[90, 118, 190, 17], [330, 104, 220, 15], [540, 132, 170, 18], [230, 158, 210, 15], [470, 184, 230, 16]].map(e => '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '" fill="#eef4f4" opacity=".26"/>').join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" preserveAspectRatio="xMidYMax slice" width="1280" height="520">' + d + '</svg>';
+  }
+  // A small weather sign: 'day', 'night', 'rain', 'fog' or 'storm'.
+  const cloud = c => P('M16 38 C6 38 6 25 16 25 C17 12 37 10 41 21 C54 18 59 38 46 38Z', c);
+  const WX = {
+    day: () => C(32, 32, 12, '#f5c242', ' stroke="' + INK + '" stroke-width="2"') + [0, 45, 90, 135, 180, 225, 270, 315].map(a => '<path d="M32 13 V6" stroke="#c98a1a" stroke-width="4" stroke-linecap="round" transform="rotate(' + a + ' 32 32)"/>').join(''),
+    night: () => P('M38 10 A23 23 0 1 0 54 42 A19 19 0 0 1 38 10Z', '#c8d0f0'),
+    rain: () => cloud('#a8bcc8') + L('M20 45 l-3 9 M33 45 l-3 9 M46 45 l-3 9', '#4a90c0', 4),
+    fog: () => cloud('#d4dcdc') + L('M10 46 h40 M18 54 h38', '#8a9a9c', 4),
+    storm: () => cloud('#7a78a0') + P('M34 36 L24 50 H32 L28 61 L43 45 H35 L40 36Z', '#f5d442', ' stroke-width="1.6"'),
+  };
+  const wx = k => svg(64, 64, (WX[k] || WX.day)());
+  // Marlow's boats: 1 rowboat, 2 skiff with a lantern, 3 a covered boat with a sail.
+  function boat(n) {
+    const c = ['#9a6a3e', '#7a5436', '#4f6a78'][n - 1] || '#9a6a3e', w = L('M4 56 q7 -5 14 0 t14 0 t14 0 t14 0', '#5aa0c0', 3);
+    let d = ''; if (n === 3) d += L('M32 42 V6', INK, 5) + L('M32 42 V6', '#8a6238', 2.4) + P('M35 8 C54 16 54 30 50 36 L35 37Z', '#f0e6cc') + P('M29 14 C18 20 14 30 16 36 L29 36Z', '#d8c8a0');
+    if (n === 2) d += L('M50 42 V16 h-7', INK, 4) + C(42, 23, 12, '#ffd060', ' opacity=".35"') + P('M37 18 h10 l-1 11 h-8Z', '#ffd66a');
+    d += P('M6 38 H58 C56 52 48 56 40 56 H22 C13 56 8 50 6 38Z', c) + P('M4 36 H60 V41 H4Z', sh(c, 0.3)) + L('M12 47 H52', sh(c, -0.35), 1.6);
+    if (n === 1) d += P('M36 44 h10 v8 h-10Z', '#c8a878', ' stroke-width="1.4"') + L('M14 30 L46 56', INK, 4.5) + L('M14 30 L46 56', '#d0a870', 2.2);
+    return svg(64, 64, d + w);
+  }
+  root.LHFish = Object.freeze({ sky, wx, boat, fish, pole, lure, gear, box, pond, pearl, dish, fillet, hearth, monger, cup });
 })(typeof window !== 'undefined' ? window : globalThis);

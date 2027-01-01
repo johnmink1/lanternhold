@@ -1,6 +1,6 @@
 // node tests/ui/nests.ui.js   (SHOTS=dir to save screenshots)
 // Hatchery nests (John's screenshots, 30 Dec 2026): "take out" is readable, a full nest says what to do about it, and an
-// egg left in the second nest stays in sight after a New Playthrough closes that nest again.
+// egg left in the second nest always stays in sight, and the nest stays open in a New Playthrough.
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');
 const T = suite('nests ui');
@@ -28,14 +28,17 @@ const contrast = pg => pg.evaluate(() => { const el = document.querySelector('[d
     T.ok(e.off && /ready to hatch/.test(e.txt), `${size}: a ready egg in the nest says to hatch it first`);
     await pg.evaluate(() => { const S = window.LHDebug.S, now = Date.now(); S.maxFloorEver = 160; S.pets.nest = [{ id: 'e8', k: 'ember', r: 'fine', warm: now, done: now + 3 * 36e5 }, { id: 'e9', k: 'stone', r: 'rare', warm: now, done: now + 36e5 }]; }); await open(pg); e = await pick();
     T.ok(e.b === 'Every nest is busy' && /free in (1h|59m)/.test(e.txt) && !/second nest opens/.test(e.txt), `${size}: two nests, both busy: gives the sooner one (${e.b})`);
-    // A New Playthrough puts the deepest floor back to 1: the egg in the second nest must not vanish.
+    // More eggs warming than open nests: none may vanish.
     await pg.evaluate(() => { window.LHDebug.S.maxFloorEver = 51; }); await open(pg);
     const v = await pg.evaluate(() => ({ n: document.querySelectorAll('.nest').length, un: [...document.querySelectorAll('[data-unnest]')].map(x => x.dataset.unnest), lock: document.querySelectorAll('.nest.locked').length }));
-    T.ok(v.n === 2 && v.un.join() === 'e8,e9' && !v.lock, `${size}: both warming eggs stay in sight after the second nest closes (${v.un})`);
+    T.ok(v.n === 2 && v.un.join() === 'e8,e9' && !v.lock, `${size}: both warming eggs stay in sight with one nest open (${v.un})`);
     e = await pick(); T.ok(/free in (3h|2h 59m)/.test(e.txt), `${size}: two eggs and one open nest: free once both have hatched`); await open(pg);
     await pg.evaluate(() => document.querySelector('[data-unnest="e9"]').click()); await pg.waitForTimeout(200);
     const o = await pg.evaluate(() => ({ nest: window.LHDebug.S.pets.nest.length, eggs: window.LHDebug.S.pets.eggs.length, lock: document.querySelectorAll('.nest.locked').length }));
     T.ok(o.nest === 1 && o.eggs === 3 && o.lock === 1, `${size}: "take out" still works, then the nest shows as locked (${JSON.stringify(o)})`);
+    await pg.evaluate(() => { const S = window.LHDebug.S; S.np = 1; S.maxFloorEver = 1; }); await open(pg);
+    const n = await pg.evaluate(() => ({ lock: document.querySelectorAll('.nest.locked').length, empty: document.querySelectorAll('.nest.empty').length })); await shot('np1');
+    T.ok(!n.lock && n.empty === 1, `${size}: New Playthrough 1, floor 1: the second nest is open and empty (${JSON.stringify(n)})`);
     T.ok(!errs.length, `${size}: no page errors (${errs.join('; ')})`); await ctx.close();
   }
   await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);

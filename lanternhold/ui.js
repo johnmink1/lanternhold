@@ -1,4 +1,4 @@
-/* lh-build 202612310300 */
+/* lh-build 202701010317 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -134,7 +134,7 @@
   }
   const coin = '<svg viewBox="0 0 24 24"><use href="#i-coin"/></svg>';
   // NP+2 and up: casters past power level 100 also pay Dust to train.
-  const trainDustTag = d => d > 0 ? '<span class="tdust" data-tip="On NP+' + L.NP_TDUST_TIER + ' and up, Healers, Necromancers and Mages past power level ' + L.NP_TDUST_LV + ' also need Dust to train. Scrap spare gear for Dust.">' + icon('dust') + '<em>' + fmt(d) + '</em></span>' : '';
+  const trainDustTag = d => d > 0 ? '<span class="tdust" data-tip="On Riftfall ' + L.NP_TDUST_TIER + ' and up, Healers, Necromancers and Mages past power level ' + L.NP_TDUST_LV + ' also need Dust to train. Scrap spare gear for Dust.">' + icon('dust') + '<em>' + fmt(d) + '</em></span>' : '';
   const icon = id => '<svg viewBox="0 0 24 24"><use href="#i-' + id + '"/></svg>';
 
   // ---------- sound ----------
@@ -239,11 +239,12 @@
   function buildBackground(b, seed, hm) {
     const [c, x] = hiCanvas(), r = rngFrom(seed), hx = hm && hm.x;
     const floorY = Math.round(H * 0.7);
-    const wallA = b.bg[0], wallB = b.bg[1];
+    const wallA = b.bg[0], wallB = b.bg[1], stage = stageUp() && STAGE.begin(b.name, { x, hm, W, H, fy: floorY, ax: Math.round(W * FOE_X), top: floorY - Math.round(floorY * 0.8) + 28, A: wallA, B: wallB, ac: b.accent, r, R }) ? STAGE : null; // a room of its own (stage.js, v206), or the plain bricks
     // wall: a deep gradient, then stone blocks with their own light and mortar shadow
     const wg = x.createLinearGradient(0, 0, 0, floorY);
     wg.addColorStop(0, mix(wallB, '#000000', 0.35)); wg.addColorStop(0.6, wallB); wg.addColorStop(1, mix(wallB, wallA, 0.25));
     x.fillStyle = wg; x.fillRect(0, 0, W, floorY);
+    if (stage) stage.step('wall'); else {
     for (let row = 0; row * 9 < floorY; row++) {
       const off = row % 2 ? 9 : 0;
       for (let col = -1; col * 18 < W; col++) {
@@ -261,7 +262,7 @@
     // hanging roots, drips and glints in the biome colour
     for (let i = 0; i < 14; i++) { const px = r() * W, len = 4 + r() * 14; x.strokeStyle = mix(b.accent, '#000000', 0.45); x.globalAlpha = 0.6; x.lineWidth = 0.6; x.beginPath(); x.moveTo(px, 0); x.quadraticCurveTo(px + (r() - 0.5) * 6, len / 2, px + (r() - 0.5) * 4, len); x.stroke(); x.globalAlpha = 1; }
     for (let i = 0; i < 40; i++) { x.fillStyle = mix(b.accent, '#ffffff', 0.3); x.globalAlpha = 0.15 + r() * 0.35; x.beginPath(); x.arc(r() * W, r() * floorY, 0.3 + r() * 0.5, 0, Math.PI * 2); x.fill(); }
-    x.globalAlpha = 1;
+    x.globalAlpha = 1; }
     // doorway arch of fitted stones, opening onto the dark of the stair
     const ax = Math.round(W * FOE_X), aw = 56, ah = Math.round(floorY * 0.8), top = floorY - ah + aw / 2;
     const vg = x.createRadialGradient(ax, top + 10, 2, ax, top + 10, ah);
@@ -282,6 +283,7 @@
     // floor: flagstones in perspective, lighter where the light falls
     const fg = x.createLinearGradient(0, floorY, 0, H); fg.addColorStop(0, mix(wallB, wallA, 0.5)); fg.addColorStop(1, mix(wallB, '#000000', 0.55));
     x.fillStyle = fg; x.fillRect(0, floorY, W, H - floorY);
+    if (!stage || !stage.step('floor'))
     for (let row = 0; floorY + row * 7 < H; row++) {
       const y = floorY + row * 7, w = 22 + row * 7, off = (row % 2) * w / 2;
       for (let col = -1; col * w < W + w; col++) {
@@ -294,6 +296,7 @@
       }
     }
     x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, floorY - 0.5, W, 1.5);
+    if (stage) { stage.step('props'); stage.live(x, 1.5, false, roomMoves() ? 'rest' : '', 0); stage.veil(); }
     // iron sconces
     [W * 0.17, W * 0.83].forEach(tx => {
       const ty = floorY * 0.42;
@@ -338,8 +341,27 @@
   const fxWant = () => { let v = null; try { v = localStorage.getItem('lh_fx'); } catch (e) { /* storage blocked: go by the device */ } return v ? v === 'on' : !matchMedia('(prefers-reduced-motion: reduce)').matches; };
   HFX.on = fxWant();
   // Fight motion, light on the walls and fog (look.js, v202): three switches per device, off for people who ask for less motion.
-  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes and monsters', 'Heroes, monsters and pets move their own arms, wings and tails. Off: the still pictures. Pauses itself if this device runs slow']];
-  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  const LOOK = window.LHLook, LOOKS = [['motion', 'Fight motion', 'Heroes leap, monsters reel and topple, guardians shake the room'], ['light', 'Light on the walls', 'Torches and spells light up the bricks. Pauses itself if this device runs slow'], ['fog', 'Fog and smoke', 'Mist and smoke by region. Pauses itself if this device runs slow'], ['heroes', 'Moving heroes and monsters', 'Heroes, monsters and pets move their own arms, wings and tails. Off: the still pictures. Pauses itself if this device runs slow'], ['stage', 'Moving rooms', 'Flames, running water and hazard rooms. Off: they stay still. Pauses itself if this device runs slow']];
+  for (const [k] of LOOKS) { let v = null; try { v = localStorage.getItem('lh_look_' + k); } catch (e) { /* storage blocked: go by the device */ } LOOK[k] = v ? v === 'on' : k === 'heroes' || k === 'stage' || !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // Rooms of their own and visible hazards (stage.js, v206). The room itself is always painted; the switch, a wish for less motion and a
+  // slow device only stop its moving parts, which are then painted into the room once.
+  const STAGE = window.LHStage, stageUp = () => !!STAGE, roomMoves = () => stageUp() && LOOK.staged;
+  const haz = { id: '', g: 0, pic: null, key: '' }; let roomT = 1.5;
+  // The hazard on this floor, growing in over a second and letting go when the floor is cleared.
+  function hazStep(dt) { const h = stageUp() && L.hazardOn(S), id = h ? h.id : ''; if (id && haz.id !== id) { haz.id = id; haz.g = 0; } haz.g = Math.max(0, Math.min(1, haz.g + (id ? dt : -dt * 1.6))); if (!id && !haz.g) haz.id = ''; }
+  // What lights the room, at most eight: torches and lantern first, then the room's own fires and its hazard, then spells.
+  function roomLamps(fires, floorY) {
+    if (!stageUp()) return fires.concat(HFX.lamps(5)); const g = haz.g, dim = 1 - (1 - (STAGE.dim[haz.id] || 1)) * g, own = STAGE.lamps().slice(0, 2).map((l, i) => Object.assign({}, l, { a: l.a * (roomMoves() ? 0.9 + 0.1 * Math.sin(tAnim * 9 + i * 3) : 1) }));
+    const l = fires.concat(own), hz = haz.id ? STAGE.hazLamps(haz.id, roomMoves() ? tAnim : 2, g, { fy: floorY }) : []; if (dim < 1) l.forEach(x => { x.a *= dim; });
+    const all = l.concat(hz).slice(0, 6); return all.concat(HFX.lamps(8 - all.length));
+  }
+  function hazEnv(floorY) { return { W, H, fy: floorY, hit: foeAnim.blow != null ? Math.max(0, 1 - Math.abs(tAnim - foeAnim.blow) * 5) : 0, heroes: partyLayout().filter(p => !S.down[p.id]).map(p => ({ x: p.x + 12, y: p.y + 10 })) }; }
+  function drawHazard(front, floorY) {
+    if (!haz.id) return; const g = haz.g * haz.g * (3 - 2 * haz.g);
+    if (roomMoves()) { STAGE.hazard(ctx, haz.id, tAnim, front, g, LOOK.jolt(), hazEnv(floorY)); return; }
+    const k = haz.id + W + 'x' + H + 'x' + R; if (haz.key !== k) { haz.key = k; haz.pic = [0, 1].map(f => { const [c, x] = hiCanvas(); STAGE.hazard(x, haz.id, 2.2, f, 1, 0, Object.assign(hazEnv(floorY), { hit: 0 })); return c; }); }
+    ctx.globalAlpha = g; ctx.drawImage(haz.pic[front ? 1 : 0], 0, 0, W, H); ctx.globalAlpha = 1;
+  }
   // Layered heroes (rig.js, v204; monsters and pets since v205): the same switch, and the last thing a slow device gives up. Portraits still come from vector.js.
   const RIG = window.LHRig, RK = 0.222, rigUp = () => !!RIG && LOOK.heroes && RIG.tired < 2;
   // Draws one with its feet at (x, y) and says where its weapon tip is; false = not loaded yet or switched off, so draw the old sprite.
@@ -1187,7 +1209,7 @@
     if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawCamp(nowMs); drawPet(); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
     const b = L.biomeOf(S.floor);
-    const key = (xm >= 0 ? 'xmas' + xm : b.name) + W + 'x' + H;
+    const key = (xm >= 0 ? 'xmas' + xm : b.name + (roomMoves() ? '' : 'still')) + W + 'x' + H;
     const floorY = Math.round(H * 0.7), hold = LOOK.pace(ms); if (HFX.count && !(hold && ms > 37)) HFX.pace(ms); // light and fog give way before the hit effects do
     if (key !== bgKey || (xm < 0 && LOOK.lit && !room)) {
       const hm = xm < 0 && LOOK.lit ? LOOK.bumps(W, H) : null, aw = 56;
@@ -1197,8 +1219,10 @@
     const torches = [W * 0.17, W * 0.83].map(x => ({ x: Math.round(x), y: Math.round(floorY * 0.42) - 3 })), lay0 = partyLayout(), lx = lay0.length ? lay0[0].x : W * 0.4;
     const lgc = (SP.LANTERNS && SP.LANTERNS[lanternOf()] || { glow: [255, 190, 110] }).glow;
     LOOK.step(dt, cv); for (let i = later.length - 1; i >= 0; i--) if (tAnim >= later[i].t) later.splice(i, 1)[0].f();
-    const litRoom = xm < 0 && room ? LOOK.lightUp(room, LOOK.fires(tAnim, torches, { x: lx + 25, y: floorY - 24 }, lgc).concat(HFX.lamps(5)), R) : null;
+    const litRoom = xm < 0 && room ? LOOK.lightUp(room, roomLamps(LOOK.fires(tAnim, torches, { x: lx + 25, y: floorY - 24 }, lgc), floorY), R) : null;
     ctx.drawImage(litRoom || bgCanvas, 0, 0, W, H);
+    if (xm < 0 && roomMoves()) { roomT += dt * 0.6 * (1 - 0.85 * haz.g); STAGE.live(ctx, roomT, false, 'move', LOOK.jolt()); } // slow, and nearly at rest while a hazard has the room
+    hazStep(dt); if (xm < 0) drawHazard(false, floorY);
     const breach = drawBreach(floorY), nxUp = !!(S.nx && S.nx.ph === 1);
 
     if (xm >= 0) xmLive(S.xmas.stop - 1);
@@ -1281,7 +1305,7 @@
     if (!LOOK.motion) drawDying(floorY);
 
     if (breach && S.nx.ph) drawGuardian(floorY);
-    const lay = drawParty(nowMs); drawPet(); if (xm < 0) LOOK.air(ctx, b.name, true, W, H, floorY, HFX);
+    const lay = drawParty(nowMs); drawPet(); if (xm < 0) { if (roomMoves()) STAGE.live(ctx, roomT, true, 'move', LOOK.jolt()); LOOK.air(ctx, b.name, true, W, H, floorY, HFX); drawHazard(true, floorY); }
 
     // party attacks: a member lunges and a slash in their colour lands on the foe
     if ((foe || nxUp || fastUp()) && lay.length) {
@@ -1450,16 +1474,16 @@
       case 'wipehold': flog('party', '<b class="bad">Holding one floor up</b> after ' + L.WIPE_HOLD + ' defeats in a row on floor ' + e.f); toast('shield', 'Holding on floor ' + Math.max(1, e.f - 1), 'Your party was beaten ' + L.WIPE_HOLD + ' times in a row on floor ' + e.f + ', so it stays here and keeps earning. Train, change gear or try other companions, then switch Descend back on.', 'warn'); break;
       case 'bossfail': flog('fight', '<b class="bad">The lantern ran out</b> before the guardian fell'); break;
       case 'newfloor': flog('fight', 'Reached a new depth: <b>floor ' + e.floor + '</b>'); break;
-      case 'rset': flog('loot', 'Region set piece: <b class="r-set" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
-      case 'goblinsack': flog('loot', '<b class="r-goblin" style="color:var(--rc)">The Loot Goblin dropped his Sack!</b>'); break;
-      case 'loot': flog('loot', (e.item.aset ? 'Alliance Legendary piece: ' : 'Found ') + '<b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
-      case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="color:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + (e.parts ? partNum(e.parts) + ' parts' : fmt(e.gold) + ' gold, ' + e.dust + ' Dust')); break;
-      case 'recipe': flog('loot', 'Found a recipe: <b class="r-' + L.RECIPE_BY[e.id].rar + '" style="color:var(--rc)">' + esc(L.RECIPE_BY[e.id].name) + '</b>'); break;
-      case 'satchel': flog('loot', 'Found a satchel: <b class="r-' + L.satchelById(e.id).rar + '" style="color:var(--rc)">' + esc(L.satchelById(e.id).name) + '</b>'); break;
+      case 'rset': flog('loot', 'Region set piece: <b class="r-set" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
+      case 'goblinsack': flog('loot', '<b class="r-goblin" style="--ic:var(--rc)">The Loot Goblin dropped his Sack!</b>'); break;
+      case 'loot': flog('loot', (e.item.aset ? 'Alliance Legendary piece: ' : 'Found ') + '<b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
+      case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + (e.parts ? partNum(e.parts) + ' parts' : fmt(e.gold) + ' gold, ' + e.dust + ' Dust')); break;
+      case 'recipe': flog('loot', 'Found a recipe: <b class="r-' + L.RECIPE_BY[e.id].rar + '" style="--ic:var(--rc)">' + esc(L.RECIPE_BY[e.id].name) + '</b>'); break;
+      case 'satchel': flog('loot', 'Found a satchel: <b class="r-' + L.satchelById(e.id).rar + '" style="--ic:var(--rc)">' + esc(L.satchelById(e.id).name) + '</b>'); break;
       case 'bagfull': flog('loot', 'Your bag is full: left ' + esc(L.gearName(e.item)) + ' behind'); if (Date.now() - (window.__lhBagFull || 0) > 6e5) { window.__lhBagFull = Date.now(); toast('bag', 'Your bag is full', 'A set piece was left behind. Scrap or sell something to make room.', 'warn'); } break;
       case 'autosell': flog('loot', e.kept ? 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '') + ' to keep ' + esc(L.gearName(e.kept)) : 'Pack full: sold ' + esc(L.gearName(e.item)) + (e.gold ? ' for ' + fmt(e.gold) + ' gold' : '')); if (!S.boh && nudgeOk('bag')) nudgeToast('bag', 'Your pack is full', 'New finds are being sold. Lanternholder adds ' + L.PASS_BAG + ' slots; the Bag of Holding removes the limit. Tap to see.', 'bag'); break;
       case 'sigil': flog('loot', 'Found <b>' + e.n + ' Sigils</b>'); break;
-      case 'egg': flog('loot', 'Found an <b class="r-' + e.egg.r + '" style="color:var(--rc)">' + petRarN(e.egg.r) + ' ' + esc(L.petKind(e.egg.k).egg) + '</b>'); break;
+      case 'egg': flog('loot', 'Found an <b class="r-' + e.egg.r + '" style="--ic:var(--rc)">' + petRarN(e.egg.r) + ' ' + esc(L.petKind(e.egg.k).egg) + '</b>'); break;
       case 'relic': flog('loot', 'Relic: <b>' + esc(e.relic.name) + '</b>' + (e.level > 1 ? ' (level ' + e.level + ')' : '')); break;
       case 'goblinflee': flog('loot', '<b class="bad">The ' + L.gobName() + ' escaped</b>' + (e.item ? ' with ' + esc(L.gearName(e.item)) : '')); break;
       case 'lock': flog('fight', e.rogue ? nm(e.rogue) + ' kneels at a <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> and starts picking the lock' : 'A <b>' + (e.k === 'door' ? 'locked door' : 'locked chest') + '</b> bars the way, but nobody in the party can pick it. Bring a Rogue.'); break;
@@ -1600,7 +1624,7 @@
       } else if (e.type === 'sealed') {
         if (!sealedToast) { sealedToast = true; toast('lock', 'The way is sealed', 'Act One ends here. Act Two opens ' + actTwoWhen() + '. Your party holds the landing and keeps earning.', 'feat'); }
       } else if (e.type === 'storyend') {
-        if (!sealedToast) { sealedToast = true; toast('crown', 'The story is complete', 'Open the Eternal Crystal in Skills > Rekindle to keep climbing, or start a New Playthrough. Your party holds the Heart and keeps earning.', 'feat'); }
+        if (!sealedToast) { sealedToast = true; toast('crown', 'The story is complete', 'Open the Eternal Crystal in Skills > Rekindle to keep climbing, or start a Riftfall. Your party holds the Heart and keeps earning.', 'feat'); }
       } else if (e.type === 'crystalmark') {
         sfx.relic(); toast('star', 'Crystal depth ' + e.depth, 'A new best in the Eternal Crystal. It shows on the Eternal leaderboard.', 'feat');
       } else if (e.type === 'revive') {
@@ -2007,7 +2031,7 @@
     let h = '<div class="road">' + (fu ? '<div class="roadlock">' + icon('lock') + '<div><b>' + esc(fu.name) + ' opens at hero level ' + fu.lv + '</b><small>' + esc(fu.desc) + ' Your hero earns XP from every fight, and more from deeper floors and guardians.</small></div></div>' : '') +
       '<div class="roadhead"><div><h3>The road ahead</h3><small>' + esc(heroName()) + ' is hero level <b>' + lv + '</b> &middot; ' + pct + '% to hero level ' + (lv + 1) + '</small></div></div>' +
       '<div class="bar roadxp"><i style="width:' + pct + '%"></i></div><ul class="roadlist">' +
-      L.UNLOCKS.map(u => { const on = L.canUse(S, u.id); return '<li class="' + (on ? 'open' : '') + (u.id === focus ? ' focus' : '') + '"><span class="ric">' + icon(on ? u.icon : 'lock') + '</span><div><b>' + esc(u.name) + '</b><small>' + esc(u.desc) + '</small></div><em>' + (on ? 'Open' : 'Hero level ' + u.lv) + '</em></li>'; }).join('') +
+      L.UNLOCKS.map(u => { const on = L.canUse(S, u.id); return '<li class="' + (on ? 'open' : '') + (u.id === focus ? ' focus' : '') + '"><span class="ric">' + icon(on ? u.icon : 'lock') + '</span><div><b>' + esc(u.name) + '</b><small>' + esc(u.desc) + '</small></div><em>' + (on ? icon('check') + 'Open' : 'Hero level ' + u.lv) + '</em></li>'; }).join('') +
       '</ul>' + (tr ? '<div class="roadlock">' + icon('map') + '<div><b>Region trial: ' + esc(trialName(curR)) + '</b><small>To reach floors ' + ((curR + 1) * 10 + 1) + ' and deeper: defeat ' + L.TRIAL_ELITES + ' alliance elites here (' + tr.elites + '/' + L.TRIAL_ELITES + ') and beat the guardian on floor ' + ((curR + 1) * 10) + (tr.guardian ? ' (done)' : '') + '.</small></div></div>' : '') +
       '<p class="note small">' +
       'Your campfire holds ' + L.fireCap(S) + ' companions now, not counting your party; it grows at hero levels ' + L.ROSTER_LV.join(', ') + '. Camp job slots open at hero levels ' + L.JOB_SLOT_LV.join(', ') + '.</p></div>';
@@ -2020,8 +2044,8 @@
     let h = '<div class="mastery"><h3 class="sub">Region mastery</h3><p class="note small">Each region has three goals. Every one you finish gives +' + Math.round(L.MASTERY_PER * 100) + '% to its stat for good: ' + L.MASTERY.map(g => g.name.toLowerCase() + ' to ' + g.fx).join(', ') + '. Every goal also adds +' + Math.round(L.MASTERY_XP * 100) + '% hero XP, and a region with all three adds +' + Math.round(L.MASTERY_FULL_XP * 100) + '% more.</p><div class="mlist">';
     for (let r = 0; r < top; r++) {
       const v = (S.mast || {})[r] || 0, el = Math.min(L.MASTERY_ELITES, (S.mastE || {})[r] || 0), b = L.BIOMES[r] || { name: 'Region ' + (r + 1) };
-      h += '<div class="mrow"><div class="mname"><b>' + esc(b.name) + '</b><small>Floors ' + (r * 10 + 1) + '-' + (r * 10 + 10) + '</small></div><div class="mgoals">' +
-        L.MASTERY.map(g => '<span class="mg' + (v & g.bit ? ' done' : '') + '" data-tip="' + esc(g.desc + ': +' + Math.round(L.MASTERY_PER * 100) + '% ' + g.fx) + '">' + icon(v & g.bit ? 'star' : 'lock') + esc(g.name) + (g.bit === 2 && !(v & 2) ? ' ' + el + '/' + L.MASTERY_ELITES : '') + '</span>').join('') + '</div><em>' + L.masteryStars(S, r) + '/3</em></div>';
+      h += '<div class="mrow' + (L.masteryStars(S, r) === 3 ? ' full' : '') + '"><div class="mname"><b>' + esc(b.name) + '</b><small>Floors ' + (r * 10 + 1) + '-' + (r * 10 + 10) + '</small></div><div class="mgoals">' +
+        L.MASTERY.map(g => '<span class="mg' + (v & g.bit ? ' done' : '') + '" data-tip="' + esc(g.desc + ': +' + Math.round(L.MASTERY_PER * 100) + '% ' + g.fx) + '">' + icon(v & g.bit ? 'check' : 'lock') + esc(g.name) + (g.bit === 2 && !(v & 2) ? ' ' + el + '/' + L.MASTERY_ELITES : '') + '</span>').join('') + '</div><em>' + L.masteryStars(S, r) + '/3</em></div>';
     }
     return h + '</div><p class="note small">Totals: +' + Math.round(L.masteryVal(S, 'dps') * 100) + '% damage, +' + Math.round(L.masteryVal(S, 'hp') * 100) + '% health, +' + Math.round(L.masteryVal(S, 'gold') * 100) + '% gold, +' + Math.round(L.masteryXp(S) * 100) + '% hero XP.</p></div>';
   }
@@ -2127,19 +2151,19 @@
     setTimeout(() => { const e = $(box || 'npbox'); if (e && !e.hidden && e.scrollIntoView) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 150);
   }
   { const g = $('goal'); if (g) { g.setAttribute('role', 'button'); g.tabIndex = 0; g.dataset.tip = 'Tap to go where your goal points';
-    const go = () => { const t = ($('goaltext') && $('goaltext').textContent) || ''; if (/Crystal/i.test(t)) goEndgame('crystalbox'); else if (/New Playthrough|NP\+|Rekindl/i.test(t)) goEndgame(/Rekindl/i.test(t) ? null : 'npbox'); else { const m = $('btn-map'); if (m) m.click(); } };
+    const go = () => { const t = ($('goaltext') && $('goaltext').textContent) || ''; if (/Crystal/i.test(t)) goEndgame('crystalbox'); else if (/Riftfall|Rekindl/i.test(t)) goEndgame(/Rekindl/i.test(t) ? null : 'npbox'); else { const m = $('btn-map'); if (m) m.click(); } };
     g.addEventListener('click', go); g.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); } }
   // Cleanup audit (John, 7 Dec 2026): one place that lists every currency, what it buys and where it comes from.
   function openWallet() {
     const sh = L.shardsOf(S).reduce((a, b) => a + (b || 0), 0), sg = $('sigilct'), sgn = sg && !$('sigils').hidden ? sg.textContent : '';
     const rows = [
       ['coin', 'Gold', fmt(S.gold), 'Training, Market buys, NPC hires and wages, upgrades at the Armorer, the Store.', 'Every monster, chest and bounty.'],
-      ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting (gear and fishing poles), forging, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, bounties.'],
-      ['dust', 'Rift-glass', fmt(S.rglass || 0), 'Raising a tier IX enchant to tier X at the Enchanter (' + L.RIFT_COST + ' each, plus ' + L.RIFT_DUST + ' Dust). Resets with a New Playthrough.', 'Some guardians past floor ' + L.RIFT_FROM + ', and Hard or tougher expeditions once you have been that deep.'],
+      ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting (gear and fishing poles), forging, raising relics, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, Expeditions, bounties.'],
+      ['dust', 'Rift-glass', fmt(S.rglass || 0), 'Raising a tier IX enchant to tier X at the Enchanter (' + L.RIFT_COST + ' each, plus ' + L.RIFT_DUST + ' Dust). Resets with a Riftfall.', 'Some guardians past floor ' + L.RIFT_FROM + ', and Hard or tougher expeditions once you have been that deep.'],
       ['hammer', 'Forge parts', fmt(L.forgeOf(S).p) + ' / ' + fmt(L.satchelById(L.forgeOf(S).on).cap), 'Forging gear with powers at the Armorer, and upgrading it. Your satchel sets how many you can carry.', 'Breaking down Common to Epic gear.'],
-      ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes and fishing gear.', 'Cleaning fish (Town, Fishmonger).'],
-      ['fish', 'Deep Pearls', fmt(L.fishOf(S).pr), 'The Mythic Tidecaller fishing set (' + L.PEARL_COST + ' a piece).', 'Legendary fish, Epic trophies and finished pools.'],
-      ['flame', 'Embers (bonus)', fmt(S.embers), '+4% damage and gold each, for good. Resets with a New Playthrough.', 'Rekindling from floor ' + L.REKINDLE_FLOOR + ' or deeper.'],
+      ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes and fishing gear.', 'Cleaning fish and filling Marlow’s orders (Town, Fishmonger).'],
+      ['fish', 'Deep Pearls', fmt(L.fishOf(S).pr), 'The Mythic Tidecaller fishing set (' + L.PEARL_COST + ' a piece).', 'Legendary fish, Epic trophies, finished pools, Marlow’s weekly orders and Marlow’s Cup.'],
+      ['flame', 'Embers (bonus)', fmt(S.embers), '+4% damage and gold each, for good. Resets with a Riftfall.', 'Rekindling from floor ' + L.REKINDLE_FLOOR + ' or deeper.'],
       ['flame', 'Embers to spend', fmt(L.emberLeft(S)), 'Hold works and Pip’s Gilded Casket. Spending never lowers the bonus.', 'Every Ember a Rekindle pays, plus ' + L.QUEST_EMBERS + ' for finishing all three daily quests.'],
       ['star', 'Kindling', fmt(S.kindling || 0), 'Skill Web, bigger pack and extra gear slots (Skills tab).', 'Rekindling.'],
       ['relic', 'Sigils', sgn || (signedIn() ? '0' : 'Sign in'), 'Lanternholder, looks, Bag of Holding, campfire spots and packs.', 'Daily quests, rare finds in chests and guardians, world boss weekends.'],
@@ -2539,7 +2563,7 @@
     if (!L.canUse(S, 'exp')) return x + '<p>At hero level ' + L.UNLOCKS.find(u => u.id === 'exp').lv + ' the Guild Hall starts posting expeditions: jobs for the companions resting at your Campfire.</p></div>';
     const e = L.expState(S), next = Math.max(0, (e.at + L.EXP_ROTATE - Date.now()) / 1000);
     x += '<p>Send companions who rest at the Campfire out on jobs. They earn gold, hero XP, Dust and gear while your party fights. New jobs every 4 hours.</p>' +
-      '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers, paladins and bards), Stealth (rogues and rangers), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>From Act Three the board also posts an <b>alliance contract</b> (pays half again), and from Act Four a <b>Nexus</b> run, the hardest job there is. Both count for your alliance.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
+      '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers, paladins and bards), Stealth (rogues and rangers), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.' + helpQ('gear', 'What is Gear Rating?') + '</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>From Act Three the board also posts an <b>alliance contract</b> (pays half again), and from Act Four a <b>Nexus</b> run, the hardest job there is. Both count for your alliance.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
       '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.expRuns(S) + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span>' + (e.ally && e.ally.w === Math.floor(Date.now() / 6048e5) ? '<span>For your alliance this week <b>' + e.ally.n + '</b></span>' : '') + '</div>';
     if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>';
     if (e.fallen.length) x += '<h4 class="npcbh">Fallen</h4><div class="explist">' + e.fallen.map(f => { const m = f.hire && f.hire.m; return '<div class="expc"><div class="exph"><b>' + esc(m ? m.name : f.id) + '</b><span class="muted">' + fmtTime((f.until - Date.now()) / 1000) + ' left</span></div><p>The Mercy Corps can still carry them home, at power level ' + fmt(f.lv) + '.</p><button class="btn small" data-exprescue="' + f.id + '">Send the Mercy Corps · ' + fmt(f.cost.gold) + ' gold, ' + fmt(f.cost.dust) + ' Dust</button></div>'; }).join('') + '</div>';
@@ -2933,6 +2957,8 @@
   $('bag').addEventListener('input', e => { if (e.target.id !== 'invq') return; INV.q = e.target.value.slice(0, 60); paintInvGrid(); const x = $('bag').querySelector('.invx'); if (!!x !== !!INV.q) { const f = e.target.closest('.invfind'); if (INV.q) f.insertAdjacentHTML('beforeend', '<button class="invx" data-invclear aria-label="Clear search">&times;</button>'); else x.remove(); } });
   $('bag').addEventListener('keydown', e => { if (e.target.id === 'invq' && e.key === 'Escape') { INV.q = ''; e.target.blur(); updateGear(true); } });
   $('bag').addEventListener('click', e => { if (e.target.closest('[data-invclear]')) { INV.q = ''; updateGear(true); return; } const sw = e.target.closest('[data-invw]'); if (sw) { INV.show = sw.dataset.invw; invSave(); updateGear(true); return; } });
+  // v208 hotfix (John, 1 Jan 2027: "0 of 546 shown"): a saved rarity with no pieces left stays in the menu, and an empty result offers one tap back
+  $('bag').addEventListener('click', e => { if (e.target.closest('[data-invreset]')) { INV.kind = INV.rar = INV.who = 'all'; INV.q = ''; invSave(); updateGear(true); } });
   $('bag').addEventListener('click', e => { const k = e.target.closest('[data-invk]'); if (k) { e.stopPropagation(); INV.kind = k.dataset.invk; invSave(); updateGear(true); } });
   $('bag').addEventListener('change', e => { const c = e.target.closest('[data-invs]'); if (c) { INV[c.dataset.invs] = c.value; invSave(); c.blur(); updateGear(true); } });
   // Item type and who can use it, shown on every item (v117).
@@ -2998,7 +3024,7 @@
     if (!fits.length) return 'No spare ' + cname + ' gear for the empty slots. Gear drops for the classes in your party, so bring ' + nm + ' along or buy pieces on the Market.';
     if (fits.some(it => L.canWear(S, id, it))) return '';
     const low = fits.filter(it => !L.npOld(S, it));
-    if (!low.length) return 'The ' + cname + ' pieces in your pack are from an earlier playthrough tier, so ' + nm + ' can\'t wear them.';
+    if (!low.length) return 'The ' + cname + ' pieces in your pack are from an earlier Riftfall, so ' + nm + ' can\'t wear them.';
     const need = Math.min(...low.map(it => L.reqLevel(it)));
     return nm + ' is power level ' + L.lvl(S, id) + '. The ' + cname + ' pieces in your pack need power level ' + need + ' or more. Train them under Party, At camp to wear these.';
   }
@@ -3089,13 +3115,13 @@
       '<div class="invshow" role="tablist">' + INV_SHOWS.map(([k, n]) => '<button class="' + (INV.show === k ? 'on' : '') + '" data-invw="' + k + '">' + n + ' <em>' + (k === 'pack' ? packN : k === 'worn' ? wornN : S.bag.length) + '</em></button>').join('') + '</div>' +
       '<div class="invkinds" role="tablist">' + INV_KINDS.map(([k, n]) => { const c = k === 'all' ? pack.length : pack.filter(it => invKind(it) === k).length; return '<button class="' + (INV.kind === k ? 'on' : '') + '" data-invk="' + k + '">' + n + ' <em>' + c + '</em></button>'; }).join('') + '</div>' +
       '<div class="invsel"><label><span>Sort</span><select data-invs="sort">' + INV_SORTS.map(([k, n]) => '<option value="' + k + '"' + (INV.sort === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
-      '<label><span>Rarity</span><select data-invs="rar"><option value="all">Any</option>' + L.RARITY.filter(r => pack.some(it => it.rar === r.id)).map(r => '<option value="' + r.id + '"' + (INV.rar === r.id ? ' selected' : '') + '>' + r.name + '</option>').join('') + '</select></label>' +
+      '<label><span>Rarity</span><select data-invs="rar"><option value="all">Any</option>' + L.RARITY.filter(r => INV.rar === r.id || pack.some(it => it.rar === r.id)).map(r => '<option value="' + r.id + '"' + (INV.rar === r.id ? ' selected' : '') + '>' + r.name + '</option>').join('') + '</select></label>' +
       '<label><span>Who</span><select data-invs="who"><option value="all">Anyone</option><option value="me"' + (INV.who === 'me' ? ' selected' : '') + '>' + esc(m.name) + ' can use</option>' + L.HERO_CLASSES.map(c => '<option value="' + c + '"' + (INV.who === c ? ' selected' : '') + '>' + L.CLASSES[c].name + '</option>').join('') + '</select></label></div></div>';
     bh += '<p class="invcount" id="invcount">' + invCountTxt(list.length, pack.length) + '</p><div id="invgrid">' + invGrid(list) + '</div>';
     if (!S.bag.length) bh = '<p class="note">Your pack is empty. Gear your party wears shows on each character above. New gear drops from foes, chests and guardians.</p>';
     // typing in the search box repaints only the grid, so the box keeps focus and the caret
     paintInvGrid = () => { const l = invList(pack, m), g = $('invgrid'), c = $('invcount'); if (g) g.innerHTML = invGrid(l); if (c) c.innerHTML = invCountTxt(l.length, pack.length); };
-    function invGrid(l) { return l.length ? '<div class="grid">' + l.map(it => tile(it, !L.usable(m.cls, it))).join('') + '</div>' : '<p class="note">' + (INV.q ? 'No gear matches “' + esc(INV.q) + '”. Try fewer words or another filter.' : INV.show === 'worn' ? 'Nobody wears anything that matches.' : 'Nothing in your pack matches. Try another filter.') + '</p>'; }
+    function invGrid(l) { return l.length ? '<div class="grid">' + l.map(it => tile(it, !L.usable(m.cls, it))).join('') + '</div>' : '<p class="note">' + (INV.q ? 'No gear matches “' + esc(INV.q) + '”. Try fewer words or another filter.' : INV.show === 'worn' ? 'Nobody wears anything that matches.' : 'Nothing in your pack matches. Try another filter.') + '</p>' + (pack.length ? '<button class="btn small" data-invreset>Show all gear</button>' : ''); }
     $('bag').innerHTML = bh;
   }
   $('tab-gear').addEventListener('click', e => {
@@ -3153,7 +3179,7 @@
       (it.rar === 'goblin' ? '<div class="iset gobset"><b>The Loot Goblin’s Sack</b><small>Party buff: +' + pct100(L.GOBLIN_SACK_GOLD) + ' gold while worn. Roughly one Loot Goblin in ' + Math.round(1 / L.GOBLIN_SACK_CHANCE).toLocaleString('en-US') + ' drops it.</small><small class="lore">Still lumpy with whatever he stole last. Nobody has been brave enough to empty it.</small></div>' : '') +
       (wearer ? '<div class="iworn"><img src="' + SP.spriteURL(wearer.cls, 2, lookHue(wearer)) + '" alt="">Worn by <b>' + esc(wearer.name) + '</b></div>' : '') +
       '<div class="iacts">' +
-      (w ? '<button class="btn ghost" id="i-off">Take off</button>' : fits ? (L.canWear(S, gearWho, it) ? '<button class="btn" id="i-on">Equip on ' + esc(m.name) + '</button>' : '<button class="btn" disabled>' + (L.npOld(S, it) ? 'From an earlier playthrough tier' : esc(m.name) + ' needs power level ' + L.reqLevel(it)) + '</button>') : '<button class="btn" disabled>No ' + L.CLASSES[it.cls].name + ' in your roster yet</button>') +
+      (w ? '<button class="btn ghost" id="i-off">Take off</button>' : fits ? (L.canWear(S, gearWho, it) ? '<button class="btn" id="i-on">Equip on ' + esc(m.name) + '</button>' : '<button class="btn" disabled>' + (L.npOld(S, it) ? 'From an earlier Riftfall' : esc(m.name) + ' needs power level ' + L.reqLevel(it)) + '</button>') : '<button class="btn" disabled>No ' + L.CLASSES[it.cls].name + ' in your roster yet</button>') +
       (maxed ? '<button class="btn ghost" disabled>Fully upgraded</button>' : '<button class="btn ghost iup" id="i-up"' + ((leg ? cost > shHave : cost > S.gold || pcost > phave) ? ' disabled' : '') + '><span>Upgrade to +' + (it.up + 1) + '</span><small>' + (leg ? icon('relic') + cost + ' ' + leg.word + ' shard' + (cost === 1 ? '' : 's') + ' (you have ' + shHave + ')' : icon('coin') + fmt(cost)) + (pcost ? '</small><small' + (pcost > phave ? ' class="short"' : '') + '>' + icon('hammer') + partNum(pcost) + ' forge parts (you have ' + partNum(Math.floor(phave)) + ')</small><small>' : ' &middot; ') + Object.entries(nextStats).map(([k, v]) => k.toLowerCase() + ' ' + pc(v)).join(', ') + '</small></button>') +
       '</div><div class="itools">' +
       tool('i-lk', 'lock', it.lk ? 'Unlock' : 'Lock', it.lk ? 'on' : '') +
@@ -3307,7 +3333,7 @@
       return '<div class="ltitle">Pet gear <em>any pet can wear it</em></div>' + l.map(([rc, w]) => fgRow(rc.r, pgArt({ s: rc.s, fg: 1 }), rc.name, '<em>' + rarName(rc.r) + '</em> ' + rc.s + '<span class="fgpw">' + L.pgText({ s: rc.s, r: rc.r, fg: 1, up: 0 }) + '</span>', '<b>' + partNum(L.PG_PARTS[rc.r]) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.PG_FDUST[rc.r]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'lv' ? '<small>Needs a pet at pet level ' + L.pgRar(rc.r).lv + '</small>' : '<button class="btn small" data-fgpet="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready')).join('') +
         '<p class="ewhint">Longroad set, 2 pieces: ' + L.pgSetText('', true)[0] + '. 3 pieces: ' + L.pgSetText('', true)[1] + '.</p>'; };
     return satchelBar('<button class="btn ghost small" data-fg="satchels">Satchels</button>') +
-      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="color:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
+      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="--ic:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
       '<button class="btn small" data-fg="break"' + (l.length && room > 0 ? '' : ' disabled') + '>' + (room <= 0 ? 'Satchel is full' : l.length ? 'Break down ' + l.length + ' for ' + partNum(Math.min(sum, room)) + ' parts' : 'No spare gear') + '</button></div>' +
       '<p class="ewhint">Common to Epic gear gives parts, guardian drops included. Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. New finds give far more than gear from before the Forge opened.</p>' +
       '<div class="ltitle">Recipes you know</div>' + (known.length > 5 && kc.length > 1 ? '<div class="fgchips fgcls" role="group" aria-label="Show recipes for">' + [['', 'All']].concat(kc.map(c => [c, L.CLASSES[c].name])).map(([c, n]) => '<button class="ewchip' + (pick === c ? ' sel' : '') + '" data-fgcls="' + c + '" aria-pressed="' + (pick === c) + '"><b>' + n + '</b></button>').join('') + '</div>' : '') + (known.length ? show.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
@@ -3406,7 +3432,7 @@
     if (AW.mode === 'smelt') {
       const list = shopScrap(), g = list.reduce((a, it) => a + L.smeltValue(it), 0);
       return head + '<h3 class="ewq">Which gear should the Armorer melt down for gold?</h3><p class="ewhint">The forge pays ' + L.SMELT_MULT + '× the gold of a normal scrap, but gives no Dust. Worn and locked items are never melted.</p>' + sfBar(scrapList(), { noSort: 1, noRar: 1 }) +
-        '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="color:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
+        '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece becomes' : 'pieces become') + ' <b>' + fmt(g) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
@@ -3520,7 +3546,7 @@
     if (EW.mode === 'scrap') {
       const list = shopScrap(), gold = list.reduce((a, it) => a + L.salvageValue(it), 0), dd = list.reduce((a, it) => a + L.dustValue(it), 0);
       body = '<h3 class="ewq">Which gear should the Enchanter break down for Dust?</h3><p class="ewhint">Worn and locked items are never scrapped. You also get gold.</p>' + sfBar(scrapList(), { noSort: 1, noRar: 1 }) +
-        '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="color:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
+        '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' become <b>' + fmt(dd) + ' Dust</b> and <b>' + fmt(gold) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
@@ -3842,8 +3868,8 @@
   const SIDE_OF_MEMBER = id => { const m = L.memberById(id); if (id === 'you') return L.sideOf(S); return m.side || null; };
   // John (26 Nov 2026): fewer switches. Seven chips, each covering one or two of the server's hide keys.
   const PUB_PARTS = [
-    [['fl', 'np'], 'Floor & NP+'], [['on'], 'Online'], [['st'], 'Stats'], [['gr'], 'Gear'],
-    [['rc', 'pa'], 'Records & party'], [['b', 'e'], 'Bio & emblems'], [['w'], 'Grand War'],
+    [['fl', 'np'], 'Floor & Riftfall'], [['on'], 'Online'], [['st'], 'Stats'], [['gr'], 'Gear'],
+    [['rc', 'pa'], 'Records, party & pet'], [['b', 'e'], 'Bio & emblems'], [['w'], 'Grand War'],
   ];
   const PUB_KEYS = PUB_PARTS.flatMap(x => x[0]);
   let profTab = 'me', pubTimer = 0;
@@ -3852,17 +3878,17 @@
   const ptile = (k, v, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><span>' + k + '</span><b>' + v + '</b></div>';
   // What your hero shows in the Players Guild beyond the card: sent with PUT /hero, trimmed by the server.
   function myShowcase() {
-    const g = S.gear.you || {}, gear = [], st = S.stats || {};
+    const g = S.gear.you || {}, gear = [], st = S.stats || {}, w = L.petWalker(S); // pt: the walking pet's kind, rarity and growth, never its name
     for (const p of L.openPos(S, 'you')) { const it = g[p] && L.itemOf(S, g[p]); if (it && !(p === 'legs' && L.robeOn(S, 'you'))) gear.push([p, L.gearName(it).slice(0, 40), it.rar, it.up | 0]); }
     return { s: { d: Math.round(L.steadyDps(S, 'you') || 0), h: Math.round(L.maxHpOf(S, 'you') || 0), hl: Math.round(L.healPerSec(S, 'you') || 0) },
       g: gear.slice(0, 14), r: { k: Math.floor(st.kills || 0), b: Math.floor(st.bossKills || 0), c: Math.floor(st.chests || 0), t: Math.floor(st.playTime || 0), f: L.featCount(S), rk: Math.floor(st.rekindles || 0) },
-      pa: S.party.filter(x => x && x !== 'you').map(x => { const m = L.memberById(x); return m ? [String(m.name).slice(0, 20), m.cls] : null; }).filter(Boolean).slice(0, 4) };
+      pa: S.party.filter(x => x && x !== 'you').map(x => { const m = L.memberById(x); return m ? [String(m.name).slice(0, 20), m.cls] : null; }).filter(Boolean).slice(0, 4), pt: w ? [w.k, w.r, L.petStage(w)] : undefined };
   }
   // Your own public profile, with your switches applied the same way the server applies them.
   function myPublic() {
     const x = pubOff, pf = Object.assign({}, prof && prof.pf), ps = myShowcase();
     if (x('b')) pf.b = ''; if (x('e')) pf.e = [];
-    if (x('st')) delete ps.s; if (x('gr')) delete ps.g; if (x('rc')) delete ps.r; if (x('pa')) delete ps.pa;
+    if (x('st')) delete ps.s; if (x('gr')) delete ps.g; if (x('rc')) delete ps.r; if (x('pa')) { delete ps.pa; delete ps.pt; }
     return { name: S.hero.name, cls: S.hero.cls, level: L.wearLv(S, 'you'), floor: x('fl') ? 0 : S.maxFloorEver, np: x('np') ? 0 : L.npTier(S), on: !x('on'), wd: S.wd, pf, w: !x('w') && prof && prof.wv ? prof.wl : '', ps };
   }
   // The public profile: the looks card plus whatever the player chose to show.
@@ -3941,12 +3967,12 @@
         // v166 Ascension (John, 6 Dec 2026): your hero climbs Rare -> Epic -> Legendary, like the hires.
         const an = L.ascendNext(S), aw = L.ascendWhy(S), rn = L.npcRar(L.heroRar(S));
         const ab = !an ? '<p class="note">Your hero is Legendary, the highest rarity.</p>'
-          : '<p class="note">Ascend to ' + L.npcRar(an.to).name + ': beat floor ' + an.floor + ', spend ' + an.embers + ' Embers. Much stronger for the same gold. The power level number drops, but gear and training stay. Lasts through Rekindles and NP+.</p>' +
+          : '<p class="note">Ascend to ' + L.npcRar(an.to).name + ': beat floor ' + an.floor + ', spend ' + an.embers + ' Embers. Much stronger for the same gold. The power level number drops, but gear and training stay. Lasts through Rekindles and Riftfalls.</p>' +
             (ascAsk && aw === '' ? '<div class="row"><button class="btn" id="p-ascgo">Ascend for ' + an.embers + ' Embers</button><button class="btn ghost" id="p-ascno">Not now</button></div>'
               : '<div class="row"><button class="btn small"' + (aw === '' ? '' : ' disabled') + ' id="p-asc">Ascend to ' + L.npcRar(an.to).name + '</button>' + (aw ? '<small>' + esc(aw) + '</small>' : '') + '</div>');
-        h += sec('<span>Rarity: <b style="color:' + rn.color + '">' + rn.name + '</b></span>', ab, ascOpen);
+        h += sec('<span>Rarity: <b style="--ic:' + rn.color + '">' + rn.name + '</b></span>', ab, ascOpen);
         const st = S.stats || {}, lore = Object.keys(S.lore).filter(k => L.LORE.find(l => l.id === k)).length;
-        h += sec('Journey', '<div class="pstats">' + ptile('Floor now', S.floor || 1) + ptile('Deepest floor', S.maxFloorEver || 1) + (L.npTier(S) ? ptile('New Playthrough', 'NP+' + L.npTier(S)) : '') + ptile('Rekindles', fmt(st.rekindles || 0)) +
+        h += sec('Journey', '<div class="pstats">' + ptile('Floor now', S.floor || 1) + ptile('Deepest floor', S.maxFloorEver || 1) + (L.npTier(S) ? ptile('Riftfall', L.npTier(S)) : '') + ptile('Rekindles', fmt(st.rekindles || 0)) +
           ptile('Monsters', fmt(st.kills || 0)) + ptile('Guardians', fmt(st.bossKills || 0)) + ptile('Chests', fmt(st.chests || 0)) + ptile('Gold earned', fmt(st.goldEarned || 0)) +
           ptile('Feats', featsGot() + ' / ' + featsShown().length) + ptile('Lore found', lore + ' / ' + L.LORE.length) + ptile('Time played', fmtTime(st.playTime || 0)) + '</div>', true);
         h += sec('Attributes', '<div class="pstats attr">' + L.STATS.map(x => '<div title="' + esc(x.name) + '"><span>' + esc(x.name) + '</span><b>' + L.statScore(S, x.id) + '</b></div>').join('') + '</div>', false);
@@ -4064,7 +4090,7 @@
         (wand.length ? row('Wanders into', esc(wand.join(', '))) : '') + row('Size', size) + row('Defeated', fmt(got)) +
       '</div></div><p class="bdtext">' + esc(c.text) + '</p>' +
       '<h3 class="sub">' + esc(L.FAMILY[c.fam]) + ' family</h3>' + (fl && S.lore[fl.id] ? '<p class="bdtext">' + esc(fl.text) + '</p>' : '') + beastBar('foe_' + c.fam) +
-      '<h3 class="sub">Strength</h3>' + (got >= r1 ? '<div class="bdfacts">' + row('Health', fmt(L.foeHp(f, false))) + row('Attack', fmt(L.foeDps(f, false)) + ' damage per second') + '<small>On floor ' + f + ', before NP+, packs and elites.</small></div>' : lock(r1, 'its strength')) +
+      '<h3 class="sub">Strength</h3>' + (got >= r1 ? '<div class="bdfacts">' + row('Health', fmt(L.foeHp(f, false))) + row('Attack', fmt(L.foeDps(f, false)) + ' damage per second') + '<small>On floor ' + f + ', before Riftfall, packs and elites.</small></div>' : lock(r1, 'its strength')) +
       '<h3 class="sub">Special attack</h3>' + (got >= r2 ? '<div class="bdfacts">' + (sp ? row(esc(sp.name), esc(sp.desc)) + '<small>About ' + Math.round((L.SPECIAL_CHANCE || 0.3) * 100) + '% of them use it, from floor ' + (L.SPECIAL_FLOOR || 8) + '.</small>' : '<small>None known.</small>') + (mod ? row('In ' + esc(b.name), 'may be ' + esc(mod.name) + ': ' + esc(mod.desc)) : '') + '</div>' : lock(r2, 'its special attack')) +
       '<h3 class="sub">Field notes</h3>' + (got >= la ? '<p class="bdtext bnote">' + esc(c.lore) + '</p>' : lock(la, 'its field notes')) +
       (next ? '<div class="bdprog"><small>Next discovery at ' + fmt(next) + ' defeated</small><div class="bmbar"><i style="width:' + Math.floor((got - prev) / (next - prev) * 100) + '%"></i></div></div>' : '<div class="bdprog"><small>Everything about the ' + esc(c.name) + ' is known.</small></div>'),
@@ -4126,7 +4152,7 @@
       const pt = scrapFor === 'parts', all = scrapList(), list = pt ? all.filter(it => L.canBreak(S, it)).sort((a, b) => L.partsOf(S, b) - L.partsOf(S, a)) : all, room = L.partsRoom(S), psum = pt ? list.reduce((a, it) => a + L.partsOf(S, it), 0) : 0, gold = list.reduce((a, it) => a + L.salvageValue(it), 0);
       const chk = (k, label, sub) => '<label class="chk"><input type="checkbox" data-opt="' + k + '"' + (scrapOpts[k] ? ' checked' : '') + '><span><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></label>';
       modal('<h2>Mass scrap</h2><div class="fgchips scrapfor" role="group" aria-label="What you get">' + [['gold', 'Gold and Dust'], ['parts', 'Forge parts']].map(([k, n]) => '<button class="ewchip' + (scrapFor === k ? ' sel' : '') + '" data-sfor="' + k + '" aria-pressed="' + (scrapFor === k) + '"><b>' + n + '</b></button>').join('') + '</div><p>' + (pt ? 'Break many pieces down into parts for the Forge. Common to Epic gear gives parts; set pieces and Legendary gear do not. It stops when your satchel is full.' : 'Salvage many pieces at once for gold and Dust.') + ' Gear someone is wearing and items you have locked are never scrapped.' + (S.bag.some(x => x.lk) ? ' You have <b>' + S.bag.filter(x => x.lk).length + '</b> locked.' : '') + '</p>' +
-        '<div class="scrapgrid">' + L.RARITY.filter(r => !pt || L.FORGE_PARTS[r.id]).map(r => chk(r.id, '<span class="r-' + r.id + '" style="color:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !L.wearer(S, x.uid)).length + ' unworn')).join('') + '</div>' +
+        '<div class="scrapgrid">' + L.RARITY.filter(r => !pt || L.FORGE_PARTS[r.id]).map(r => chk(r.id, '<span class="r-' + r.id + '" style="--ic:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !L.wearer(S, x.uid)).length + ' unworn')).join('') + '</div>' +
         chk('keepBest', 'Keep the best of each kind', 'Saves your strongest spare piece for every class and slot.') +
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
         '<p class="scrapsum">' + (pt ? (room <= 0 ? 'Your satchel is full. Forge something, or wear a bigger one.' : list.length ? 'Breaks down <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for up to <b>' + partNum(Math.min(psum, room)) + ' parts</b>. You have room for ' + partNum(Math.floor(room)) + '. Gear found before the Forge opened gives very little.' : 'Nothing here gives parts. Tick more rarities above.') : list.length ? 'Scraps <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> and <b>' + fmt(list.reduce((a, it) => a + L.dustValue(it), 0)) + ' Dust</b>.' : 'Nothing matches. Tick more rarities above.') + '</p>' +
@@ -4226,15 +4252,32 @@
   $('g-boh').addEventListener('click', () => openBoh());
   $('b-oil').addEventListener('click', () => { if (L.useOil(S)) { sfx.relic(); save(); toast('oil', 'The lantern flares', '+15 seconds of oil for this guardian.', 'feat'); } });
   // ---------- panel: relics, feats, ledger, rekindle ----------
+  // What the relic buttons depend on, so they wake up when enough Dust or a new day arrives.
+  const relicKey = () => L.RELICS.map(r => L.raiseWhy(S, r.id) + L.relicLv(S, r.id)).join() + L.raisesToday(S).wins;
   function updateRelics() {
+    updateRelics.k = relicKey();
     const box = $('relics');
     box.innerHTML = L.RELICS.map(r => {
-      const lv = S.relics[r.id] || 0;
-      return lv ? '<div class="relic">' + icon('relic') + '<span class="lvl">Relic level ' + lv + '</span><b>' + r.name + '</b><small>' + r.desc + '</small></div>'
+      const lv = L.relicLv(S, r.id), up = L.relicUps(S, r.id), why = L.raiseWhy(S, r.id), act = L.raiseCap(S, r.id);
+      const btn = why === 'none' || why === 'never' ? '' : why === 'full' ? 'At its limit' : why === 'cap' ? 'Raised as far as it goes for now' : '';
+      return lv ? '<div class="relic">' + icon('relic') + '<span class="lvl">Relic level ' + lv + '</span><b>' + r.name + '</b><small>' + r.desc + '</small>' +
+          '<div class="rraise"><small>' + (up || act ? 'Raised ' + up + (act ? ' of ' + Math.max(up, act) : '') : 'Can’t be raised') + (why === 'none' ? '. Find it again to raise it' : '') + '</small>' +
+          (why === 'none' || why === 'never' ? '' : btn ? '<small class="rfull">' + btn + '</small>' : '<button class="btn small" data-raise="' + r.id + '"' + (why === 'ok' ? '' : ' disabled') + '><span>' + (why === 'day' ? 'Raised today' : 'Raise') + '</span><small>' + fmt(L.raiseCost(S, r.id)) + ' Dust</small></button>') + '</div></div>'
                 : '<div class="relic unknown">' + icon('relic') + '<span class="lvl">Undiscovered</span><b>???</b><small>Found somewhere in the deep.</small></div>';
     }).join('');
     $('relcount').textContent = Object.keys(S.relics).length + '/' + L.RELICS.length;
+    const d = L.raisesToday(S), none = !Object.keys(S.relics).length;
+    $('relraise').hidden = none;
+    $('relraise').innerHTML = none ? '' : '<div><b>Raises left today: ' + d.left + '</b><small>' + (d.max > 1 ? 'Second raise earned with ' + L.RAISE_WINS + ' Expedition wins.' : 'Win ' + L.RAISE_WINS + ' Expeditions today for a second one (' + Math.min(d.wins, L.RAISE_WINS) + '/' + L.RAISE_WINS + ').') + '</small></div><span><b>' + fmt(S.dust || 0) + '</b> Dust</span>';
   }
+  // Raising is permanent and once a day, so the first tap only asks.
+  $('relics').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-raise]'); if (!b || b.disabled) return;
+    if (!b.classList.contains('arm')) { $('relics').querySelectorAll('.arm').forEach(x => { x.classList.remove('arm'); x.firstElementChild.textContent = 'Raise'; }); b.classList.add('arm'); b.firstElementChild.textContent = 'Tap again to raise'; return; }
+    const id = b.dataset.raise, r = L.RELICS.find(x => x.id === id);
+    if (L.raiseRelic(S, id)) { sfx.relic(); save(); flog('loot', 'Raised <b>' + esc(r.name) + '</b> to level ' + L.relicLv(S, id)); toast('relic', r.name + ' raised', 'Now level ' + L.relicLv(S, id) + '. ' + r.desc + '.', 'relic'); }
+    updateRelics();
+  });
   // Hidden feats stay out of the list and the count until earned.
   const featsShown = () => L.FEATS.filter(f => !f.hidden || S.feats[f.id]);
   // Earned and listed feats, keepsakes included, so the count matches the list (Kyvia, Discord 31 Dec 2026).
@@ -4339,6 +4382,10 @@
   }
   // ---------- New Playthrough (NP+, v122, John 25 Nov 2026) ----------
   // The server grants the tier and its Sigils (POST /np) and owns the tier number; the game then resets itself.
+  // v209 (John, 1 Jan 2027): players read "Riftfall 3" where they used to read "NP+3". Names in code, saves and the server stay np.
+  // The "was NP+" notes (beside the panel's heading, in the Guide) go away by themselves on this day; then this can be deleted.
+  const WAS_NP = Date.now() < Date.UTC(2027, 1, 15);
+  if (WAS_NP && $('npwas')) $('npwas').hidden = false;
   let npSrv = null; // { np, npAt, next } from GET /np
   // 'have x4 health on floor 1, x22 by floor 150 and x52 by floor 400 (damage x2.5, x8.1 and x17.5)'. Foes keep growing to
   // the end of the story (Kyvia, 29 Dec 2026: it stopped at floor 150). An early run (npEarly) is NP+ only up to floor 150.
@@ -4347,22 +4394,23 @@
     const fl = early ? [1, L.ACT_ONE_END] : [1, L.ACT_ONE_END, L.STORY_END], and = a => a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
     return 'have ' + and(fl.map(f => npX(L.npFoeHp({ np: t }, f)) + (f === 1 ? ' health on floor 1' : ' by floor ' + f))) + ' (damage ' + and(fl.map(f => npX(L.npFoeAtk({ np: t }, f)))) + ')';
   };
-  const npMarkText = t => (t >= L.NP_MARK_TIER ? 'Some monsters carry NP+ marks (Stoneskin, Spellproof, Plague Aura, Ironclad), so build your party and gear around them. ' + (t >= L.HAZ_NP ? 'Hazard rooms are ' + Math.round(L.hazChance(t) * 100) + '% of floors and hit ' + Math.round((L.hazHit(t) - 1) * 100) + '% harder, so bring a Paladin, a pet with an aura or warded gear. ' : '') : '') + (L.hungerAt(t) ? 'Without a cooked meal your party has ' + Math.round(L.hungerAt(t) * 100) + '% less damage and health. ' : '');
+  const npMarkText = t => (t >= L.NP_MARK_TIER ? 'Some monsters carry Riftfall marks (Stoneskin, Spellproof, Plague Aura, Ironclad), so build your party and gear around them. ' + (t >= L.HAZ_NP ? 'Hazard rooms are ' + Math.round(L.hazChance(t) * 100) + '% of floors and hit ' + Math.round((L.hazHit(t) - 1) * 100) + '% harder, so bring a Paladin, a pet with an aura or warded gear. ' : '') : '') + (L.hungerAt(t) ? 'Without a cooked meal your party has ' + Math.round(L.hungerAt(t) * 100) + '% less damage and health. ' : '');
   function paintNp() {
     const box = $('npbox'); if (!box) return;
     const t = L.npTier(S), ready = L.npReady(S), next = npSrv && npSrv.next > Date.now() ? npSrv.next : 0;
-    const tb = $('nptier'); tb.hidden = !t; tb.textContent = 'NP+' + t;
-    $('npgain').innerHTML = t >= L.NP_MAX ? 'You have reached the last tier, <b>NP+' + L.NP_MAX + '</b>' : 'Next: <b>NP+' + (t + 1) + '</b> and <b>+' + L.NP_SIGILS + '</b> Sigils';
-    const now = t ? 'Now on NP+' + t + ': monsters ' + npFoeText(t, L.npEarly(S)) + ', gear +' + Math.round(L.NP_ILVL * t * 100) + '% item level, you +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) : '';
+    const tb = $('nptier'); tb.hidden = !t; tb.textContent = 'Riftfall ' + t;
+    $('npgain').innerHTML = t >= L.NP_MAX ? 'You have reached the last tier, <b>Riftfall ' + L.NP_MAX + '</b>' : 'Next: <b>Riftfall ' + (t + 1) + '</b> and <b>+' + L.NP_SIGILS + '</b> Sigils';
+    const now = t ? 'Now on Riftfall ' + t + ': monsters ' + npFoeText(t, L.npEarly(S)) + ', gear +' + Math.round(L.NP_ILVL * t * 100) + '% item level, you +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) : '';
     const late = L.actTwoOpen(), lead = $('nplead');
     if (lead) lead.textContent = late ? 'After the Nyx Heart falls on floor ' + L.STORY_END + ', start the whole story again' : 'After the Lampmother falls on floor ' + L.ACT_ONE_END + ', start the whole story again';
     const rj = $('btn-rejoin'); if (rj) rj.hidden = !L.canRejoin(S);
-    const early = L.npEarly(S) && late ? (S.npSkip || (S.maxFloor || 1) > L.ACT_ONE_END ? 'Your NP+' + t + ' run began before Act Two opened, so past floor ' + L.ACT_ONE_END + ' you meet the same foes as everyone. ' : 'Your NP+' + t + ' run began before Act Two opened: rejoin the story at floor ' + (L.ACT_ONE_END + 1) + ' once, whenever your party is ready, and meet the same foes as everyone from there. ') : '';
+    const early = L.npEarly(S) && late ? (S.npSkip || (S.maxFloor || 1) > L.ACT_ONE_END ? 'Your Riftfall ' + t + ' run began before Act Two opened, so past floor ' + L.ACT_ONE_END + ' you meet the same foes as everyone. ' : 'Your Riftfall ' + t + ' run began before Act Two opened: rejoin the story at floor ' + (L.ACT_ONE_END + 1) + ' once, whenever your party is ready, and meet the same foes as everyone from there. ') : '';
     $('npnote').textContent = early + now + (t >= L.NP_MAX ? '' : !ready ? (late ? 'Finish the story at the Nyx Heart, floor ' + L.STORY_END + ', to open the next tier.' : 'Beat the Lampmother, the floor ' + L.ACT_ONE_END + ' guardian, to open the next tier.')
-      : !CL || !signedIn() ? 'Sign in to start a New Playthrough. The server keeps your tier and pays the Sigils.'
-      : HCS && npSrv && npSrv.old ? 'New Playthrough for Hardcore heroes opens with the next server update.'
+      : !CL || !signedIn() ? 'Sign in to start a Riftfall. The server keeps your tier and pays the Sigils.'
+      : HCS && npSrv && npSrv.old ? 'Riftfall for Hardcore heroes opens with the next server update.'
       : next ? 'The next tier opens ' + new Date(next).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' (at most one tier a week).'
-      : 'Ready. This resets your whole adventure, so read the list first.');
+      : 'The Rift stirs again. Entering resets your whole adventure, so read the list first.');
+    $('btn-np').textContent = 'Enter Riftfall' + (t >= L.NP_MAX ? '' : ' ' + (t + 1));
     $('btn-np').disabled = t >= L.NP_MAX || !ready || !!next || !!(HCS && (!npSrv || npSrv.old));
     paintCrystal();
   }
@@ -4379,7 +4427,7 @@
   }
   $('btn-crystal').addEventListener('click', () => {
     if (!L.canOpenCrystal(S)) return;
-    modal('<h2>Open the Eternal Crystal?</h2><p>Floors past the Nyx Heart go on forever, and every one is harder than the last. Nothing resets: you keep climbing from where you are.</p><p class="note">The Crystal is for glory. It adds no power, and your best depth goes on the Eternal leaderboard. You can still start a New Playthrough later.</p><div class="row"><button class="btn" id="cr-ok">Open it</button><button class="btn ghost" id="cr-no">Not yet</button></div>', md => {
+    modal('<h2>Open the Eternal Crystal?</h2><p>Floors past the Nyx Heart go on forever, and every one is harder than the last. Nothing resets: you keep climbing from where you are.</p><p class="note">The Crystal is for glory. It adds no power, and your best depth goes on the Eternal leaderboard. You can still start a Riftfall later.</p><div class="row"><button class="btn" id="cr-ok">Open it</button><button class="btn ghost" id="cr-no">Not yet</button></div>', md => {
       md.querySelector('#cr-no').onclick = closeModal;
       md.querySelector('#cr-ok').onclick = () => { if (L.openCrystal(S)) { S.autoAdvance = true; save(); sfx.relic(); toast('star', 'The Crystal is open', 'Descend past floor ' + L.STORY_END + '. How deep can you go?', 'feat'); } closeModal(); paintCrystal(); updateStage(); };
     });
@@ -4387,7 +4435,7 @@
   // Rejoin the story (John, 30 Nov 2026): an NP+ run started before Act Two opened jumps to floor 151 once.
   $('btn-rejoin').addEventListener('click', () => {
     if (!L.canRejoin(S)) return;
-    modal('<h2>Rejoin the story at floor ' + (L.ACT_ONE_END + 1) + '?</h2><p>Your NP+' + L.npTier(S) + ' run began before Act Two opened. You already beat the Lampmother once, so you can step straight to floor ' + (L.ACT_ONE_END + 1) + ' with your party, gear and levels as they are now. From there the foes are the same for everyone.</p><p class="note">One time only for this run. Act One\'s story counts as read. Foes past floor ' + L.ACT_ONE_END + ' are much tougher, so make sure your party is ready.</p><div class="row"><button class="btn" id="rj-ok">Go to floor ' + (L.ACT_ONE_END + 1) + '</button><button class="btn ghost" id="rj-no">Not yet</button></div>', md => {
+    modal('<h2>Rejoin the story at floor ' + (L.ACT_ONE_END + 1) + '?</h2><p>Your Riftfall ' + L.npTier(S) + ' run began before Act Two opened. You already beat the Lampmother once, so you can step straight to floor ' + (L.ACT_ONE_END + 1) + ' with your party, gear and levels as they are now. From there the foes are the same for everyone.</p><p class="note">One time only for this run. Act One\'s story counts as read. Foes past floor ' + L.ACT_ONE_END + ' are much tougher, so make sure your party is ready.</p><div class="row"><button class="btn" id="rj-ok">Go to floor ' + (L.ACT_ONE_END + 1) + '</button><button class="btn ghost" id="rj-no">Not yet</button></div>', md => {
       md.querySelector('#rj-no').onclick = closeModal;
       md.querySelector('#rj-ok').onclick = () => { closeModal(); if (L.rejoinStory(S, Date.now())) { save(); paintNp(); try { updateStage(); } catch (e) {} toast('star', 'Back in the story', 'Floor ' + (L.ACT_ONE_END + 1) + ': the Lampless Stair. Good luck down there.', 'feat'); } };
     });
@@ -4408,17 +4456,17 @@
   }
   $('btn-np').addEventListener('click', () => {
     if (!L.npReady(S)) return;
-    if (!CL || !signedIn()) { toast('lock', 'Sign in first', 'A New Playthrough needs a free account, so the server can keep your tier and pay the Sigils.', 'warn'); authForm('in'); return; }
+    if (!CL || !signedIn()) { toast('lock', 'Sign in first', 'A Riftfall needs a free account, so the server can keep your tier and pay the Sigils.', 'warn'); authForm('in'); return; }
     const t = L.npTier(S) + 1;
-    modal('<div class="center npconfirm"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-star"/></svg><h2>Start NP+' + t + '?</h2>' +
-      '<p>This starts the whole story over from floor 1. It can not be undone.</p></div>' +
-      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold, Dust and Rift-glass</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack (warded gear too), except Mythics</li><li>Embers and relics</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
+    modal('<div class="center npconfirm"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-star"/></svg><h2>The Rift stirs again</h2>' +
+      '<p>Enter Riftfall ' + t + '? This starts the whole story over from floor 1. It can not be undone.</p></div>' +
+      '<div class="npcols"><div><h3>Resets</h3><ul><li>Gold, Dust and Rift-glass</li><li>Floors, power levels, hero level, XP and stat points</li><li>Skills and Kindling</li><li>All gear and your pack (warded gear too), except Mythics</li><li>Embers, and relics except half of your raises</li><li>Companions and Guild Hall hires</li><li>The story</li><li>Your market listings, offers and unclaimed mail</li></ul></div>' +
       '<div><h3>Kept</h3><ul><li>Everything bought with Sigils: Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics</li><li>Your profile and looks</li><li>Journal lore and feats</li><li>Ember Ring: rating, Ring gear, blueprints, and the Ring stays open</li><li>Mythic gear and its upgrades, back at a low item level</li><li>Rift tokens, boss shards and Gilded shards</li><li>Your hero’s name, class and alliance</li></ul></div></div>' +
-      '<p class="note">At NP+' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the NP+' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
-      '<label class="field">Type NP+' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
-      '<div class="row"><button class="btn" id="m-yes" disabled>Start NP+' + t + '</button><button class="btn ghost" id="m-no">Not yet</button></div>', m => {
+      '<p class="note">At Riftfall ' + t + ': monsters ' + npFoeText(t) + ', gear drops +' + Math.round(L.NP_ILVL * t * 100) + '% item level, and you keep +' + Math.round(L.NP_PER * t * 100) + '% damage, health and gold. ' + npMarkText(t) + 'You get <b>+' + L.NP_SIGILS + ' Sigils</b> and the Riftfall ' + t + ' badge. Trading opens 24 hours after you start, with heroes on the same tier.</p>' +
+      '<label class="field">Type Riftfall ' + t + ' to confirm<input id="np-type" autocomplete="off"></label>' +
+      '<div class="row"><button class="btn" id="m-yes" disabled>Enter Riftfall ' + t + '</button><button class="btn ghost" id="m-no">Not yet</button></div>', m => {
       const inp = m.querySelector('#np-type'), yes = m.querySelector('#m-yes');
-      inp.oninput = () => { yes.disabled = inp.value.trim().toUpperCase() !== 'NP+' + t; };
+      inp.oninput = () => { yes.disabled = inp.value.replace(/\s/g, '').toUpperCase() !== 'RIFTFALL' + t; };
       m.querySelector('#m-no').onclick = closeModal;
       yes.onclick = async () => {
         yes.disabled = true; yes.textContent = 'Starting…';
@@ -4434,8 +4482,8 @@
           location.reload();
         } catch (e) {
           const c = e && e.code;
-          toast('lock', 'New Playthrough did not start', c === 'wait' ? 'One tier a week. Try again later.' : c === 'floor' ? 'The server has not seen your floor 400 finale yet. Play a minute or two so it syncs, then try again.' : c === 'max' ? 'You are on the last tier already.' : 'The server could not be reached. Nothing was reset. Try again in a moment.', 'warn');
-          yes.disabled = false; yes.textContent = 'Start NP+' + t;
+          toast('lock', 'Riftfall did not start', c === 'wait' ? 'One tier a week. Try again later.' : c === 'floor' ? 'The server has not seen your floor 400 finale yet. Play a minute or two so it syncs, then try again.' : c === 'max' ? 'You are on the last tier already.' : 'The server could not be reached. Nothing was reset. Try again in a moment.', 'warn');
+          yes.disabled = false; yes.textContent = 'Enter Riftfall ' + t;
         }
       };
     });
@@ -4507,13 +4555,13 @@
   }
   $('coldchip').addEventListener('click', e => {
     e.stopPropagation(); const h = L.hunger(S); if (!h) return; const n = L.servings(S);
-    modal('<div class="center"><h2>Your party is hungry</h2><p>From NP+' + L.HUNGER_NP + ' the Deep is cold. Without a meal your party has <b>' + pct0(h) + ' less damage and health</b>.</p><p class="note">Any meal keeps the cold away while it lasts. ' + (n ? 'You have ' + n + (n === 1 ? ' serving' : ' servings') + ' in the pantry.' : 'Catch fish, clean them, and cook a dish.') + '</p></div><div class="row" style="justify-content:center"><button class="btn" id="cd-k">Open the kitchen</button><button class="btn ghost" id="cd-x">Close</button></div>', md => { md.querySelector('#cd-x').onclick = closeModal; md.querySelector('#cd-k').onclick = () => openFishing('cook'); });
+    modal('<div class="center"><h2>Your party is hungry</h2><p>From Riftfall ' + L.HUNGER_NP + ' the Deep is cold. Without a meal your party has <b>' + pct0(h) + ' less damage and health</b>.</p><p class="note">Any meal keeps the cold away while it lasts. ' + (n ? 'You have ' + n + (n === 1 ? ' serving' : ' servings') + ' in the pantry.' : 'Catch fish, clean them, and cook a dish.') + '</p></div><div class="row" style="justify-content:center"><button class="btn" id="cd-k">Open the kitchen</button><button class="btn ghost" id="cd-x">Close</button></div>', md => { md.querySelector('#cd-x').onclick = closeModal; md.querySelector('#cd-k').onclick = () => openFishing('cook'); });
   });
   function openRoom() {
     const h = L.hazardOn(S); if (!h) return;
     const p = v => Math.round(v * 100) + '%', full = L.hazFull(S, h), au = L.hazAura(S);
     const rows = S.party.filter(Boolean).map(id => { const m = L.memberById(id); return '<div class="rmrow"><span>' + esc(m.name) + '</span><small>' + L.CLASSES[m.cls].name + '</small><b>' + p(L.hazProt(S, id, h.id)) + ' protected</b></div>'; }).join('');
-    modal('<div class="center"><h2 class="hch" style="color:' + h.color + '">' + icon(h.icon) + h.name + '</h2><p>' + h.say(full) + '. It lasts until this floor is cleared.</p><p class="good">+' + p(L.HAZ_PAY) + ' gold and hero XP in here, and a chance at ' + h.ward + ' gear.</p></div>' +
+    modal('<div class="center"><h2 class="hch" style="--ic:' + h.color + '">' + icon(h.icon) + h.name + '</h2><p>' + h.say(full) + '. It lasts until this floor is cleared.</p><p class="good">+' + p(L.HAZ_PAY) + ' gold and hero XP in here, and a chance at ' + h.ward + ' gear.</p></div>' +
       '<div class="rmrows">' + rows + '</div>' +
       '<p class="note small">' + h.ward + ' rings and armor protect whoever wears them. ' + (au ? 'Your Paladin’s aura blocks ' + p(au) + ' for the whole party. ' : 'A Paladin’s aura blocks ' + p(L.HAZ_AURA) + ' for the whole party. ') + (L.petAura(S) ? esc(L.petWalker(S).name) + '’s aura blocks ' + (Math.round(L.petAura(S) * 1000) / 10) + '%. ' : 'Epic and Legendary pets have a small aura too. ') + 'At most ' + p(L.HAZ_CAP) + ' in all.</p>' +
       '<div class="row" style="justify-content:center"><button class="btn" id="rm-x">Got it</button></div>', md => { md.querySelector('#rm-x').onclick = closeModal; });
@@ -4545,7 +4593,7 @@
     else if (st === 'points') act = '<em class="klock">Needs ' + k.cost + ' Kindling</em>';
     else if (path) act = '<button class="btn small' + ((S.kindling || 0) >= pc ? '' : ' ghost') + '" data-learnpath="' + k.id + '"' + ((S.kindling || 0) >= pc ? '' : ' disabled') + '>Learn path · ' + path.length + ' nodes <span class="kcost">' + icon('flame') + pc + '</span></button>';
     else act = '<em class="klock">' + icon('lock') + 'No path yet</em>';
-    return '<div class="winfo wi-' + k.t + '"><div class="kic" style="color:' + (WCOL[k.cls] || 'var(--gold)') + '">' + icon(k.ab ? 'star' : SK_ICON[k.k] || (k.t === 'k' ? 'flare' : 'star')) + '</div><div class="ktx"><b>' + esc(k.n) + '</b><small class="wkind">' + WKIND[k.t] + ' · ' + esc(area) + '</small><small>' + esc(webNodeText(k)) + (k.only ? ' <em class="wonly">(' + L.CLASSES[k.only].name + ' only)</em>' : '') + '</small>' + act + '</div></div>';
+    return '<div class="winfo wi-' + k.t + '"><div class="kic" style="--ic:' + (WCOL[k.cls] || 'var(--gold)') + '">' + icon(k.ab ? 'star' : SK_ICON[k.k] || (k.t === 'k' ? 'flare' : 'star')) + '</div><div class="ktx"><b>' + esc(k.n) + '</b><small class="wkind">' + WKIND[k.t] + ' · ' + esc(area) + '</small><small>' + esc(webNodeText(k)) + (k.only ? ' <em class="wonly">(' + L.CLASSES[k.only].name + ' only)</em>' : '') + '</small>' + act + '</div></div>';
   }
   function webHtml(cls, onBar) {
     if (webV.cls !== cls || webV.x == null) { webHome(cls); webV.cls = cls; }
@@ -4818,7 +4866,7 @@
       if (cx === 'journal' && force) updateJournal();
       if (cx === 'war' && force) paintWarRoom();
       if (cx === 'road' && (force || now - (updateRoad.at || 0) > 1000)) updateRoad(force);
-      if (cx === 'relics' && (force || lastRelicCount !== Object.keys(S.relics).length)) updateRelics();
+      if (cx === 'relics' && (force || updateRelics.k !== relicKey())) updateRelics();
       if (cx === 'titles') updateTitles(force);
       if (cx === 'stats') { if (force || lastFeatCount !== Object.keys(S.feats).length) updateFeats(); updateLedger(); }
     }
@@ -5197,7 +5245,7 @@
       '<li>' + icon('users') + '<span>Companions working or resting at the <b>Campfire</b> are safe. Only a monster can kill a companion.</span></li>' +
       '<li>' + icon('lock') + '<span>Hardcore gold, gear and items <b>never leave Hardcore</b>: no Market, Mail, gifts or borrowed heroes with Normal.</span></li>' +
       '<li>' + icon('crown') + '<span>You get your own <b>Hardcore leaderboard</b> and a <b>Hardcore chat</b> tab.</span></li></ul>' +
-      '<details><summary>Full rules</summary><p>Your bag is safe: only what the party wears is at risk. Gold is kept. While you are away, your party earns at its floor but never goes deeper, so nobody dies while you sleep. Cautious descent (on by default) stops going deeper the moment anyone falls. Your Normal hero is never touched. Sigils stay on your account: spend them, claim daily quest Sigils and bank found Sigils in either save (both saves share one daily set). New Playthrough works in Hardcore with its own tier. World bosses hit as hard as any monster down here: check the threat level first, and escape before your party falls. Backups can\'t be loaded into or out of Hardcore, and the server checks every Hardcore save.</p></details>' +
+      '<details><summary>Full rules</summary><p>Your bag is safe: only what the party wears is at risk. Gold is kept. While you are away, your party earns at its floor but never goes deeper, so nobody dies while you sleep. Cautious descent (on by default) stops going deeper the moment anyone falls. Your Normal hero is never touched. Sigils stay on your account: spend them, claim daily quest Sigils and bank found Sigils in either save (both saves share one daily set). Riftfall works in Hardcore with its own tier. World bosses hit as hard as any monster down here: check the threat level first, and escape before your party falls. Backups can\'t be loaded into or out of Hardcore, and the server checks every Hardcore save.</p></details>' +
       '<div class="ty"><span>Type <b>HARDCORE</b> to begin</span><input id="hc-ty" spellcheck="false" autocomplete="off"></div>' +
       '<div class="row"><button class="btn ghost" id="hc-no">Back to Normal</button><button class="btn hcgo" id="hc-go" disabled>Begin Hardcore</button></div></div>', md => {
         md.className = 'sheet hcsheet';
@@ -5650,7 +5698,7 @@
     flog: { n: 'Fight log', i: 'skull', d: 'The last few things that happened in fights.', w: 1, v: () => FLOG.length ? '<ul class="dlist dlog">' + FLOG.slice(0, 5).map(x => '<li><span>' + x.text + '</span></li>').join('') + '</ul>' : '<p class="dsub">Nothing yet.</p>' },
     pack: { n: 'Pack', i: 'bag', d: 'Pack space and auto-scrap.', v: () => { const n = L.packCount(S), c = L.bagCap(S); return '<b class="dbig">' + fmt(n) + (S.boh ? ' <small>Bag of Holding</small>' : ' <small>/ ' + fmt(c) + '</small>') + '</b><p>Auto-scrap ' + esc(dTxt('g-autos') || 'Off') + (!S.boh && n >= c ? ' · <span class="dwarn">full, new finds are sold</span>' : '') + '</p>'; }, a: () => dLock('gear') || dT('gear', 'Gear') + dQ('#g-auto', 'Auto-scrap') + dQ('#g-scrap', 'Mass scrap') },
     skills: { n: 'Hero and skills', i: 'star', d: 'Hero level, stat points and Kindling to spend.', v: () => { const hp = L.heroPoints(S); return '<b class="dbig">Hero level ' + L.heroLv(S) + '</b><p>' + (hp > 0 ? '<span class="dgood">' + hp + ' stat point' + (hp === 1 ? '' : 's') + ' to spend</span>' : 'No stat points waiting') + (S.kindling ? ' · ' + S.kindling + ' Kindling' : '') + '</p>'; }, a: () => dT('rekindle', 'Stats') + dF('tree', 'Skill tree') + dF('hero', 'My hero') },
-    rekindle: { n: 'Rekindle', i: 'lantern', d: 'Embers you would gain by rekindling now.', v: () => { const ok = L.canUse(S, 'rekindle'), e = L.embersFor(S); return '<b class="dbig">+' + fmt(e) + ' <small>Embers</small></b><p>' + (ok ? (e > 0 ? 'Ready when you are' : 'Go deeper to earn Embers') : 'Opens at hero level ' + L.unlockOf('rekindle').lv) + '</p>' + (S.np ? '<p class="dsub">New Playthrough NP+' + S.np + '</p>' : ''); }, a: () => dF('rekindle', 'Rekindle') },
+    rekindle: { n: 'Rekindle', i: 'lantern', d: 'Embers you would gain by rekindling now.', v: () => { const ok = L.canUse(S, 'rekindle'), e = L.embersFor(S); return '<b class="dbig">+' + fmt(e) + ' <small>Embers</small></b><p>' + (ok ? (e > 0 ? 'Ready when you are' : 'Go deeper to earn Embers') : 'Opens at hero level ' + L.unlockOf('rekindle').lv) + '</p>' + (S.np ? '<p class="dsub">Riftfall ' + S.np + '</p>' : ''); }, a: () => dF('rekindle', 'Rekindle') },
     places: { n: 'Around the Hold', i: 'lamp', d: 'Quick trips to the shops, the Hold, Hold works, the damage test and camp.', w: 1, v: () => '', a: () => dC('ench', 'Enchanter') + dC('arm', 'Armorer') + dC('store', 'Store') + dC('hold', 'The Hold') + dC('works', 'Hold works') + dC('train', 'Damage test') + dC('go', 'Return to camp') },
     camp: { n: 'Camp', i: 'flame', d: 'Companions resting by the fire and their jobs.', v: () => { const n = (S.unlocked || []).filter(id => id !== 'you' && !S.party.includes(id)).length; return '<b class="dbig">' + n + ' <small>at camp</small></b><p>Companions out of the party work camp jobs</p>'; }, a: () => dLock('camp') || dT('camp', 'Camp') },
     boss: { n: 'World boss', i: 'skull', d: 'The weekend world boss and the Golden Loot Goblin.', v: () => { const b = $('wbbar'), g = $('gobbar'); const t = [b, g].filter(x => x && !x.hidden).map(x => esc(x.textContent.trim())).join(' · '); return t ? '<p>' + t + '</p>' : '<p class="dsub">No world boss right now. It comes on weekends.</p>'; }, a: () => dLock('boss') || dF('boss', 'World boss') },
@@ -5712,8 +5760,9 @@
       '<label class="setrow"><span>Sound effects</span><input type="checkbox" id="s-sound"' + (S.settings.sound ? ' checked' : '') + '></label>' +
       (window.LHMusic ? '<label class="setrow"><span>Music</span><input type="checkbox" id="s-music"' + (LHMusic.on() ? ' checked' : '') + '></label>' +
         '<p class="setnote">Pick tracks, set the volume or mute from the <button class="linkbtn" id="s-musicpanel">music player</button>' + (phone() ? '.' : ' (Music in the Menu).') + '</p>' : '') +
+      (window.CSS && CSS.supports('color', 'light-dark(#000,#fff)') && CSS.supports('color', 'oklch(from #000 .4 c h)') ? '<label class="setrow setnotif"><span>Dark mode<small>Dark leather and light text instead of parchment. This device only.</small></span><input type="checkbox" id="s-dark"' + (document.documentElement.classList.contains('dark') ? ' checked' : '') + '></label>' : '') +
       '<label class="setrow setnotif"><span>Full hit and spell effects<small>Off: simpler ones, easier on an older phone. This device only.</small></span><input type="checkbox" id="s-fx"' + (HFX.on ? ' checked' : '') + '></label>' +
-      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
+      LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) || (k === 'stage' && LOOK.stage && LOOK.noStage) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
@@ -5734,6 +5783,7 @@
         foldHeads(m, 'h3.sethead', 's:');
         m.querySelector('#s-sound').onchange = e => { S.settings.sound = e.target.checked; };
         m.querySelectorAll('[data-look]').forEach(i => i.onchange = () => { const k = i.dataset.look; LOOK[k] = i.checked; LOOK.retry(); later.length = 0; foeAnim.dying.length = 0; try { localStorage.setItem('lh_look_' + k, i.checked ? 'on' : 'off'); } catch (x) {} });
+        const dk = m.querySelector('#s-dark'); if (dk) dk.onchange = e => { document.documentElement.classList.toggle('dark', e.target.checked); try { localStorage.setItem('lh_dark', e.target.checked ? 'on' : 'off'); } catch (x) {} };
         m.querySelector('#s-fx').onchange = e => { HFX.on = e.target.checked; HFX.tired = false; HFX.q = 1; HFX.clear(); try { localStorage.setItem('lh_fx', HFX.on ? 'on' : 'off'); } catch (x) {} };
         const sl = m.querySelector('#s-slots'); if (sl) sl.onclick = openSlots;
         const hca = m.querySelector('#s-hccau'); if (hca) hca.onchange = () => { S.hc.caution = hca.checked ? 1 : 0; save(); };
@@ -5773,7 +5823,7 @@
           };
         };
         m.querySelector('#s-reset').onclick = () => {
-          m.querySelector('#s-extra').innerHTML = '<p style="color:#ff9c88">This erases everything, including your hero, gear, Embers and relics' + (signedIn() ? ' and the save stored with your account' : '') + '. It cannot be undone.</p><div class="row"><button class="btn danger" id="s-doreset">Yes, erase it all</button></div>';
+          m.querySelector('#s-extra').innerHTML = '<p style="--ic:#ff9c88">This erases everything, including your hero, gear, Embers and relics' + (signedIn() ? ' and the save stored with your account' : '') + '. It cannot be undone.</p><div class="row"><button class="btn danger" id="s-doreset">Yes, erase it all</button></div>';
           m.querySelector('#s-doreset').onclick = async () => { await eraseCloud(); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} S = L.newState(); location.reload(); };
         };
       });
@@ -6454,7 +6504,7 @@
     // The First Dawn: the server gives the title to the one player who started NP+1 first. Grant the hidden feat once.
     if (prof.own && prof.own.includes('t.dawn') && !S.feats.dawn) {
       S.feats.dawn = Date.now(); save();
-      toast('star', 'Hidden feat: The First Dawn', 'You were the first delver ever to begin NP+1. Title unlocked: Dawnbringer. Wear it from your profile. (+1% party damage)', 'feat dawn');
+      toast('star', 'Hidden feat: The First Dawn', 'You were the first delver ever to begin Riftfall 1. Title unlocked: Dawnbringer. Wear it from your profile. (+1% party damage)', 'feat dawn');
       modal('<div class="center dawnwin"><div class="dawnsun">' + icon('star') + '</div><small>Hidden feat unlocked</small><h2>The First Dawn</h2><p>No delver had ever carried the lantern into a second dawn. You were the first, and no one else ever can be.</p><p>Title unlocked: <b class="tt-dawn">Dawnbringer</b>. Wear it from your profile.</p><div class="row"><button class="btn" id="dw-ok">Onward</button></div></div>', md => { md.querySelector('#dw-ok').onclick = closeModal; });
     }
     // A verified commander link turns on the hero's Grand War aura.
@@ -6492,7 +6542,7 @@
     const wb = o.wd && o.wd.b && BANNERS[o.wd.b] ? o.wd.b : '';
     return '<div class="pfcard bn-' + bn + (wb ? ' hasban' : '') + '">' + (wb ? '<div class="pfban">' + bannerSVG(wb) + '</div>' : '') + '<div class="pfava fr-' + fr + npRing(o.np) + '><div class="ic c-' + o.cls + ' player' + (ok ? ' dressed' : '') + '">' + (ok ? '<img src="' + SP.spriteURL(o.cls, 2, outfitHue(ok)) + '" alt="">' : icon(CLASS_ICON[o.cls])) + '</div></div>' +
       '<div class="pfmain"><b class="pfname nc-' + nc + '">' + esc(o.name) + '</b>' + (tt ? '<small class="pftitle' + ttCls(pf.t) + '">' + esc(tt) + '</small>' : '') +
-      '<div class="pftags">' + classTag(o.cls) + (o.hc ? hcTag() : '') + (o.on ? '<span class="online">Online now</span>' : '') + (o.level ? '<span class="pflv">Power level ' + o.level + (o.floor ? ' · floor ' + o.floor : '') + '</span>' : '') + '</div>' +
+      '<div class="pftags">' + classTag(o.cls) + (o.hc ? hcTag() : npBadge(o.np)) + (o.on ? '<span class="online">Online now</span>' : '') + (o.level ? '<span class="pflv">Power level ' + o.level + (o.floor ? ' · floor ' + o.floor : '') + '</span>' : '') + '</div>' +
       ((pf.e || []).length ? '<div class="pfemb">' + pf.e.map(emblem).join('') + '</div>' : '') + '</div></div>' +
       (pf.b ? '<p class="pfbio">' + esc(pf.b) + '</p>' : '') +
       (o.w ? '<div class="pfwar">' + warBadge(o.w, true) + '</div>' : '');
@@ -6967,7 +7017,7 @@
   // ---------- Lantern Pass: 30 days of convenience for 500 Sigils (auto-train, +10 bag slots, +4 h offline) ----------
   if (!S.passTrialGiven) { S.passTrialGiven = 1; S.passTrial = Date.now() + 3 * 864e5; save(); }
   // NP+ (v122): welcome back after the reload that starts a New Playthrough
-  try { const nn = sessionStorage.getItem('lh_np_new'); if (nn) { sessionStorage.removeItem('lh_np_new'); setTimeout(() => toast('star', 'NP+' + nn + ' begins', 'The story starts again. Monsters are tougher, gear is better, and +' + L.NP_SIGILS + ' Sigils are in your wallet. Trading opens in 24 hours.', 'feat'), 1200); } } catch (e) {}
+  try { const nn = sessionStorage.getItem('lh_np_new'); if (nn) { sessionStorage.removeItem('lh_np_new'); setTimeout(() => toast('star', 'Riftfall ' + nn + ' begins', 'The story starts again. Monsters are tougher, gear is better, and +' + L.NP_SIGILS + ' Sigils are in your wallet. Trading opens in 24 hours.', 'feat'), 1200); } } catch (e) {}
   const passLeft = () => { const ms = Math.max(S.pass || 0, S.passTrial || 0) - Date.now(); if (ms <= 0) return ''; const d = Math.floor(ms / 864e5); return d >= 1 ? d + (d === 1 ? ' day' : ' days') : Math.max(1, Math.ceil(ms / 36e5)) + ' h'; };
   async function openPass(back) {
     back = typeof back === 'function' ? back : null;
@@ -7421,7 +7471,7 @@
   }
   async function openSaves(p) {
     let r; try { r = await adminApi('GET', '/admin/saves?id=' + p.id); } catch (x) { toast('lock', 'Could not load saves', x.message, 'warn'); return; }
-    const sum = m => m ? 'gold ' + fmt(m.g || 0) + ', deepest floor ' + (m.f || 0) + (m.np ? ', NP+' + m.np : '') + ', ' + Math.round((m.pt || 0) / 360) / 10 + ' h played' : '';
+    const sum = m => m ? 'gold ' + fmt(m.g || 0) + ', deepest floor ' + (m.f || 0) + (m.np ? ', Riftfall ' + m.np : '') + ', ' + Math.round((m.pt || 0) / 360) / 10 + ' h played' : '';
     modal('<h2>' + esc(p.name) + ': saves</h2>' +
       (r.held ? '<h3 class="sub">Held save</h3><p class="note">' + new Date(r.held.at).toLocaleString() + '<br>' + r.held.flags.map(flagText).join('<br>') + '</p><div class="row"><button class="btn small ghost" data-hdrop="1">Drop it</button><button class="btn small" data-rest="held">Approve: make it their save</button></div>' : '<p class="note">No held save.</p>') +
       '<h3 class="sub">Snapshots</h3><p class="note">The first save of each day (UTC), and a copy taken before an older save replaced a newer one. Kept 35 days.</p>' +
@@ -7592,7 +7642,7 @@
       : an.verdict === 'warn' ? '<div class="plog-v warn">' + icon('lock') + '<span><b>' + an.n.warn + ' warning' + (an.n.warn === 1 ? '' : 's') + '</b>. Worth a look, usually explained by the actions on the same row.</span></div>'
       : '<div class="plog-v ok">' + icon('star') + '<span><b>Nothing suspicious</b> in this stretch.</span></div>';
     const stats = '<div class="adm-stats"><div><small>Covers</small><b>' + span((last.at - first.at) / 1000) + '</b></div><div><small>Syncs</small><b>' + rows.length + '</b></div><div><small>Gold earned</small><b>' + big(sum('ge')) + '</b></div><div><small>Floors / hero levels</small><b>+' + sum('f') + ' / +' + sum('lv') + '</b></div></div>' +
-      '<p class="note small">Now: ' + big(last.s.g) + ' gold, ' + big(last.s.d) + ' Dust, hero level ' + last.lv + ', deepest floor ' + last.s.f + ', ' + last.s.b + ' items in the bag' + (last.s.np ? ', NP+' + last.s.np : '') + '. ' + an.devs + ' device' + (an.devs === 1 ? '' : 's') + '.</p>';
+      '<p class="note small">Now: ' + big(last.s.g) + ' gold, ' + big(last.s.d) + ' Dust, hero level ' + last.lv + ', deepest floor ' + last.s.f + ', ' + last.s.b + ' items in the bag' + (last.s.np ? ', Riftfall ' + last.s.np : '') + '. ' + an.devs + ' device' + (an.devs === 1 ? '' : 's') + '.</p>';
     const views = '<div class="plog-views">' + [['all', 'Everything'], ['flags', 'Flags only (' + (an.n.bad + an.n.warn + an.n.info) + ')'], ['acts', 'Actions only']].map(v => '<button class="btn small' + (PLOG.view === v[0] ? '' : ' ghost') + '" data-plv="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>';
     const chg = r => { const d = r.d; if (!d) return 'First sync in this stretch: ' + big(r.s.g) + ' gold, deepest floor ' + r.s.f + ', hero level ' + r.lv;
       const o = []; const sg = (v, w) => (v > 0 ? '+' : '') + big(v) + ' ' + w;
@@ -7659,6 +7709,7 @@
     if (!box.innerHTML) box.innerHTML = '<p class="note">Loading the deepest delvers…</p>';
     try {
       if (lbView === 'embers') return await loadEmbers(box);
+      if (lbView === 'fish') return await loadFishing(box);
       const etv = lbView === 'eternal', hcv = lbView === 'hc' || (etv && HCS);
       const r = await fetch(CL.api.replace(/\/$/, '') + '/leaderboard' + (hcv ? '?hc=1' : '')); if (!r.ok) throw 0;
       const top = (await r.json()).top || [], me = S.hero && S.hero.name;
@@ -7682,23 +7733,37 @@
     const j0 = await r.json(), top = ((HCS ? j0.hc : j0) || {}).embers, me = S.hero && S.hero.name;
     if (!top) { box.innerHTML = '<p class="note">The Embers board opens soon.</p>'; return; }
     const mine = Math.floor((S.emberSpend || 0) + (S.emberSpent || 0));
-    box.innerHTML = '<p class="note">' + (HCS ? '<b class="hcred">Hardcore heroes only.</b> ' : '') + 'Most Embers earned, all time. Spending Embers and starting a New Playthrough never lower it. Tap a row for a profile. Updates every few minutes.</p>' +
+    box.innerHTML = '<p class="note">' + (HCS ? '<b class="hcred">Hardcore heroes only.</b> ' : '') + 'Most Embers earned, all time. Spending Embers and starting a Riftfall never lower it. Tap a row for a profile. Updates every few minutes.</p>' +
       (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + whoLink(p.name, p.cls, HCS) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf"><b>' + fmt(p.v) + ' Embers</b></span></li>').join('') + '</ol>'
         : '<p class="note">Nobody has earned Embers yet. Rekindle to be the first.</p>') +
       (S.hero ? '<p class="note small">You: ' + fmt(mine) + ' Embers earned.</p>' : '');
+  }
+  // v209 (John, 1 Jan 2027: "a leaderboard / HOF for fishing"): fishing level, heaviest fish, and every Cup so far.
+  async function loadFishing(box) {
+    await cupLoad(true); if (CN.err) throw 0; if (lbView !== 'fish') return;
+    const j = CN.j.fish, me = S.hero && S.hero.name, hc = HCS ? '<b class="hcred">Hardcore heroes only.</b> ' : ''; if (!j) { box.innerHTML = '<p class="note">The fishing boards open soon.</p>'; return; }
+    const list = (l, f) => l.length ? '<ol class="lboard">' + l.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + whoLink(p.name, p.cls, HCS) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf">' + f(p) + '</span></li>').join('') + '</ol>' : '<p class="note">Nobody yet.</p>';
+    const past = pastCups(Date.now()).filter(c => c.rows.length);
+    box.innerHTML = '<p class="note">' + hc + 'Updates every few minutes.</p>' +
+      '<details class="fold" open><summary>Fishing level</summary>' + list(j.lv || [], p => '<b>Fishing level ' + p.v + '</b>') + '</details>' +
+      '<details class="fold"><summary>Heaviest fish</summary>' + list(j.big || [], p => '<b>' + fWt(p.v) + '</b><small>' + esc((L.FISH_BY[p.e[0]] || {}).n || '') + ', ' + fLen(p.e[1]) + '</small>') + '</details>' +
+      '<details class="fold"><summary>Marlow’s Cup winners</summary>' + (past.length ? past.map(c => '<div class="ltitle">' + cupName(c.m) + '</div>' + cupRows({ rows: c.rows, me: 0 }, 3)).join('') : '<p class="note">The first winners will be named here when the Cup ends.</p>') + '</details>';
   }
   // v131 Hall of Fame (John, 26 Nov 2026): records across the Reach from GET /hof (infra/lambda/hof.js). Hidden feats
   // never count, and nothing here says who was first to NP+1.
   let lbView = HCS ? 'hc' : 'deep', hofAt = 0;
   const HOF = [
-    ['fast', 'map', 'Fastest to NP+1', 'From a new game to New Playthrough 1', v => hofDur(v)],
+    ['fast', 'map', 'Fastest to Riftfall 1', 'From a new game to Riftfall 1', v => hofDur(v)],
     ['rich', 'coin', 'Net worth', 'Most gold on hand', v => fmt(v) + ' gold'],
     ['boss', 'crown', 'Guardian slayers', 'Most guardians defeated', v => fmt(v)],
-    ['np', 'lantern', 'New Playthrough', 'Highest NP+ reached', v => 'NP+' + v],
+    ['np', 'lantern', 'Riftfall', 'Highest Riftfall reached', v => 'Riftfall ' + v],
     ['kills', 'sword', 'Monster hunters', 'Most monsters defeated', v => fmt(v)],
     ['earned', 'bag', 'Fortune makers', 'Most gold earned, all time', v => fmt(v) + ' gold'],
     ['feats', 'star', 'Feat collectors', 'Most feats earned', v => fmt(v)],
     ['time', 'torch', 'Lantern keepers', 'Most time in the Deep', v => hofDur(v * 1000)],
+    ['fishlv', 'fish', 'Master anglers', 'Highest fishing level', v => 'Fishing level ' + v],
+    ['fishbig', 'fish', 'Heaviest fish', 'The heaviest fish landed', v => fWt(v)],
+    ['fishcup', 'crown', 'Cup champions', 'Most Marlow’s Cup wins, last 12 contests', v => v + (v === 1 ? ' win' : ' wins')],
   ];
   function hofDur(ms) {
     const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
@@ -7712,6 +7777,9 @@
     try {
       const r = await fetch(CL.api.replace(/\/$/, '') + '/hof'); if (!r.ok) throw r.status;
       const j0 = await r.json(), j = HCS ? j0.hc || {} : j0, me = S.hero && S.hero.name, medal = ['top1', 'top2', 'top3'];
+      if (j.fish) { CN.j = j; CN.at = Date.now(); CN.err = 0; j.fishlv = (j.fish.lv || []).slice(0, 3); j.fishbig = (j.fish.big || []).slice(0, 3);
+        const w = {}; for (const c of pastCups(Date.now())) { const p = c.rows[0]; if (p && !p.npc) (w[p.name] = w[p.name] || { name: p.name, cls: p.cls, v: 0 }).v++; } j.fishcup = Object.values(w).sort((a, b) => b.v - a.v).slice(0, 3); }
+      const recs = HOF.filter(x => j.fish || x[0].slice(0, 4) !== 'fish');
       // v131: compact. Each record is one line showing its leader; tap to open the top 3 (John: "collapse things").
       const who = p => '<b>' + whoLink(p.name, p.cls, HCS) + '</b>' + (L.CLASSES[p.cls] ? ' ' + classTag(p.cls) : '');
       const line = (ic, name, lead, val, body, mine) => '<details class="hofd' + (mine ? ' me' : '') + '"><summary>' + icon(ic) + '<span class="hofn">' + name + '</span><span class="hofl1">' + lead + '</span><span class="hofv">' + val + '</span></summary>' + body + '</details>';
@@ -7725,7 +7793,7 @@
       const best = line('shield', 'Best in class', '', cls.filter(c => cb[c]).length + ' of 5',
         '<small>Highest power level, then gear rating</small><ol>' + cls.map(c => { const b = cb[c]; return '<li' + (b && b.name === me ? ' class="me"' : '') + '>' + classTag(c) + (b ? '<span class="hofb"><b>' + whoLink(b.name, c, HCS) + '</b><small>power level ' + b.lv + ' · gear rating ' + fmt(b.gr) + '</small></span>' : '<i class="hofnone">No one yet</i>') + '</li>'; }).join('') + '</ol>' +
         (S.hero ? '<small>You: power level ' + L.lvl(S, 'you') + ' · gear rating ' + fmt(L.gearRating(S, 'you')) + '</small>' : ''), cls.some(c => cb[c] && cb[c].name === me));
-      box.innerHTML = '<p class="note small">' + (HCS ? '<b class="hcred">Hardcore Hall of Fame.</b> Only Hardcore heroes are listed here. ' : '') + 'Tap a record for the top 3, then a name for their profile. Updates every few minutes.</p><div class="hof">' + HOF.slice(0, 2).map(rec).join('') + best + HOF.slice(2).map(rec).join('') + '</div>';
+      box.innerHTML = '<p class="note small">' + (HCS ? '<b class="hcred">Hardcore Hall of Fame.</b> Only Hardcore heroes are listed here. ' : '') + 'Tap a record for the top 3, then a name for their profile. Updates every few minutes.</p><div class="hof">' + recs.slice(0, 2).map(rec).join('') + best + recs.slice(2).map(rec).join('') + '</div>';
     } catch (e) { box.innerHTML = '<p class="note">' + (e === 404 ? 'The Hall of Fame opens soon.' : 'The Hall of Fame could not load right now. Try again in a minute.') + '</p>'; hofAt = 0; }
   }
   if (HCS) document.querySelectorAll('#lbseg button').forEach(x => x.classList.toggle('on', x.dataset.lb === 'hc'));
@@ -7944,10 +8012,10 @@
   }
   // NP+ tier badge (v122): shown on the profile card, the Players Guild board and in chat.
   // v142 hotfix (John, 27 Nov 2026): a player's Normal and Hardcore heroes can share a name, so Hardcore heroes carry an HC tag.
-  function hcTag(np) { np = np | 0; return '<span class="hcb" title="Hardcore hero' + (np > 0 ? ', New Playthrough tier ' + np : '') + '">HC</span>'; }
+  function hcTag(np) { np = np | 0; return '<span class="hcb" title="Hardcore hero' + (np > 0 ? ', Riftfall ' + np : '') + '">HC</span>'; }
   // v148 (John, 30 Nov): a Hardcore hero shows one badge, HC (its NP+ tier is in the tooltip), never NP+ and HC side by side.
   function tierTags(np, hc) { return hc ? hcTag(np) : npBadge(np); }
-  function npBadge(n) { n = n | 0; return n > 0 ? '<span class="npb" title="New Playthrough tier ' + n + '">NP+' + Math.min(10, n) + '</span>' : ''; }
+  function npBadge(n) { n = n | 0; return n > 0 ? '<span class="npb" title="Riftfall ' + n + '">Riftfall ' + Math.min(10, n) + '</span>' : ''; }
   // NP+ portrait ring (Chipplin's idea, 25 Nov 2026): a gold ring around the profile picture that grows brighter each tier.
   // Returns the end of a class attribute plus a data-np attribute, e.g. ' npring np3" data-np="3"'.
   function npRing(n) { n = Math.min(10, n | 0); return n > 0 ? ' npring np' + n + '" data-np="' + n + '"' : '"'; }
@@ -8182,12 +8250,50 @@
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (chat.open) pollChat(); bgPoll(); });
   }
+  // The window behind a name in chat (v209, John: "clean this up to fit the theme ... maybe put their character there and pet"):
+  // their hero and walking pet stand by a lantern, with the buttons under it. The message already says the class, so the hero
+  // shows at once; GET /heroes fills in outfit, war banner, pet, title, hero level and floor, minus whatever the owner hides.
+  // The name plate keeps one height while that loads, so no button moves under a finger.
+  const whoSeen = {}; // pid -> [when, hero], so tapping the same name again doesn't ask the server again
+  async function whoHero(pid) {
+    const c = whoSeen[pid]; if (c && Date.now() - c[0] < 6e4) return c[1];
+    const r = await api('GET', null, '/heroes?p=1&v=' + pid), g = (r && r.hero) || null; whoSeen[pid] = [Date.now(), g]; return g;
+  }
+  // Draws the hero, and the pet facing them, on a small canvas until the window closes. o = { cls, hue, pet: [kind, rarity, stage] }, may change while it runs.
+  function whoScene(cv, o) {
+    const W = 300, H = 150, c = cv.getContext('2d'), k = Math.min(3, (window.devicePixelRatio || 1) * 1.5), t0 = performance.now(); cv.width = W * k; cv.height = H * k;
+    const still = (n, hue, x, h, flip) => { const im = SP.render(n, 3, hue); if (!im || !im.height) return; const w = im.width / im.height * h; c.save(); c.translate(x, 140); if (flip) c.scale(-1, 1); c.drawImage(im, -w / 2, -h, w, h); c.restore(); };
+    const draw = now => {
+      if (!cv.isConnected || $('modal').hidden) return;
+      requestAnimationFrame(draw); if (document.hidden) return;
+      const t = (now - t0) / 1000, calm = LOOK.motion ? 1 : 0.35, up = rigUp(), late = t > 1.5, hx = o.pet ? 120 : 150; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
+      // Not loaded yet: wait a moment before falling back to the still picture, so it doesn't flash.
+      if (!(up && RIG.has(o.cls) && RIG.draw(c, o.cls, o.hue, hx, 140, 0.74, { t, calm })) && (!up || late)) still(o.cls, o.hue, hx, 112);
+      if (!o.pet) return;
+      const [n, hue] = petSpr(o.pet[0]), u = 0.84 * PET_SIZE[o.pet[2]], B = up && BEAST && BEAST.has(n) && BEAST.C[n], g = B && (B.grid || [80, 150, 1]);
+      if (!(B && BEAST.draw(c, n, hue, 212 - (g[0] - 50) * u, 140, u / g[2], { t, calm, flip: 1, shadow: true })) && (!up || late)) still(n, hue, 212, 84 * PET_SIZE[o.pet[2]], true);
+    };
+    requestAnimationFrame(draw);
+  }
+  const petShown = p => Array.isArray(p) && L.petKind(p[0]) && PET_SIZE[p[2]] ? p : null;
   function whoMenu(from, id, name, ch, leader) {
-      modal('<h2>' + esc(name) + '</h2><p>Mute hides everything this player says, on this device. Report flags this message for review; messages with several reports are hidden for everyone.</p><div class="row"><button class="btn" id="c-prof">View profile</button><button class="btn" id="c-dm">Whisper</button><button class="btn ghost" id="c-mute">Mute ' + esc(name) + '</button><button class="btn danger" id="c-rep">Report message</button><button class="btn ghost" id="c-x">Cancel</button></div>', md => {
+      const said = Object.values(chat.msgs).flat().find(m => m && m.from === from && L.CLASSES[m.cls]), o = { cls: said ? said.cls : 'mage', hue: 0, pet: null }; let hero = null;
+      const meta = g => '<div class="pftags">' + classTag(o.cls) + (g && g.hc ? hcTag() : '') + (g && g.on ? '<span class="online">Online now</span>' : '') + (g && g.level ? '<span class="pflv">Power level ' + g.level + (g.floor ? ' · floor ' + g.floor : '') + '</span>' : '') + '</div>';
+      modal('<div class="whoscene"><span class="whoban"></span><canvas aria-hidden="true"></canvas><button type="button" class="whox" id="c-x" aria-label="Close">×</button></div><div class="whoplate"><h2>' + esc(name) + '</h2><div id="c-meta">' + meta() + '</div></div>' +
+        '<div class="whoacts"><button class="btn" id="c-prof">' + icon('user') + 'View profile</button><button class="btn ghost" id="c-dm">' + icon('chat') + 'Whisper</button></div>' +
+        '<div class="whoquiet"><button type="button" id="c-mute"><b>Mute</b><small>Hides them on this device</small></button><button type="button" id="c-rep"><b>Report message</b><small>Sends it for review</small></button></div>', md => {
+        md.classList.add('whosheet'); const scene = md.querySelector('.whoscene'); whoScene(scene.querySelector('canvas'), o);
+        if (CL && signedIn()) whoHero(from).then(g => {
+          if (!g || !scene.isConnected) return; hero = g;
+          if (L.CLASSES[g.cls]) o.cls = g.cls; o.hue = outfitHue(g.wd && g.wd.k && g.wd.k.you); o.pet = petShown(g.ps && g.ps.pt);
+          if (g.wd && BANNERS[g.wd.b]) scene.querySelector('.whoban').innerHTML = bannerSVG(g.wd.b);
+          const pf = g.pf || {}, tt = ttName(pf.t); md.querySelector('#c-meta').innerHTML = (tt ? '<small class="pftitle' + ttCls(pf.t) + '">' + esc(tt) + '</small>' : '') + meta(g);
+          if (o.pet) scene.title = name + ' and a ' + L.petKind(o.pet[0]).pet;
+        }).catch(() => {});
         md.querySelector('#c-mute').onclick = () => { chat.muted.add(from); try { localStorage.setItem('lanternhold.muted', JSON.stringify([...chat.muted])); } catch (e) {} closeModal(); paintChat(); paintPops(true); toast('lock', 'Muted', 'You won’t see messages from ' + name + '.', ''); };
         md.querySelector('#c-rep').onclick = async () => { closeModal(); try { await chatCall('POST', '/report', { ch, leader: leader || undefined, id }); } catch (e) {} toast('lock', 'Reported', 'Thanks. We’ll keep an eye on it.', ''); };
         md.querySelector('#c-x').onclick = closeModal;
-        md.querySelector('#c-prof').onclick = () => openPlayer({ id: from, n: name });
+        md.querySelector('#c-prof').onclick = () => hero ? boardProfile(hero) : openPlayer({ id: from, n: name });
         md.querySelector('#c-dm').onclick = () => { closeModal(); whisperTo(from, name); };
       });
   }
@@ -8424,7 +8530,7 @@
       '<div class="dos-bar"><i style="width:' + x.floors * 10 + '%"></i></div><small class="dos-st">' + (x.cleared ? 'Conquered. The guardian is down.' : x.floors + ' of 10 floors charted') + '</small>' +
       '<p class="dos-lore">' + (hasLore ? esc(lore.text) : '<i>Push deeper into this region to uncover its history in the Journal.</i>') + '</p>' +
       '<dl class="dos-facts">' +
-        '<dt>Held by</dt><dd><b style="color:' + sd.color + '">' + esc(sd.name) + '</b> warbands: ' + b.war.units.map(esc).join(', ') + '</dd>' +
+        '<dt>Held by</dt><dd><b style="--ic:' + sd.color + '">' + esc(sd.name) + '</b> warbands: ' + b.war.units.map(esc).join(', ') + '</dd>' +
         (b.foe ? '<dt>Native foe</dt><dd>' + esc(b.foe.name) + '</dd>' : '') +
         (mod ? '<dt>Monster trick</dt><dd><b>' + esc(mod.name) + '.</b> ' + esc(mod.desc) + '</dd>' : '') +
         '<dt>Guardian</dt><dd><b>' + esc(b.boss) + '</b>, floor ' + x.last + (x.cleared ? ' <span class="dos-ok">defeated</span>' : '') + (hasG ? '<br><small>' + esc(gl.text) + '</small>' : '') + '</dd>' +
@@ -8451,7 +8557,7 @@
       'Odds are per kill of that kind. In fights here: chests ' + (R.rates.chest * 100).toFixed(1) + '%, elites ' + Math.round(R.rates.elite * 100) + '%, ambushes ' + Math.round(R.rates.pack * 100) + '%. ' +
       'Lantern Surge and region mastery add gold and XP, not drops. Relic and Goblin Sack odds are fixed.';
     return '<details class="dos-loot"' + (lootOpen ? ' open' : '') + '><summary><span>Possible loot</span><small>' + (up ? '<b>+' + up + '%</b> drop bonus' : 'no drop bonus') + '</small></summary>' +
-      R.rows.map(r => '<div class="lt"><div class="lt-h"><b style="color:' + (LOOT_COLOR[r.rar] || 'inherit') + '">' + esc(r.name) + '</b><small>' + esc(r.note) + '</small></div>' +
+      R.rows.map(r => '<div class="lt"><div class="lt-h"><b style="--ic:' + (LOOT_COLOR[r.rar] || 'inherit') + '">' + esc(r.name) + '</b><small>' + esc(r.note) + '</small></div>' +
         '<div class="lt-s">' + r.src.map(x => '<span><small>' + esc(x[0]) + '</small> ' + lootPct(x[1]) + '</span>').join('') + '</div></div>').join('') +
       '<p class="lt-f">Per kill, for your party right now. Bosses guard floors ' + (first + 4) + ' and ' + (first + 9) + '. ' + tipI(why) + '</p></details>';
   }
@@ -8581,8 +8687,8 @@
   // v125: NP+ heroes also find Pip's wagon and Gulp in the yard.
   const HOLD_NP = [['dicer', 'Pip’s wagon', 'dicer', '#c9a040', 'Lucky Crates and Curios'], ['gulp', 'Gulp', 'gulp', '#f5c242', 'Feed the Hoard Mimic']];
   const holdTents = () => L.npPlus(S) ? HOLD_TENTS.concat(HOLD_NP) : HOLD_TENTS;
-  // v154: the Hold is one lit street inside the walls (holdart.js, John picked "Lantern Street" 1 Dec 2026). The scene
-  // is drawn once per state into an image (cheap to show, nothing redrawn each frame); a button lies over each place.
+  // v154: the Hold as one lit street inside the walls (holdart.js). Since v209 the Town tab shows the map (townmap.js) and
+  // the street only gives the Hold works window its pictures, drawn once per state into an image.
   // Act Two buildings (S.hold), renovations and decorations (S.reno) all change the picture.
   let holdImg = { key: '', url: '' };
   const holdFlags = o => Object.keys(o || {}).reduce((a, k) => { if (o[k]) a[k] = 1; return a; }, {});
@@ -8598,18 +8704,11 @@
   }
   // a rebuilt place goes by its new name (Act Two buildings)
   const holdName = (id, n) => ({ camp: L.holdHas(S, 'barracks') && 'The Barracks', arm: L.holdHas(S, 'forge') && 'The Forge', ench: L.holdHas(S, 'tower') && 'Enchanter’s Tower' })[id] || n;
-  function holdStreet() {
-    if (!window.LHHold) return '';
-    const st = holdState(), H = window.LHHold, names = { works: L.holdHas(S, 'maproom') ? 'Map Room' : 'Building site' }; holdTents().forEach(t => { names[t[0]] = holdName(t[0], t[1]); });
-    return '<div class="hstreet"><div class="hsin"><img src="' + holdSceneUrl(st) + '" alt="The Hold: a street inside the fortress walls" width="' + H.W + '" height="' + H.H + '">' +
-      H.LOTS(st).map(([id, x0, x1]) => '<button class="hlot" data-hold="' + id + '" style="left:' + (x0 / H.W * 100).toFixed(2) + '%;width:' + ((x1 - x0) / H.W * 100).toFixed(2) + '%" aria-label="' + esc(names[id] || id) + '" title="' + esc(names[id] || id) + '"></button>').join('') +
-      '</div><span class="hswipe">Swipe along the street &rarr;</span></div>';
-  }
   // v178: the Hold is the top of the Town page, not a window.
   function openHold() { closeModal(); switchTab('town'); const p = document.querySelector('.panel .tabbody:not([hidden])'); if (p) p.scrollTop = 0; }
   function holdGo(k) {
     if (k === 'hatch') { openHatchery(); return; } if (k === 'fish') { openFishing(); return; } if (k === 'monger' || k === 'cook') { openFishing(k === 'cook' ? 'cook' : 'bag'); return; } if (k === 'workswin') { openWorks(); return; } if (k === 'map') { openMap(); return; }
-    if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); else switchTab('camp'); } else if (k === 'works') { if (L.holdHas(S, 'maproom')) { guildV = 'exp'; document.querySelector('.tabs [data-tab="guild"]').click(); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 120); } else openWorks(); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
+    if (k === 'camp') { if (S.floor > L.CAMP_FLOOR) campModal(); else switchTab('camp'); } else if (k === 'ench') enchanterModal(); else if (k === 'arm') armorerModal(); else if (k === 'portal') visitEnch('portal'); else if (k === 'dicer' || k === 'gulp') { DW.done = null; if (k === 'gulp') loadGulp(); visitEnch(k); } else openStore();
   }
   // ---------- The Hatchery (v162) ----------
   // Eggs warm in nests, hatch into pets, and one pet walks with the party (core.js "The Hatchery").
@@ -8742,7 +8841,7 @@
     const p = L.petsOf(S), now = Date.now(), nests = L.petNests(S), tl = L.petTreatsLeft(S, now), tc = L.petTreatCost(S);
     if (!L.hatchOpen(S)) return '<p class="note">The Hatchery opens at hero level ' + L.PET_HLV + '. Your first egg is waiting for you there.</p>';
     let nh = '';
-    // A New Playthrough closes the second nest until floor 151, but an egg already in it keeps warming and stays in sight.
+    // Never hide an egg that is warming, however many nests are open.
     for (let i = 0; i < Math.max(nests, p.nest.length); i++) {
       const e = p.nest[i];
       if (!e) { nh += '<div class="nest empty"><div class="nbowl"></div><b>Empty nest</b><small>' + (p.eggs.length ? 'Tap an egg below to warm it here.' : 'Find eggs on guardians, in chests and on expeditions.') + '</small></div>'; continue; }
@@ -8761,7 +8860,7 @@
       (HX.tab === 'eggs' ? '<h3 class="sub">Nests</h3><div class="nests">' + nh + '</div><h3 class="sub">Eggs <small>' + p.eggs.length + ' / ' + L.PET_EGGS_MAX + '</small></h3>' + eggs + '<details class="fold"><summary>Egg kinds</summary><ul class="eggkinds">' + L.PET_KINDS.map(k => '<li><img src="' + petImg('pet_' + k.id) + '" alt=""><div><b>' + esc(k.egg) + ' · ' + esc(k.pet) + '</b><small>' + L.PET_RAR.map(r => r.n + ' ' + L.petBonusText(k.id, r.id).replace(' ' + k.what, '')).join(' · ') + ' ' + esc(k.what) + '. Attack: ' + L.PET_ATK[k.id].n + '. Hatches in ' + L.PET_RAR.map(r => r.h + 'h').join('/') + '.</small></div></li>').join('') + '</ul></details>'
       : HX.tab === 'gear' ? pgBoxHtml()
       : HX.tab === 'log' ? '<p><b>' + cc + ' of ' + (L.PET_KINDS.length * L.PET_RAR.length) + ' grown · +' + (Math.round(cc * L.PET_COLL * 1000) / 10) + '% party damage</b></p>' + '<p class="note small">Every different pet you raise to Grown (kind and rarity) adds +' + (L.PET_COLL * 100) + '% party damage, whichever pet walks with you. In color: grown. Gray: hatched. An egg: found, not hatched yet. Black: not found.</p>' + logHtml
-      : petsTabHtml() + '<details class="fold"><summary>How pets work</summary>' + '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown (pet level ' + L.PET_LV_GROWN + '). Fighting beside you raises its pet level, up to ' + L.PET_LV_MAX + ', for a stronger attack and bonus. Epic and Legendary pets also have an aura that blocks part of every hazard room for the whole party. A treat counts as half an hour, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and New Playthrough, and do nothing in the Ember Ring.</p>' + '</details>') +
+      : petsTabHtml() + '<details class="fold"><summary>How pets work</summary>' + '<p class="note small">One pet walks with your party and gives its bonus: 40% as a Hatchling, 70% when Young, all of it Grown (pet level ' + L.PET_LV_GROWN + '). Fighting beside you raises its pet level, up to ' + L.PET_LV_MAX + ', for a stronger attack and bonus. Epic and Legendary pets also have an aura that blocks part of every hazard room for the whole party. A treat counts as half an hour, ' + L.PET_TREAT_DAY + ' a day (' + tl + ' left today). Pets stay through Rekindle and Riftfall, and do nothing in the Ember Ring.</p>' + '</details>') +
       (HX.msg ? '<div class="ewdone hxmsg" role="status">' + icon('star') + '<span>' + HX.msg + '</span></div>' : '');
   }
   function openHatchery() {
@@ -8882,29 +8981,56 @@
   }
   function fishCatch(o) {
     const c = o.got[0], bits = [];
-    if (o.got[1]) bits.push('and a second fish: ' + esc(o.got[1].sp.n)); if (o.loot) bits.push('gear on the line: ' + esc(L.gearName(o.loot))); if (o.pearls) bits.push('+' + o.pearls + (o.pearls === 1 ? ' Deep Pearl' : ' Deep Pearls')); if (o.find) bits.push('and in the weeds: ' + esc(o.find.n) + '!');
+    if (o.got[1]) bits.push('and a second fish: ' + esc(o.got[1].sp.n)); if (o.loot) bits.push('gear on the line: ' + esc(L.gearName(o.loot))); { const cu = o.got.reduce((a, x) => a + (x.cup || 0), 0); if (cu) bits.push('<span class="good">+' + fmt(cu) + ' Cup points</span>'); } if (o.pearls) bits.push('+' + o.pearls + (o.pearls === 1 ? ' Deep Pearl' : ' Deep Pearls')); if (o.find) bits.push('and in the weeds: ' + esc(o.find.n) + '!');
     if (!c) return '<div class="fcatch"><div><b>' + (o.late ? 'Too slow' : 'It got away') + '</b><small>' + (o.lost ? 'That felt like a ' + FRARN[o.lost.r] + ' fish. ' : '') + '+' + fmt(o.xp) + ' fishing XP' + (bits.length ? ' · ' + bits.join(' · ') : '') + '</small></div></div>';
     return '<div class="fcatch r-' + FRAR[c.sp.r] + '"><img src="' + fImg('fish', c.sp) + '" alt=""><div><b>' + esc(c.sp.n) + '</b><small>' + FRARN[c.sp.r] + ' · ' + L.FISH_GRADE[c.g] + ' · ' + fLen(c.len) + ', ' + fWt(c.w) + (c.isNew ? ' · <span class="good">New to your log</span>' : c.best ? ' · <span class="good">Your best yet</span>' : '') + '</small><small>+' + fmt(o.xp) + ' fishing XP' + (bits.length ? ' · ' + bits.join(' · ') : '') + '</small></div></div>';
   }
-  const fishSoon = () => { const f = L.fishOf(S); return fishFull() ? 'Basket full. The line waits until you make room.' : 'Line in the water. Next bite in ' + fmtTime(Math.max(0, (f.at + L.fishEvery(S) * 1000 - Date.now()) / 1000)) + '.'; };
+  // Weather and time of day (v209). skyName: 'Rain, night'.
+  const skyNow = (pool, now) => L.fishSky(pool || L.fishOf(S).pool, now), skyIcon = k => '<img class="fwx" src="' + fImg('wx', k.w === 'clear' ? (k.night ? 'night' : 'day') : k.w) + '" alt="">', skyName = k => L.FISH_SKY[k.w].n + (k.night ? ', night' : ', day');
+  const skyIn = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; }, WHEN = { night: 'at night', rain: 'in rain', fog: 'in fog', storm: 'in a storm' };
+  function fishSkyBar() {
+    const f = L.fishOf(S), now = Date.now(), k = skyNow(0, now), fx = {}, add = o => { for (const x in o) fx[x] = (fx[x] || 0) + o[x]; }; add(L.FISH_SKY[k.w].s); if (k.night) add(L.NIGHT_S); const rough = k.w === 'clear' ? 0 : L.roughWater(S); if (rough) fx.hook = (fx.hook || 0) - rough;
+    const eff = Object.keys(fx).map(x => (fx[x] < 0 ? '−' : '+') + fPct(Math.abs(fx[x])) + ' ' + L.FISH_STATS[x]).join(', '), up = L.FISH.filter(x => x.w && x.pool === f.pool && L.skyHas(k, x.w));
+    return '<div class="fsky">' + skyIcon(k) + '<div><b>' + skyName(k) + '</b><small>' + (eff || 'Calm water, nothing special') + '</small>' + up.map(x => '<small class="fwild">Biting only ' + WHEN[x.w] + ': <b class="r-' + FRAR[x.r] + '">' + (f.log[x.id] ? esc(x.n) : 'a kind you have not caught') + '</b></small>').join('') +
+      '<small>' + L.FISH_SKY[k.next].n + (k.next === k.w ? ' again' : '') + ' in ' + skyIn(k.end - now) + ' · ' + (k.night ? 'Day' : 'Night') + ' in ' + skyIn(k.flip - now) + '</small></div></div>';
+  }
+  const fishSoon = () => { const f = L.fishOf(S); return fishFull() ? 'Basket full. The line waits until you make room.' : 'Line in the water. Next bite in ' + fmtTime(Math.max(0, (f.at + L.fishEvery(S, L.fishStatsAt(S)) * 1000 - Date.now()) / 1000)) + '.'; };
   function fishWater() {
-    const f = L.fishOf(S), pool = L.FISH_POOLS.find(p => p.id === f.pool), left = L.castsLeft(S), lu = L.fishLure(S), full = fishFull(), c = FX.cast;
+    const f = L.fishOf(S), pool = L.FISH_POOLS.find(p => p.id === f.pool), left = L.castsLeft(S), lu = L.fishLure(S), full = fishFull(), c = FX.cast, sky = skyNow(), st = L.fishStatsAt(S);
     const tip = { wait: 'Wait for the bite...', bite: 'A bite! Tap in the gold.' }[c && c.st] || '';
-    return '<div class="fpond' + (c ? ' ' + c.st : '') + '"><img class="fbg" src="' + fImg('pond', pool.hue) + '" alt=""><div class="fline"><i class="ffloat"></i></div><img class="frod" src="' + fImg('pole', f.pole) + '" alt=""><div class="fplace"><b>' + esc(pool.n) + '</b><small>' + esc(L.biomeOf(pool.f).name) + ', floor ' + pool.f + '</small></div>' +
+    return '<div class="fpond' + (c ? ' ' + c.st : '') + '"><img class="fbg" src="' + fImg('pond', pool.hue) + '" alt="">' + (sky.w !== 'clear' || sky.night ? '<img class="fbg" src="' + fImg('sky', { id: sky.w + +sky.night, w: sky.w, night: sky.night }) + '" alt="">' : '') + '<div class="fline"><i class="ffloat"></i></div><img class="frod" src="' + fImg('pole', f.pole) + '" alt=""><div class="fplace"><b>' + esc(pool.n) + '</b><small>' + esc(L.biomeOf(pool.f).name) + ', floor ' + pool.f + '</small></div>' +
       (c && c.st === 'bite' ? '<div class="freel"><i class="fz1"></i><i class="fz2"></i><i class="fmk" id="fmk"></i></div>' : '') + '</div>' +
-      '<p class="fstat" id="fstat">' + (tip || esc(fishSoon())) + '</p>' +
+      (c ? '' : cupStrip()) + '<p class="fstat" id="fstat">' + (tip || esc(fishSoon())) + '</p>' +
       '<div class="row fcastrow">' + (c && c.st === 'bite' ? '<button class="btn" data-f="reel">Reel in!</button>' : '<button class="btn" data-f="cast"' + (c || left <= 0 || full ? ' disabled' : '') + '>' + (left <= 0 ? 'No casts left today' : 'Cast by hand · ' + left + ' left today') + '</button>') + '</div>' +
-      (FX.last && !c ? fishCatch(FX.last) : '') +
-      '<div class="ffacts"><span>Lure <b>' + esc(lu.n) + (lu.cost ? ' × ' + f.lures[lu.id] : '') + '</b></span><span>Common fish land <b>' + Math.round(L.fishChance(S, f.pool, 0) * 100) + '%</b></span><span>Legendary land <b>' + Math.round(L.fishChance(S, f.pool, 4) * 100) + '%</b></span><span>Basket <b>' + f.bag.length + ' / ' + L.fishBox(S).fish + '</b></span></div>' +
-      '<h3 class="sub">Pools</h3><div class="fpools">' + fishPools() + '</div>' +
+      (FX.last && !c ? fishCatch(FX.last) : '') + fishSkyBar() + (c ? '' : orderStrip()) +
+      '<div class="ffacts"><span>Lure <b>' + esc(lu.n) + (lu.cost ? ' × ' + f.lures[lu.id] : '') + '</b></span><span>Common fish land <b>' + Math.round(L.fishChance(S, f.pool, 0, null, st) * 100) + '%</b></span><span>Legendary land <b>' + Math.round(L.fishChance(S, f.pool, 4, null, st) * 100) + '%</b></span><span>Basket <b>' + f.bag.length + ' / ' + L.fishBox(S).fish + '</b></span></div>' +
+      '<h3 class="sub">Pools</h3><div class="fpools">' + fishPools() + '</div><h3 class="sub">By boat</h3><div class="fpools">' + fishPools(true) + '</div>' +
       '<p class="note small">Your line fishes on its own, even while you are away (up to a day). Casting by hand lands more, bigger fish and pays double fishing XP. Every fishing level past a pool’s own makes its fish easier to land.</p>';
   }
-  function fishPools() {
-    const f = L.fishOf(S), next = L.FISH_POOLS.findIndex(p => L.poolWhy(S, p) === 'floor');
-    return L.FISH_POOLS.filter((p, i) => next < 0 || i <= next).map(p => {
-      const w = L.poolWhy(S, p), got = L.FISH.filter(x => x.pool === p.id && f.log[x.id]).length;
-      return '<button class="fpool' + (f.pool === p.id ? ' on' : '') + '" data-fpool="' + p.id + '"' + (w ? ' disabled' : '') + ' style="--ph:' + p.hue + '"><b>' + (w === 'floor' ? 'A deeper pool' : esc(p.n)) + '</b><small>' + (w === 'floor' ? 'Reach floor ' + p.f + (L.fishLv(S) < p.lv ? ' and fishing level ' + p.lv : '') : w === 'lv' ? 'Needs fishing level ' + p.lv : 'Floor ' + p.f + ' · ' + got + ' of 8 kinds') + '</small></button>';
+  // Pools up to the next one still out of reach; with `boat`, the waters Marlow's boats go to.
+  const poolsSeen = boat => { const l = boat ? L.FISH_POOLS.filter(p => p.boat) : L.FISH_SHORE, next = l.findIndex(p => /floor|boat/.test(L.poolWhy(S, p))); return l.filter((p, i) => next < 0 || i <= next); };
+  function fishPools(boat) {
+    const f = L.fishOf(S), now = Date.now();
+    return poolsSeen(boat).map(p => {
+      if (L.poolWhy(S, p) === 'boat') { const b = L.FISH_BOATS[p.boat - 1]; return '<button class="fpool" data-fv="bag" style="--ph:' + p.hue + '"><b>' + esc(b.n) + '</b><small>' + L.fishStamps(S) + ' of ' + b.at + ' stamps from Marlow’s orders. It reaches new water.</small></button>'; }
+      const w = L.poolWhy(S, p), k = skyNow(p.id, now), got = L.FISH.filter(x => x.pool === p.id && f.log[x.id]).length;
+      return '<button class="fpool' + (f.pool === p.id ? ' on' : '') + '" data-fpool="' + p.id + '"' + (w ? ' disabled' : '') + ' style="--ph:' + p.hue + '"><b>' + (w === 'floor' ? 'A deeper pool' : esc(p.n)) + '</b><small>' + (w === 'floor' ? 'Reach floor ' + p.f + (L.fishLv(S) < p.lv ? ' and fishing level ' + p.lv : '') : w === 'lv' ? 'Needs fishing level ' + p.lv : skyIcon(k) + L.FISH_SKY[k.w].n + ' · ' + got + ' of ' + L.FISH.filter(x => x.pool === p.id).length) + '</small></button>';
     }).join('');
+  }
+  // Marlow's orders (v209): three a day, three a week, handed over from the basket. Stamps bring the boats.
+  const orderText = o => { const n = o.n, p = o.p && L.FISH_POOLS.find(x => x.id === o.p); return o.t === 'sp' ? (n > 1 ? n + ' × ' : '') + esc(L.FISH_BY[o.id].n) : o.t === 'r' ? (n > 1 ? n + ' fish, ' : 'A fish, ') + FRARN[o.r] + ' or better' : o.t === 'big' ? 'A Big or Trophy fish from ' + esc(p.n) : o.t === 'p' ? n + ' fish from ' + esc(p.n) : n + ' fish that bite only at night or in rain, fog or a storm'; };
+  const orderLeft = () => { const a = L.fishOrders(S), l = a.d.l.concat(a.w.l); return { a, done: a.d.l.filter(o => o.h >= o.n).length, ready: l.filter(o => o.h < o.n && L.orderHave(S, o) > 0).length }; };
+  function orderStrip() {
+    const x = orderLeft(), b = L.FISH_BOATS[L.boatOf(S)];
+    return '<button class="cupstrip fordstrip' + (x.ready ? '' : ' dim') + '" data-fv="bag"><img src="' + fImg('monger', 0) + '" alt=""><span><b>Marlow’s orders</b><small>' + (x.ready ? 'You have fish he wants' : x.done + ' of 3 filled today') + (b ? ' · ' + L.fishStamps(S) + ' of ' + b.at + ' stamps for a boat' : '') + '</small></span><em>' + (x.ready ? 'Hand over' : 'See') + '</em></button>';
+  }
+  function fishOrdersHtml() {
+    const now = Date.now(), { a, done } = orderLeft(), nb = L.boatOf(S), b = L.FISH_BOATS[nb], st = L.fishStamps(S), day = (Math.floor(now / 864e5) + 1) * 864e5;
+    const row = (k, o, i) => { const sp = o.t === 'sp' && L.FISH_BY[o.id], have = L.orderHave(S, o), ok = o.h >= o.n, at = o.t === 'sp' ? L.FISH_POOLS.find(p => p.id === sp.pool).n : '';
+      return '<div class="frow ford' + (ok ? ' done' : '') + '">' + (sp ? '<img src="' + fImg('fish', sp) + '" alt="">' : '') + '<div class="finfo"><b>' + orderText(o) + '</b><small>' + (at ? esc(at) + ' · ' : '') + (o.n > 1 ? o.h + ' of ' + o.n + ' handed in · ' : '') + fmt(o.sc) + ' Scales' + (k === 'd' ? ' and a stamp' : '') + '</small></div><div class="fact">' + (ok ? '<span class="good">Filled</span>' : '<button class="btn small" data-forder="' + k + ':' + i + '"' + (have ? '' : ' disabled') + '>' + (have ? 'Hand over' + (o.n > 1 ? ' ' + have : '') : 'None in basket') + '</button>') + '</div></div>'; };
+    return '<div class="fboat"><img src="' + fImg('boat', b ? nb + 1 : nb) + '" alt=""><div><b>' + (b ? 'Next boat: ' + esc(b.n) : esc(L.FISH_BOATS[nb - 1].n)) + '</b>' + (b ? '<div class="qbar"><i style="width:' + Math.min(100, st / b.at * 100).toFixed(1) + '%"></i></div><small>' + st + ' of ' + b.at + ' stamps. It reaches ' + (L.FISH_POOLS.find(p => p.boat === nb + 1).n) + '.</small>' : '<small>You have every boat. Orders still pay Scales and pearls.</small>') + '</div></div>' +
+      '<h3 class="sub">Today’s orders <small>' + done + ' of 3 · new in ' + skyIn(day - now) + '</small></h3>' + a.d.l.map((o, i) => row('d', o, i)).join('') +
+      '<h3 class="sub">This week <small>new in ' + cupLeft(L.weekEnd(now) - now) + ' · all three: ' + L.ORDER_WEEK + ' stamps and ' + L.ORDER_PEARLS + ' Deep Pearl' + (L.ORDER_PEARLS === 1 ? '' : 's') + '</small></h3>' + a.w.l.map((o, i) => row('w', o, i)).join('');
   }
   // Marlow buys whole fish for gold (a day's limit) or cleans them: Scales and fillets.
   function fishBasket() {
@@ -8912,11 +9038,11 @@
     for (const e of f.bag) if (L.FISH_BY[e[0]]) (g[e[0]] = g[e[0]] || []).push(e);
     const rows = Object.keys(g).map(id => L.FISH_BY[id]).sort((a, b) => (b === w) - (a === w) || b.r - a.r || (a.id < b.id ? -1 : 1)).map(sp => {
       const l = g[sp.id], big = l.reduce((a, b) => b[1] > a[1] ? b : a), sum = fn => l.reduce((a, b) => a + fn(b), 0), nf = sum(L.fishFillets), all = l.length > 1 ? ' all' : '';
-      return '<div class="frow r-' + FRAR[sp.r] + '"><img src="' + fImg('fish', sp) + '" alt=""><div class="finfo"><b>' + esc(sp.n) + (l.length > 1 ? ' × ' + l.length : '') + '</b>' + (sp === w ? ' <span class="good">Wanted today</span>' : '') + '<small>' + FRARN[sp.r] + ' · biggest ' + fLen(big[1]) + ', ' + fWt(big[2]) + '</small><small>Cleans into ' + fmt(sum(L.fishPay)) + ' Scales and ' + nf + ' ' + L.FISH_FIL[sp.m].n + (nf === 1 ? ' fillet' : ' fillets') + '</small></div>' +
+      return '<div class="frow r-' + FRAR[sp.r] + '"><img src="' + fImg('fish', sp) + '" alt=""><div class="finfo"><b>' + esc(sp.n) + (l.length > 1 ? ' × ' + l.length : '') + '</b>' + (sp === w ? ' <span class="good">Wanted today</span>' : '') + (L.orderWants(S, sp.id) ? ' <span class="good">On order</span>' : '') + '<small>' + FRARN[sp.r] + ' · biggest ' + fLen(big[1]) + ', ' + fWt(big[2]) + '</small><small>Cleans into ' + fmt(sum(L.fishPay)) + ' Scales and ' + nf + ' ' + L.FISH_FIL[sp.m].n + (nf === 1 ? ' fillet' : ' fillets') + '</small></div>' +
         '<div class="fact"><button class="btn small" data-fclean="' + sp.id + '">Clean' + all + '</button><button class="btn small ghost" data-fsell="' + sp.id + '"' + (left > 0 ? '' : ' disabled') + '>Sell' + all + ' · ' + fmt(sum(e => L.fishGold(S, e, now))) + ' gold</button></div></div>';
     }).join('');
     const com = f.bag.some(e => (L.FISH_BY[e[0]] || {}).r === 0) ? '' : ' disabled', any = f.bag.length ? '' : ' disabled';
-    return '<div class="fmong"><img src="' + fImg('monger', 0) + '" alt=""><div><b>Marlow, the fishmonger</b><small>“' + (left > 0 ? 'Whole fish, I pay gold. Or I clean them for you, and you keep the lot. Today I’m after ' + esc(w.n) + ': ' + L.FISH_WISH + ' times the price.' : 'That’s my purse empty until tomorrow. I’ll still clean them for you.') + '”</small><small>Gold left today: <b>' + fmt(left * L.fishRate(S)) + '</b></small></div></div>' +
+    return '<div class="fmong"><img src="' + fImg('monger', 0) + '" alt=""><div><b>Marlow, the fishmonger</b><small>“' + (left > 0 ? 'Whole fish, I pay gold. Or I clean them for you, and you keep the lot. Today I’m after ' + esc(w.n) + ': ' + L.FISH_WISH + ' times the price.' : 'That’s my purse empty until tomorrow. I’ll still clean them for you.') + '”</small><small>Gold left today: <b>' + fmt(left * L.fishRate(S)) + '</b></small></div></div>' + fishOrdersHtml() +
       '<h3 class="sub">Basket <small>' + f.bag.length + ' / ' + L.fishBox(S).fish + '</small></h3>' +
       '<div class="row fbulk"><button class="btn small" data-fclean="common"' + com + '>Clean Commons</button><button class="btn small" data-fclean="all"' + any + '>' + (FX.sell === 'clean' ? 'Tap again to clean everything' : 'Clean everything') + '</button><button class="btn small ghost" data-fsell="common"' + (left > 0 ? com : ' disabled') + '>Sell Commons</button><button class="btn small ghost" data-fsell="all"' + (left > 0 ? any : ' disabled') + '>' + (FX.sell === 'sell' ? 'Tap again to sell everything' : 'Sell everything') + '</button></div>' +
       '<label class="fauto"><input type="checkbox" data-fauto' + (f.auto ? ' checked' : '') + '> Clean Commons as the line lands them (never a new kind or a trophy)</label>' +
@@ -8971,23 +9097,63 @@
       fold('myth', 'Tidecaller set', 'Mythic · ' + set + ' of 5 worn', '<p class="note small">Made only from Deep Pearls. Every Legendary fish holds one, so does every Epic trophy, and catching all 8 kinds in a pool gives ' + L.PEARL_POOL + '.</p><ul class="fset">' + L.FISH_SET.text.map(([n, t]) => '<li class="' + (set >= n ? 'good' : '') + '"><b>' + n + ' pieces</b> ' + t + '</li>').join('') + '</ul>' + myth);
   }
   function fishLogHtml() {
-    const f = L.fishOf(S), n = L.fishKinds(S), sp = FX.sp && L.FISH_BY[FX.sp], e = sp && f.log[sp.id], next = L.FISH_POOLS.findIndex(p => L.poolWhy(S, p) === 'floor');
+    const f = L.fishOf(S), n = L.fishKinds(S), sp = FX.sp && L.FISH_BY[FX.sp], e = sp && f.log[sp.id];
     return '<p class="note"><b>' + n + ' of ' + L.FISH.length + '</b> kinds caught: +' + fPct(n * L.FISH_COLL) + ' hero XP. ' + fmt(S.stats.fish || 0) + ' fish landed, ' + fmt(S.stats.fishTrophy || 0) + ' trophies.</p>' +
-      L.FISH_POOLS.filter((p, i) => next < 0 || i <= next).map(p => { const hid = L.poolWhy(S, p) === 'floor', l = L.FISH.filter(x => x.pool === p.id);
-        return '<div class="ltitle">' + (hid ? 'A deeper pool (floor ' + p.f + ')' : esc(p.n) + ' <small>' + l.filter(x => f.log[x.id]).length + ' of 8</small>') + '</div>' + (hid ? '' : '<div class="flog">' + l.map(x => { const g = f.log[x.id]; return '<button class="ftile r-' + FRAR[x.r] + (g ? '' : ' unk') + (FX.sp === x.id ? ' on' : '') + '" data-fsp="' + x.id + '" aria-label="' + esc(g ? x.n : 'Not caught yet') + '"><img src="' + fImg('fish', x) + '" alt=""><small>' + (g ? esc(x.n) : '???') + '</small></button>'; }).join('') + '</div>' +
-          (sp && sp.pool === p.id ? '<div class="fcatch r-' + FRAR[sp.r] + '"><div><b>' + (e ? esc(sp.n) : 'Not caught yet') + '</b><small>' + FRARN[sp.r] + (e ? ' · ' + fmt(e[0]) + ' caught · longest ' + fLen(e[1]) + ' · heaviest ' + fWt(e[2]) + ' · grows to ' + fLen(sp.b) : '') + '</small></div></div>' : '')); }).join('');
+      poolsSeen().concat(poolsSeen(true)).map(p => { const hid = /floor|boat/.test(L.poolWhy(S, p)), l = L.FISH.filter(x => x.pool === p.id);
+        return '<div class="ltitle">' + (hid ? (p.boat ? 'New water (by boat)' : 'A deeper pool (floor ' + p.f + ')') : esc(p.n) + ' <small>' + l.filter(x => f.log[x.id]).length + ' of ' + l.length + '</small>') + '</div>' + (hid ? '' : '<div class="flog">' + l.map(x => { const g = f.log[x.id]; return '<button class="ftile r-' + FRAR[x.r] + (g ? '' : ' unk') + (FX.sp === x.id ? ' on' : '') + '" data-fsp="' + x.id + '" aria-label="' + esc(g ? x.n : 'Not caught yet') + '"><img src="' + fImg('fish', x) + '" alt=""><small>' + (g ? esc(x.n) : '???') + '</small>' + (x.w ? '<img class="fwx" src="' + fImg('wx', x.w) + '" alt="">' : '') + '</button>'; }).join('') + '</div>' +
+          (sp && sp.pool === p.id ? '<div class="fcatch r-' + FRAR[sp.r] + '"><div><b>' + (e ? esc(sp.n) : 'Not caught yet') + '</b><small>' + FRARN[sp.r] + (sp.w ? ' · bites only ' + WHEN[sp.w] : '') + (e ? ' · ' + fmt(e[0]) + ' caught · longest ' + fLen(e[1]) + ' · heaviest ' + fWt(e[2]) + ' · grows to ' + fLen(sp.b) : '') + '</small></div></div>' : '')); }).join('');
   }
-  const FISH_VIEWS = [['water', 'Fish'], ['bag', 'Basket'], ['cook', 'Cook'], ['tackle', 'Tackle'], ['log', 'Log']];
+  // ---------- Marlow's Cup (v209), the monthly contest ----------
+  // Real anglers come from GET /hof `fish`. Until the server sends that part, only the townsfolk are on the table.
+  const CN = { at: 0, j: null, err: 0, p: null }, PLACE = ['1st', '2nd', '3rd'], placeOf = n => PLACE[n - 1] || n + 'th';
+  function cupLoad(force) {
+    if (!CL) { CN.j = CN.j || {}; return Promise.resolve(); }
+    if (CN.p) return CN.p; if (!force && Date.now() - CN.at < (CN.err ? 30000 : 120000)) return Promise.resolve();
+    CN.at = Date.now();
+    return CN.p = fetch(CL.api.replace(/\/$/, '') + '/hof').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(j => { CN.j = (HCS ? j.hc : j) || {}; CN.err = 0; }, () => { CN.err = 1; }).then(() => { CN.p = null; });
+  }
+  const cupSrv = m => (CN.j && CN.j.fish && CN.j.fish.cups && CN.j.fish.cups[m]) || null;
+  const cupLeft = ms => { const h = ms / 36e5; return h >= 48 ? Math.floor(h / 24) + ' days' : h >= 1 ? Math.floor(h) + (h >= 2 ? ' hours' : ' hour') : Math.max(1, Math.ceil(ms / 6e4)) + ' min'; };
+  const cupName = m => new Date(m + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const cupDates = c => { const f = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); return f(c.start) + ' to ' + f(c.end); };
+  const cupPay = p => p ? '+' + p.pr + ' Deep Pearls and ' + fmt(p.sc) + ' Scales' : '';
+  const cupFish = e => { const sp = L.FISH_BY[e[0]]; return sp ? '<img src="' + fImg('fish', sp) + '" alt="' + esc(sp.n) + '" title="' + esc(sp.n) + ', ' + fLen(e[1]) + '">' : ''; };
+  function cupRows(t, k) {
+    return '<ol class="lboard cupboard">' + t.rows.slice(0, k).map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + (p.npc || p.me ? esc(p.name) : whoLink(p.name, p.cls, HCS)) + '</b> ' + (p.npc ? '<small>Townsfolk</small>' : p.me ? '<small>You</small>' : L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="cupf">' + (p.e || []).slice(0, 5).map(cupFish).join('') + '</span><span class="lbf"><b>' + fmt(p.v) + '</b></span></li>').join('') + '</ol>' +
+      (t.me > k ? '<p class="note small">You are ' + placeOf(t.me) + ' of ' + t.n + '.</p>' : '');
+  }
+  function fishCup() {
+    const now = Date.now(), c = L.cupAt(now), owed = L.cupOwed(S, now), r = L.cupRow(S, c.m), t = L.cupTable(S, c.m, cupSrv(c.m), now), won = L.fishOf(S).won || [0, 0, 0], prev = CN.j && !CN.err && !owed.length ? pastCups(now)[0] : null;
+    const prize = i => cupPay(L.cupPrize(S, i, true));
+    return owed.map(m => '<div class="cupwon"><img src="' + fImg('cup', 0) + '" alt=""><div><b>' + cupName(m) + ' is over</b><small>' + (CN.err || !CN.j ? 'Counting the fish needs the online server. ' + (CN.err ? 'It did not answer. Try again in a minute.' : 'One moment...') : 'You scored ' + fmt(L.cupScore(S, m)) + '. Collect to see your place.') + '</small></div><button class="btn small" data-fcup="' + m + '"' + (CN.err || !CN.j ? ' disabled' : '') + '>Collect</button></div>').join('') +
+      '<div class="cuphead' + (c.live ? ' live' : '') + '"><img src="' + fImg('cup', 0) + '" alt=""><div><b>Marlow’s Cup, ' + cupName(c.m) + '</b><small>' + (c.live ? 'On now. Ends in ' + cupLeft(c.end - now) + '.' : 'Starts in ' + cupLeft(c.start - now) + '.') + ' ' + cupDates(c) + ', your time.</small></div></div>' +
+      '<p class="note">Every fish you land <b>by hand</b> during the Cup is entered for you. Your score is your best ' + L.CUP_BEST + '. Rarer fish score more, and so do big ones for their kind, so any pool can win.</p>' +
+      (c.live ? '<h3 class="sub">Your best ' + L.CUP_BEST + ' <small>' + fmt(L.cupScore(S, c.m)) + ' points' + (t.me ? ', ' + placeOf(t.me) + ' of ' + t.n : '') + '</small></h3><div class="cupmine">' + Array.from({ length: L.CUP_BEST }, (_, i) => { const e = r && r.e[i], sp = e && L.FISH_BY[e[0]]; return sp ? '<span class="r-' + FRAR[sp.r] + '">' + cupFish(e) + '<b>' + L.cupPts(e) + '</b><small>' + esc(sp.n) + '</small></span>' : '<span class="none"><small>Empty</small></span>'; }).join('') + '</div>' +
+        '<h3 class="sub">Standings</h3>' + (t.rows.length ? cupRows(t, 8) : '<p class="note">Nobody has landed a fish yet.</p>') + (CN.err ? '<p class="note small">Other players could not load right now.</p>' : '') : '') +
+      '<h3 class="sub">Prizes</h3><ul class="cupprize">' + [1, 2, 3, 4].map(i => '<li>' + (i < 4 ? '<img src="' + fImg('cup', i - 1) + '" alt="">' : '<i></i>') + '<b>' + (i < 4 ? placeOf(i) : 'Everyone with ' + L.CUP_BEST + ' fish') + '</b><span>' + prize(i) + '</span></li>').join('') + '</ul>' +
+      (won.some(Boolean) ? '<p class="note">Your cups: ' + won.map((n, i) => n ? n + ' ' + ['gold', 'silver', 'bronze'][i] : '').filter(Boolean).join(', ') + '.</p>' : '') +
+      (prev ? '<h3 class="sub">' + cupName(prev.m) + ' winners</h3>' + cupRows({ rows: prev.rows, me: 0 }, 3) : '') +
+      '<p class="note small">Townsfolk fill the table up to ' + L.CUP_FIELD + ' anglers and make room as real players enter. They score on the same rules.</p>';
+  }
+  // Finished contests, newest first, each with its table.
+  const pastCups = now => { const ms = new Set(Object.keys((CN.j && CN.j.fish && CN.j.fish.cups) || {}).concat(Object.keys(L.fishOf(S).cup || {}))); return [...ms].filter(m => L.cupFinal(m, now)).sort().reverse().map(m => Object.assign({ m }, L.cupTable(S, m, cupSrv(m), now))); };
+  // One line over the water while the contest runs.
+  function cupStrip() {
+    const now = Date.now(), c = L.cupAt(now), owed = L.cupOwed(S, now).length; if (!c.live && !owed) return '';
+    const v = L.cupScore(S, c.m), t = c.live && L.cupTable(S, c.m, cupSrv(c.m), now);
+    return '<button class="cupstrip" data-fv="cup"><img src="' + fImg('cup', 0) + '" alt=""><span><b>Marlow’s Cup</b><small>' + (owed ? 'The results are in' : v ? fmt(v) + ' points, ' + placeOf(t.me) + ' of ' + t.n + ' · ends in ' + cupLeft(c.end - now) : 'On now. Cast by hand to enter · ends in ' + cupLeft(c.end - now)) + '</small></span><em>' + (owed ? 'Collect' : 'See') + '</em></button>';
+  }
+  const FISH_VIEWS = [['water', 'Fish'], ['cup', 'Cup'], ['bag', 'Basket'], ['cook', 'Cook'], ['tackle', 'Tackle'], ['log', 'Log']];
   function fishHtml() {
     return fishHead() + '<div class="subseg">' + FISH_VIEWS.map(([k, n]) => '<button data-fv="' + k + '" class="' + (FX.v === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' + (FX.msg ? '<div class="ewdone">' + icon('fish') + '<span>' + FX.msg + '</span></div>' : '') +
-      (FX.v === 'bag' ? fishBasket() : FX.v === 'cook' ? fishKitchen() : FX.v === 'tackle' ? fishTackle() : FX.v === 'log' ? fishLogHtml() : fishWater());
+      (FX.v === 'bag' ? fishBasket() : FX.v === 'cook' ? fishKitchen() : FX.v === 'tackle' ? fishTackle() : FX.v === 'log' ? fishLogHtml() : FX.v === 'cup' ? fishCup() : fishWater());
   }
   function openFishing(view) {
     if (!L.fishOpen(S)) { toast('fish', 'Fishing', 'Fishing opens at hero level ' + L.FISH_HLV + '.'); return; }
     Object.assign(FX, { v: view || 'water', msg: '', cast: null, last: null, sell: 0, sp: null, stove: null, dish: null });
     const live = () => !$('modal').hidden && $('fishbody'), stop = () => { clearInterval(FX.t); clearTimeout(FX.wait); cancelAnimationFrame(FX.raf); FX.cast = null; if (FX.stove) { FX.stove = null; L.cookDone(S, 0); save(); } };
     const paint = top => { const b = $('fishbody'), m = $('modalbody'); if (!b) return; const y = m.scrollTop; b.innerHTML = fishHtml(); m.scrollTop = top ? 0 : y; key = sig(); };
-    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S), L.servings(S), S.autoeat].join(); }; let key = '';
+    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S), L.servings(S), S.autoeat, FX.v === 'water' ? (k => k.w + k.night + Math.floor(Date.now() / 6e4))(skyNow()) : '', FX.v === 'cup' || FX.v === 'water' && L.cupAt().live ? CN.at + ':' + !!CN.j + CN.err + !!CN.p + Math.floor(Date.now() / 6e4) : ''].join(); }; let key = '';
     const reel = q => { const c = FX.cast; if (!c || c.st !== 'bite') return; cancelAnimationFrame(FX.raf); clearTimeout(FX.wait); const ev = [], o = L.fishReel(S, q, Date.now(), Math.random, ev); FX.last = o; if (o && o.got.length) { o.got[0].sp.r >= 2 || o.got[0].isNew ? sfx.relic() : sfx.coin(); } else sfx.fail();
       if (o && !o.got.length && c.late) o.late = 1; FX.cast = null; fishEvents(ev.filter(isFishEv), true); ev.filter(e => !isFishEv(e)).forEach(e => events.push(e)); save(); paint(); };
     const mark = () => { const c = FX.cast; return c ? (1 - Math.cos((performance.now() - c.t0) / c.per * Math.PI * 2)) / 2 : 0; };
@@ -9006,22 +9172,27 @@
     modal('<div class="maphead"><div><h2>Fishing' + helpQ('camp', 'Fishing') + '</h2><small>Dark water, patient people, very strange fish.</small></div><button class="iconbtn" id="fi-x" aria-label="Close">&times;</button></div><div class="fishing" id="fishbody">' + fishHtml() + '</div>', md => {
       const body = md.querySelector('#fishbody'); // new each time, the sheet around it is not: listeners there would pile up
       md.classList.add('fishsheet'); md.querySelector('#fi-x').onclick = () => { stop(); closeModal(); }; stop(); key = sig();
-      FX.t = setInterval(() => { if (!live()) { stop(); return; } const s = $('fstat'); if (s && !FX.cast) s.textContent = fishSoon(); const m = L.fishMeal(S), mt = $('fmealt'); if (mt) mt.textContent = m ? fmtTime(m.left / 1000) : '0s'; if (!FX.cast && !FX.stove && sig() !== key) paint(); }, 1000);
+      cupLoad(); FX.t = setInterval(() => { if (!live()) { stop(); return; } if (FX.v === 'cup' || L.cupAt().live) cupLoad(); const s = $('fstat'); if (s && !FX.cast) s.textContent = fishSoon(); const m = L.fishMeal(S), mt = $('fmealt'); if (mt) mt.textContent = m ? fmtTime(m.left / 1000) : '0s'; if (!FX.cast && !FX.stove && sig() !== key) paint(); }, 1000);
       body.addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('[data-ffold]'); if (d) FX.open[d.dataset.ffold] = d.open; }, true);
       body.addEventListener('change', e => { if (e.target.matches('[data-fauto]')) { L.fishOf(S).auto = e.target.checked ? 1 : 0; save(); } else if (e.target.matches('[data-fnoauto]')) { L.fishOf(S).noauto = e.target.checked ? 0 : 1; save(); } });
       const act = e => {
-        const t = e.target.closest('[data-f],[data-fv],[data-fpool],[data-fcook],[data-fquick],[data-feat],[data-fclean],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
+        const t = e.target.closest('[data-f],[data-fv],[data-fcup],[data-forder],[data-fpool],[data-fcook],[data-fquick],[data-feat],[data-fclean],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
         if (d.f === 'reel') { const x = Math.abs(mark() - 0.5); reel(x <= 0.09 ? 2 : x <= 0.27 ? 1 : 0); return; } if (d.f === 'cast') { cast(); return; } if (d.f === 'off') { takeOff(); return; }
         if (FX.cast || FX.stove) return; const sell = FX.sell; FX.msg = ''; FX.sell = 0; FX.dish = null;
         if (d.f === 'auto') { stop(); openAutoEat(() => openFishing('cook')); return; }
         if (d.f === 'shelf') { const r = L.pantryUp(S); if (r.ok) sfx.buy(); FX.msg = r.ok ? esc(r.x.n) + ': room for ' + r.x.hold + ' servings.' : r.why + '.'; }
         if (d.fv) { FX.v = d.fv; paint(true); return; }
         if (d.fsp) { FX.sp = FX.sp === d.fsp ? null : d.fsp; paint(); return; }
+        if (d.fcup) { t.disabled = true; /* fresh standings: late saves count for 60 minutes, results open at 65, the boards cache for up to 4 */ cupLoad(true).then(() => { if (!live()) return; if (CN.err || !CN.j) { paint(); return; }
+            const r = L.cupClaim(S, d.fcup, cupSrv(d.fcup), Date.now()); if (r.ok) { r.place <= 3 ? sfx.relic() : sfx.coin(); flog('loot', 'Marlow’s Cup, ' + cupName(d.fcup) + ': <b>' + placeOf(r.place) + '</b> of ' + r.n); try { pushCloud(true); } catch (x) {} }
+            FX.msg = r.ok ? placeOf(r.place) + ' of ' + r.n + ' in ' + cupName(d.fcup) + '. ' + (r.prize ? cupPay(r.prize) + '.' : 'Enter ' + L.CUP_BEST + ' fish next time for a prize.') : r.why + '.'; save(); paint(true); }); return; }
         if (d.fpool) { if (L.setPool(S, d.fpool, Date.now())) { sfx.thud(); FX.last = null; } }
         else if (d.fquick) { const r = L.cookStart(S, d.fquick); if (r.ok) { served(L.cookDone(S, null)); return; } FX.msg = r.why + '.'; }
         else if (d.fcook) { const r = L.cookStart(S, d.fcook); if (r.ok) { FX.stove = { id: d.fcook, z: 45 + Math.random() * 37, ms: 2600 + Math.random() * 900, t0: performance.now() }; save(); sfx.thud(); paint(true); burn(); return; } FX.msg = r.why + '.'; }
         else if (d.feat) { const r = L.eatMeal(S, d.feat, Date.now()); FX.msg = r.ok ? esc(r.r.n) + ': +' + fPct(r.v) + ' ' + fUp(r.r) + '.' : r.why + '.'; if (r.ok) sfx.buy(); }
         else if (d.fclean) { if (d.fclean === 'all' && sell !== 'clean') { FX.sell = 'clean'; paint(); return; } const r = L.cleanFish(S, d.fclean); if (r.n) { sfx.buy(); FX.msg = 'Cleaned ' + r.n + ' fish: ' + fmt(r.pay) + ' Scales and ' + fmt(r.fil) + (r.fil === 1 ? ' fillet.' : ' fillets.'); } }
+        else if (d.forder) { const [k, i] = d.forder.split(':'), r = L.orderGive(S, k, +i, Date.now()); if (r.ok) { r.boat ? sfx.relic() : sfx.coin(); if (r.boat) toast('fish', r.boat.n + ' is yours', 'You can row to ' + L.FISH_POOLS.find(p => p.boat === L.boatOf(S)).n + ' now. Look under Fish, By boat.', 'feat'); if (r.done) flog('loot', 'Filled an order for Marlow: <b>' + fmt(r.sc) + '</b> Scales'); }
+          FX.msg = !r.ok ? r.why + '.' : r.done ? 'Order filled: ' + fmt(r.sc) + ' Scales' + (r.st ? ', ' + r.st + (r.st === 1 ? ' stamp' : ' stamps') : '') + (r.pr ? ', ' + r.pr + ' Deep Pearl' + (r.pr === 1 ? '' : 's') : '') + '.' : 'Handed over ' + r.n + ' fish.'; }
         else if (d.fsell) { if (d.fsell === 'all' && sell !== 'sell') { FX.sell = 'sell'; paint(); return; } const r = L.sellFish(S, d.fsell, Date.now()); if (r.n) { sfx.coin(); flog('loot', 'Sold ' + r.n + ' fish to Marlow for <b>' + fmt(r.gold) + '</b> gold'); }
           FX.msg = (r.n ? 'Sold ' + r.n + ' fish for ' + fmt(r.gold) + ' gold.' : '') + (r.kept ? ' Marlow can’t afford ' + (r.n ? 'the other ' + r.kept : 'that') + ' today.' : ''); }
         else if (d.fwear) { const [k, id] = d.fwear.split(':'); L.fishWear(S, k, id); sfx.thud(); }
@@ -9040,7 +9211,7 @@
   // Pop-ups for fishing: from the idle line (tick) and from casts by hand (quiet: the window already shows the fish).
   function fishEvents(ev, hand) {
     for (const e of ev) {
-      if (e.type === 'fish') { flog('loot', (e.c.g === 3 ? 'Trophy catch: ' : 'Caught ') + '<b class="r-' + FRAR[e.c.sp.r] + '" style="color:var(--rc)">' + esc(e.c.sp.n) + '</b>, ' + fLen(e.c.len) + ', ' + fWt(e.c.w) + (e.c.isNew ? ' (new to your Fish Log)' : '')); if (e.c.sp.r === 4 && !hand) toast('fish', 'Legendary catch: ' + e.c.sp.n, fLen(e.c.len) + ', ' + fWt(e.c.w) + '. It held a Deep Pearl.', 'feat'); }
+      if (e.type === 'fish') { flog('loot', (e.c.g === 3 ? 'Trophy catch: ' : 'Caught ') + '<b class="r-' + FRAR[e.c.sp.r] + '" style="--ic:var(--rc)">' + esc(e.c.sp.n) + '</b>, ' + fLen(e.c.len) + ', ' + fWt(e.c.w) + (e.c.isNew ? ' (new to your Fish Log)' : '')); if (e.c.sp.r === 4 && !hand) toast('fish', 'Legendary catch: ' + e.c.sp.n, fLen(e.c.len) + ', ' + fWt(e.c.w) + '. It held a Deep Pearl.', 'feat'); }
       else if (e.type === 'fishloot') flog('loot', 'Pulled up while fishing: <b>' + esc(L.gearName(e.item)) + '</b>');
       else if (e.type === 'fishgear') toast('fish', 'Found on the line: ' + e.gear.n, fStatText(e.gear.s) + '. Legendary fishing gear, under Tackle.', 'feat');
       else if (e.type === 'fishpool') toast('fish', e.pool.n + ' is complete', 'You have caught all 8 kinds. +' + L.PEARL_POOL + ' Deep Pearls.', 'feat');
@@ -9135,7 +9306,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'music.js', 'intro.js', 'style.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9316,7 +9487,7 @@
         '<b>To do</b> at the top opens the Notice Board: events, quests, points to spend and your chapter goal. Tap <b>Mute</b> on a note to stop it counting in the red number.',
         '<b>Party</b>: who fights, and in what order. Tap the arrow on a hero for details, or <b>Tools</b> for auto-arrange, recruiting and the damage test. <b>At camp</b>, inside Party, holds resting companions and camp jobs.',
         '<b>Gear</b>: <b>Equipped</b> dresses your party and <b>Pack</b> holds everything you found. <b>Filter</b> narrows the pack and <b>Tidy up</b> holds auto-scrap and bulk actions.',
-        '<b>Skills</b>: your stats, the Skill Web, and Rekindle and NP+.',
+        '<b>Skills</b>: your stats, the Skill Web, and Rekindle and Riftfall.',
         '<b>Town</b>: the Hold and its shops, plus the Market, Guild, PvP, Codex and your Dashboard. Locked places show the hero level that opens them.',
         '<b>Menu</b>: this Guide, Notifications, Settings, Music, Switch save, Discord and the Sigil shop.',
         'On phones each tab is its own page, with a thin fight strip on top. Tap the strip or <b>Fight</b> to go back to the battle.']],
@@ -9332,7 +9503,7 @@
         '<b>Daily quests</b>: three a day, 1 Sigil each and 2 more for all three. Finishing all three also adds ' + L.QUEST_EMBERS + ' Embers to spend.',
         '<b>Bounties</b>: three at a time, new every ' + L.BOUNTY_HOURS + ' hours, for gold, Dust and sometimes a tonic. <b>Go to floor</b> takes you to the right floor and stops Descend automatically.',
         '<b>Weekly goals</b>: three every Monday at midnight UTC, all possible on your own. Each pays gold and Dust, and all three add <b>' + L.WEEK_KIND + ' Kindling</b>.',
-        'You are only offered what your hero can do right now. Finished rewards you forget to claim are paid when the board changes.',
+        'You are only offered what your hero can do right now. A gold row with a tick is claimed. Finished rewards you forget to claim are paid when the board changes.',
         'Gear quests (merge, upgrade, smelt, salvage) only count pieces from near your deepest floor. The quest names the item level or floor a piece needs.',
         '<b>Today’s limits</b> in the same window shows each daily cap: guardian relics, chests, events and found Sigils. Gold, XP, gear and Dust from fights have no daily limit.']],
       ['While you are away', 'i:refresh', 'The game keeps earning when you close it.', [
@@ -9347,6 +9518,8 @@
       ['Settings, music and the story opening', 'i:lantern', 'Sound, layout, backups and your options, all in the Menu.', [
         '<b>Settings</b> holds sound, which pop-ups show in the corner, party invites, save slots, your backup, <b>Replay the tutorial</b> and <b>Open the wiki</b>.',
         '<b>Screen layout</b> moves or hides parts of the screen, pins the damage meter or fight log under the fight, and picks which tabs sit next to Party. <b>Reset</b> puts it back.',
+        '<b>Dark mode</b>: a switch in Settings turns the parchment into dark leather with light text. Each device keeps its own choice.',
+        '<b>Moving pictures</b>: Settings has a switch each for hit and spell effects, fight motion, light on the walls, fog and smoke, moving heroes and monsters, and moving rooms. Turn some off if your device runs slow or you want a calmer screen. They are looks only, and most of them pause themselves on a slow device.',
         '<b>Music</b> opens the player: eight original tracks, skip, shuffle, volume and mute.',
         '<b>Notifications</b> keeps your last 120 pop-ups, sorted into tabs, to read again.',
         'The <b>Why we fight</b> opening plays on your first visit. Replay it any time from Settings.',
@@ -9358,7 +9531,7 @@
         'If the <b>whole party</b> falls, all gear the party wore is lost (your bag is safe). Clear the floor you fell on within ' + L.HC_PACK_DAYS + ' days to win back ' + Math.round(L.HC_PACK * 100) + '% of it.',
         '<b>Return to camp</b> with anyone still standing and all gear comes home safe, even a dead companion\'s. Campfire workers are never at risk.',
         '<b>Cautious descent</b> (on by default) steps back a floor when someone falls and stops descending. Settings can also send the party home whenever a companion dies.',
-        'Hardcore has its own leaderboard and chat tab, and its Market and Mail only trade with other Hardcore heroes. Hardcore has its own NP+ tier. World bosses can kill a Hardcore party, so check the threat level and escape in time.']],
+        'Hardcore has its own leaderboard and chat tab, and its Market and Mail only trade with other Hardcore heroes. Hardcore has its own Riftfall tier. World bosses can kill a Hardcore party, so check the threat level and escape in time.']],
     ] },
     { id: 'party', name: 'Your party', icon: 'users', topics: [
       ['The classes', 's:tank,healer,rogue,mage,necro,paladin,ranger,bard', 'Eight classes for five seats. Every class has its own ability.', [
@@ -9459,11 +9632,12 @@
       ['Hazard rooms', 'i:flame', 'From floor ' + L.HAZ_FLOOR + ', about 1 floor in ' + Math.round(1 / L.HAZ_CHANCE) + ' is a room with a rule of its own.', [
         'The rule lasts until you clear the floor, and gets stronger the deeper you are. Guardian floors never have one.',
         L.HAZARDS.map(h => '<b>' + h.name + '</b>: ' + h.say(h.v).replace(/^./, x => x.toLowerCase()) + ' (at floor ' + L.ACT_ONE_END + ')').join('. ') + '.',
+        'You can see the danger in the room itself, and its name sits over the fight. Tap the name to see how protected each hero is.',
         'Everything in the room pays <b>+' + Math.round(L.HAZ_PAY * 100) + '%</b> gold and hero XP. Travelling to a floor always finds it calm; rooms turn up as you walk on.',
-        'From <b>NP+' + L.HAZ_NP + '</b> they come more often and hit harder: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors, ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder, and more with every tier. Auras and warded gear matter most there.',
+        'From <b>Riftfall ' + L.HAZ_NP + '</b> they come more often and hit harder: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors, ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder, and more with every tier. Auras and warded gear matter most there.',
         '<b>Paladin’s aura</b>: while a Paladin is standing, the whole party takes ' + Math.round(L.PAL_GUARD * 100) + '% less damage from hits in every fight, and is shielded from ' + Math.round(L.HAZ_AURA * 100) + '% of every hazard. No other class has one, so everyone else needs warded gear.',
         '<b>Pet aura</b>: a grown Epic pet walking with you blocks ' + Math.round(L.PET_AURA.epic * 100) + '% of every hazard for the whole party, and a Legendary ' + Math.round(L.PET_AURA.legend * 100) + '%.',
-        '<b>Warded gear</b>: clearing a room has a ' + Math.round(L.HAZ_DROP * 100) + '% chance to give a ring or armor piece warded against it, up to ' + L.EV_DAY.ward + ' a day. A ring blocks ' + Math.round(L.HAZ_RING * 100) + '% and armor ' + Math.round(L.HAZ_ARMOR * 100) + '% for its wearer, plus ' + Math.round(L.HAZ_UP * 100) + '% per upgrade. Warded gear is bound to your Hold, and resets on a New Playthrough.',
+        '<b>Warded gear</b>: clearing a room has a ' + Math.round(L.HAZ_DROP * 100) + '% chance to give a ring or armor piece warded against it, up to ' + L.EV_DAY.ward + ' a day. A ring blocks ' + Math.round(L.HAZ_RING * 100) + '% and armor ' + Math.round(L.HAZ_ARMOR * 100) + '% for its wearer, plus ' + Math.round(L.HAZ_UP * 100) + '% per upgrade. Warded gear is bound to your Hold, and resets on a Riftfall.',
         'Auras and gear add up, to ' + Math.round(L.HAZ_CAP * 100) + '% at most. The furnace alone never takes anyone below ' + Math.round(L.HAZ_LOW * 100) + '% health, and Lantern Hymn heals in full in a Withering Room.']],
       ['Ambushes', 's:hound,bat,riftling', 'Sometimes 2 to 4 monsters team up and jump the party.', [
         'Shown as <b>Ambush ×2</b> to <b>×4</b>. More health, harder hits, rear first.',
@@ -9498,7 +9672,7 @@
         'A <b>green arrow</b> marks an upgrade. The corner number (Lv) is the power level needed.',
         'Upgrade with gold, or turn what you do not need into gold, Dust or forge parts.']],
       ['Rarity and sets', 'i:crown', 'Rare and epic gear is a real find, and gets likelier deeper down.', [
-        'Rarities, lowest first: <b>Common</b>, <b>Fine</b>, <b>Rare</b>, <b>Epic</b>, set pieces, <b>Legendary</b> and, above them all, <b>Mythic</b> from world boss weekends.',
+        'Rarities, lowest first: <b>Common</b>, <b>Fine</b>, <b>Rare</b>, <b>Epic</b>, set pieces, <b>Legendary</b> and, above them all, <b>Mythic</b>, from world boss weekends or, for the Tidecaller set, from fishing.',
         'From floor 15, guardians can drop <b>set pieces</b>. Two or three of a set add bonuses.',
         'A <b>Forager</b> at camp improves all drops.']],
       ['Keeping your pack tidy', 'i:bag', 'Your pack holds 40 items to start. Tidy up in the Gear tab keeps it clear.', [
@@ -9507,11 +9681,17 @@
         '<b>Bulk actions</b> hold <b>Mass scrap</b> (for gold and Dust, or for forge parts), <b>Mass sell</b> (up to 25 market listings at a time) and <b>Mass merge</b>. Worn and locked items are never touched.',
         'When the pack is full, the weakest common item is sold automatically.',
         'More room: Kindling adds <b>+10 slots</b> up to six times, Lanternholder adds 10, and the <b>Bag of Holding</b> (6,500 Sigils, once) makes it endless.']],
+      ['What is Gear Rating?', 'i:star', 'One number for how strong a hero’s worn gear is. Expeditions, night raid guards and the Hall of Fame use it.', [
+        'It adds up every worn piece by <b>rarity</b>, <b>item level</b> and <b>upgrades</b>. Each item level adds 3% of the piece’s base, and each upgrade adds 20%.',
+        'Rarity, lowest to highest: Common, Fine, Rare, class set, region or alliance set, Epic, Goblin, Legendary, Mythic. Forged pieces with a power count as at least Epic.',
+        '<b>Not counted</b>: set bonuses, enchants, class and power level. A higher power level only helps by letting someone wear better gear.',
+        '<b>Expeditions</b>: only the highest rating in the team counts. It must meet the job’s minimum, and going over adds up to 20% to the odds, all of it at three times the minimum.',
+        '<b>Night raids</b>: each guard’s own rating counts. The Guards window shows what each companion would add.']],
       ['The Armorer', 'i:hammer', 'Everything that makes a piece stronger, in one shop. Open it from Town.', [
         '<b>Upgrade</b> with gold (forged gear also takes forge parts), <b>Merge</b> two copies, or <b>Mass merge</b> your spares. Merging here cuts the risk by ' + Math.round(L.SHOP_FX.mergeCut * 100) + '%.',
         '<b>Temper</b> raises a favourite piece to the item level that drops on your deepest floor. Rarity, set, enchants and upgrades all stay. It costs gold, more the further behind the piece is.',
         '<b>Forge</b> breaks gear into parts and makes pieces with powers. It has its own card.',
-        '<b>Scrap for gold</b> clears out gear in bulk. <b>Reforge</b>, from NP+1, rerolls a piece’s enchants for gold.',
+        '<b>Scrap for gold</b> clears out gear in bulk. <b>Reforge</b>, from Riftfall 1, rerolls a piece’s enchants for gold.',
         'Your party waits while you are in a shop. <b>Leave</b> takes you back to the same floor.']],
       ['The Forge', 'i:hammer', 'Break spare gear into parts, then forge a piece with a power. A tab at the Armorer.', [
         'Common to Epic gear breaks down into <b>parts</b>, at the Forge, from an item’s card, or with Mass scrap set to Forge parts. Rarer and deeper pieces give more. Set pieces and Legendary gear give none.', 'Guardian drops count too. A first clear gives full parts and a guardian you already beat gives a fifth. Gear bought, sent to you, found before the Forge opened, or found more than ' + L.FORGE_NEAR + ' floors above your deepest gives very little.',
@@ -9521,7 +9701,7 @@
         'Upgrading a forged piece costs gold and parts. Each step takes more than the last, and all ten together take about as many parts as forging it did.',
         '<b>' + L.FSET_NAME + '</b> is the Forge’s own set. Wear forged pieces from <b>2</b> different recipes for +' + Math.round(L.FSET_TWO * 100) + '% damage, healing and health. With <b>3</b>, the wearer’s role gets ' + Math.round(L.FSET_THREE * 100) + '% more: damage for Rogues, Mages, Necromancers and Rangers, health for Tanks, healing for Healers, healing and health for Paladins, and damage and health for Bards. Three fit beside a full class set.',
         'Fine and Rare forged gear has the stats of an Epic piece. Forged gear is bound to you. Only the wearer gets its power, unless it says <b>Party buff</b>, and a class power only works on that class. Two of the same power do not add up, but different ones do.',
-        'Parts, recipes and satchels stay with you through a Rekindle and New Playthrough+.']],
+        'Parts, recipes and satchels stay with you through a Rekindle and Riftfall.']],
       ['Merging items', 'i:relic', 'Merge two copies of the same item into one at +1.', [
         'Open an item and choose <b>Merge</b> when you own another copy. The result is one upgrade above the higher of the two, up to +' + L.UP_MAX + '.',
         '<b>Mass merge</b> (Tidy up, or the Armorer) pairs up spare copies (never worn or locked ones) up to the level you pick, and shows the expected losses first.',
@@ -9589,7 +9769,7 @@
         '<b>Campfire Draught</b>: change gear anywhere for 60 seconds and keep your floor. <b>Lantern Oil</b>: +15 seconds against a guardian.']],
       ['The Hatchery', 'i:egg', 'Warm eggs from the Deep, hatch them, and raise a pet that walks with your party (Town, hero level 10).', [
         'Your first egg is free. More turn up on guardians (2%), in treasure chests (1%) and on Hard or harder expeditions (10%), up to 3 a day. Every world boss weekend you fight in brings one more. Deeper floors roll rarer eggs.',
-        'An egg in a nest hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151.',
+        'An egg in a nest hatches in 1 to 24 hours by rarity, even while you are away. A second nest opens at floor 151 and stays open in every Riftfall.',
         '<b>Drakeling</b> party damage · <b>Shellback</b> party health · <b>Lantern-moth</b> healing · <b>Owlet</b> critical chance · <b>Magpie</b> gear finds · <b>Glow-newt</b> lantern time on guardians.',
         'One pet walks with your party. It gives 40% of its bonus as a Hatchling, 70% when Young and all of it when Grown. It grows as it fights, and Dust treats add half an hour each, 6 a day.',
         '<b>Epic</b> and <b>Legendary</b> pets also have an aura: grown, it blocks ' + Math.round(L.PET_AURA.epic * 100) + '% or ' + Math.round(L.PET_AURA.legend * 100) + '% of every hazard room for the whole party. Epic eggs turn up from floor 151 and in world boss weekends.',
@@ -9598,10 +9778,10 @@
         L.PET_KINDS.map(k => '<b>' + k.pet + '</b> ' + L.PET_ATK[k.id].n).join(' · ') + '. The Hatchery shows what each one does.',
         '<b>Finding a pet</b>: under Pets, tap a kind to see only those, tap <b>Not grown yet</b> for the ones still growing, or change the sort. The <b>Pet Log</b> mark is on a pet whose kind and rarity you have never grown.',
         '<b>Pet gear</b> has its own card.',
-        'From <b>NP+' + L.GB_NP + '</b> a guardian brings a beast. It growls ' + L.GB_WARN + ' seconds in and bites ' + (L.GB_BITE - L.GB_WARN) + ' seconds later, taking ' + L.beastLoss(L.GB_NP) + ' seconds of lantern time, one more per tier. Any pet attack before the bite chases it off.',
+        'From <b>Riftfall ' + L.GB_NP + '</b> a guardian brings a beast. It growls ' + L.GB_WARN + ' seconds in and bites ' + (L.GB_BITE - L.GB_WARN) + ' seconds later, taking ' + L.beastLoss(L.GB_NP) + ' seconds of lantern time, one more per tier. Any pet attack before the bite chases it off.',
         'The <b>Pet Log</b> adds +0.3% party damage for every different pet you raise to Grown, up to +9%.',
         '<b>Release</b> a pet you don’t need for Dust. The Pet Log keeps the record and any Grown bonus.',
-        'Pets stay through Rekindle and New Playthrough. They can’t be traded and do nothing in the Ember Ring.']],
+        'Pets stay through Rekindle and Riftfall. They can’t be traded and do nothing in the Ember Ring.']],
       ['Pet gear', 'i:egg', 'A collar, a harness and a charm for your pet, up to Mythic.', [
         'The <b>collar</b> makes the pet’s attack stronger, the <b>harness</b> its bonus, and the <b>charm</b> adds something of its own to the attack.',
         'Guardians (' + L.PG_CH.boss * 100 + '%), treasure chests (' + L.PG_CH.chest * 100 + '%) and Alliance elites (' + L.PG_CH.elite * 100 + '%) drop pieces for one kind of pet, up to ' + L.EV_DAY.pgear + ' a day. Each world boss weekend you fight in brings one more.',
@@ -9610,29 +9790,34 @@
         '<b>Mythic odds</b> per piece: ' + L.pgOdds(151)[5] + '% from floor 151, ' + L.pgOdds(L.PG_MYTHIC_FLOOR)[5] + '% from floor ' + L.PG_MYTHIC_FLOOR + ', and ' + (l => l(0) + '% to ' + l(10) + '%')(n => { const o = L.pgBossOdds(n); return Math.round(o[5] / o.reduce((a, b) => a + b, 0) * 100); }) + ' from the world boss, by phases broken. A Mythic always fills a slot you still miss for that pet.',
         '<b>Found Mythic sets</b>, one for each pet. 2 pieces: ' + L.pgSetText('ember', false)[0] + '. 3 pieces: ' + L.pgSetText('ember', false)[1].toLowerCase() + '.',
         '<b>The Longroad set</b> is the forged Mythic set, for any pet. 2 pieces: ' + L.pgSetText('ember', true)[0] + '. 3 pieces: ' + L.pgSetText('ember', true)[1] + '. Each costs ' + L.PG_PARTS.mythic.toLocaleString('en-US') + ' parts and ' + L.PG_FDUST.mythic.toLocaleString('en-US') + ' Dust.',
-        'Pet gear stays through Rekindle and New Playthrough. It can’t be traded.']],
+        'Pet gear stays through Rekindle and Riftfall. It can’t be traded.']],
       ['Fishing', 'i:fish', 'Fish the dungeon’s pools for strange fish, meals and tackle (Town, hero level ' + L.FISH_HLV + ').', [
         'Your line fishes on its own, about every 10 minutes, even while you are away (up to a day) and until your basket is full. You can also cast by hand ' + L.FISH_CASTS + ' times a day: reel in while the marker is in the gold. Those casts land more, bigger fish and pay double fishing XP.',
         '<b>Fishing level</b> goes up on its own, to ' + L.FISH_MAX + '. It opens pools deeper in the dungeon (each also needs its floor reached once) and raises your chance to land a fish.',
-        'There are ' + L.FISH.length + ' kinds in ' + L.FISH_POOLS.length + ' pools, from Common to Legendary, each with its own length and weight. Your <b>Fish Log</b> keeps your records, and every kind adds +0.1% hero XP.',
+        'There are ' + L.FISH.length + ' kinds in ' + L.FISH_SHORE.length + ' pools and ' + L.FISH_BOATS.length + ' boat waters, from Common to Legendary, each with its own length and weight. Your <b>Fish Log</b> keeps your records, and every kind adds +0.1% hero XP.',
+        '<b>Weather</b> changes every ' + L.SKY_MS / 36e5 + ' hours and each pool has its own. Rain brings faster bites, fog brings rarer fish, and a storm brings bigger ones that are harder to land. Night falls for ' + (L.SKY_DAY - L.SKY_NIGHT) / 36e5 + ' hours out of every ' + L.SKY_DAY / 36e5 + ' and brings rarer fish too. Every pool has two kinds that bite only at night or in one kind of weather.',
+        '<b>Marlow’s orders</b>: three a day and three a week, handed over from your basket for Scales. Every daily order is a stamp, and a whole week is ' + L.ORDER_WEEK + ' stamps and a Deep Pearl. Stamps bring you boats, at ' + L.FISH_BOATS.map(b => b.at).join(', ').replace(/, (\d+)$/, ' and $1') + ', and each boat reaches new water with its own fish. Stamps are never used up.',
+        'From <b>Riftfall ' + L.ROUGH_NP + '</b> the water is rough: in rain, fog and storms fish are ' + Math.round(L.ROUGH * 100) + '% harder to land, and ' + Math.round(L.ROUGH_UP * 100) + '% more with every tier after. Each boat you own takes a third of that away.',
         '<b>Tackle</b>: poles, lures, hats, vests, boots, nets and tackle boxes cost <b>Scales</b>, which you get for cleaning fish. A few Legendary pieces only turn up on the line. Poles can be enchanted for Dust.',
         'Your hero’s <b>Luck</b> stat brings rarer fish. Now and then the line pulls up ordinary gear too, up to ' + L.EV_DAY.fgear + ' pieces a day.',
         '<b>Marlow the fishmonger</b> buys whole fish for gold, up to ' + L.FISH_GOLD_DAY / 60 + ' minutes of your own income a day, and pays ' + L.FISH_WISH + ' times the price for the fish he wants that day. Or he cleans a fish into Scales and fillets. It is one or the other.',
         '<b>Cooking</b> has its own level, to ' + L.COOK_MAX + ', with ' + L.DISHES.length + ' recipes made from fillets. Take a dish off the fire in the gold for an extra serving. Dishes wait in your pantry until you eat them. It holds ' + L.PANTRIES[0].hold + ' servings, and Scales and cooking levels upgrade it to ' + L.PANTRIES[L.PANTRIES.length - 1].hold + '.',
-        'From <b>NP+' + L.HUNGER_NP + '</b> the Deep is cold: a party with no meal has ' + Math.round(L.HUNGER * 100) + '% less damage and health, and ' + Math.round(L.HUNGER_UP * 100) + '% less again with every tier after. Any meal keeps it away.',
+        'From <b>Riftfall ' + L.HUNGER_NP + '</b> the Deep is cold: a party with no meal has ' + Math.round(L.HUNGER * 100) + '% less damage and health, and ' + Math.round(L.HUNGER_UP * 100) + '% less again with every tier after. Any meal keeps it away.',
         '<b>Meals</b> give damage, health, healing, hero XP or gear finds (some give more than one) for 30 minutes a serving, one meal at a time, eaten up to ' + L.PANTRIES[0].h + ' hours ahead (' + L.PANTRIES[L.PANTRIES.length - 1].h + ' with the biggest pantry). Every cooking level makes them 1% stronger. <b>Auto-eat</b> (' + L.AUTOEAT_COST + ' Sigils, once) eats the next serving for you, even while you are away.',
+        '<b>Marlow’s Cup</b> is a fishing contest, the ' + L.CUP_FROM + 'th to the ' + (L.CUP_FROM + L.CUP_DAYS - 1) + 'st of every month (UTC). Fish landed by hand are entered for you and your best ' + L.CUP_BEST + ' count: rarer fish score more, and so do big ones for their kind. The top three win Deep Pearls, Scales and a title, and townsfolk fill the table when few players enter.',
         'The <b>Tidecaller</b> set is Mythic and made only from Deep Pearls (' + L.PEARL_COST + ' a piece, fishing level ' + L.PEARL_LV + '). Legendary fish, Epic trophies and finished pools give pearls. ' + L.FISH_SET.text.map(x => x[0] + ' pieces: ' + x[1]).join('. ') + '.',
-        'Everything here stays through Rekindle and New Playthrough, and does nothing in the Ember Ring.']],
+        'Everything here stays through Rekindle and Riftfall, and does nothing in the Ember Ring.']],
       ['Hold works', 'i:hammer', 'Turn the Hold’s tents into buildings and raise them, rank by rank, with Embers to spend.', [
-        'Five buildings open once you pass floor ' + L.ACT_ONE_END + ', for ' + L.emberPrice(L.HOLD_BUILD[0].h) + ' to ' + L.emberPrice(Math.max(...L.HOLD_BUILD.map(x => x.h))) + ' Embers. Everything you build is kept through Rekindles and New Playthroughs.',
-        'Each building has <b>five ranks</b>. Rank II opens at NP+2, rank III at NP+3, up to rank V at NP+5, and each costs twice the one before. Tap the rank bar to see them all.',
+        'Five buildings open once you pass floor ' + L.ACT_ONE_END + ', for ' + L.emberPrice(L.HOLD_BUILD[0].h) + ' to ' + L.emberPrice(Math.max(...L.HOLD_BUILD.map(x => x.h))) + ' Embers. Everything you build is kept through Rekindles and Riftfalls.',
+        'Each building has <b>five ranks</b>. Rank II opens at Riftfall 2, rank III at Riftfall 3, up to rank V at Riftfall 5, and each costs twice the one before. Tap the rank bar to see them all.',
         ...L.HOLD_BUILD.map(x => '<b>' + x.name + '</b>: ' + L.HOLD_RANK_FX[x.id].map((t, i) => ['I', 'II', 'III', 'IV', 'V'][i] + ' ' + t.charAt(0).toLowerCase() + t.slice(1)).join('; ') + '.'),
-        'Renovations and decorations open with a New Playthrough.']],
-      ['Night raids', 'i:shield', 'From NP+' + L.RAID_FROM + ', once you reach floor ' + L.RAID_FLOOR + ', a warband comes for the Hold once a day. Post guards in Town.', [
+        'Renovations and decorations open with a Riftfall.']],
+      ['Night raids', 'i:shield', 'From Riftfall ' + L.RAID_FROM + ', once you reach floor ' + L.RAID_FLOOR + ', a warband comes for the Hold once a day. Post guards in Town.', [
         'Up to <b>' + L.RAID_GUARDS + ' companions resting</b> at the Campfire can stand guard. Someone on a camp job leaves it, and guards who join your party or an expedition leave the wall.',
-        'A guard’s <b>gear rating</b> decides how much they help, up to +25% each. The Watchtower adds 5%, and a rank V Barracks 10%. Town shows the odds.',
+        'A guard’s <b>gear rating</b> decides how much they help, from +5% to +25% each. The wall starts with a 10% chance to hold, the Watchtower adds 5%, and a rank V Barracks with a guard posted 10%. Town shows the odds.',
         '<b>If the wall holds</b> you get some gold and Dust. <b>If it breaks</b>, one building’s perks switch off. Repair it for gold, or it mends itself in ' + L.RAID_MEND / 3600e3 + ' hours. Nothing you built is ever lost.',
-        'Each tier after NP+' + L.RAID_FROM + ' brings stronger warbands and dearer repairs. However long you are away, only one raid waits for you.']],
+        '<b>Companions never leave</b> over a broken Barracks, even past the camp’s limit. You just can’t hire anyone new until there is room, and the extra camp job from rank III closes until it is fixed.',
+        'Each tier after Riftfall ' + L.RAID_FROM + ' takes 4% off those odds and brings stronger warbands and dearer repairs. However long you are away, only one raid waits for you.']],
       ['Wandering merchant', 'i:coin', 'Now and then a merchant stops beside the fight with one deal at half price.', [
         'Only while you are playing, from floor ' + L.MERCH_FLOOR + '. The merchant stays ' + Math.round(L.MERCH_LIFE / 60) + ' minutes.',
         'Tap the merchant to see the deal: two tonics, Campfire Draughts or Lantern Oil, or a pile of Dust, all at ' + Math.round(L.MERCH_OFF * 100) + '% off.',
@@ -9657,18 +9842,25 @@
         'Every Ember is also yours to <b>spend</b> on Hold works, Ascension and Pip’s Gilded Casket. Spending never lowers the bonus.',
         '<b>Head start</b>: begin the next descent deeper for 1 Kindling per ' + L.HEAD_STEP + ' floors skipped, up to about half your deepest floor. It pays full Embers and Kindling once you are back to ' + Math.round(L.HEAD_FULL * 100) + '% of your deepest floor. Not in Hardcore.',
         '<b>Paths</b>, if you want one, last until your next Rekindle. ' + L.PATHS.map(p => 'The <b>' + p.name + '</b>: ' + p.up.charAt(0).toLowerCase() + p.up.slice(1) + ', but ' + p.down.charAt(0).toLowerCase() + p.down.slice(1) + '.').join(' '),
-        'In NP+ every Rekindle pays more Embers: twice as many in NP+1, three times in NP+2, and so on.']],
+        'In Riftfall every Rekindle pays more Embers: twice as many in Riftfall 1, three times in Riftfall 2, and so on.']],
+      ['Raising relics', 'i:relic', 'Spend Dust to raise a relic you have found. A Rekindle never takes it away.', [
+        'Open <b>Town, Codex, Relics</b>. You get <b>one raise a day</b>, and a <b>second</b> on days you win <b>' + L.RAISE_WINS + ' Expeditions</b>. Days turn over at midnight UTC.',
+        'The Dust price grows with your deepest floor and with every raise on that relic. Expeditions are a steady source of Dust.',
+        'Each relic can be raised <b>' + L.RAISE_CAP.slice(0, 4).join(', ') + '</b> times in Acts One to Four. The Lamp of the First Delve stops at ' + L.RAISE_OWN.lamp + '. Ember Heart can’t be raised.',
+        'For guardians, the Deepglass Lens and the Ashen Circlet help most.',
+        'A Riftfall wipes the relics you found but keeps <b>half of your raises</b>, rounded up. They work right away, and you can raise a relic again once you find it.']],
       ['Hero Ascension', 'i:crown', 'Raise your own hero’s rarity for much more power from the same gold.', [
         'Your hero starts <b>Rare</b>. Ascend to <b>Epic</b> after beating floor ' + L.ASCEND[0].floor + ' for ' + L.ASCEND[0].embers + ' Embers to spend, then to <b>Legendary</b> after floor ' + L.ASCEND[1].floor + ' for ' + L.ASCEND[1].embers + '.',
         'Open your hero (tap your portrait), My hero, Rarity. The button says what is still missing.',
         'Your power level number drops when you Ascend, but your damage and health do not: the same gold now buys a stronger rarity. Worn gear stays on.',
-        'Ascension is kept through Rekindles and New Playthroughs.']],
+        'Ascension is kept through Rekindles and Riftfalls.']],
       ['Relics', 'i:relic', 'Permanent bonuses that guardians sometimes drop.', [
         'From floor 10, a guardian has a 35% chance on a first clear and 3% on repeat kills. Repeat kills give up to ' + L.EV_DAY.relic + ' a day.', 'Duplicates level a relic up. They stay through rekindling, and Codex, Relics lists yours.']],
       ['Region mastery', 'i:map', 'Every region has three goals. Each one finished is +1% for good.', [
         '<b>Guardian</b>: beat the region\'s last guardian (+1% damage).',
         '<b>Warbands</b>: defeat 20 alliance elites in the region (+1% health).',
         '<b>Relic gear</b>: find a piece of the region\'s set (+1% gold).',
+        'Codex, Progress lists them all: a goal in gold with a tick is done, a faint outline is still to do, and a gold row is a region you have finished.',
         'Every goal also gives <b>+1% hero XP</b>, and finishing all three in a region gives <b>+2% more</b> (+5% hero XP per fully mastered region).']],
       ['Your Perks', 'i:star', 'Every bonus you have, with its number, in one list.', [
         'Open your hero, then the <b>Perks</b> tab. Your biggest totals sit at the top: damage, health, gold, hero XP, critical chance and gear finds.',
@@ -9678,7 +9870,7 @@
         'Find them under Town, <b>Codex</b>, <b>Titles</b>. Tap <b>Wear</b> on one you have earned. You can change it at any time.',
         'Only the title you wear gives its bonus. Harder titles give more: up to +5% party damage, +8% party health or +6% gold.',
         'Hidden titles show as <b>???</b> until you earn them.',
-        'You keep every title through Rekindles and New Playthroughs. Things you did before titles existed count too.',
+        'You keep every title through Rekindles and Riftfalls. Things you did before titles existed count too.',
         'Your title shows under your name. Titles bought with Sigils are looks only: pick which one others see in your profile, under Title.',
         'Titles do nothing in the Ember Ring.']],
       ['The Bestiary', 's:beetle,moth,crab', L.CREATURES.length + ' creatures, ' + L.ROSTERS[0].length + ' to a region. Each one spawns most in its home region.', [
@@ -9698,13 +9890,10 @@
         'Afterward tap <b>Claim</b>: 3 Sigils for taking part, 1 more per phase broken (up to 5), 5 more for the top three, and a purse of gold.',
         'Each boss guards a four-piece <b>Mythic</b> set, the strongest gear in the game. Drops are rare (under 3% a weekend), so most delvers earn pieces with Rift tokens (' + L.WB_TOKEN_COST + ' each at the Rift Gate) and upgrade them with boss shards.',
         'The board also shows each delver’s <b>personal best</b> assault, which never resets.']],
-      ['The Christmas Road', 'i:star', 'A rift leads to a snowy world. Open Dec 24 to 28, 2026 (Eastern time). Open To do and tap Christmas Road.', [
-        'Twelve stops of ' + L.XMAS_FOES + ' foes, with a boss on every fourth. The foes match your party, and your floor in the Deep is kept while you walk it. A stop gets a little easier each time you fall.',
-        'Foes drop candy canes, up to ' + L.XMAS_CANE_DAY + ' a day. Stops and bosses pay more the first time, and a free present waits each day.',
-        'Spend them at the stall on Christmas wear, 30-minute treats, Snowballs, Wrapped Presents and two looks-only pet eggs. The stall stays open through Dec 31.',
-        'Christmas wear goes over any outfit and gear, on any companion, and never changes stats. Put it on under Dress up.',
-        'Clearing stops opens mini-games, up to ' + L.XMAS_GAME_DAY + ' a day. Five Naughty or Nice choices decide which headwear you earn, and the twelve hidden ornaments earn the Golden Santa Hat.',
-        'Finishing the road gives an amulet with ' + L.XSTAR.fx + ' and a feat to keep (no damage bonus). Everything you earn is yours to keep. Hardcore heroes sit this one out.']],
+      ['The Christmas Road', 'i:star', 'A rift led to a snowy world from Dec 24 to 28, 2026 (Eastern time). The road is closed now, and what you earned is yours to keep.', [
+        'The candy cane stall takes your last canes through Dec 31, 2026 (Eastern time). Open it from To do.',
+        '<b>Christmas wear</b> goes over any outfit and gear, on any companion, and never changes stats. Tap <b>Christmas wear</b> beside a hero in the Gear tab.',
+        'Finishing the road gave an amulet (' + L.XSTAR.fx + ') and a feat with no bonus. Pets from the stall’s eggs are looks only.']],
       ['Festivals', 'i:star', 'Four week-long festivals through the year: the Longest Night (Dec 19 to 27), the Thaw (March), the Midsummer Ember Games (June) and the Harvest of the Bone Orchard (October).', [
         'While one runs, its three-step quest line shows in To do and at the top of the Guild. It counts from the first time you play during the festival.',
         'Finish it for a purse of gold and Dust and a festival feat, a keepsake under Codex, Records with no damage bonus. The Longest Night also gives a Frost egg: hatch it at the Hatchery for a Frost Owlet, a looks-only pet that walks with your party. During the Thaw, eels also drop spring gifts of Dust.',
@@ -9717,22 +9906,25 @@
         'A gold banner over the fight shows when it is on. It ends a couple of minutes after the Keeper leaves.']],
     ] },
     { id: 'end', name: 'After the story', icon: 'crown', topics: [
-      ['New Playthrough (NP+)', 'i:star', 'Once the story ends on floor ' + L.STORY_END + ', start it again at a harder tier for Sigils, a badge and lasting power.', [
-        'Open it from <b>Skills</b>, Rekindle & NP+. Tiers go from <b>NP+1</b> to <b>NP+10</b>, at most one a week.',
+      ['Riftfall', 'i:star', 'After the story ends on floor ' + L.STORY_END + ', the Rift breaks open again, stronger. Go back down for Sigils, a badge and lasting power.', [
+        ...(Date.now() < Date.UTC(2027, 1, 15) ? [ // same day as WAS_NP; the wiki reads this list on its own, so no outside names here
+          'Riftfall is the new name for <b>New Playthrough (NP+)</b>. NP+3 is now Riftfall 3. Only the name changed.'] : []),
+        'Open it from <b>Skills</b>, Rekindle & Riftfall. Tiers go from <b>Riftfall 1</b> to <b>Riftfall 10</b>, at most one a week.',
         'Each start pays <b>+' + L.NP_SIGILS + ' Sigils</b>, and each tier gives <b>+2%</b> damage, health and gold for good. Gear drops at <b>+10%</b> item level per tier.',
-        'Monsters get tougher with each tier and the deeper you go. Compared with a first playthrough, NP+1 health is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 1 }, f)) + '</b> on floor ' + f).join(', ') + '; NP+3 is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 3 }, f)) + '</b>').join(', ') + '. Damage grows more slowly. They drop more gold, and training costs more. From NP+' + L.NP_TDUST_TIER + ', Healers, Mages and Necromancers past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
-        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics, companions, hires and the story.',
-        '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets, forge recipes, parts and satchels, your profile, journal lore, feats, Ember Ring rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
+        'Monsters get tougher with each tier and the deeper you go. Compared with a first playthrough, Riftfall 1 health is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 1 }, f)) + '</b> on floor ' + f).join(', ') + '; Riftfall 3 is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 3 }, f)) + '</b>').join(', ') + '. Damage grows more slowly. They drop more gold, and training costs more. From Riftfall ' + L.NP_TDUST_TIER + ', Healers, Mages, Necromancers and Bards past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
+        '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics (half of your raises stay), companions, hires and the story.',
+        '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets and pet gear, fishing and cooking, forge recipes, parts and satchels, your profile, journal lore, feats, titles, Ember Ring gear and rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
         'Trading is per tier and opens 24 hours after you start. Listings, offers and unclaimed mail are cleared, and gear from an earlier tier can not be worn.',
-        'From NP+' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(NP\+\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.',
-        'From NP+' + L.HAZ_NP + ', <b>hazard rooms</b> come more often and hit harder, and more so with every tier: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors and ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder at NP+' + L.HAZ_NP + ', up to ' + Math.round(L.hazChance(L.NP_MAX) * 100) + '% of floors and ' + Math.round((L.hazHit(L.NP_MAX) - 1) * 100) + '% harder at NP+' + L.NP_MAX + '.']],
-      ['NP+: Pip, Gulp and gold sinks', 'i:coin', 'From NP+1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
+        'From Riftfall ' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(Riftfall\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.',
+        'From Riftfall ' + L.HAZ_NP + ', <b>hazard rooms</b> come more often and hit harder, and more so with every tier: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors and ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder at Riftfall ' + L.HAZ_NP + ', up to ' + Math.round(L.hazChance(L.NP_MAX) * 100) + '% of floors and ' + Math.round((L.hazHit(L.NP_MAX) - 1) * 100) + '% harder at Riftfall ' + L.NP_MAX + '.',
+        '<b>What each tier adds</b>: marks from Riftfall ' + L.NP_MARK_TIER + ', night raids on the Hold from Riftfall ' + L.RAID_FROM + ', worse hazard rooms and hunger for a party with no meal from Riftfall ' + L.HAZ_NP + ', guardians with a beast from Riftfall ' + L.GB_NP + ', and rough water for fishing from Riftfall ' + L.ROUGH_NP + '. Hazard rooms, Night raids, Fishing and The Hatchery have the details.']],
+      ['Riftfall: Pip, Gulp and gold sinks', 'i:coin', 'From Riftfall 1: Pip, Gulp and the Golden Loot Goblin, plus Reforge, the Dust Press and Hold works.', [
         '<b>Pip the Dicer</b> sells Lucky Crates: the Pouch and Coffer for gold (30 minutes or 3 hours of your income), the Gilded Casket for ' + L.emberPrice(12) + ' Embers to spend. Coffers and Caskets can hold one of <b>8 Curios</b>; every 10th Casket without one is sure to have one. Each crate pops up what came out, with the item’s stats, and lets you open another.',
-        '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all NP+ heroes.',
+        '<b>Gulp the Hoard Mimic</b> eats morsels of gold (10 minutes of income, 12 a day). The fed counter is shared by all Riftfall heroes.',
         'Each morsel makes the <b>Golden Loot Goblin</b> slightly more likely. When it appears you have <b>30 minutes</b> to beat it in 2-minute assaults, or it escapes. Bring a Rogue for its dashes. The reward is the <b>Gilded</b> ring set and Gilded shards. Shards upgrade your Gilded rings: open the ring or visit the Armorer.',
-        '<b>Reforge</b> (Armorer) and the <b>Dust Press</b> (Enchanter) also take gold. <b>Hold works</b> (Town) cost Embers to spend. The NP+ market keeps a 5% fee on sales.']],
+        '<b>Reforge</b> (Armorer) and the <b>Dust Press</b> (Enchanter) also take gold. <b>Hold works</b> (Town) cost Embers to spend. The Riftfall market keeps a 5% fee on sales.']],
       ['The Eternal Crystal', 'i:relic', 'After the story ends, an endless climb for glory.', [
-        'Once you finish the story, Skills, Rekindle & NP+ shows the Crystal as a third choice beside Rekindle and a New Playthrough.',
+        'Once you finish the story, Skills, Rekindle & Riftfall shows the Crystal as a third choice beside Rekindle and a Riftfall.',
         'Crystal floors go on forever, each harder than the last, with a new monster trick every 25 crystal floors.',
         'Nothing resets, and the Crystal adds no power. Your best crystal depth goes on the Eternal leaderboard (Codex, Leaderboard).']],
     ] },
@@ -9744,7 +9936,7 @@
         '<b>Support the game</b> in the Sigil shop gives free one-time Sigils for linking your Discord or itch.io account.']],
       ['What Sigils buy', 'i:crown', 'Looks, convenience and speed-ups. Never combat power.', [
         '<b>Lanternholder</b> (premium): Auto-train, +10 bag slots, +4 h away, auto-claim for quests and bounties, ' + L.LOADOUT_PASS + ' gear loadouts. Get it for 500 Sigils (30 days, nothing renews) or as a $4.99 monthly membership. New heroes get a free 3-day trial.',
-        '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b> class (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ') and the <b>Ranger</b> and <b>Bard</b> classes (' + L.PAID_CLASS.ranger + ' each), once per account.',
+        '<b>Bag of Holding</b> (6,500, once): an endless pack. The <b>Paladin</b> class (' + L.PAID_CLASS.paladin.toLocaleString('en-US') + ') and the <b>Ranger</b> and <b>Bard</b> classes (' + L.PAID_CLASS.ranger + ' each), once per account. <b>Auto-eat</b> (' + L.AUTOEAT_COST + ', once) feeds your party the next meal by itself.',
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
         'Buy packs with <b>Get Sigils</b> (Menu, or the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
         '<b>Gift Lanternholder</b>: open another player’s profile from the Players Guild and give them 30 days for 500 Sigils.',
@@ -9768,7 +9960,7 @@
         'Set your commander name on your profile’s Grand War tab. Auras are earned, never bought.']],
       ['The Lantern Deep front', 'i:lantern', 'Your week in the Deep can hold ground for your alliance in the Grand War.', [
         'Link your hero to your Grand War commander on your profile’s Grand War tab. Once it is verified, your progress counts.',
-        'Each war week, new floors, New Playthrough tiers and power levels add up to <b>up to 3 war points</b>, the same as one store win.',
+        'Each war week, new floors, Riftfall tiers and power levels add up to <b>up to 3 war points</b>, the same as one store win.',
         'It counts only in weeks you also play or show up at a Born 2 Game store event. Lanternhold adds to the war, it never replaces the tables.',
         'Points land on the stratum of your deepest floor. Hold the most strata and your alliance holds the Lantern Deep, a sector toward the Nexus.']],
     ] },
@@ -9792,7 +9984,7 @@
         'Open <b>Town</b>, <b>Market</b>. It opens for signed-in players.', '<b>Sell</b>: tap an item in Gear, choose <b>Sell on market</b>. Listings last a week.',
         '<b>Mail</b>: send to someone you recruited or chatted with, as a gift or for a price.',
         'Gold and gear have no real-money value.']],
-      ['The Ember Ring (PvP)', 'i:duel', 'Outfit a team of three with Ring gear and fight other players and NPC teams. Opens at hero level ' + L.unlockOf('ring').lv + ' and stays open through a New Playthrough.', [
+      ['The Ember Ring (PvP)', 'i:duel', 'Outfit a team of three with Ring gear and fight other players and NPC teams. Opens at hero level ' + L.unlockOf('ring').lv + ' and stays open through a Riftfall.', [
         'Open <b>Town</b>, <b>PvP</b>. Your hero and two teammates fight. You pick each teammate’s class, and they can borrow the name and look of a companion you own. Dungeon gear and power, tonics and Sigils never count.',
         '<b>Scout</b> a foe before you fight: you see their gear and how often you would win. Then change your outfit to beat it.',
         '<b>Teams</b> and <b>Duels</b> (hero against hero) are other players and move your rating. Rematches within a day pay less each time. Your team also defends while you are away.',
@@ -9812,8 +10004,8 @@
         'Everyone climbs the same teams. The board shows the highest stage of the week and starts over every Monday.']],
       ['Leaderboards and Hall of Fame', 'i:crown', 'Where the standings live: Codex, Leaderboard.', [
         'Five boards: <b>Deepest</b> floor, <b>Hardcore</b>, <b>Eternal</b> (crystal depth), <b>Embers</b> (top 10 by Embers earned, all time) and the <b>Hall of Fame</b>.',
-        'The Hall of Fame holds records: fastest to NP+1, net worth, the best of each class by power level and gear rating, guardian slayers and more. On the feats board, a tie goes to whoever reached that count first.',
-        'Spending Embers or starting a New Playthrough never lowers your place on the Embers board.',
+        'The Hall of Fame holds records: fastest to Riftfall 1, net worth, the best of each class by power level and gear rating, guardian slayers and more. On the feats board, a tie goes to whoever reached that count first.',
+        'Spending Embers or starting a Riftfall never lowers your place on the Embers board.',
         'The Ember Ring has its own standings under PvP, and each world boss weekend has its own board in the world boss window.']],
       ['Discord', 'i:discord', 'Join us on the Grand War Discord.', [
         'Open <b>Menu</b>, <b>Discord</b>, or <a href="https://discord.gg/6G7E7rhGFu" target="_blank" rel="noopener">join here</a>.',
@@ -9925,7 +10117,34 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 206, date: 'December 2026', title: 'Better alliance sets', items: [
+    { v: 209, date: 'January 2027', title: 'The town map, Marlow’s Cup and stronger relics', items: [
+      'Town is now an inked map of the Hold seen from above. Tap a place to go there. What you build, and raid damage, shows on it.',
+      'New Playthrough (NP+) is now called Riftfall: after the story the Rift breaks open again. NP+3 is now Riftfall 3, and only the name changed.',
+      'New in Codex, Relics: spend Dust to raise a relic you have found. One raise a day, and a second on days you win ' + L.RAISE_WINS + ' Expeditions.',
+      'A Rekindle never touches raises. Half of them carry into a Riftfall.',
+      'Expeditions pay three times as much Dust.',
+      'New every month, the 15th to the 21st: Marlow’s Cup, a fishing contest. Cast by hand and your best five fish are your score.',
+      'The top three win Deep Pearls, Scales and a title. Everyone who enters five fish gets a prize.',
+      'New fishing boards in the Codex: fishing level, heaviest fish and Cup winners.',
+      'The fishing pools have weather, day and night now. 26 new fish bite only at night or in one kind of weather.',
+      'Marlow has orders for you: three a day and three a week, for Scales and stamps. Stamps bring three boats that reach new water.',
+      'From Riftfall 5 bad weather makes fish harder to land. Each boat takes a third of that away.',
+      'Tap a name in chat to see that player’s hero.',
+      'The Guide now explains Gear Rating: what counts, what doesn’t, and where it is used.',
+    ] },
+    { v: 208, date: 'January 2027', title: 'Dark mode', items: [
+      'New in Settings: Dark mode, with dark leather and light text instead of parchment. Each device keeps its own choice.',
+      'The second Hatchery nest stays open in every Riftfall once you have earned it.',
+    ] },
+    { v: 207, date: 'January 2027', title: 'A dungeon look for the whole page', items: [
+      'Panels and windows are now an explorer\'s map: parchment in a wooden frame, on a stone wall lit by a hanging lantern.',
+      'Text is dark ink on every screen, and rarity and class colors are deeper so they read well.',
+      'Every button is where it was.',
+    ] },
+    { v: 206, date: 'December 2026', title: 'New rooms and better alliance sets', items: [
+      'Every region now has a room of its own, with its own walls, floor and doorway.',
+      'Hazard rooms now show their danger: fire, thorns, draining crystals, grasping shadows or a spiked ceiling. What they do has not changed.',
+      'New switch in Settings: Moving rooms. It stills the flames, water and hazards.',
       'Alliance set pieces are stronger: their stats now match region set pieces, and any class can wear them.',
       'Four pieces on one hero are now also a party buff: the party takes 15% less damage and deals 5% more. One full set counts.',
       'The four-piece bonus now raises healing on a Healer too.',
@@ -9970,7 +10189,7 @@
       'Pet gear: a collar, a harness and a charm, from Common to Mythic. Guardians, chests and Alliance elites drop it, each piece for one kind of pet.',
       'The Armorer’s Forge makes pet gear that any pet can wear.',
       'Two kinds of Mythic set: the Longroad set, only from the Forge, and one for each pet, only from drops.',
-      'From NP+5 guardians bring a beast that snaps up lantern time. Your pet’s attack chases it off.',
+      'From Riftfall 5 guardians bring a beast that snaps up lantern time. Your pet’s attack chases it off.',
       ] },
     { v: 199, date: 'December 2026', title: 'The Ranger and the Bard', items: [
       'New class: the Ranger, a hooded archer. Marked Volley strikes hard and marks the foe, so the whole party deals 15% more damage to it for 6 seconds.',
@@ -9986,16 +10205,16 @@
       'Hits, critical strikes, bolts, abilities, guardian moves and monster defeats all have new effects.',
       'Guardian moves now show where they come from. Damage and timing are unchanged.',
       'On an older phone the game draws fewer of them by itself. Settings can switch back to the simple ones.',
-      'Borrowed heroes get hungry too in NP+4, and your own hunger no longer weakens your hero in friends’ parties.',
+      'Borrowed heroes get hungry too in Riftfall 4, and your own hunger no longer weakens your hero in friends’ parties.',
     ] },
     { v: 197, date: 'December 2026', title: 'Forged upgrades take parts', items: [
       'Upgrading a forged piece now costs forge parts as well as gold. Each step takes more than the last.',
       'All ten steps together take about as many parts as forging the piece did. Upgrades you already made stay.',
     ] },
-    { v: 196, date: 'December 2026', title: 'Hazards and hunger in NP+4', items: [
-      'From NP+4, hazard rooms come more often and hit harder: 35% of floors and 50% harder, growing with every tier.',
+    { v: 196, date: 'December 2026', title: 'Hazards and hunger in Riftfall 4', items: [
+      'From Riftfall 4, hazard rooms come more often and hit harder: 35% of floors and 50% harder, growing with every tier.',
       'A Paladin’s aura, an Epic or Legendary pet and warded rings and armor all help. Protection still goes up to 80%.',
-      'From NP+4 a party with no meal has 10% less damage and health, and 2% less again with every tier. Any cooked meal keeps it away.',
+      'From Riftfall 4 a party with no meal has 10% less damage and health, and 2% less again with every tier. Any cooked meal keeps it away.',
     ] },
     { v: 195, date: 'December 2026', title: 'A bigger pantry and auto-eat', items: [
       'The pantry can be upgraded with Scales as your cooking level rises, from 30 servings to 60.',
@@ -10004,9 +10223,9 @@
       'Gold earned while you are away now counts a meal for as long as it lasted.',
     ] },
     { v: 193, date: 'December 2026', title: 'Building ranks and night raids', items: [
-      'The Hold’s five buildings can now rise to rank V with Embers to spend. A new rank opens at each tier from NP+2 to NP+5.',
+      'The Hold’s five buildings can now rise to rank V with Embers to spend. A new rank opens at each tier from Riftfall 2 to Riftfall 5.',
       'Higher ranks save you taps: temper everyone’s gear at once, move all of a piece’s enchants together, send the same expedition team again.',
-      'Night raids: from NP+3 a warband comes for the Hold once a day. Post resting companions as guards in Town.',
+      'Night raids: from Riftfall 3 a warband comes for the Hold once a day. Post resting companions as guards in Town.',
       'A lost raid switches off a building’s perks until you repair it. Nothing you built is ever lost.',
       'The Hold works window is shorter, and the street shows each building’s rank.',
     ] },
@@ -10034,22 +10253,22 @@
     { v: 188, date: 'December 2026', title: 'Hazard rooms', items: [
       'Some floors are now hazard rooms: burning, weaker healing, slower mana and stamina, less damage, or harder hits until you clear them.',
       'Hazard rooms pay 30% more gold and hero XP.',
-      'New warded rings and armor from hazard rooms protect whoever wears them. Like most gear, they reset on a New Playthrough.',
+      'New warded rings and armor from hazard rooms protect whoever wears them. Like most gear, they reset on a Riftfall.',
       'Tap the room’s name over the fight to see how protected each hero is.',
     ] },
     { v: 187, date: 'December 2026', title: 'Mythics are for keeps', items: [
-      'Mythic gear and its upgrades now come with you into a New Playthrough. Pieces start at a low item level, and the Armorer can temper them as you go deeper.',
+      'Mythic gear and its upgrades now come with you into a Riftfall. Pieces start at a low item level, and the Armorer can temper them as you go deeper.',
       'Boss shards and Gilded shards are kept too.',
       'The Armorer can temper Gilded rings.',
     ] },
     { v: 186, date: 'December 2026', title: 'Safer Rekindle, fairer Forge', items: [
       'Choose your path: No path is now a card you pick, and Cancel takes you back without rekindling.',
-      'Forge store prices start over with each New Playthrough.',
+      'Forge store prices start over with each Riftfall.',
     ] },
     { v: 185, date: 'December 2026', title: 'The Ember Ring, rebuilt', items: [
       'PvP has its own gear now. Your hero and two teammates each wear four pieces, and what they wear decides the fight.',
       'Nine gear families and six signature pieces. Buy gear with Laurels, or forge stronger pieces from blueprints.',
-      'Pick your teammates by class. Ring gear is yours and never leaves with a companion or a New Playthrough.',
+      'Pick your teammates by class. Ring gear is yours and never leaves with a companion or a Riftfall.',
       'Scout a foe first: see their gear and your real chance to win.',
       'Five NPC teams a day and a weekly champion.',
       'The Gauntlet: climb NPC teams that keep getting harder, with a weekly leaderboard.',
@@ -10063,7 +10282,7 @@
     { v: 183, date: 'December 2026', title: 'Titles', items: [
       'New in the Codex: 100 titles to earn, plus 10 hidden ones. What you have already done counts.',
       'Wear one title at a time. It shows under your name and gives a small bonus, bigger for harder titles.',
-      'You keep your titles through Rekindles and New Playthroughs.',
+      'You keep your titles through Rekindles and Riftfalls.',
     ] },
     { v: 182, date: 'December 2026', title: 'Rallying Light', items: [
       'Playing a Tank, Healer or Paladin now lifts your whole party’s damage: +10% for a Tank, +40% for a Healer or Paladin.',
@@ -10124,13 +10343,13 @@
       'The skill tree is now one Skill Web shared by every class. Start on your class’s spot and forge your own path, even into other classes’ ground.',
       'Tap any node to see it. Learn path buys every node on the way.',
       'Your old tree moved onto the web for the same Kindling. Anything that no longer links up was refunded.',
-      'Rekindling in NP+ now pays more Embers: twice as many in NP+1, three times in NP+2, and so on up the tiers.']},
+      'Rekindling in Riftfall now pays more Embers: twice as many in Riftfall 1, three times in Riftfall 2, and so on up the tiers.']},
     { v: 173, date: 'December 2026', title: 'A deeper skill tree', items: [
       'The skill tree goes deeper: after each branch’s third skill it splits into two paths, with new small skills, a notable, a new ability and a keystone. Three bridge skills link the branches. Every skill you already have stays.',
       'Keystones are big trade-offs (like +40% hero damage for -25% hero health) and need an Ascended hero.',
       'Learned abilities share a bar of 3 (4 for a Legendary hero). Put them on or take them off the bar from the skill tree.',
       'New at the Armorer: Temper raises a favourite piece to the item level of your deepest floor. Rarity, set, enchants and upgrades all stay.',
-      'Market quests no longer show up in an NP+ tier until another player is trading there.',
+      'Market quests no longer show up in a Riftfall tier until another player is trading there.',
       'Opening a crate at Pip’s wagon now pops up what you got: the item with its stats, enchants and how it compares, plus any Curio. Open another right from the pop-up.']},
     { v: 172, date: 'December 2026', title: 'Wage cap retuned', items: [
       'All hire wages together now never pass your income (was half of it). Wage relief from masteries, Charisma and the Quartermaster comes off after that, so it always lowers the bill.',
@@ -10156,11 +10375,11 @@
       'The Guide has a search box and folded cards, plus new cards for Ascension, the Eternal Crystal, Perks and leaderboards. Look for the ? on windows to open the right card.',
       'Tap your chapter goal to go where it points.',
       'Daily quests now come first in the Quests window. Finding Sigils and Today’s limits fold away, and phones show the word Quests on its button.',
-      'Clearer names: Hold works, Damage test, Rekindle and NP+. The Hold’s buttons keep their job names, with the building under them.',
+      'Clearer names: Hold works, Damage test, Rekindle and Riftfall. The Hold’s buttons keep their job names, with the building under them.',
       'The Guide’s Roadmap tab is now a short Coming next card.']},
     { v: 166, date: 'December 2026', title: 'Hero rarity and Ascension', items: [
       'Every rarity now has its own power, growth and training price. Epic hires are about 5x a Rare for the same gold (they were 1.2x). Epic hires you have keep the gold you put in and come out about 4x stronger.',
-      'Your hero can Ascend from Rare to Epic (beat floor 100, 200 Embers), then to Legendary (beat floor 200, 800 Embers). Open your hero’s profile. Ascension lasts through Rekindles and New Playthroughs.',
+      'Your hero can Ascend from Rare to Epic (beat floor 100, 200 Embers), then to Legendary (beat floor 200, 800 Embers). Open your hero’s profile. Ascension lasts through Rekindles and Riftfalls.',
       'After Ascending, power levels cost more, so the number goes down, but your hero gets much stronger and keeps all its gear.',
       'Common and Uncommon hires grow a little less at each power level milestone.',
     ] },
@@ -10169,8 +10388,8 @@
       'Legendary companions’ Power tile now says Legendary instead of 70%.',
     ] },
     { v: 164, date: 'December 2026', title: 'Embers board, personal bests and pet release', items: [
-      'New Embers board under Codex > Leaderboard: the top 10 by Embers earned, all time. Spending Embers or starting a New Playthrough never lowers it.',
-      'The world boss board now shows each delver’s personal best (their best single assault ever), so moving up an NP+ tier never wipes your record. Rank and rewards still use this weekend’s assaults.',
+      'New Embers board under Codex > Leaderboard: the top 10 by Embers earned, all time. Spending Embers or starting a Riftfall never lowers it.',
+      'The world boss board now shows each delver’s personal best (their best single assault ever), so moving up a Riftfall tier never wipes your record. Rank and rewards still use this weekend’s assaults.',
       'Hatched pets can be released at the Hatchery for the same Dust as scrapping their egg. Your Pet Log keeps the record and any Grown bonus.',
     ] },
     { v: 163, date: 'December 2026', title: 'Quest and Piercing fixes', items: [
@@ -10183,11 +10402,11 @@
       'Warm an egg in a nest and it hatches into a pet, even while you are away. A second nest opens in Act Two.',
       'Six pets: Drakeling (party damage), Shellback (party health), Lantern-moth (healing), Owlet (critical chance), Magpie (gear finds) and Glow-newt (lantern time).',
       'One pet walks with your party and grows as it fights, from Hatchling to Young to Grown. Dust treats help it along.',
-      'Every different pet you grow adds a little party damage in the Pet Log. Pets stay through Rekindle and New Playthrough.',
+      'Every different pet you grow adds a little party damage in the Pet Log. Pets stay through Rekindle and Riftfall.',
     ] },
     { v: 161, date: 'December 2026', title: 'Hold works for Embers, wage-free Quartermaster', items: [
       'Hold works (buildings, renovations and decorations) and Pip’s Gilded Casket now cost Embers, at a set price that never changes with your income.',
-      'Every Ember you earn is also yours to spend. Spending never lowers your Ember bonus, and Embers to spend are kept through New Playthroughs.',
+      'Every Ember you earn is also yours to spend. Spending never lowers your Ember bonus, and Embers to spend are kept through Riftfalls.',
       'You start with Embers to spend equal to your Embers now, and finishing all three daily quests adds ' + L.QUEST_EMBERS + ' more each day.',
       'Everything you already built stays yours.',
       'A hire working the Quartermaster job now draws no wage, so leveling your Quartermaster always saves gold.',
@@ -10197,8 +10416,8 @@
       'Descend automatically now stays off after a failed guardian or a defeat while you farm a floor. Your party rests and goes back to the floor you were farming.',
       'Gear search now finds enchants too, like Piercing or Might.',
     ] },
-    { v: 159, date: 'December 2026', title: 'Hold works after a New Playthrough', items: [
-      'Hold works now remember your best daily income from the last week across New Playthrough tiers too, so they no longer get cheap right after starting a new tier.',
+    { v: 159, date: 'December 2026', title: 'Hold works after a Riftfall', items: [
+      'Hold works now remember your best daily income from the last week across Riftfall tiers too, so they no longer get cheap right after starting a new tier.',
       'The Armorer’s job set helmet is now the Armorer’s Work Cap, so it fits every class.',
     ] },
     { v: 158, date: 'December 2026', title: 'Hold works price fix', items: [
@@ -10210,7 +10429,7 @@
       'Expedition finds taken by your auto-scrap rule now say “auto-scrapped”, not “bag full, sold”, and their Dust counts in the result.',
     ] },
     { v: 156, date: 'December 2026', title: 'Fairer play', items: [
-      'Tighter server checks on floors and saves, so edited games can no longer skip ahead or open NP+ early.',
+      'Tighter server checks on floors and saves, so edited games can no longer skip ahead or open Riftfall early.',
       'Bramble’s perk is now called Door money, and Dame Corra’s Hold the stair now says what it does: ambushes from behind deal 20% less damage.',
     ] },
     { v: 155, date: 'December 2026', title: 'Tidier camp', items: [
@@ -10251,15 +10470,15 @@
     { v: 148, date: 'November 2026', title: 'Fixes from your reports', items: [
       'Normal and Hardcore play one at a time: opening one pauses the other until you press Play here.',
       'Time away now pays right when you return, also after switching saves or devices.',
-      'Hardcore heroes show one HC badge in chat and on profiles instead of NP+ and HC side by side.',
+      'Hardcore heroes show one HC badge in chat and on profiles instead of Riftfall and HC side by side.',
       'Two Necromancers in a party keep their own skeletons instead of replacing each other\'s.',
       'Full pack: Expeditions, Warlords and the Loot Goblin\'s sack now keep set pieces or leave them behind, never sell them.',
       'The Market quest asks for about 10 minutes of gold, never more than the priciest gear listed.',
       'The Next hint no longer makes the fight window jump.',
     ] },
-    { v: 147, date: 'December 2026', title: 'New Playthrough and the new acts', items: [
-      'From Dec 4, New Playthrough (NP+) opens after the story ends at floor 400, next to the Eternal Crystal.',
-      'NP+ runs started before Dec 4 meet the same foes as everyone past floor 150, and can rejoin the story at floor 151 once (Skills > Rekindle).',
+    { v: 147, date: 'December 2026', title: 'Riftfall and the new acts', items: [
+      'From Dec 4, Riftfall opens after the story ends at floor 400, next to the Eternal Crystal.',
+      'Riftfall runs started before Dec 4 meet the same foes as everyone past floor 150, and can rejoin the story at floor 151 once (Skills > Rekindle).',
       'The combat window no longer changes size when a foe dies.',
     ] },
     { v: 146, date: 'December 2026', title: 'Acts Two to Four', items: [
@@ -10285,10 +10504,10 @@
       'Party tab: the last Formation tips line no longer floats over the other tips.',
       'Fair play: scripted or automated clicking is now flagged for a staff review.',
     ] },
-    { v: 143, date: 'November 2026', title: 'Hardcore NP+ and small fixes', items: [
-      'Hardcore heroes can start a New Playthrough. Each save keeps its own NP+ tier.',
+    { v: 143, date: 'November 2026', title: 'Hardcore Riftfall and small fixes', items: [
+      'Hardcore heroes can start a Riftfall. Each save keeps its own Riftfall tier.',
       'Sigils belong to your account, so Hardcore heroes can claim daily quest Sigils and find Sigils too. Both saves share one daily set.',
-      'Gulp and the Golden Loot Goblin are open to Hardcore heroes on NP+.',
+      'Gulp and the Golden Loot Goblin are open to Hardcore heroes on Riftfall.',
       'Let a companion go from any camp, not only the main camp.',
       'Gear shows its upgrade level out of max +10, and the Armorer says so too.',
       'Hold works and the Training Grounds are now on the Around the Hold dashboard tile.',
@@ -10305,7 +10524,7 @@
       'A party wipe loses all gear the party wore (your bag is safe). Clear the floor you fell on within 7 days to win back a quarter of it.',
       'Return to camp with anyone still standing and all gear comes home safe. Campfire workers are never at risk.',
       'Hardcore has its own leaderboard and chat tab. Its Market and Mail only trade with other Hardcore heroes.',
-      'Hardcore needs sign-in. NP+, the Ember Ring and the world boss are not open to Hardcore heroes yet.',
+      'Hardcore needs sign-in. Riftfall, the Ember Ring and the world boss are not open to Hardcore heroes yet.',
       'Quest book and Dashboard: see today\'s limits on relics, chests, events and found Sigils, and when they reset.',
       'Your Hardcore hero can use the same name as your Normal hero. Hardcore heroes show an HC tag in chat, profiles and the Guild.',
       'Starting a Hardcore hero no longer loops back to a refused save, even with the game open in another tab.',
@@ -10314,7 +10533,7 @@
       'Your Hardcore hero loads on every device you sign in on, and Switch save shows it. Normal saves get a Normal badge at the top to switch saves.',
       'Hardcore healers save their Hymn for a raise when a companion is dying, instead of spending it on a heal.',
       'On phones, a game tab woken from the background no longer plays an old copy of your save. It pauses so only one tab plays.',
-      'Switching to Hardcore no longer makes the screen flip and reload over and over when your Normal hero is on a New Playthrough. New Playthrough tiers stay with your Normal hero.',
+      'Switching to Hardcore no longer makes the screen flip and reload over and over when your Normal hero is on a Riftfall. Riftfall tiers stay with your Normal hero.',
     ] },
     { v: 141, date: 'November 2026', title: 'Ring seasons, your layout and faction hires', items: [
       'New Dashboard tab: build your own page from any tile (gold, quests, party, damage meter, shops and more).',
@@ -10331,7 +10550,7 @@
     { v: 140, date: 'November 2026', title: 'Safer saves and a fresh Guide', items: [
       'Your account keeps a daily copy of your save for 35 days, and the server checks every save, Market buy and Mail payment.',
       'Settings: turn off party invites to play solo, replay the tutorial, open the wiki.',
-      'The Guide, wiki and tutorial are up to date, with new wiki pages for NP+, NPC hires and Mythic sets.',
+      'The Guide, wiki and tutorial are up to date, with new wiki pages for Riftfall, NPC hires and Mythic sets.',
       'Phones: the top buttons fit one row, fewer pop-ups at once, and tidier loadouts, Codex and Market.',
       'Poisoned, Burning and Stunned show once per burst. The chapter goal no longer gets cut off.',
       'The Lantern Keeper boost starts within moments of the Keeper signing in.',
@@ -10357,12 +10576,12 @@
       'The Ember Ring opens at hero level 6 (was 10) and the world boss at hero level 12 (was 18).',
       'After 3 defeats in a row on the same floor, your party holds one floor up instead of retrying forever. Switch Descend back on when ready.',
       'New heroes: tap the first monster before the story starts, get a name idea with Suggest, and follow a Next step hint until hero level 12.',
-      'NP+ heroes get a note when a Hold renovation is ready to build.',
+      'Riftfall heroes get a note when a Hold renovation is ready to build.',
       'A short Lanternholder tip can show when a limit gets in your way, at most once a day each. Switch tips off in Settings.',
       'Party damage numbers say when skeletons and burst abilities are left out (see the Damage meter).',
       'Fixed: two cloud saves sent at once could land out of order and lose a few seconds of progress.',
       'Lanternhold now counts in the Grand War: link your commander and your weeks in the Deep hold ground for your alliance.',
-      'Codex > Leaderboard has a new Hall of Fame: fastest to NP+1, net worth, best in each class (power level and gear rating), guardian slayers and more.',
+      'Codex > Leaderboard has a new Hall of Fame: fastest to Riftfall 1, net worth, best in each class (power level and gear rating), guardian slayers and more.',
     ] },
     { v: 137, date: 'November 2026', title: 'Fast floors and world boss', items: [
       'Foes no longer vanish before you see them on easy floors: each one stays up a moment before it falls.',
@@ -10394,7 +10613,7 @@
       'Sigil shop: Support the game gives free one-time Sigils for linking your Discord (10) or itch.io (5) account.',
       'New Support the dev button: buy the developer a coffee. It gives nothing in game.',
       'Balance: repeat guardian kills give at most 5 relics a day per hero. First clears are not capped.',
-      'Balance: NP+ foes drop more gold (x2 at NP+1, x3 at NP+2, and so on).',
+      'Balance: Riftfall foes drop more gold (x2 at Riftfall 1, x3 at Riftfall 2, and so on).',
       'Fix: Store, merchant, ghost, recruit and world boss gold now use your steady income, so swapping your party no longer changes them.',
     ] },
     { v: 131, date: 'November 2026', title: 'Borrowed heroes and deep gold', items: [
@@ -10407,8 +10626,8 @@
       'Fix: away income is now the same in camp and in the deep. It uses your party’s steady damage, with Necromancer skeletons and Mage spells counted for the share of time they are up.',
       'Fix: feeding Gulp works again, and each hero can feed up to 12 morsels a day. Your loot bonus now counts what you feed.',
     ] },
-    { v: 129, date: 'November 2026', title: 'NP+ training', items: [
-      'NP+ training costs more gold each tier. From NP+2, Healers, Necromancers and Mages past power level 100 also need Dust to train.',
+    { v: 129, date: 'November 2026', title: 'Riftfall training', items: [
+      'Riftfall training costs more gold each tier. From Riftfall 2, Healers, Necromancers and Mages past power level 100 also need Dust to train.',
     ] },
     { v: 128, date: 'November 2026', title: 'Enchant sort and chat', items: [
       'Enchanter: sort by Enchant name to see every Finder, Fortune and so on together, strongest first.',
@@ -10422,7 +10641,7 @@
       'The Who filter on your gear and shop counters can pick one hero in your party, not just a class.',
       'On phones the shop buttons wrap onto a second row instead of running off the screen.',
     ] },
-    { v: 125, date: 'November 2026', title: 'Mythic gear, rarer events and NP+ gold sinks', items: [
+    { v: 125, date: 'November 2026', title: 'Mythic gear, rarer events and Riftfall gold sinks', items: [
       'World boss gear is now Mythic, above Legendary. Pieces you own upgrade, with more power and an extra enchant socket.',
       'Mythic sets: +20% with 2 pieces (+30% gold for the Leviathan set), +45% damage and health with 4.',
       'Mythic drops are rare (under 3% a weekend). Warden Sable asks 150 Rift tokens a piece, and upgrades cost twice the shards.',
@@ -10433,29 +10652,29 @@
       'Set pieces are rarer: region sets half as often, class and job sets a quarter as often.',
       'NPC wages are capped at a share of your income an hour (Common 3% up to Legendary 40%).',
       'Wage relief, up to 50%: mastered regions, Charisma and the new Quartermaster camp job.',
-      'NP+ is a real climb: monsters get tougher the deeper you go (NP+1: double health on floor 1, five times by floor 150).',
-      'NP+2 and up: monsters can carry marks. Stoneskin and Spellproof resist physical or magic damage, Plague Aura cuts healing, Ironclad needs Piercing gear (Rogues pierce a little on their own).',
-      'For NP+ heroes, priced in hours of your own income:',
+      'Riftfall is a real climb: monsters get tougher the deeper you go (Riftfall 1: double health on floor 1, five times by floor 150).',
+      'Riftfall 2 and up: monsters can carry marks. Stoneskin and Spellproof resist physical or magic damage, Plague Aura cuts healing, Ironclad needs Piercing gear (Rogues pierce a little on their own).',
+      'For Riftfall heroes, priced in hours of your own income:',
       'Pip the Dicer sells Lucky Crates for gold: gear, and in bigger crates one of 8 Curios.',
       'Gulp the Hoard Mimic eats gold morsels. Every morsel makes the rare Golden Loot Goblin a bit more likely.',
       'Beat the Golden Loot Goblin together within 30 minutes for a share of 5 Gilded rings.',
       'Reforge at the Armorer, the Dust Press at the Enchanter, and Hold works (renovations and decorations).',
-      'The NP+ market keeps a 5% fee on each sale.',
+      'The Riftfall market keeps a 5% fee on each sale.',
       'Fixed: “Daily find limit reached” no longer repeats. Extra Sigils are saved for the next day.',
     ] },
     { v: 124, date: 'November 25, 2026', title: 'Hard feats', items: [
       'Fixed: past about 97 levels of the Moth-wing Charm every fight turned into a Treasure Chest, so some heroes got stuck opening chests at the bottom of Act One. The charm now tops out at +20% (treasure chests at most 25% of fights), and re-beating the Lampmother no longer counts as a first clear for relic finds.',
-      'Nine new feats for the long haul, each worth the usual +1% damage and healing: Lone Lantern (defeat the Lampmother with only your own hero in the party), Masterwork (+10 gear in every open slot on your hero), Forged Company (all five heroes in +10 gear), Ash and Ember (rekindle 5 times), The Undying Flame (rekindle 25 times), Jailbreaker (defeat 500 guardians), Reliquary (find every relic), Again, and Deeper (reach NP+3) and Lantern Eternal (reach NP+10).',
+      'Nine new feats for the long haul, each worth the usual +1% damage and healing: Lone Lantern (defeat the Lampmother with only your own hero in the party), Masterwork (+10 gear in every open slot on your hero), Forged Company (all five heroes in +10 gear), Ash and Ember (rekindle 5 times), The Undying Flame (rekindle 25 times), Jailbreaker (defeat 500 guardians), Reliquary (find every relic), Again, and Deeper (reach Riftfall 3) and Lantern Eternal (reach Riftfall 10).',
     ] },
     { v: 123, date: 'November 25, 2026', title: 'Formation shuffle and locked doors', items: [
-      'The guardians on floors 25, 50, 75, 100, 125 and 150 (and those floors again in every New Playthrough) now scatter your marching order. A banner warns you 3 seconds ahead, the line stays mixed up for 10 seconds, then it snaps back on its own, or straight away when the guardian falls.',
+      'The guardians on floors 25, 50, 75, 100, 125 and 150 (and those floors again in every Riftfall) now scatter your marching order. A banner warns you 3 seconds ahead, the line stays mixed up for 10 seconds, then it snaps back on its own, or straight away when the guardian falls.',
       'Counter it with your tank: if Shield Wall is up when the scatter lands, the tank holds the line and nothing moves. With auto-cast on, the tank now saves Shield Wall for the scatter in those fights.',
       'New relic: Lodestone Anchor. Each level cuts the scatter time by 20%, up to 80%.',
       'Locked doors and chests: from floor 10, about 1 fight in 50 is a lock instead of a monster. Only a Rogue can pick it (about 5 seconds, taps help). Doors hide gold, chests hide Dust, and either has a 1% chance of a Sigil. No Rogue? You walk past it.',
     ] },
-    { v: 122, date: 'November 25, 2026', title: 'New Playthrough (NP+)', items: [
-      'Beat the Lampmother on floor 150 and you can start a New Playthrough from the Skills tab (Rekindle view). The whole story starts again at the next tier, NP+1 up to NP+10, and you get +25 Sigils and a tier badge on your profile, the Players Guild and in chat.',
-      'Each tier: monsters have +25% health and damage, gear drops at +10% item level, and you keep +2% damage, health and gold for good (up to +20% at NP+10).',
+    { v: 122, date: 'November 25, 2026', title: 'Riftfall (then called New Playthrough)', items: [
+      'Beat the Lampmother on floor 150 and you can start a Riftfall from the Skills tab (Rekindle view). The whole story starts again at the next tier, Riftfall 1 up to Riftfall 10, and you get +25 Sigils and a tier badge on your profile, the Players Guild and in chat.',
+      'Each tier: monsters have +25% health and damage, gear drops at +10% item level, and you keep +2% damage, health and gold for good (up to +20% at Riftfall 10).',
       'Resets: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear, Embers, relics, companions, hires and the story. Kept: everything bought with Sigils (Wardrobe, Bag of Holding, campfire spots, Lanternholder, tonics), your profile, journal lore, feats, Ember Ring rating and Rift tokens.',
       'Fair trading: each tier has its own market, mail only goes between heroes on the same tier, trading opens 24 hours after you start, gear from an earlier tier can not be worn, and your old listings, offers and unclaimed mail are cleared when you start. One tier a week at most.',
       'Your tier also shows as a gold ring around your profile picture, brighter at every tier.',
@@ -10502,8 +10721,8 @@
     // v140: the server checks payments against the gold it trusts this hero to have (the last save it accepted)
     if (c === 'gold' || (e && e.status === 402)) return 'The server could not confirm that much gold yet. Let your game sync for a minute, then try again.';
     // NP+ (v122): the 24 h trade lock after a new playthrough, and mail only between heroes of the same tier
-    if (c === 'lock') return 'Trading opens 24 hours after you start a New Playthrough' + (S.npAt ? ' (at ' + new Date(S.npAt + L.NP_LOCK).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ')' : '') + '.';
-    if (what === 'send' && e && e.status === 409) return 'Mail only goes between heroes on the same New Playthrough tier, and not in the first 24 hours after either of you starts one.';
+    if (c === 'lock') return 'Trading opens 24 hours after you start a Riftfall' + (S.npAt ? ' (at ' + new Date(S.npAt + L.NP_LOCK).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ')' : '') + '.';
+    if (what === 'send' && e && e.status === 409) return 'Mail only goes between heroes on the same Riftfall tier, and not in the first 24 hours after either of you starts one.';
     if (what === 'send' && e && e.status === 404) return 'That player could not be found. They may need to sign in again.';
     if (what === 'send' && e && e.status === 400) return 'That offer could not be sent. You may have 20 offers waiting already.';
     if (what === 'sig') return c === 'full' ? 'You have 5 Sigil listings already. Take one down first.' : c === 'state' ? 'You do not have that many Sigils.' : c === 'gone' || (e && e.status === 404) ? 'Someone else bought those Sigils first.' : e && e.status === 401 ? 'Sign in again to trade.' : 'The Sigil exchange could not be reached. Try again in a moment.';
@@ -10787,7 +11006,7 @@
     const it = L.itemOf(S, uid); if (!it) return;
     const sug = Math.max(10, Math.round(L.salvageValue(it) * 3));
     modal('<div class="itemhead r-' + it.rar + '">' + tradeTile(it) + '<div><h2>Sell ' + tradeName(it) + '</h2><small>' + tradeSub(it) + '</small></div></div>' +
-      '<p>Set a price in gold. Other players can buy it for a week. If nobody does, take it down from the market to get it back.' + (L.npPlus(S) ? ' On the NP+ market a 5% fee is taken from the gold when it sells.' : '') + '</p>' +
+      '<p>Set a price in gold. Other players can buy it for a week. If nobody does, take it down from the market to get it back.' + (L.npPlus(S) ? ' On the Riftfall market a 5% fee is taken from the gold when it sells.' : '') + '</p>' +
       '<label class="field">Price<input id="t-price" type="number" min="1" step="1" inputmode="numeric" value="' + sug + '"></label><small class="note">Salvage value is ' + fmt(L.salvageValue(it)) + ' gold.</small>' +
       (L.wearer(S, uid) ? '<p class="note">' + esc(L.memberById(L.wearer(S, uid)).name) + ' will take it off.</p>' : '') +
       '<div class="row"><button class="btn" id="t-sell">List for sale</button><button class="btn ghost" id="t-cancel">Cancel</button></div>', md => {
@@ -10836,7 +11055,7 @@
       const all = bulkList(sellOpts).filter(it => !bound(it)).sort((a, b) => unit(b) - unit(a)), list = all.slice(0, free), gold = list.reduce((a, it) => a + unit(it), 0);
       const chk = (k, label, sub) => '<label class="chk"><input type="checkbox" data-opt="' + k + '"' + (sellOpts[k] ? ' checked' : '') + '><span><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></label>';
       modal('<h2>Mass sell</h2><p>List many pieces on the market at once, each at its current value. Other players can buy them for a week, and you get mail with the gold when each one sells. Worn and locked items are never listed.</p>' +
-        '<div class="scrapgrid">' + L.RARITY.filter(r => r.id !== 'goblin').map(r => chk(r.id, '<span class="r-' + r.id + '" style="color:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !x.lk && !L.wearer(S, x.uid)).length + ' to sell')).join('') + '</div>' +
+        '<div class="scrapgrid">' + L.RARITY.filter(r => r.id !== 'goblin').map(r => chk(r.id, '<span class="r-' + r.id + '" style="--ic:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !x.lk && !L.wearer(S, x.uid)).length + ' to sell')).join('') + '</div>' +
         chk('keepBest', 'Keep the best of each kind', 'Saves your strongest spare piece for every class and slot.') +
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
         '<p class="scrapsum">' + (used === null ? 'Checking your market slots…' : !free ? 'All ' + MKT_CAP + ' of your market slots are in use. Take something down under My listings first.' : list.length ? 'Lists <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> in total.' + (all.length > list.length ? ' ' + (all.length - list.length) + ' more will not fit.' : '') + ' <small>' + free + ' of ' + MKT_CAP + ' market slots free.</small>' : 'Nothing matches. Tick more rarities above.') + '</p>' +
@@ -10942,7 +11161,7 @@
       (x.me && x.me.score > 0 ? '<p class="passstate">' + (L.wbOld(x.w.id) ? 'Your damage this event' : (up ? 'Last weekend, your best ' : 'Your best ') + L.WB_BEST + ' assaults') + ': <b>' + wbNum(x.me.score, L.wbOld(x.w.id)) + '</b>' + (rank ? ', rank ' + rank : '') + '.</p>' : '') +
       // v164 (John, 5 Dec 2026, Kyvia's idea): your best single assault ever stays on show, so moving up an NP+ tier
       // never wipes it. Rank, Sigils and loot still come from this weekend's best assaults.
-      (st && st.me && st.me.pb > 0 ? '<p class="passstate wbpbme">Your personal best: <b>' + wbNum(st.me.pb) + '</b> in one assault. It stays when you move up an NP+ tier; rank and rewards still use this weekend’s assaults.</p>' : '') +
+      (st && st.me && st.me.pb > 0 ? '<p class="passstate wbpbme">Your personal best: <b>' + wbNum(st.me.pb) + '</b> in one assault. It stays when you move up a Riftfall tier; rank and rewards still use this weekend’s assaults.</p>' : '') +
       '<div class="row">' + (x.claim ? '<button class="btn" id="wb-claim">Claim your reward</button>' : !CL || !signedIn() ? '<button class="btn" id="wb-in">Sign in to fight</button>' : x.live ? (x.ready > 0 ? '<button class="btn" disabled>Next assault in ' + wbDur(x.ready) + '</button>' : '<button class="btn" id="wb-go">Join the assault</button>') : '') + '<button class="btn ghost" id="wb-no">Close</button></div>', md => {
       md.querySelector('#wb-x').onclick = closeModal; md.querySelector('#wb-no').onclick = closeModal;
       const go = md.querySelector('#wb-go'); if (go) go.onclick = () => { closeModal(); joinAssault(); };
@@ -11088,7 +11307,7 @@
     return head + '<h3 class="ewq">“Fortune favours the bold, friend. Pick a crate.”</h3>' +
       '<p class="ewhint">Every crate holds one piece of gear at your depth, never Common. Bigger crates hold rarer things, and only Pip has Curios: eight odd trinkets with powers of their own.</p>' +
       '<div class="rglist">' + L.CRATES.map(crate).join('') + '</div>' +
-      '<h3 class="sub">The Curio shelf (' + n + ' of ' + L.CURIOS.length + ')</h3><p class="note small">Each Curio you own adds +' + Math.round(L.CURIO_PER * 100) + '% party damage, +' + Math.round((L.CURIOS.length * L.CURIO_PER + L.CURIO_ALL) * 100) + '% with all ' + L.CURIOS.length + '. You never find one you already own, and a Gilded Casket brings one at least every ' + L.CURIO_PITY + ' (' + (pip.n || 0) + ' since your last). Curios stay yours through New Playthroughs: take them again here for free.</p>' +
+      '<h3 class="sub">The Curio shelf (' + n + ' of ' + L.CURIOS.length + ')</h3><p class="note small">Each Curio you own adds +' + Math.round(L.CURIO_PER * 100) + '% party damage, +' + Math.round((L.CURIOS.length * L.CURIO_PER + L.CURIO_ALL) * 100) + '% with all ' + L.CURIOS.length + '. You never find one you already own, and a Gilded Casket brings one at least every ' + L.CURIO_PITY + ' (' + (pip.n || 0) + ' since your last). Curios stay yours through Riftfalls: take them again here for free.</p>' +
       '<div class="cushelf">' + shelf + '</div>' +
       '<p class="note small">Crates never cost Sigils. The Pouch and Coffer cost gold, priced off your usual income in the deep and set once a day. The Gilded Casket costs Embers to spend, the same every day.</p>';
   }
@@ -11121,7 +11340,7 @@
     return '<div class="icard r-' + it.rar + '"><div class="ihero"><div class="tile big r-' + it.rar + '"><img class="iimg" src="' + itemIco(it) + '" alt=""></div>' +
       '<div class="ititle"><span class="irar">' + (cq ? 'Curio &middot; ' + L.SLOT_NAME[it.slot] : esc(kind) + ' ' + esc(tw.toLowerCase()) + (tw.toLowerCase() === L.SLOT_NAME[it.slot].toLowerCase() ? '' : ' &middot; ' + L.SLOT_NAME[it.slot])) + '</span><h2>' + esc(L.gearName(it)) + '</h2>' +
       '<small>' + (cq ? 'Any class' : 'Requires power level <b>' + L.reqLevel(it) + '</b>') + ' &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : (it.pw ? 'item level ' : 'found on floor ') + it.ilvl) + '</small></div></div>' +
-      (cq ? '<div class="iset"><b>' + esc(cq.name) + '</b><small>' + esc(cq.fx) + '.</small><small>Bound to your Hold and locked. Yours through New Playthroughs.</small></div>' : '<div class="istats">' + stats + '</div>') +
+      (cq ? '<div class="iset"><b>' + esc(cq.name) + '</b><small>' + esc(cq.fx) + '.</small><small>Bound to your Hold and locked. Yours through Riftfalls.</small></div>' : '<div class="istats">' + stats + '</div>') +
       (en.length ? '<div class="prench">' + en.map(x => '<span' + (x.t >= 10 ? ' class="rift"' : '') + '><b>' + enchName(x) + '</b> ' + L.enchText(x) + '</span>').join('') + '</div>' : '') +
       (it.aff ? '<p class="icmp">' + icon('flame') + affText(it) + ' at the campfire</p>' : '') +
       (set ? '<p class="icmp">' + esc(set.name) + ' set piece</p>' : rs ? '<p class="icmp">' + esc(rs.name) + ' (region set)</p>' : '') +
@@ -11155,13 +11374,13 @@
   function gulpPanelHtml() {
     const st = gp.st, gold = '<span class="epdust">' + icon('coin') + '<b>' + fmt(S.gold) + '</b> gold</span>', mc = L.morselCost(S);
     const head = '<div class="ephead"><b>Gulp the Hoard Mimic</b>' + gold + '</div>' + (DW.done ? '<div class="ewdone">' + icon('star') + '<span>' + DW.done + '</span></div>' : '');
-    if (!st) return head + '<h3 class="ewq">Gulp is fast asleep.</h3><p class="ewhint">' + (!signedIn() ? 'Sign in to feed Gulp. Every NP+ hero feeds the same mimic.' : gp.err ? 'Gulp is snoring. He wakes up once the Hold’s new server piece is live. Check back soon.' : 'Waking him up…') + '</p>';
+    if (!st) return head + '<h3 class="ewq">Gulp is fast asleep.</h3><p class="ewhint">' + (!signedIn() ? 'Sign in to feed Gulp. Every Riftfall hero feeds the same mimic.' : gp.err ? 'Gulp is snoring. He wakes up once the Hold’s new server piece is live. Check back soon.' : 'Waking him up…') + '</p>';
     const mine = st.mine || { m: 0, today: 0 }, left = Math.max(0, L.GULP_DAY - (mine.today || 0)), bonus = Math.min(30, Math.round(2 * (mine.m || 0) * (L.fxOnW(S, 'tooth') ? 1.5 : 1)));
     const btn = n => '<button class="btn small" data-feed="' + n + '"' + (S.gold < mc * n || gp.busy || n > left ? ' disabled' : '') + '>Feed ' + n + ' (' + fmt(mc * n) + ' gold)</button>';
     const g = gobLive();
     return head + '<div class="gulpsign"><div><small>Gold fed since the last goblin</small><b>' + fmt(st.fed || 0) + '</b></div><div><small>Morsels</small><b>' + fmt(st.m || 0) + '</b></div><div><small>Mood</small><b>' + gulpMood(st.m || 0) + '</b></div></div>' +
       (g ? '<p class="shopperk gob">' + icon('crown') + '<span><b>The Golden Loot Goblin is loose!</b> It runs off in ' + wbDur(g.until - Date.now()) + '. <button class="linkbtn" data-gobgo="1">Join the hunt</button></span></p>' : st.stir ? '<p class="shopperk gob">' + icon('star') + '<span>Something is stirring inside Gulp… it glows gold.</span></p>' : '') +
-      '<h3 class="ewq">Feed Gulp?</h3><p class="ewhint">One morsel is ' + hrs(L.MORSEL_H) + ' of your income (' + fmt(mc) + ' gold). Every NP+ hero feeds the same Gulp, and every morsel fed makes the Golden Loot Goblin a little likelier to burst out. Now and then Gulp coughs something up.</p>' +
+      '<h3 class="ewq">Feed Gulp?</h3><p class="ewhint">One morsel is ' + hrs(L.MORSEL_H) + ' of your income (' + fmt(mc) + ' gold). Every Riftfall hero feeds the same Gulp, and every morsel fed makes the Golden Loot Goblin a little likelier to burst out. Now and then Gulp coughs something up.</p>' +
       (left > 0 ? '<div class="row gulpbtns">' + [1, 3, left].filter((x, i, a) => x <= left && a.indexOf(x) === i).map(btn).join('') + '</div>' : '<p class="shopperk">' + icon('star') + '<span><b>Gulp is full for today.</b> Each hero can feed ' + L.GULP_DAY + ' morsels a day. Come back tomorrow.</span></p>') +
       '<p class="note small">Today: ' + Math.min(L.GULP_DAY, mine.today || 0) + ' of ' + L.GULP_DAY + ' morsels fed. Your goblin loot bonus: <b>+' + bonus + '%</b> ring chance from ' + (mine.m || 0) + ' morsels since the last goblin (up to +30%).</p>' +
       (st.top && st.top.length ? '<h3 class="sub">Gulp’s favourite feeders</h3><ol class="wbtop">' + st.top.map(t => '<li><span class="c-' + esc(t.cls) + '">' + plink(esc(t.name), { n: t.name, c: t.cls, any: 1 }) + '</span><b>' + fmt(t.m) + ' morsels</b></li>').join('') + '</ol>' : '') +
@@ -11249,7 +11468,7 @@
     const brow = x => {
       const r = L.holdRank(S, x.id), fx = L.HOLD_RANK_FX[x.id], broke = L.holdBroken(S, x.id), max = r >= L.HOLD_MAX;
       const act = !r ? emb('data-hold="' + x.id + '"', L.holdCost(S, x.id)) : broke ? '<button class="btn small" data-fix="' + x.id + '"' + (S.gold < L.repairCost(S) ? ' disabled title="Not enough gold"' : '') + '>' + icon('coin') + fmt(L.repairCost(S)) + '</button>'
-        : max ? '<span class="pill ok">Rank V</span>' : L.holdRankOpen(S, x.id) ? emb('data-rank="' + x.id + '"', L.holdRankCost(S, x.id)) : '<span class="hwlock">Rank ' + HW_ROM[r + 1] + '<br>at NP+' + (r + 1) + '</span>';
+        : max ? '<span class="pill ok">Rank V</span>' : L.holdRankOpen(S, x.id) ? emb('data-rank="' + x.id + '"', L.holdRankCost(S, x.id)) : '<span class="hwlock">Rank ' + HW_ROM[r + 1] + '<br>at Riftfall ' + (r + 1) + '</span>';
       return '<div class="rgrow hwrow' + (broke ? ' broke' : '') + '" data-b="' + x.id + '">' + pic(x.id) + '<div><b>' + esc(x.name) + '</b><small>' + (broke ? 'Broken by a raid, perks off. Mends itself in ' + mendIn(x.id) + '.' : (max ? 'Every perk is yours' : (r ? 'Next: ' + esc(fx[r].replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())) : esc(fx[0])))) + '</small>' +
         (r ? '<details class="hwr" data-k="' + x.id + '"' + (hwOpen[x.id] ? ' open' : '') + '><summary aria-label="Rank ' + r + ' of ' + L.HOLD_MAX + ', see every rank"><span class="hwbar">' + fx.map((_, i) => '<i' + (i < r ? ' class="on"' : '') + '></i>').join('') + '</span></summary><ol>' + fx.map((t, i) => '<li' + (i < r ? ' class="on"' : '') + '>' + esc(t) + '</li>').join('') + '</ol></details>' : '') + '</div>' + act + '</div>';
     };
@@ -11260,7 +11479,7 @@
     modal('<div class="maphead"><div><h2>Hold works' + helpQ('camp', 'Hold works') + '</h2></div><button class="iconbtn" id="wk-x" aria-label="Close">&times;</button></div>' +
       '<p class="note small hwtop"><span class="epdust">' + icon('flame') + '<b>' + fmt(L.emberLeft(S)) + '</b> Embers to spend</span> Spending never lowers your Ember bonus.</p>' +
       (bl.length ? '<h3 class="sub">Buildings</h3><div class="rglist">' + bl.map(brow).join('') + '</div>' + (open || bl.length === L.HOLD_BUILD.length ? '' : '<p class="note small">The others can be built once you pass floor ' + L.ACT_ONE_END + ' in this playthrough.</p>') : '') +
-      (L.npPlus(S) ? fold('reno', 'Renovations', L.RENOS, true) + fold('deco', 'Decorations', L.DECOS, false) : '<p class="note small">Renovations and decorations open with a New Playthrough.</p>') +
+      (L.npPlus(S) ? fold('reno', 'Renovations', L.RENOS, true) + fold('deco', 'Decorations', L.DECOS, false) : '<p class="note small">Renovations and decorations open with a Riftfall.</p>') +
       '<div class="row"><button class="btn ghost" id="wk-hold">&larr; The Hold</button></div>', md => {
         md.querySelector('#wk-x').onclick = closeModal; md.querySelector('#wk-hold').onclick = openHold;
         md.querySelectorAll('details[data-k]').forEach(d => d.ontoggle = () => { hwOpen[d.dataset.k] = d.open; });
@@ -12124,6 +12343,7 @@
     if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
     { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
     if (L.canUse(S, 'guild')) { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
+    if (L.fishOpen(S) && S.fish) { const n = Date.now(), c = L.cupAt(n), v = L.cupScore(S, c.m); if (c.live) add(0, 'Marlow’s Cup', (v ? fmt(v) + ' points. ' : 'Cast by hand to enter. ') + 'Ends in ' + cupLeft(c.end - n), 'Fish', () => openFishing('cup'), !v, 'cup'); }
     if (!$('surge').hidden) add(0, 'Lantern Surge', 'Running now. ' + $('surgect').textContent + ' left', 'See', () => $('surge').click());
     if (!$('mercy').hidden) add(0, 'Mercy’s Blessing', 'Running now. ' + $('mercyct').textContent + ' left', 'See', () => $('mercy').click());
     const view = v => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle .subseg [data-v="' + v + '"]'); if (b) b.click(); };
@@ -12133,6 +12353,8 @@
     if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1, 'kindling');
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
     { const x = L.HOLD_BUILD.find(q => L.holdBroken(S, q.id)); if (x) add(1, x.name + ' is broken', 'A warband got in. Its perks are off until it is repaired', 'Repair', openWorks, 1, 'raid'); else if (full && L.raidOn(S) && L.guardsOf(S).length < L.RAID_GUARDS) add(1, 'Room on the wall', L.guardsOf(S).length + ' of ' + L.RAID_GUARDS + ' guards for the next raid', 'Guard', openGuards); }
+    if (L.fishOpen(S) && S.fish) { const n = Date.now(); if (L.cupOwed(S, n).length) add(1, 'Marlow’s Cup is over', 'See your place and collect', 'Collect', () => openFishing('cup'), 1, 'cupwon'); }
+    if (L.fishOpen(S) && S.fish) { const x = orderLeft(); if (x.ready) add(1, 'Marlow’s orders', x.ready === 1 ? 'You have fish for one of them' : 'You have fish for ' + x.ready + ' of them', 'Hand over', () => openFishing('bag'), 1, 'forder'); }
     if (fishFull()) add(1, 'Your fish basket is full', 'The line waits until you make room', 'Fish', () => openFishing('bag'), 1, 'fish');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
     if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
@@ -12182,31 +12404,45 @@
   function paintPartySeg() { const c = S.unlocked.filter(x => !S.party.includes(x)).length; document.querySelectorAll('.partyseg').forEach(s => { const h = '<button data-pv="party" class="' + (tab === 'party' ? 'on' : '') + '">In the party <em>' + S.party.filter(Boolean).length + '</em></button><button data-pv="camp" class="' + (tab === 'camp' ? 'on' : '') + '">At camp <em>' + c + '</em></button>'; if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } }); }
   setInterval(paintPartySeg, 1000); paintPartySeg();
 
-  // Town: the Hold's street on top, every place in it, then the signs to Market, Guild, PvP, Codex and Dashboard.
-  function holdThumb(id, st) {
-    const H = window.LHHold, lot = H && H.LOTS(st).find(l => l[0] === id); if (!lot) return '';
-    const w = Math.min(id === 'camp' ? 120 : 160, lot[2] - lot[1]), z = 46 / w, x = (lot[1] + lot[2]) / 2 - w / 2, y = id === 'camp' ? 290 : 365 - w;
-    return '<span class="tth" style="background-image:url(' + holdSceneUrl(st) + ');background-size:' + (H.W * z).toFixed(1) + 'px ' + (H.H * z).toFixed(1) + 'px;background-position:' + (-x * z).toFixed(1) + 'px ' + (-y * z).toFixed(1) + 'px"></span>';
+  // Town (v209, John picked "the inked map"): one map of the Hold. Every place on it is a button, and so are Market, Guild,
+  // PvP, Codex and Dashboard. Hold works, ranks and raid damage change the drawing. Night in dark mode, day in parchment.
+  // The ink is drawn once per state and kept as a flat picture, so nothing heavy is left on the page.
+  const TOWN_TABS = { market: 'market', guild: 'guild', ring: 'pvp', codex: 'codex', dash: 'dash' };
+  const townPics = new Map(); let townKey = '', townPicKey = '', townMap = null;
+  const townNight = () => document.documentElement.classList.contains('dark') || !(window.CSS && CSS.supports('color', 'light-dark(#000,#fff)') && CSS.supports('color', 'oklch(from #000 .4 c h)'));
+  function townPic(key, map, cb) {
+    const had = townPics.get(key); if (had) { cb(had); return; }
+    const svgUrl = URL.createObjectURL(new Blob([map.svg], { type: 'image/svg+xml' })), im = new Image();
+    const keep = url => { for (const [k, v] of townPics) if (townPics.size >= 3) { URL.revokeObjectURL(v); townPics.delete(k); } townPics.set(key, url); cb(url); };
+    im.onerror = () => cb('');
+    im.onload = () => { try {
+      const z = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)), c = document.createElement('canvas'); c.width = map.W * z; c.height = map.H * z; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      c.toBlob(b => { c.width = c.height = 0; if (!b) { keep(svgUrl); return; } URL.revokeObjectURL(svgUrl); keep(URL.createObjectURL(b)); }, 'image/webp', .9);
+    } catch (e) { keep(svgUrl); } };
+    im.src = svgUrl;
   }
-  let townKey = '';
   function paintTownPage(force) {
-    const box = $('townbox'); if (!box || tab !== 'town') return;
-    const st = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
-    const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '';
-    const raid = raidBars(), key = JSON.stringify([st, raid, eggs, mail, L.hatchOpen(S), L.fishOpen(S), fishFull(), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const box = $('townbox'); if (!box || tab !== 'town' || !window.LHTown) return;
+    const hs = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
+    const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '', tall = box.clientWidth < 440, night = townNight(), cup = L.fishOpen(S) && S.fish && (L.cupAt(Date.now()).live || L.cupOwed(S, Date.now()).length) ? 'Cup' : 0;
+    const raid = raidBars(), key = JSON.stringify([hs, raid, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
-    const place = (id, n, sub, pic, dot) => '<button class="tplace" data-hold="' + id + '">' + (pic || '<span class="tth">' + icon(id === 'hatch' ? 'egg' : id === 'works' ? 'hammer' : id === 'map' ? 'map' : 'lamp') + '</span>') + '<span><b>' + esc(n) + (dot ? ' <i class="tdot">' + dot + '</i>' : '') + '</b><small>' + esc(sub) + '</small></span></button>';
-    const SHORT = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
-    const tents = holdTents().map(([id, n, , , sub]) => { const nn = holdName(id, n); return place(id, n, nn !== n ? nn : SHORT[id] || sub, holdThumb(id, st)); });
-    if (L.hatchOpen(S)) tents.push(place('hatch', 'Hatchery', 'Warm eggs, raise pets', '', eggs));
-    if (L.fishOpen(S)) tents.push(place('fish', 'Fishing', 'Dungeon pools and tackle', '<span class="tth"><img src="' + fImg('fish', L.FISH_BY.cis6) + '" alt=""></span>', 0),
-      place('monger', 'Fishmonger', 'Sell or clean your catch', '<span class="tth"><img src="' + fImg('monger', 0) + '" alt=""></span>', fishFull() ? '!' : 0), place('cook', 'Kitchen', 'Cook fish into meals', '<span class="tth"><img src="' + fImg('dish', { c: '#e8683a', r: 0 }) + '" alt=""></span>'));
-    if (L.npPlus(S) || L.holdOpen(S)) tents.push(place('workswin', 'Hold works', 'Build and repair', holdThumb('works', st) || '<span class="tth">' + icon('hammer') + '</span>'));
-    tents.push(place('map', 'Map', 'Floors you have reached'));
-    const old = box.querySelector('.hstreet'), sx = old ? old.scrollLeft : 0;
-    box.innerHTML = '<div class="ltitle">The Hold' + helpQ('camp', '') + '</div>' + holdStreet() + raid + '<div class="tplaces">' + tents.join('') + '</div><div class="ltitle">Around town</div><div class="tsigns">' +
-      signs.map(b => '<button class="tsign' + (b.classList.contains('locked') ? ' locked' : '') + '" data-tsign="' + b.dataset.tab + '">' + (b.classList.contains('locked') ? icon('lock') : '') + '<span>' + esc(b.querySelector('span').textContent.trim()) + '</span>' + (b.dataset.tab === 'market' && mail ? '<i class="tdot">' + esc(mail) + '</i>' : '') + '</button>').join('') + '</div>';
-    const ns = box.querySelector('.hstreet'); if (ns) ns.scrollLeft = sx;
+    // what each spot on the map is: [data-hold id, name, what it does, badge, sign button]
+    const at = { map: ['map', 'Map', 'Floors you have reached'] }, SUB = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
+    holdTents().forEach(([id, n, , , sub]) => { const nn = holdName(id, n); at[id] = [id, n, nn !== n ? nn : SUB[id] || sub]; });
+    if (L.hatchOpen(S)) at.hatch = ['hatch', 'Hatchery', 'Warm eggs, raise pets', eggs];
+    if (L.fishOpen(S)) { at.fish = ['fish', 'Fishing', cup ? 'Marlow’s Cup' : 'Dungeon pools and tackle', cup]; at.monger = ['monger', 'Fishmonger', 'Sell or clean your catch', fishFull() ? '!' : 0]; at.cook = ['cook', 'Kitchen', 'Cook fish into meals']; }
+    if (L.npPlus(S) || L.holdOpen(S)) at.works = ['workswin', 'Hold works', 'Build and repair'];
+    signs.forEach(b => { const k = TOWN_TABS[b.dataset.tab]; if (k) at[k] = [b.dataset.tab, b.querySelector('span').textContent.trim(), '', k === 'market' ? mail : 0, b]; });
+    const show = Object.keys(at).reduce((a, k) => { a[k] = 1; return a; }, {}), st = { show, hold: hs.hold, rank: hs.rank, broke: hs.broke, reno: hs.reno };
+    const picKey = JSON.stringify([st, tall, night]), map = townMap && townMap.key === picKey ? townMap : Object.assign(LHTown.draw(st, tall, night), { key: picKey }), pc = (v, of) => (v / of * 100).toFixed(2) + '%', bh = 70,
+      // neighbors in a row share the space between them, so no button covers the next building
+      wide = map.places.map(([k, x, y]) => Math.min(tall ? 112 : 104, ...map.places.filter(p => p[0] !== k && Math.abs(p[2] - y) < bh).map(p => Math.abs(p[1] - x))));
+    const spot = ([k, x, y], i) => { const bw = wide[i], [id, n, sub, dot, sign] = at[k], lock = sign && sign.classList.contains('locked');
+      return '<button class="' + (sign ? 'tsign' : 'tplace') + (lock ? ' locked' : '') + '" ' + (sign ? 'data-tsign' : 'data-hold') + '="' + id + '" style="left:' + pc(x - bw / 2, map.W) + ';top:' + pc(y + 18 - bh, map.H) + ';width:' + pc(bw, map.W) + ';height:' + pc(bh, map.H) + '"' + (sub ? ' title="' + esc(sub) + '"' : '') + '><b>' + (lock ? icon('lock') : '') + '<span>' + esc(n) + '</span>' + (dot ? '<i class="tdot">' + esc(String(dot)) + '</i>' : '') + '</b></button>'; };
+    const old = box.querySelector('.tmap img'), src = townPics.get(picKey) || (old ? old.src : '');
+    box.innerHTML = raid + '<div class="tmap' + (night ? ' night' : '') + (tall ? ' tall' : '') + '" style="aspect-ratio:' + map.W + '/' + map.H + '"><img alt="Map of the Hold"' + (src ? ' src="' + src + '"' : '') + '><h3 style="left:' + pc(map.title[0], map.W) + ';top:' + pc(map.title[1], map.H) + '">The Hold</h3>' + helpQ('camp', '') + map.places.map(spot).join('') + '</div>';
+    townPicKey = picKey; townMap = map; if (!townPics.has(picKey)) townPic(picKey, map, url => { const im = box.querySelector('.tmap img'); if (im && url && townPicKey === picKey) im.src = url; });
   }
   setInterval(() => paintTownPage(false), 1500);
   $('tab-town').addEventListener('click', e => {

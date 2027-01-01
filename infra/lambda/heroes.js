@@ -58,12 +58,14 @@ function showOf(p) {
   if (Array.isArray(p.g)) o.g = p.g.slice(0, 14).filter(Array.isArray).map(x => [str(x[0], 8), str(x[1], 40), RAR.includes(x[2]) ? x[2] : 'common', Math.min(99, num(x[3]) | 0)]);
   if (r && typeof r === 'object') o.r = { k: Math.floor(num(r.k)), b: Math.floor(num(r.b)), c: Math.floor(num(r.c)), t: Math.floor(num(r.t)), f: Math.min(999, num(r.f) | 0), rk: Math.floor(num(r.rk)) };
   if (Array.isArray(p.pa)) o.pa = p.pa.slice(0, 4).filter(Array.isArray).map(x => [str(x[0], 20), CLS.includes(x[1]) ? x[1] : 'tank']);
+  // v209: the walking pet as [kind, rarity, growth 0-2], for the window behind a name in chat. Hidden along with the party.
+  if (Array.isArray(p.pt) && /^[a-z]{2,12}$/.test(p.pt[0]) && RAR.includes(p.pt[1])) o.pt = [p.pt[0], p.pt[1], Math.min(2, num(p.pt[2]) | 0)];
   const j = JSON.stringify(o); return j.length > 2 && j.length < 2500 ? j : null;
 }
 function pub(i, o, party) {
   const h = o.pf && Array.isArray(o.pf.h) ? o.pf.h : [], x = k => h.includes(k);
   let ps = null; try { ps = i.ps ? JSON.parse(i.ps.S) : null; } catch (e) {}
-  if (ps) { if (x('st')) delete ps.s; if (x('gr')) delete ps.g; if (x('rc')) delete ps.r; if (x('pa')) delete ps.pa; }
+  if (ps) { if (x('st')) delete ps.s; if (x('gr')) delete ps.g; if (x('rc')) delete ps.r; if (x('pa')) { delete ps.pa; delete ps.pt; } }
   o.ps = ps;
   if (x('fl')) o.floor = 0; if (x('np')) o.np = 0; if (x('on')) o.on = false; if (x('w')) o.w = '';
   if (o.pf) { if (x('b')) o.pf.b = ''; if (x('e')) o.pf.e = []; delete o.pf.h; }

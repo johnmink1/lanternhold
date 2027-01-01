@@ -21,7 +21,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Test
     for (const tut of [true, false]) {
       await pg.evaluate(tut => { const S = window.LHDebug.S; S.notesShown = 159; S.seenNotes = 159; if (!tut) { S.tut = { i: 2, done: false }; S.created = Date.now() - 2 * 864e5; } window.LHDebug.save(); }, tut);
       await pg.reload(); await pg.waitForFunction(() => window.LHDebug && window.LHDebug.S && window.LHDebug.S.hero, null, { timeout: 15000 });
-      await pg.waitForTimeout(6000);
+      await pg.waitForFunction(() => !document.getElementById('modal').hidden, null, { timeout: 20000 }).catch(() => {}); // slower when several tests run at once
       const w = await pg.evaluate(() => ({ open: !document.getElementById('modal').hidden, txt: document.getElementById('modal').textContent }));
       T.ok(w.open && /Farming fix and enchant search/.test(w.txt), `${size}: v160 What's new opens (tutorial ${tut ? 'done' : 'unfinished'}) (${w.open}, ${w.txt.slice(0, 50)})`);
       if (process.env.SHOTS && tut) await pg.screenshot({ path: process.env.SHOTS + '/v160-whats-new-' + size + '.png' });
