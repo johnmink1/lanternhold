@@ -8,6 +8,7 @@ esb = shlex.split(os.environ.get('ESBUILD', 'esbuild')); commit = os.environ.get
 FN = {
   'lanternhold-save': ('lambda/save.js', '7b0bea455ae8775622efe83638c66b4c 0e294288659ac27b22cd209060c9bf32 0324f5b69c84af8d3a900c0d45ddf0fb aaf4d2ef099b260bada9d135fd5adec0'),  # the first v209 script, v206, v193 or the #201 build
   'lanternhold-hof':  ('lambda/hof.js',  'b2641f3f06157e9393047758158daefd a1e28d9845cbc70bf80654d944b012e0 2a088b465ae31090c1959073afabc6cf 291d5da618981b7139c4b4ec7ef18b3d'),  # the first v209 script, v199, or the ones it replaced
+  'lanternhold-heroes': ('lambda/heroes.js', '4f1aa0ebd34118879ab0daa2f6562f81'),  # v199: the walking pet in the chat pop-up
 }
 os.makedirs(os.path.join(here, 'dist'), exist_ok=True)
 rows = []
@@ -17,11 +18,12 @@ for fn, (src, live) in FN.items():
     rows.append((fn, hashlib.md5(code).hexdigest(), live, len(code)))
 raw = 'https://raw.githubusercontent.com/johnmink1/lanternhold/' + commit + '/infra/deploy/v209/dist/'
 names = ' '.join(r[0] for r in rows)
-out = ['''# Lanternhold v209 (1 Jan 2027): fishing boards and Marlow's Cup, the monthly fishing contest (15th to 21st, UTC).
+out = ['''# Lanternhold v209 (1 Jan 2027): fishing boards, Marlow's Cup (the monthly fishing contest, 15th to 21st, UTC), and the walking
+# pet in the window behind a name in chat (lanternhold-heroes).
 # Paste into AWS CloudShell, before the 15th. lanternhold-save copies each hero's fishing records and Cup entry to the public
 # hero row, lanternhold-hof ranks them. No new tables, routes or permissions. Contains v193/ranks.sh and v206/server.sh.
-# Works before or after the v209 game goes live. Second version: also knows the 50 fish of the weather and boat waters. It can be
-# run whether or not the first one (commit c7d80c8) was.
+# Works before or after the v209 game goes live. Third version: the fish of the weather and boat waters, and heroes.
+# It can be run whether or not an earlier one (commits c7d80c8, 3adaf04) was.
 # Code comes from GitHub at commit ''' + commit + ''' and is checked by md5. The live functions must be
 # versions this script expects (or already these) BEFORE anything changes; they are backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
