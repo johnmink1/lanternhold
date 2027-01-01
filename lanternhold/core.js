@@ -1,4 +1,4 @@
-/* lh-build 202701010132 */
+/* lh-build 202701010146 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2374,7 +2374,7 @@
       f.log[sp.id] = lg ? [lg[0] + 1, Math.max(lg[1], len), Math.max(lg[2], w)] : [1, len, w];
       s.stats.fish = (s.stats.fish || 0) + 1; if (g === 3) s.stats.fishTrophy = (s.stats.fishTrophy || 0) + 1;
       out.xp += FISH_XP[ri] * (g === 3 ? 1.5 : 1) * (isNew ? 3 : 1);
-      const c = { sp, len, w, g, isNew, best, sold: 0 };
+      const c = { sp, len, w, g, isNew, best, sold: 0, cup: hand ? cupEnter(s, e, now) : 0 };
       if (ri === 4 || ri === 3 && g === 3) out.pearls++;
       if (isNew && FISH.every(y => y.pool !== pool.id || f.log[y.id])) { out.pearls += PEARL_POOL; events && events.push({ type: 'fishpool', pool }); }
       if (f.auto && !hand && ri === 0 && !isNew && g < 3 || f.bag.length >= fishBox(s).fish) c.sold = cutFish(f, e).sc; else f.bag.push(e);
@@ -2388,6 +2388,82 @@
     if (q !== 0 && left.length && r() < FISH_FIND * (hand ? 2 : 1)) { out.find = left[Math.floor(r() * left.length)]; f.own[out.find.id] = 1; if (!f.gear[out.find.sl]) f.gear[out.find.sl] = out.find.id; events && events.push({ type: 'fishgear', gear: out.find }); }
     const lv1 = fishLv(s); if (lv1 > lv0) events && events.push({ type: 'fishlv', lv: lv1, pools: FISH_POOLS.filter(p => p.lv > lv0 && p.lv <= lv1 && f.deep >= p.f) });
     return out;
+  }
+  // ---------- Marlow's Cup, the monthly fishing contest (v209, John, 1 Jan 2027: "a fishing event once a month for the
+  // largest fish & rarity. Or another metric. put in NPC opponents as well if there isn't enough people playing. Have a top 3
+  // for prizing") ----------
+  // From the 15th to the 21st of every month, UTC (CUP_FROM, CUP_DAYS). Only fish landed by hand count: everyone has the same
+  // FISH_CASTS a day, and the idle line can't win it. A fish scores cupPts: its rarity (CUP_BASE) times how big it is for its
+  // own kind, so every pool is as good as the next. A score is the best CUP_BEST fish.
+  // s.fish.cup = { '2027-01': { e: [[species, inches, pounds]...] best first, cl: prize place, seen } }, the last CUP_KEEP months.
+  // s.fish.won = [golds, silvers, bronzes]. Real players come from GET /hof `fish.cups` (save.js copies the entry, hof.js
+  // ranks it). Townsfolk fill the table up to CUP_FIELD; the best of them leave first as real anglers enter.
+  // Results are final CUP_GRACE after the end (save.js takes late syncs until then).
+  const CUP_FROM = 15, CUP_DAYS = 7, CUP_BEST = 5, CUP_FIELD = 8, CUP_KEEP = 3, CUP_GRACE = 65 * 60e3, CUP_BASE = [100, 160, 260, 450, 900];
+  // Prizes by place (the last row is for everyone else with a full score of CUP_BEST fish): Deep Pearls, and Scales per fishing level.
+  const CUP_PRIZE = [{ pr: 15, sc: 60 }, { pr: 10, sc: 40 }, { pr: 6, sc: 25 }, { pr: 2, sc: 10 }];
+  // Best first. c casts a day, h chance to land, l rare fish luck, z size. Changing a row changes past results too.
+  const CUP_FOLK = [
+    { n: 'Old Netta Quill', c: 30, h: 0.95, l: 1.3, z: 0.9 }, { n: 'Bargeman Tull', c: 30, h: 0.9, l: 1.1, z: 0.8 }, { n: 'Dorrit of the Locks', c: 28, h: 0.85, l: 0.7, z: 0.5 },
+    { n: 'Brother Osric', c: 24, h: 0.8, l: 0.5, z: 0.4 }, { n: 'Cook Hesper', c: 16, h: 0.75, l: 0.3, z: 0.2 }, { n: 'Fenwick Gill', c: 10, h: 0.7, l: 0.1, z: 0.1 },
+    { n: 'The Ropewalk Twins', c: 6, h: 0.65, l: 0.05, z: 0 }, { n: 'Little Pim', c: 3, h: 0.6, l: 0, z: 0 },
+  ];
+  // The contest running at `now`, or else the next one. m is its id (year and month).
+  function cupAt(now) {
+    const d = new Date(now || Date.now()), of = (y, mo) => { const a = Date.UTC(y, mo, CUP_FROM); return { m: new Date(a).toISOString().slice(0, 7), start: a, end: a + CUP_DAYS * 864e5 }; };
+    let c = of(d.getUTCFullYear(), d.getUTCMonth()); if (+d >= c.end) c = of(d.getUTCFullYear(), d.getUTCMonth() + 1);
+    c.live = +d >= c.start && +d < c.end; return c;
+  }
+  // A contest by its month id.
+  function cupOf(m) { const a = Date.parse(m + '-' + CUP_FROM + 'T00:00:00Z'); return { m, start: a, end: a + CUP_DAYS * 864e5 }; }
+  const cupFinal = (m, now) => (now || Date.now()) >= cupOf(m).end + CUP_GRACE;
+  function cupPts(e) { const sp = e && FISH_BY[e[0]]; if (!sp) return 0; return Math.round(CUP_BASE[sp.r] * (0.5 + 0.5 * Math.max(0, Math.min(1, (e[1] - sp.a) / (sp.b - sp.a))))); }
+  const cupSum = l => l.reduce((a, e) => a + cupPts(e), 0);
+  const cupRow = (s, m) => { const c = s.fish && s.fish.cup, r = c && typeof c === 'object' && c[m]; return r && Array.isArray(r.e) ? r : null; };
+  const cupScore = (s, m) => { const r = cupRow(s, m); return r ? cupSum(r.e) : 0; };
+  // Enters one landed fish. Returns the points it added to the score (0 when it was not good enough).
+  function cupEnter(s, e, now) {
+    const c = cupAt(now); if (!c.live) return 0;
+    const f = s.fish, all = f.cup = f.cup && typeof f.cup === 'object' && !Array.isArray(f.cup) ? f.cup : {}, r = cupRow(s, c.m) || (all[c.m] = { e: [] }), a = cupSum(r.e);
+    r.e = r.e.concat([e.slice(0, 3)]).sort((x, y) => cupPts(y) - cupPts(x)).slice(0, CUP_BEST);
+    for (const k of Object.keys(all).sort().slice(0, -CUP_KEEP)) delete all[k];
+    return cupSum(r.e) - a;
+  }
+  // What the townsfolk have landed by `now`: the same casts for every player, drawn from the month and the angler's name.
+  function cupFolk(m, now) {
+    const c = cupOf(m), t = Math.min(c.end, now || Date.now());
+    return CUP_FOLK.map(q => {
+      let h = 2166136261; for (const ch of m + q.n) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+      const r = () => { h = (h + 0x6D2B79F5) >>> 0; let x = Math.imul(h ^ h >>> 15, 1 | h); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+      const odds = fishOdds(q.l), pool = FISH_POOLS[Math.floor(r() * FISH_POOLS.length)].id; let e = [];
+      for (let i = 0; i < q.c * CUP_DAYS; i++) {
+        const at = c.start + (i + r()) / (q.c * CUP_DAYS) * (c.end - c.start); let x = r(), ri = 0; while (ri < 4 && (x -= odds[ri]) >= 0) ri++;
+        const list = FISH.filter(y => y.pool === pool && y.r === ri), sp = list[Math.floor(r() * list.length)], z = Math.pow(1 - (r() + r() + r()) / 3, 1 + q.z), ok = r() < q.h - 0.05 * ri;
+        if (ok && at <= t) { const len = Math.round((sp.a + (sp.b - sp.a) * (1 - z)) * 10) / 10; e.push([sp.id, len, Math.round(FISH_SHAPE[sp.sh] * len * len * len * 1000) / 1000]); }
+      }
+      e = e.sort((a, b) => cupPts(b) - cupPts(a)).slice(0, CUP_BEST); return { name: q.n, npc: 1, v: cupSum(e), e };
+    });
+  }
+  // The table. srv: the server's { n, top: [{ name, cls, v, e }], v: [every score] } for this month, or null. Your own row
+  // always comes from your save. Returns { rows: best first, me: your place or 0, n: anglers in all }.
+  function cupTable(s, m, srv, now) {
+    const my = cupScore(s, m), name = s.hero && s.hero.name, top = (srv && srv.top) || [], mine = top.find(p => p.name === name) || (my && top.find(p => p.v === my && JSON.stringify(p.e) === JSON.stringify(cupRow(s, m).e))) || null, vs = ((srv && srv.v) || top.map(p => p.v)).slice();
+    if (mine) { const i = vs.indexOf(mine.v); if (i >= 0) vs.splice(i, 1); }
+    // Your score can be on the server without a row in its top ten (you came 11th or lower).
+    else if (my && srv && srv.v && srv.v.length > top.length) { const i = vs.lastIndexOf(my); if (i >= top.length) vs.splice(i, 1); }
+    const folk = cupFolk(m, now).slice(CUP_FOLK.length - Math.max(0, CUP_FIELD - vs.length - (my ? 1 : 0))).filter(p => p.v > 0);
+    const rows = top.filter(p => p !== mine).concat(folk, my ? [{ name, cls: s.hero.cls, v: my, e: cupRow(s, m).e, me: 1 }] : []).sort((a, b) => b.v - a.v || (b.me | 0) - (a.me | 0) || (a.npc | 0) - (b.npc | 0));
+    return { rows, me: my ? 1 + vs.filter(v => v > my).length + folk.filter(p => p.v > my).length : 0, n: vs.length + folk.length + (my ? 1 : 0) };
+  }
+  const cupPrize = (s, place, full) => { const p = place >= 1 && place <= 3 ? CUP_PRIZE[place - 1] : full ? CUP_PRIZE[3] : null; return p ? { pr: p.pr, sc: p.sc * fishLv(s) } : null; };
+  // Finished contests you entered and have not collected, oldest first.
+  const cupOwed = (s, now) => Object.keys((s.fish && s.fish.cup) || {}).sort().filter(m => { const r = cupRow(s, m); return r && r.e.length && !r.cl && cupFinal(m, now); });
+  function cupClaim(s, m, srv, now) {
+    const r = cupRow(s, m); if (!r || !r.e.length || r.cl) return { ok: false, why: 'Nothing to collect' }; if (!cupFinal(m, now)) return { ok: false, why: 'The judges are still counting' };
+    const t = cupTable(s, m, srv, now), p = cupPrize(s, t.me, r.e.length >= CUP_BEST), f = fishOf(s); r.cl = t.me;
+    if (t.me <= 3) { f.won = Array.isArray(f.won) ? f.won : [0, 0, 0]; f.won[t.me - 1] = (f.won[t.me - 1] | 0) + 1; }
+    if (p) { f.pr += p.pr; f.sc += p.sc; }
+    return { ok: true, place: t.me, n: t.n, prize: p };
   }
   // The idle line. Runs from tick, so time away is settled on the first tick back.
   function fishTick(s, now, rng, events) {
@@ -6882,6 +6958,7 @@
   };
   const TITLE_TIER = ['Bronze', 'Silver', 'Gold', 'Lantern'];
   const TITLE_CATS = [['deep', 'The descent'], ['fight', 'Fighting'], ['guard', 'Guardians and elites'], ['beast', 'Creatures'], ['crew', 'Companions'], ['hero', 'Your hero'], ['craft', 'Crafting'], ['purse', 'Gold and treasure'], ['ember', 'Embers and new starts'], ['tale', 'Story, home and events']];
+  const cupWins = (s, k) => ((s.fish && Array.isArray(s.fish.won) && s.fish.won) || []).slice(0, k).reduce((a, n) => a + (n | 0), 0);
   const TITLES = (() => {
     const st = k => s => (s.stats && s.stats[k]) || 0, len = o => Object.keys(o || {}).length, floor = s => s.maxFloorEver || 1, seen = id => s => (s.story && s.story.seen && s.story.seen[id] ? 1 : 0);
     const embersAll = s => (s.emberSpend || 0) + (s.emberSpent || 0), beasts = s => len(s.bx), forge = s => s.forge || {};
@@ -6959,6 +7036,7 @@
         ['a4', 'Last Light', 4, 'pdps', 'Finish the story', s => (storyDone(s) ? 1 : 0), 1], ['lo', 'the Loremaster', 3, 'xp', 'Find 75 journal entries', s => LORE.reduce((n, l) => n + (s.lore && s.lore[l.id] ? 1 : 0), 0), 75],
         ['wk', 'the Steadfast', 2, 'away', 'Finish all three weekly goals 4 times', st('weeks'), 4], ['bo', 'Bounty Hunter', 2, 'gold', 'Finish 50 bounties', st('bounties'), 50],
         ['wa', 'Worldbreaker', 3, 'boss', 'Fight 25 world boss assaults', st('wbAssaults'), 25], ['ht', 'Nestkeeper', 1, 'loot', 'Hatch 5 eggs', st('hatched'), 5],
+        ['fc1', 'Cup Angler', 1, 'loot', 'Finish in the top three of Marlow\u2019s Cup', s => cupWins(s, 3), 1], ['fc2', 'Champion Angler', 3, 'loot', 'Win Marlow\u2019s Cup', s => cupWins(s, 1), 1],
         ['pl', 'Friend to All Beasts', 3, 'crit', 'Grow 15 different pets', s => petCollCount(s), 15], ['ho', 'Pride of the Hold', 3, 'away', 'Finish 5 Hold works', s => HOLD_BUILD.filter(x => s.hold && s.hold[x.id]).length + RENOS.concat(DECOS).filter(x => s.reno && s.reno[x.id]).length, 5],
       ],
       // Hidden: the codex shows only "???" until one is earned. tw = one-off moments noted by titleKill and the clock.
@@ -8242,6 +8320,7 @@
   const api = {
     PET_AURA, petAura, petAuraOf, petAuraText, PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
     FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, PANTRIES, AUTOEAT_ITEM, AUTOEAT_COST, FISH_MEAL_MS, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
+    FISH_SHAPE, CUP_FROM, CUP_DAYS, CUP_BEST, CUP_FIELD, CUP_GRACE, CUP_BASE, CUP_PRIZE, CUP_FOLK, cupAt, cupOf, cupFinal, cupPts, cupRow, cupScore, cupFolk, cupTable, cupPrize, cupOwed, cupClaim,
     fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, HUNGER_NP, HUNGER, HUNGER_UP, hungerAt, hunger, pantry, pantryUp, autoEats, autoEat, nextDish, awayMeals, awayGold, mealV, servings, fishMeal, fishKinds, fishVal,
     PET_LV_GROWN, PET_LV_MAX, PET_LV_ATK, PET_LV_BONUS, PET_LV_S, petLv, petLvNext, petBonusK, PG_SLOTS, PG_RAR, PG_CH, PG_MAX, PG_FORGE, PG_PARTS, PG_FDUST, PG_SET, pgSet, pgSetName, pgSetText, PG_MYTHIC_FLOOR, pgRar, petGearOf, pgById, pgName, pgVal, pgText, pgFits, pgWearer, pgWorn, wearPetGear, pgBest, wearPetBest, takePetGear, pgDust, scrapPetGear, pgSpare, scrapPetSpare, pgUpDust, pgUpParts, upPetGear, pgForgeWhy, forgePetGear, addPetGear, petGearFind, petGearBoss, pgOdds, pgBossOdds,
     PET_CD, PET_ATK, petAtkNum, petAtkText, petFx, petTwist, petBase, petCdLeft, petAtkWhy, petAttack, petWants, GB_NP, GB_WARN, GB_BITE, beastLoss,

@@ -1,4 +1,4 @@
-/* lh-build 202701010132 */
+/* lh-build 202701010146 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -2162,7 +2162,7 @@
       ['dust', 'Rift-glass', fmt(S.rglass || 0), 'Raising a tier IX enchant to tier X at the Enchanter (' + L.RIFT_COST + ' each, plus ' + L.RIFT_DUST + ' Dust). Resets with a New Playthrough.', 'Some guardians past floor ' + L.RIFT_FROM + ', and Hard or tougher expeditions once you have been that deep.'],
       ['hammer', 'Forge parts', fmt(L.forgeOf(S).p) + ' / ' + fmt(L.satchelById(L.forgeOf(S).on).cap), 'Forging gear with powers at the Armorer, and upgrading it. Your satchel sets how many you can carry.', 'Breaking down Common to Epic gear.'],
       ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes and fishing gear.', 'Cleaning fish (Town, Fishmonger).'],
-      ['fish', 'Deep Pearls', fmt(L.fishOf(S).pr), 'The Mythic Tidecaller fishing set (' + L.PEARL_COST + ' a piece).', 'Legendary fish, Epic trophies and finished pools.'],
+      ['fish', 'Deep Pearls', fmt(L.fishOf(S).pr), 'The Mythic Tidecaller fishing set (' + L.PEARL_COST + ' a piece).', 'Legendary fish, Epic trophies, finished pools and Marlow’s Cup.'],
       ['flame', 'Embers (bonus)', fmt(S.embers), '+4% damage and gold each, for good. Resets with a New Playthrough.', 'Rekindling from floor ' + L.REKINDLE_FLOOR + ' or deeper.'],
       ['flame', 'Embers to spend', fmt(L.emberLeft(S)), 'Hold works and Pip’s Gilded Casket. Spending never lowers the bonus.', 'Every Ember a Rekindle pays, plus ' + L.QUEST_EMBERS + ' for finishing all three daily quests.'],
       ['star', 'Kindling', fmt(S.kindling || 0), 'Skill Web, bigger pack and extra gear slots (Skills tab).', 'Rekindling.'],
@@ -7687,6 +7687,7 @@
     if (!box.innerHTML) box.innerHTML = '<p class="note">Loading the deepest delvers…</p>';
     try {
       if (lbView === 'embers') return await loadEmbers(box);
+      if (lbView === 'fish') return await loadFishing(box);
       const etv = lbView === 'eternal', hcv = lbView === 'hc' || (etv && HCS);
       const r = await fetch(CL.api.replace(/\/$/, '') + '/leaderboard' + (hcv ? '?hc=1' : '')); if (!r.ok) throw 0;
       const top = (await r.json()).top || [], me = S.hero && S.hero.name;
@@ -7715,6 +7716,17 @@
         : '<p class="note">Nobody has earned Embers yet. Rekindle to be the first.</p>') +
       (S.hero ? '<p class="note small">You: ' + fmt(mine) + ' Embers earned.</p>' : '');
   }
+  // v209 (John, 1 Jan 2027: "a leaderboard / HOF for fishing"): fishing level, heaviest fish, and every Cup so far.
+  async function loadFishing(box) {
+    await cupLoad(true); if (CN.err) throw 0; if (lbView !== 'fish') return;
+    const j = CN.j.fish, me = S.hero && S.hero.name, hc = HCS ? '<b class="hcred">Hardcore heroes only.</b> ' : ''; if (!j) { box.innerHTML = '<p class="note">The fishing boards open soon.</p>'; return; }
+    const list = (l, f) => l.length ? '<ol class="lboard">' + l.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + whoLink(p.name, p.cls, HCS) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf">' + f(p) + '</span></li>').join('') + '</ol>' : '<p class="note">Nobody yet.</p>';
+    const past = pastCups(Date.now()).filter(c => c.rows.length);
+    box.innerHTML = '<p class="note">' + hc + 'Updates every few minutes.</p>' +
+      '<details class="fold" open><summary>Fishing level</summary>' + list(j.lv || [], p => '<b>Fishing level ' + p.v + '</b>') + '</details>' +
+      '<details class="fold"><summary>Heaviest fish</summary>' + list(j.big || [], p => '<b>' + fWt(p.v) + '</b><small>' + esc((L.FISH_BY[p.e[0]] || {}).n || '') + ', ' + fLen(p.e[1]) + '</small>') + '</details>' +
+      '<details class="fold"><summary>Marlow’s Cup winners</summary>' + (past.length ? past.map(c => '<div class="ltitle">' + cupName(c.m) + '</div>' + cupRows({ rows: c.rows, me: 0 }, 3)).join('') : '<p class="note">The first winners will be named here when the Cup ends.</p>') + '</details>';
+  }
   // v131 Hall of Fame (John, 26 Nov 2026): records across the Reach from GET /hof (infra/lambda/hof.js). Hidden feats
   // never count, and nothing here says who was first to NP+1.
   let lbView = HCS ? 'hc' : 'deep', hofAt = 0;
@@ -7727,6 +7739,9 @@
     ['earned', 'bag', 'Fortune makers', 'Most gold earned, all time', v => fmt(v) + ' gold'],
     ['feats', 'star', 'Feat collectors', 'Most feats earned', v => fmt(v)],
     ['time', 'torch', 'Lantern keepers', 'Most time in the Deep', v => hofDur(v * 1000)],
+    ['fishlv', 'fish', 'Master anglers', 'Highest fishing level', v => 'Fishing level ' + v],
+    ['fishbig', 'fish', 'Heaviest fish', 'The heaviest fish landed', v => fWt(v)],
+    ['fishcup', 'crown', 'Cup champions', 'Most Marlow’s Cup wins, last 12 contests', v => v + (v === 1 ? ' win' : ' wins')],
   ];
   function hofDur(ms) {
     const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
@@ -7740,6 +7755,9 @@
     try {
       const r = await fetch(CL.api.replace(/\/$/, '') + '/hof'); if (!r.ok) throw r.status;
       const j0 = await r.json(), j = HCS ? j0.hc || {} : j0, me = S.hero && S.hero.name, medal = ['top1', 'top2', 'top3'];
+      if (j.fish) { CN.j = j; CN.at = Date.now(); CN.err = 0; j.fishlv = (j.fish.lv || []).slice(0, 3); j.fishbig = (j.fish.big || []).slice(0, 3);
+        const w = {}; for (const c of pastCups(Date.now())) { const p = c.rows[0]; if (p && !p.npc) (w[p.name] = w[p.name] || { name: p.name, cls: p.cls, v: 0 }).v++; } j.fishcup = Object.values(w).sort((a, b) => b.v - a.v).slice(0, 3); }
+      const recs = HOF.filter(x => j.fish || x[0].slice(0, 4) !== 'fish');
       // v131: compact. Each record is one line showing its leader; tap to open the top 3 (John: "collapse things").
       const who = p => '<b>' + whoLink(p.name, p.cls, HCS) + '</b>' + (L.CLASSES[p.cls] ? ' ' + classTag(p.cls) : '');
       const line = (ic, name, lead, val, body, mine) => '<details class="hofd' + (mine ? ' me' : '') + '"><summary>' + icon(ic) + '<span class="hofn">' + name + '</span><span class="hofl1">' + lead + '</span><span class="hofv">' + val + '</span></summary>' + body + '</details>';
@@ -7753,7 +7771,7 @@
       const best = line('shield', 'Best in class', '', cls.filter(c => cb[c]).length + ' of 5',
         '<small>Highest power level, then gear rating</small><ol>' + cls.map(c => { const b = cb[c]; return '<li' + (b && b.name === me ? ' class="me"' : '') + '>' + classTag(c) + (b ? '<span class="hofb"><b>' + whoLink(b.name, c, HCS) + '</b><small>power level ' + b.lv + ' · gear rating ' + fmt(b.gr) + '</small></span>' : '<i class="hofnone">No one yet</i>') + '</li>'; }).join('') + '</ol>' +
         (S.hero ? '<small>You: power level ' + L.lvl(S, 'you') + ' · gear rating ' + fmt(L.gearRating(S, 'you')) + '</small>' : ''), cls.some(c => cb[c] && cb[c].name === me));
-      box.innerHTML = '<p class="note small">' + (HCS ? '<b class="hcred">Hardcore Hall of Fame.</b> Only Hardcore heroes are listed here. ' : '') + 'Tap a record for the top 3, then a name for their profile. Updates every few minutes.</p><div class="hof">' + HOF.slice(0, 2).map(rec).join('') + best + HOF.slice(2).map(rec).join('') + '</div>';
+      box.innerHTML = '<p class="note small">' + (HCS ? '<b class="hcred">Hardcore Hall of Fame.</b> Only Hardcore heroes are listed here. ' : '') + 'Tap a record for the top 3, then a name for their profile. Updates every few minutes.</p><div class="hof">' + recs.slice(0, 2).map(rec).join('') + best + recs.slice(2).map(rec).join('') + '</div>';
     } catch (e) { box.innerHTML = '<p class="note">' + (e === 404 ? 'The Hall of Fame opens soon.' : 'The Hall of Fame could not load right now. Try again in a minute.') + '</p>'; hofAt = 0; }
   }
   if (HCS) document.querySelectorAll('#lbseg button').forEach(x => x.classList.toggle('on', x.dataset.lb === 'hc'));
@@ -8903,7 +8921,7 @@
   }
   function fishCatch(o) {
     const c = o.got[0], bits = [];
-    if (o.got[1]) bits.push('and a second fish: ' + esc(o.got[1].sp.n)); if (o.loot) bits.push('gear on the line: ' + esc(L.gearName(o.loot))); if (o.pearls) bits.push('+' + o.pearls + (o.pearls === 1 ? ' Deep Pearl' : ' Deep Pearls')); if (o.find) bits.push('and in the weeds: ' + esc(o.find.n) + '!');
+    if (o.got[1]) bits.push('and a second fish: ' + esc(o.got[1].sp.n)); if (o.loot) bits.push('gear on the line: ' + esc(L.gearName(o.loot))); { const cu = o.got.reduce((a, x) => a + (x.cup || 0), 0); if (cu) bits.push('<span class="good">+' + fmt(cu) + ' Cup points</span>'); } if (o.pearls) bits.push('+' + o.pearls + (o.pearls === 1 ? ' Deep Pearl' : ' Deep Pearls')); if (o.find) bits.push('and in the weeds: ' + esc(o.find.n) + '!');
     if (!c) return '<div class="fcatch"><div><b>' + (o.late ? 'Too slow' : 'It got away') + '</b><small>' + (o.lost ? 'That felt like a ' + FRARN[o.lost.r] + ' fish. ' : '') + '+' + fmt(o.xp) + ' fishing XP' + (bits.length ? ' · ' + bits.join(' · ') : '') + '</small></div></div>';
     return '<div class="fcatch r-' + FRAR[c.sp.r] + '"><img src="' + fImg('fish', c.sp) + '" alt=""><div><b>' + esc(c.sp.n) + '</b><small>' + FRARN[c.sp.r] + ' · ' + L.FISH_GRADE[c.g] + ' · ' + fLen(c.len) + ', ' + fWt(c.w) + (c.isNew ? ' · <span class="good">New to your log</span>' : c.best ? ' · <span class="good">Your best yet</span>' : '') + '</small><small>+' + fmt(o.xp) + ' fishing XP' + (bits.length ? ' · ' + bits.join(' · ') : '') + '</small></div></div>';
   }
@@ -8913,7 +8931,7 @@
     const tip = { wait: 'Wait for the bite...', bite: 'A bite! Tap in the gold.' }[c && c.st] || '';
     return '<div class="fpond' + (c ? ' ' + c.st : '') + '"><img class="fbg" src="' + fImg('pond', pool.hue) + '" alt=""><div class="fline"><i class="ffloat"></i></div><img class="frod" src="' + fImg('pole', f.pole) + '" alt=""><div class="fplace"><b>' + esc(pool.n) + '</b><small>' + esc(L.biomeOf(pool.f).name) + ', floor ' + pool.f + '</small></div>' +
       (c && c.st === 'bite' ? '<div class="freel"><i class="fz1"></i><i class="fz2"></i><i class="fmk" id="fmk"></i></div>' : '') + '</div>' +
-      '<p class="fstat" id="fstat">' + (tip || esc(fishSoon())) + '</p>' +
+      (c ? '' : cupStrip()) + '<p class="fstat" id="fstat">' + (tip || esc(fishSoon())) + '</p>' +
       '<div class="row fcastrow">' + (c && c.st === 'bite' ? '<button class="btn" data-f="reel">Reel in!</button>' : '<button class="btn" data-f="cast"' + (c || left <= 0 || full ? ' disabled' : '') + '>' + (left <= 0 ? 'No casts left today' : 'Cast by hand · ' + left + ' left today') + '</button>') + '</div>' +
       (FX.last && !c ? fishCatch(FX.last) : '') +
       '<div class="ffacts"><span>Lure <b>' + esc(lu.n) + (lu.cost ? ' × ' + f.lures[lu.id] : '') + '</b></span><span>Common fish land <b>' + Math.round(L.fishChance(S, f.pool, 0) * 100) + '%</b></span><span>Legendary land <b>' + Math.round(L.fishChance(S, f.pool, 4) * 100) + '%</b></span><span>Basket <b>' + f.bag.length + ' / ' + L.fishBox(S).fish + '</b></span></div>' +
@@ -8998,17 +9016,57 @@
         return '<div class="ltitle">' + (hid ? 'A deeper pool (floor ' + p.f + ')' : esc(p.n) + ' <small>' + l.filter(x => f.log[x.id]).length + ' of 8</small>') + '</div>' + (hid ? '' : '<div class="flog">' + l.map(x => { const g = f.log[x.id]; return '<button class="ftile r-' + FRAR[x.r] + (g ? '' : ' unk') + (FX.sp === x.id ? ' on' : '') + '" data-fsp="' + x.id + '" aria-label="' + esc(g ? x.n : 'Not caught yet') + '"><img src="' + fImg('fish', x) + '" alt=""><small>' + (g ? esc(x.n) : '???') + '</small></button>'; }).join('') + '</div>' +
           (sp && sp.pool === p.id ? '<div class="fcatch r-' + FRAR[sp.r] + '"><div><b>' + (e ? esc(sp.n) : 'Not caught yet') + '</b><small>' + FRARN[sp.r] + (e ? ' · ' + fmt(e[0]) + ' caught · longest ' + fLen(e[1]) + ' · heaviest ' + fWt(e[2]) + ' · grows to ' + fLen(sp.b) : '') + '</small></div></div>' : '')); }).join('');
   }
-  const FISH_VIEWS = [['water', 'Fish'], ['bag', 'Basket'], ['cook', 'Cook'], ['tackle', 'Tackle'], ['log', 'Log']];
+  // ---------- Marlow's Cup (v209), the monthly contest ----------
+  // Real anglers come from GET /hof `fish`. Until the server sends that part, only the townsfolk are on the table.
+  const CN = { at: 0, j: null, err: 0, p: null }, PLACE = ['1st', '2nd', '3rd'], placeOf = n => PLACE[n - 1] || n + 'th';
+  function cupLoad(force) {
+    if (!CL) { CN.j = CN.j || {}; return Promise.resolve(); }
+    if (CN.p) return CN.p; if (!force && Date.now() - CN.at < (CN.err ? 30000 : 120000)) return Promise.resolve();
+    CN.at = Date.now();
+    return CN.p = fetch(CL.api.replace(/\/$/, '') + '/hof').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(j => { CN.j = (HCS ? j.hc : j) || {}; CN.err = 0; }, () => { CN.err = 1; }).then(() => { CN.p = null; });
+  }
+  const cupSrv = m => (CN.j && CN.j.fish && CN.j.fish.cups && CN.j.fish.cups[m]) || null;
+  const cupLeft = ms => { const h = ms / 36e5; return h >= 48 ? Math.floor(h / 24) + ' days' : h >= 1 ? Math.floor(h) + (h >= 2 ? ' hours' : ' hour') : Math.max(1, Math.ceil(ms / 6e4)) + ' min'; };
+  const cupName = m => new Date(m + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const cupDates = c => { const f = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); return f(c.start) + ' to ' + f(c.end); };
+  const cupPay = p => p ? '+' + p.pr + ' Deep Pearls and ' + fmt(p.sc) + ' Scales' : '';
+  const cupFish = e => { const sp = L.FISH_BY[e[0]]; return sp ? '<img src="' + fImg('fish', sp) + '" alt="' + esc(sp.n) + '" title="' + esc(sp.n) + ', ' + fLen(e[1]) + '">' : ''; };
+  function cupRows(t, k) {
+    return '<ol class="lboard cupboard">' + t.rows.slice(0, k).map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + (p.npc || p.me ? esc(p.name) : whoLink(p.name, p.cls, HCS)) + '</b> ' + (p.npc ? '<small>Townsfolk</small>' : p.me ? '<small>You</small>' : L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="cupf">' + (p.e || []).slice(0, 5).map(cupFish).join('') + '</span><span class="lbf"><b>' + fmt(p.v) + '</b></span></li>').join('') + '</ol>' +
+      (t.me > k ? '<p class="note small">You are ' + placeOf(t.me) + ' of ' + t.n + '.</p>' : '');
+  }
+  function fishCup() {
+    const now = Date.now(), c = L.cupAt(now), owed = L.cupOwed(S, now), r = L.cupRow(S, c.m), t = L.cupTable(S, c.m, cupSrv(c.m), now), won = L.fishOf(S).won || [0, 0, 0], prev = CN.j && !CN.err && !owed.length ? pastCups(now)[0] : null;
+    const prize = i => cupPay(L.cupPrize(S, i, true));
+    return owed.map(m => '<div class="cupwon"><img src="' + fImg('cup', 0) + '" alt=""><div><b>' + cupName(m) + ' is over</b><small>' + (CN.err || !CN.j ? 'Counting the fish needs the online server. ' + (CN.err ? 'It did not answer. Try again in a minute.' : 'One moment...') : 'You scored ' + fmt(L.cupScore(S, m)) + '. Collect to see your place.') + '</small></div><button class="btn small" data-fcup="' + m + '"' + (CN.err || !CN.j ? ' disabled' : '') + '>Collect</button></div>').join('') +
+      '<div class="cuphead' + (c.live ? ' live' : '') + '"><img src="' + fImg('cup', 0) + '" alt=""><div><b>Marlow’s Cup, ' + cupName(c.m) + '</b><small>' + (c.live ? 'On now. Ends in ' + cupLeft(c.end - now) + '.' : 'Starts in ' + cupLeft(c.start - now) + '.') + ' ' + cupDates(c) + ', your time.</small></div></div>' +
+      '<p class="note">Every fish you land <b>by hand</b> during the Cup is entered for you. Your score is your best ' + L.CUP_BEST + '. Rarer fish score more, and so do big ones for their kind, so any pool can win.</p>' +
+      (c.live ? '<h3 class="sub">Your best ' + L.CUP_BEST + ' <small>' + fmt(L.cupScore(S, c.m)) + ' points' + (t.me ? ', ' + placeOf(t.me) + ' of ' + t.n : '') + '</small></h3><div class="cupmine">' + Array.from({ length: L.CUP_BEST }, (_, i) => { const e = r && r.e[i], sp = e && L.FISH_BY[e[0]]; return sp ? '<span class="r-' + FRAR[sp.r] + '">' + cupFish(e) + '<b>' + L.cupPts(e) + '</b><small>' + esc(sp.n) + '</small></span>' : '<span class="none"><small>Empty</small></span>'; }).join('') + '</div>' +
+        '<h3 class="sub">Standings</h3>' + (t.rows.length ? cupRows(t, 8) : '<p class="note">Nobody has landed a fish yet.</p>') + (CN.err ? '<p class="note small">Other players could not load right now.</p>' : '') : '') +
+      '<h3 class="sub">Prizes</h3><ul class="cupprize">' + [1, 2, 3, 4].map(i => '<li>' + (i < 4 ? '<img src="' + fImg('cup', i - 1) + '" alt="">' : '<i></i>') + '<b>' + (i < 4 ? placeOf(i) : 'Everyone with ' + L.CUP_BEST + ' fish') + '</b><span>' + prize(i) + '</span></li>').join('') + '</ul>' +
+      (won.some(Boolean) ? '<p class="note">Your cups: ' + won.map((n, i) => n ? n + ' ' + ['gold', 'silver', 'bronze'][i] : '').filter(Boolean).join(', ') + '.</p>' : '') +
+      (prev ? '<h3 class="sub">' + cupName(prev.m) + ' winners</h3>' + cupRows({ rows: prev.rows, me: 0 }, 3) : '') +
+      '<p class="note small">Townsfolk fill the table up to ' + L.CUP_FIELD + ' anglers and make room as real players enter. They score on the same rules.</p>';
+  }
+  // Finished contests, newest first, each with its table.
+  const pastCups = now => { const ms = new Set(Object.keys((CN.j && CN.j.fish && CN.j.fish.cups) || {}).concat(Object.keys(L.fishOf(S).cup || {}))); return [...ms].filter(m => L.cupFinal(m, now)).sort().reverse().map(m => Object.assign({ m }, L.cupTable(S, m, cupSrv(m), now))); };
+  // One line over the water while the contest runs.
+  function cupStrip() {
+    const now = Date.now(), c = L.cupAt(now), owed = L.cupOwed(S, now).length; if (!c.live && !owed) return '';
+    const v = L.cupScore(S, c.m), t = c.live && L.cupTable(S, c.m, cupSrv(c.m), now);
+    return '<button class="cupstrip" data-fv="cup"><img src="' + fImg('cup', 0) + '" alt=""><span><b>Marlow’s Cup</b><small>' + (owed ? 'The results are in' : v ? fmt(v) + ' points, ' + placeOf(t.me) + ' of ' + t.n + ' · ends in ' + cupLeft(c.end - now) : 'On now. Cast by hand to enter · ends in ' + cupLeft(c.end - now)) + '</small></span><em>' + (owed ? 'Collect' : 'See') + '</em></button>';
+  }
+  const FISH_VIEWS = [['water', 'Fish'], ['cup', 'Cup'], ['bag', 'Basket'], ['cook', 'Cook'], ['tackle', 'Tackle'], ['log', 'Log']];
   function fishHtml() {
     return fishHead() + '<div class="subseg">' + FISH_VIEWS.map(([k, n]) => '<button data-fv="' + k + '" class="' + (FX.v === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' + (FX.msg ? '<div class="ewdone">' + icon('fish') + '<span>' + FX.msg + '</span></div>' : '') +
-      (FX.v === 'bag' ? fishBasket() : FX.v === 'cook' ? fishKitchen() : FX.v === 'tackle' ? fishTackle() : FX.v === 'log' ? fishLogHtml() : fishWater());
+      (FX.v === 'bag' ? fishBasket() : FX.v === 'cook' ? fishKitchen() : FX.v === 'tackle' ? fishTackle() : FX.v === 'log' ? fishLogHtml() : FX.v === 'cup' ? fishCup() : fishWater());
   }
   function openFishing(view) {
     if (!L.fishOpen(S)) { toast('fish', 'Fishing', 'Fishing opens at hero level ' + L.FISH_HLV + '.'); return; }
     Object.assign(FX, { v: view || 'water', msg: '', cast: null, last: null, sell: 0, sp: null, stove: null, dish: null });
     const live = () => !$('modal').hidden && $('fishbody'), stop = () => { clearInterval(FX.t); clearTimeout(FX.wait); cancelAnimationFrame(FX.raf); FX.cast = null; if (FX.stove) { FX.stove = null; L.cookDone(S, 0); save(); } };
     const paint = top => { const b = $('fishbody'), m = $('modalbody'); if (!b) return; const y = m.scrollTop; b.innerHTML = fishHtml(); m.scrollTop = top ? 0 : y; key = sig(); };
-    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S), L.servings(S), S.autoeat].join(); }; let key = '';
+    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S), L.servings(S), S.autoeat, FX.v === 'cup' || FX.v === 'water' && L.cupAt().live ? CN.at + ':' + !!CN.j + CN.err + !!CN.p + Math.floor(Date.now() / 6e4) : ''].join(); }; let key = '';
     const reel = q => { const c = FX.cast; if (!c || c.st !== 'bite') return; cancelAnimationFrame(FX.raf); clearTimeout(FX.wait); const ev = [], o = L.fishReel(S, q, Date.now(), Math.random, ev); FX.last = o; if (o && o.got.length) { o.got[0].sp.r >= 2 || o.got[0].isNew ? sfx.relic() : sfx.coin(); } else sfx.fail();
       if (o && !o.got.length && c.late) o.late = 1; FX.cast = null; fishEvents(ev.filter(isFishEv), true); ev.filter(e => !isFishEv(e)).forEach(e => events.push(e)); save(); paint(); };
     const mark = () => { const c = FX.cast; return c ? (1 - Math.cos((performance.now() - c.t0) / c.per * Math.PI * 2)) / 2 : 0; };
@@ -9027,17 +9085,20 @@
     modal('<div class="maphead"><div><h2>Fishing' + helpQ('camp', 'Fishing') + '</h2><small>Dark water, patient people, very strange fish.</small></div><button class="iconbtn" id="fi-x" aria-label="Close">&times;</button></div><div class="fishing" id="fishbody">' + fishHtml() + '</div>', md => {
       const body = md.querySelector('#fishbody'); // new each time, the sheet around it is not: listeners there would pile up
       md.classList.add('fishsheet'); md.querySelector('#fi-x').onclick = () => { stop(); closeModal(); }; stop(); key = sig();
-      FX.t = setInterval(() => { if (!live()) { stop(); return; } const s = $('fstat'); if (s && !FX.cast) s.textContent = fishSoon(); const m = L.fishMeal(S), mt = $('fmealt'); if (mt) mt.textContent = m ? fmtTime(m.left / 1000) : '0s'; if (!FX.cast && !FX.stove && sig() !== key) paint(); }, 1000);
+      cupLoad(); FX.t = setInterval(() => { if (!live()) { stop(); return; } if (FX.v === 'cup' || L.cupAt().live) cupLoad(); const s = $('fstat'); if (s && !FX.cast) s.textContent = fishSoon(); const m = L.fishMeal(S), mt = $('fmealt'); if (mt) mt.textContent = m ? fmtTime(m.left / 1000) : '0s'; if (!FX.cast && !FX.stove && sig() !== key) paint(); }, 1000);
       body.addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('[data-ffold]'); if (d) FX.open[d.dataset.ffold] = d.open; }, true);
       body.addEventListener('change', e => { if (e.target.matches('[data-fauto]')) { L.fishOf(S).auto = e.target.checked ? 1 : 0; save(); } else if (e.target.matches('[data-fnoauto]')) { L.fishOf(S).noauto = e.target.checked ? 0 : 1; save(); } });
       const act = e => {
-        const t = e.target.closest('[data-f],[data-fv],[data-fpool],[data-fcook],[data-fquick],[data-feat],[data-fclean],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
+        const t = e.target.closest('[data-f],[data-fv],[data-fcup],[data-fpool],[data-fcook],[data-fquick],[data-feat],[data-fclean],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
         if (d.f === 'reel') { const x = Math.abs(mark() - 0.5); reel(x <= 0.09 ? 2 : x <= 0.27 ? 1 : 0); return; } if (d.f === 'cast') { cast(); return; } if (d.f === 'off') { takeOff(); return; }
         if (FX.cast || FX.stove) return; const sell = FX.sell; FX.msg = ''; FX.sell = 0; FX.dish = null;
         if (d.f === 'auto') { stop(); openAutoEat(() => openFishing('cook')); return; }
         if (d.f === 'shelf') { const r = L.pantryUp(S); if (r.ok) sfx.buy(); FX.msg = r.ok ? esc(r.x.n) + ': room for ' + r.x.hold + ' servings.' : r.why + '.'; }
         if (d.fv) { FX.v = d.fv; paint(true); return; }
         if (d.fsp) { FX.sp = FX.sp === d.fsp ? null : d.fsp; paint(); return; }
+        if (d.fcup) { t.disabled = true; cupLoad().then(() => { if (!live()) return; if (CN.err || !CN.j) { paint(); return; }
+            const r = L.cupClaim(S, d.fcup, cupSrv(d.fcup), Date.now()); if (r.ok) { r.place <= 3 ? sfx.relic() : sfx.coin(); flog('loot', 'Marlow’s Cup, ' + cupName(d.fcup) + ': <b>' + placeOf(r.place) + '</b> of ' + r.n); try { pushCloud(true); } catch (x) {} }
+            FX.msg = r.ok ? placeOf(r.place) + ' of ' + r.n + ' in ' + cupName(d.fcup) + '. ' + (r.prize ? cupPay(r.prize) + '.' : 'Enter ' + L.CUP_BEST + ' fish next time for a prize.') : r.why + '.'; save(); paint(true); }); return; }
         if (d.fpool) { if (L.setPool(S, d.fpool, Date.now())) { sfx.thud(); FX.last = null; } }
         else if (d.fquick) { const r = L.cookStart(S, d.fquick); if (r.ok) { served(L.cookDone(S, null)); return; } FX.msg = r.why + '.'; }
         else if (d.fcook) { const r = L.cookStart(S, d.fcook); if (r.ok) { FX.stove = { id: d.fcook, z: 45 + Math.random() * 37, ms: 2600 + Math.random() * 900, t0: performance.now() }; save(); sfx.thud(); paint(true); burn(); return; } FX.msg = r.why + '.'; }
@@ -9651,6 +9712,7 @@
         '<b>Cooking</b> has its own level, to ' + L.COOK_MAX + ', with ' + L.DISHES.length + ' recipes made from fillets. Take a dish off the fire in the gold for an extra serving. Dishes wait in your pantry until you eat them. It holds ' + L.PANTRIES[0].hold + ' servings, and Scales and cooking levels upgrade it to ' + L.PANTRIES[L.PANTRIES.length - 1].hold + '.',
         'From <b>NP+' + L.HUNGER_NP + '</b> the Deep is cold: a party with no meal has ' + Math.round(L.HUNGER * 100) + '% less damage and health, and ' + Math.round(L.HUNGER_UP * 100) + '% less again with every tier after. Any meal keeps it away.',
         '<b>Meals</b> give damage, health, healing, hero XP or gear finds (some give more than one) for 30 minutes a serving, one meal at a time, eaten up to ' + L.PANTRIES[0].h + ' hours ahead (' + L.PANTRIES[L.PANTRIES.length - 1].h + ' with the biggest pantry). Every cooking level makes them 1% stronger. <b>Auto-eat</b> (' + L.AUTOEAT_COST + ' Sigils, once) eats the next serving for you, even while you are away.',
+        '<b>Marlow’s Cup</b> is a fishing contest, the ' + L.CUP_FROM + 'th to the ' + (L.CUP_FROM + L.CUP_DAYS - 1) + 'st of every month (UTC). Fish landed by hand are entered for you and your best ' + L.CUP_BEST + ' count: rarer fish score more, and so do big ones for their kind. The top three win Deep Pearls, Scales and a title, and townsfolk fill the table when few players enter.',
         'The <b>Tidecaller</b> set is Mythic and made only from Deep Pearls (' + L.PEARL_COST + ' a piece, fishing level ' + L.PEARL_LV + '). Legendary fish, Epic trophies and finished pools give pearls. ' + L.FISH_SET.text.map(x => x[0] + ' pieces: ' + x[1]).join('. ') + '.',
         'Everything here stays through Rekindle and New Playthrough, and does nothing in the Ember Ring.']],
       ['Hold works', 'i:hammer', 'Turn the Hold’s tents into buildings and raise them, rank by rank, with Embers to spend.', [
@@ -9955,10 +10017,15 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 209, date: 'January 2027', title: 'The town map', items: [
+    { v: 209, date: 'January 2027', title: 'The town map and Marlow’s Cup', items: [
       'Town is now an inked map of the Hold seen from above. Tap a place to go there.',
-      'What you build in Hold works shows up on the map, and so does raid damage.',
-      'The map turns to night when Dark mode is on.',
+      'What you build in Hold works shows up on the map, and so does raid damage. In Dark mode the map turns to night.',
+      'New every month, the 15th to the 21st: Marlow’s Cup, a fishing contest. Cast by hand and your best five fish are your score.',
+      'Rarer fish score more, and so do big ones for their kind, so every pool can win.',
+      'The top three win Deep Pearls, Scales and a title. Everyone who enters five fish gets a prize.',
+      'Townsfolk enter too when few players do.',
+      'New fishing boards in the Codex: fishing level, heaviest fish and Cup winners.',
+      'The Guide now explains Gear Rating: what counts, what doesn’t, and where it is used.',
     ] },
     { v: 208, date: 'January 2027', title: 'Dark mode', items: [
       'New in Settings: Dark mode, with dark leather and light text instead of parchment. Each device keeps its own choice.',
@@ -12171,6 +12238,7 @@
     if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
     { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
     if (L.canUse(S, 'guild')) { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
+    if (L.fishOpen(S) && S.fish) { const n = Date.now(), c = L.cupAt(n), v = L.cupScore(S, c.m); if (c.live) add(0, 'Marlow’s Cup', (v ? fmt(v) + ' points. ' : 'Cast by hand to enter. ') + 'Ends in ' + cupLeft(c.end - n), 'Fish', () => openFishing('cup'), !v, 'cup'); }
     if (!$('surge').hidden) add(0, 'Lantern Surge', 'Running now. ' + $('surgect').textContent + ' left', 'See', () => $('surge').click());
     if (!$('mercy').hidden) add(0, 'Mercy’s Blessing', 'Running now. ' + $('mercyct').textContent + ' left', 'See', () => $('mercy').click());
     const view = v => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle .subseg [data-v="' + v + '"]'); if (b) b.click(); };
@@ -12180,6 +12248,7 @@
     if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1, 'kindling');
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
     { const x = L.HOLD_BUILD.find(q => L.holdBroken(S, q.id)); if (x) add(1, x.name + ' is broken', 'A warband got in. Its perks are off until it is repaired', 'Repair', openWorks, 1, 'raid'); else if (full && L.raidOn(S) && L.guardsOf(S).length < L.RAID_GUARDS) add(1, 'Room on the wall', L.guardsOf(S).length + ' of ' + L.RAID_GUARDS + ' guards for the next raid', 'Guard', openGuards); }
+    if (L.fishOpen(S) && S.fish) { const n = Date.now(); if (L.cupOwed(S, n).length) add(1, 'Marlow’s Cup is over', 'See your place and collect', 'Collect', () => openFishing('cup'), 1, 'cupwon'); }
     if (fishFull()) add(1, 'Your fish basket is full', 'The line waits until you make room', 'Fish', () => openFishing('bag'), 1, 'fish');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
     if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
@@ -12249,14 +12318,14 @@
   function paintTownPage(force) {
     const box = $('townbox'); if (!box || tab !== 'town' || !window.LHTown) return;
     const hs = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
-    const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '', tall = box.clientWidth < 440, night = townNight();
-    const raid = raidBars(), key = JSON.stringify([hs, raid, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '', tall = box.clientWidth < 440, night = townNight(), cup = L.fishOpen(S) && S.fish && (L.cupAt(Date.now()).live || L.cupOwed(S, Date.now()).length) ? 'Cup' : 0;
+    const raid = raidBars(), key = JSON.stringify([hs, raid, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
     // what each spot on the map is: [data-hold id, name, what it does, badge, sign button]
     const at = { map: ['map', 'Map', 'Floors you have reached'] }, SUB = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
     holdTents().forEach(([id, n, , , sub]) => { const nn = holdName(id, n); at[id] = [id, n, nn !== n ? nn : SUB[id] || sub]; });
     if (L.hatchOpen(S)) at.hatch = ['hatch', 'Hatchery', 'Warm eggs, raise pets', eggs];
-    if (L.fishOpen(S)) { at.fish = ['fish', 'Fishing', 'Dungeon pools and tackle']; at.monger = ['monger', 'Fishmonger', 'Sell or clean your catch', fishFull() ? '!' : 0]; at.cook = ['cook', 'Kitchen', 'Cook fish into meals']; }
+    if (L.fishOpen(S)) { at.fish = ['fish', 'Fishing', cup ? 'Marlow’s Cup' : 'Dungeon pools and tackle', cup]; at.monger = ['monger', 'Fishmonger', 'Sell or clean your catch', fishFull() ? '!' : 0]; at.cook = ['cook', 'Kitchen', 'Cook fish into meals']; }
     if (L.npPlus(S) || L.holdOpen(S)) at.works = ['workswin', 'Hold works', 'Build and repair'];
     signs.forEach(b => { const k = TOWN_TABS[b.dataset.tab]; if (k) at[k] = [b.dataset.tab, b.querySelector('span').textContent.trim(), '', k === 'market' ? mail : 0, b]; });
     const show = Object.keys(at).reduce((a, k) => { a[k] = 1; return a; }, {}), st = { show, hold: hs.hold, rank: hs.rank, broke: hs.broke, reno: hs.reno };

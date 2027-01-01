@@ -30,6 +30,7 @@ const zlib = require('zlib'), crypto = require('crypto');
 const SC = require('./savecheck');
 const HC = require('./hccheck');
 const RH = require('./rhythm');
+const FC = require('./fishcup');
 const db = new D.DynamoDBClient({});
 const { TABLE, TRADE, HEROES, WALLETS } = process.env, MODE = process.env.SAVECHECK || 'log';
 const DAY = 864e5, SNAP_DAYS = 35, HELD_DAYS = 30, BACK = 1800;
@@ -84,7 +85,9 @@ function hof(s) {
     fa: Math.min(Date.now(), Object.entries(s.feats || {}).reduce((m, [k, v]) => k !== 'dawn' && n(v) > m ? n(v) : m, 0)), n1: l ? n(l.at) : 0, cr: n(s.created),
     // v164 Embers board (John, 5 Dec 2026): Embers earned, all time = left to spend + already spent. Both carry through
     // NP+ and spending never lowers it (the power bonus s.embers resets on each NP+ start, so it is not ranked).
-    em: Math.floor(n(s.emberSpend) + n(s.emberSpent)) };
+    em: Math.floor(n(s.emberSpend) + n(s.emberSpent)),
+    // v209 fishing boards: fishing XP, kinds caught, heaviest fish (fishcup.js).
+    ...FC.records(s) };
 }
 async function putHof(sub, s) {
   // Only a named, unbanned hero row gets records (a player with no public hero fails the condition, which is fine).
@@ -100,6 +103,11 @@ async function putHof(sub, s) {
   const f = { N: String(h.ft) };
   await up('SET ftc=:f, fas=:a', 'attribute_exists(#n) AND attribute_not_exists(ftc)', { ':f': f, ':a': { N: String(Math.min(Date.now(), h.fa || Date.now())) } });
   await up('SET ftc=:f, fas=:t', 'attribute_exists(#n) AND ftc < :f', { ':f': f, ':t': { N: String(Date.now()) } });
+  // v209 Marlow's Cup: this hero's entry while the contest runs. It only ever goes up, so t is when the score was reached.
+  const c = FC.entry(s, Date.now());
+  if (c) await db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: 'SET #s=:s, #e=:e',
+    ConditionExpression: 'attribute_exists(#n) AND attribute_not_exists(ban) AND (attribute_not_exists(#s) OR #s < :s)', ExpressionAttributeNames: { '#n': 'name', '#s': 'fs' + c.m, '#e': 'fe' + c.m },
+    ExpressionAttributeValues: { ':s': { N: String(c.v) }, ':e': { S: JSON.stringify({ v: c.v, e: c.e, t: Date.now() }) } } })).catch(e => { if (e.name !== 'ConditionalCheckFailedException') throw e; });
 }
 async function logSave(sub, now, sv, b, flags, rf) {
   const sn = snap(sv); if (!sn) return;

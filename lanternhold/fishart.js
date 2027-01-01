@@ -1,4 +1,4 @@
-/* lh-build 202701010132 */
+/* lh-build 202701010146 */
 /* Lanternhold fishing pictures (v191, John 29 Dec 2026). Every fish is drawn from its row in core.js (shape, two colors,
    rarity), so a new fish needs no new drawing. LHFish.fish(sp), pole(id), lure(id), gear(id), box(n), pearl() and pond(hue) return
    SVG strings; ui.js turns them into images. */
@@ -126,6 +126,12 @@
       P('M18 34 C28 27 68 27 78 34 C74 40 22 40 18 34Z', '#d8a838') + P('M30 31 C30 12 40 8 48 8 C56 8 66 12 66 31 C56 34 40 34 30 31Z', '#e8bc4a') + L('M31 28 C42 31 54 31 65 28', '#7a5220', 3) +
       '<g transform="translate(50 66) rotate(-14) scale(.36)">' + P(S.carp.t, '#a8c8d8', ' stroke-width="4"') + P(S.carp.b, '#7aa0b8', ' stroke-width="4"') + C(104, 37, 5, '#fff') + C(105, 37, 3, INK) + '</g>');
   }
+  // Marlow's Cup: n 0 gold, 1 silver, 2 bronze.
+  function cup(n) {
+    const a = ['#f5c242', '#cfd6dc', '#c98a52'][n] || '#f5c242', b = sh(a, -0.3), l = sh(a, 0.5);
+    return svg(64, 64, L('M16 14 C2 12 4 32 20 32 M48 14 C62 12 60 32 44 32', INK, 7) + L('M16 14 C2 12 4 32 20 32 M48 14 C62 12 60 32 44 32', b, 3.6) + P('M14 8 H50 C50 30 44 40 36 42 V48 H28 V42 C20 40 14 30 14 8Z', a) + P('M18 52 C18 48 46 48 46 52 V58 H18Z', b) + L('M20 13 C20 24 23 31 27 35', l, 3) +
+      P('M24 22 C29 15 37 16 41 22 L46 17 V28 L41 23 C37 29 29 29 24 22Z', b, ' stroke-width="1.5"') + C(29, 21.5, 1.3, INK));
+  }
   // The pool behind the float: rock arch, water in the pool's own hue, lantern light. 640 x 260.
   function pond(hue) {
     const w = (s, l, a) => 'hsla(' + hue + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')'; let d = '<defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + w(45, 34) + '"/><stop offset="1" stop-color="' + w(55, 10) + '"/></linearGradient><linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0908"/><stop offset="1" stop-color="' + w(25, 17) + '"/></linearGradient><radialGradient id="pl"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb040" stop-opacity="0"/></radialGradient></defs>';
@@ -138,5 +144,5 @@
     d += '<path d="M560 260 c4 -50 -6 -70 -10 -90 M580 260 c0 -60 10 -80 8 -110 M604 260 c-2 -40 8 -60 16 -84" fill="none" stroke="' + w(35, 26) + '" stroke-width="6" stroke-linecap="round"/><ellipse cx="588" cy="146" rx="6" ry="18" fill="#5a3a22"/>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" preserveAspectRatio="xMidYMax slice" width="1280" height="520">' + d + '</svg>';
   }
-  root.LHFish = Object.freeze({ fish, pole, lure, gear, box, pond, pearl, dish, fillet, hearth, monger });
+  root.LHFish = Object.freeze({ fish, pole, lure, gear, box, pond, pearl, dish, fillet, hearth, monger, cup });
 })(typeof window !== 'undefined' ? window : globalThis);

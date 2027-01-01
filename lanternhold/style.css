@@ -1,4 +1,4 @@
-/* lh-build 202701010132 */
+/* lh-build 202701010146 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -1050,7 +1050,7 @@ body.resting .arena{cursor:default}
 .lboard .lbf{text-align:right}
 .lbseg{margin:0 0 10px;width:max-content;max-width:100%}
 .lbseg button{white-space:nowrap}
-@media (max-width:480px){.lbseg button{padding:4px 5px;font-size:12px}}
+@media (max-width:480px){.lbseg{width:auto;flex-wrap:wrap}.lbseg button{flex:1 0 30%;padding:6px 5px;font-size:12.5px}}
 .hof{display:flex;flex-direction:column;gap:5px;margin-top:6px}
 .hofd{background:var(--bg2);border:1px solid var(--line);border-radius:10px}
 .hofd.me{border-color:var(--accent)}
@@ -3861,6 +3861,15 @@ body.atench .roomglow{display:none}
 .pcraft{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
 @media (max-width:560px){.fmong img{width:60px;height:60px}.fbulk .btn{flex:1 1 45%}.pcraft{grid-template-columns:1fr}}
 @media (max-width:560px){.fishing .frow{flex-wrap:wrap}.fishing .frow .finfo{flex:1 1 60%}.fishing .frow .fact{flex:1 1 100%;max-width:none;flex-direction:row;justify-content:flex-end;align-items:center}}
+
+/* v209 Marlow's Cup */
+.cuphead,.cupwon,.cupstrip{display:flex;align-items:center;gap:11px;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg2);margin:0 0 9px}
+.cuphead.live,.cupwon,.cupstrip{border-color:var(--gold)}.cuphead img,.cupwon img{width:48px;height:48px;flex:none}.cuphead div,.cupwon div{flex:1;min-width:0}.cuphead b,.cupwon b,.cupstrip b{color:#f0cd86}.cuphead small,.cupwon small,.cupstrip small{display:block;color:var(--muted);font-size:12.5px}
+.cupstrip{width:100%;text-align:left;margin:9px 0 0;color:var(--text);font:inherit;cursor:pointer}.cupstrip img{width:32px;height:32px;flex:none}.cupstrip span{flex:1;min-width:0}.cupstrip em{font-style:normal;font-weight:700;color:#f0cd86}
+.cupmine{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.cupmine span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 3px;border:1px solid var(--rc,var(--line2));border-radius:8px;background:var(--bg2);text-align:center;min-height:74px}.cupmine .none{border-style:dashed;justify-content:center}.cupmine img{width:100%;max-width:74px;height:auto}.cupmine small{font-size:11.5px;line-height:1.15;color:var(--muted);overflow-wrap:anywhere}
+.cupboard li{padding:6px 10px}.cupf{display:flex;gap:3px;flex:none}.cupf img{width:36px;height:28px;object-fit:contain}
+.cupprize{list-style:none;margin:0 0 8px;padding:0}.cupprize li{display:flex;align-items:center;gap:9px;padding:4px 0;font-size:13.5px}.cupprize img,.cupprize i{width:26px;height:26px;flex:none}.cupprize b{flex:0 1 auto}.cupprize span{margin-left:auto;color:var(--muted);text-align:right}
+@media (max-width:560px){.cupf img:nth-child(n+2){display:none}.fishsheet .subseg button{padding:7px 3px;font-size:12.5px}}
 
 /* v193 Hold works rows with ranks, and the night raid bars on the Town page */
 .hwrow{padding:8px 10px;gap:10px;background:rgba(255,220,160,.03)}.hwrow.broke{border-color:#a8432f;background:rgba(168,67,47,.16)}
