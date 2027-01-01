@@ -144,11 +144,18 @@ svg{display:block}
 .buy:disabled{opacity:.42;cursor:default;filter:grayscale(.5)}
 
 .relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.relic{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:4px}
+.relic{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:4px;align-content:start}
 .relic svg{width:26px;height:26px;color:#c78bff}
 .relic b{font-size:15px}
 .relic small{color:var(--muted);font-size:13px;line-height:1.35}
 .relic .lvl{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+.relbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.relbar[hidden]{display:none}
+.relbar small{display:block;color:var(--muted);font-size:13px}
+.relbar>span{white-space:nowrap}
+.rraise{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;align-self:end}
+.rraise .btn{display:grid;min-height:44px;line-height:1.2}
+.rraise .btn small{color:inherit;font-size:12px}
 .relic.unknown{opacity:.4}
 .relic.unknown svg{color:var(--dim)}
 

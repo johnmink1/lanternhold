@@ -6,6 +6,15 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v210 (built 1 Jan 2027, not live yet): raise relics with Dust (John, after Kyvia's "Rekindling is 99% of my power"; he picked "Build it, keep half")
+
+- Codex > Relics: one raise a day on a found relic (`raiseRelic`), a second on a UTC day with `RAISE_WINS` (3) Expedition wins brought home (`evd.n.raise`, `evd.n.expw`). Price `raiseCost` = 10 x (10 + 1.2 x deepest floor) x (1 + raises / 5).
+- Raises are `s.relUp`, apart from found levels `s.relics`. Read a relic's level with `relicLv`. A Rekindle keeps both; a New Playthrough wipes found levels and keeps half of each relic's raises, rounded up (`raiseHalf`), and they count before the relic is found again.
+- Limits: 10 / 15 / 20 / 25 raises a relic by act (`RAISE_CAP`), Lamp 5 (uncapped lantern time made guardians 6 to 7 times easier), Ember Heart never (it feeds Rekindling, and the save check reads it). Relics with a limited effect stop there.
+- Expedition Dust x3 (`EXP_DUST`): a day of Expeditions paid 600 to 5,600 Dust against 9,000 or more an hour from guardians. Two visits a day now pay for about one raise a day.
+- Measured before building (test parties, strength against guardians, today = 1): share of damage from Embers 0% on a first run, 90% at floor 150, 98% at floor 255, 99.9% at floor 325. Raises: a week 1.3 to 1.4, a month 2.2 to 3.0, the Act Four limit 4.1 to 4.2. Floor 75 of a new tier after a month of raises: 3.2 with all kept, 1.8 with half. Scripts: project files `rekindle-power/`.
+- Client only. Tests: tests/relicraise.test.js, tests/ui/relicraise.ui.js.
+
 ## v208 (31 Dec 2026, John: "can you build in a dark mode?"): dark mode, and the second nest stays open
 
 - Settings > Dark mode, off by default, this device only (`lh_dark` in localStorage, class `dark` on `<html>`, set in the page's head so it never flashes parchment). It flips `color-scheme` on the parchment to dark, so every color shows the style.css side of its `light-dark()`: new features need nothing extra. The dark leather and the few hand-set colors are the last block of page.css.
