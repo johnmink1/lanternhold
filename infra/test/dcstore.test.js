@@ -73,8 +73,8 @@ const ent = (id, sku, o) => Object.assign({ id, sku_id: sku, user_id: DID, type:
   assert.ok(P && P.handler, 'profile.js loads');
   ents[ents.length - 1].ends_at = new Date(now + 10 * 864e5).toISOString();
   r = await call({ token: 'good-token-1' }); assert.ok(Math.abs(r.sub - (now + 11 * 864e5)) < 5000);
-  ents[ents.length - 1].deleted = true; r = await call({ token: 'good-token-1' }); assert.equal(r.sub, 0);
-  console.log('ok  membership: rolls while active, runs to the cancel date plus a day, ends when Discord removes it');
+  ents[ents.length - 1].deleted = true; r = await call({ token: 'good-token-1' }); assert.equal(r.dsub, 0); assert.ok(r.sub < now + 12 * 864e5);
+  console.log('ok  membership: rolls while active, runs to the cancel date plus a day, stops renewing when Discord removes it (paid time is kept)');
 
   // a refunded (deleted) pack is never credited; Discord down = 502 and nothing changes
   ents.push(ent('e7', 's500', { deleted: true })); const bal = wal().bal.N;

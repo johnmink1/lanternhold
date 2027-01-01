@@ -130,6 +130,13 @@ exports.handler = async (e) => {
   }
   const w = (await db.send(new D.UpdateItemCommand({ TableName: W, Key: uk, ReturnValues: 'ALL_NEW',
     UpdateExpression: 'SET bal = if_not_exists(bal, :g), dsub = :s', ExpressionAttributeValues: { ':g': N(100), ':s': N(dsub) } }))).Attributes;
-  const sub = Math.max(w.sub ? +w.sub.N : 0, dsub);
+  // Also lift sub itself, so the website and phones see the membership even before profile.js reads dsub. A date, so it
+  // runs out by itself when Discord stops renewing. (store.js resets sub on a website store sync; dsub keeps it.)
+  let sub = w.sub ? +w.sub.N : 0;
+  if (dsub > sub) {
+    try { await db.send(new D.UpdateItemCommand({ TableName: W, Key: uk, UpdateExpression: 'SET #s = :s', ConditionExpression: 'attribute_not_exists(#s) OR #s < :s',
+      ExpressionAttributeNames: { '#s': 'sub' }, ExpressionAttributeValues: { ':s': N(dsub) } })); sub = dsub; }
+    catch (x) { if (x.name !== 'ConditionalCheckFailedException') throw x; }
+  }
   return res(200, { ok: true, added: added + bonus, bonus, bal: +w.bal.N, sub, dsub, starter: !!w.stp });
 };
