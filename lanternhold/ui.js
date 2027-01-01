@@ -3338,9 +3338,9 @@
   const satchelBar = right => { const b = L.satchelOf(S), p = L.forgeOf(S).p; return '<div class="fgrow satchel r-' + b.rar + '"><span class="fgart">' + satchelArt(b.id) + '</span><span class="fgtx"><b>' + b.name + '</b><small>' + partNum(Math.floor(p)) + ' of ' + partNum(b.cap) + ' parts</small><i class="fgbar"><i style="width:' + Math.min(100, p / b.cap * 100) + '%"></i></i></span><span class="fgrt">' + right + '</span></div>'; };
   const recipeWho = rc => rc.cls ? L.CLASSES[rc.cls].name + ' ' + L.SLOT_NAME[rc.slot].toLowerCase() : L.SLOT_NAME[rc.slot] + (rc.slot === 'head' ? ', any class' : '');
   const recipeSrc = rc => rc.g ? 'Only from the guardian on floor ' + rc.g : rc.rar === 'epic' ? 'Guardians' : rc.rar === 'rare' ? 'Chests, elites and guardians' : 'Sold here';
-  let fgRar = { common: 1, fine: 1 }, fgAll = false, fgCls = '';
+  let fgRar = { common: 1, fine: 1 }, fgHs = false, fgAll = false, fgCls = '';
   function forgeHtml() {
-    const f = L.forgeOf(S), rars = Object.keys(fgRar).filter(k => fgRar[k]), l = L.breakList(S, rars), room = L.partsRoom(S), sum = l.reduce((a, it) => a + L.partsOf(S, it), 0), sale = L.recipeShop(S, Date.now());
+    const f = L.forgeOf(S), rars = Object.keys(fgRar).filter(k => fgRar[k]), l = L.breakList(S, rars, fgHs), room = L.partsRoom(S), sum = l.reduce((a, it) => a + L.partsOf(S, it), 0), sale = L.recipeShop(S, Date.now());
     // Kyvia, Discord 25 Dec 2026: many recipes were a long list. Pick a class; what you can forge now comes first.
     const known = L.RECIPES.filter(x => f.k[x.id]).sort((a, b) => !!L.forgeWhy(S, a.id) - !!L.forgeWhy(S, b.id) || L.FORGE_COST[a.rar] - L.FORGE_COST[b.rar]), kc = L.HERO_CLASSES.filter(c => known.some(x => x.cls === c)), pick = kc.includes(fgCls) ? fgCls : '', show = known.filter(x => !pick || !x.cls || x.cls === pick), left = L.RECIPES.filter(x => !f.k[x.id] && !sale.includes(x));
     const cls = new Set(S.party.filter(Boolean).map(id => L.memberById(id).cls)); left.sort((a, b) => cls.has(b.cls) - cls.has(a.cls));
@@ -3350,7 +3350,7 @@
       return '<div class="ltitle">Pet gear <em>any pet can wear it</em></div>' + l.map(([rc, w]) => fgRow(rc.r, pgArt({ s: rc.s, fg: 1 }), rc.name, '<em>' + rarName(rc.r) + '</em> ' + rc.s + '<span class="fgpw">' + L.pgText({ s: rc.s, r: rc.r, fg: 1, up: 0 }) + '</span>', '<b>' + partNum(L.PG_PARTS[rc.r]) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.PG_FDUST[rc.r]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'lv' ? '<small>Needs a pet at pet level ' + L.pgRar(rc.r).lv + '</small>' : '<button class="btn small" data-fgpet="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready')).join('') +
         '<p class="ewhint">Longroad set, 2 pieces: ' + L.pgSetText('', true)[0] + '. 3 pieces: ' + L.pgSetText('', true)[1] + '.</p>'; };
     return satchelBar('<button class="btn ghost small" data-fg="satchels">Satchels</button>') +
-      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="--ic:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
+      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="--ic:var(--rc)">' + rarName(k) + '</b></button>').join('') + '<button class="ewchip' + (fgHs ? ' sel' : '') + '" data-fg="hs" aria-pressed="' + fgHs + '"><b>With hero stats</b></button></div>' +
       '<button class="btn small" data-fg="break"' + (l.length && room > 0 ? '' : ' disabled') + '>' + (room <= 0 ? 'Satchel is full' : l.length ? 'Break down ' + l.length + ' for ' + partNum(Math.min(sum, room)) + ' parts' : 'No spare gear') + '</button></div>' +
       '<p class="ewhint">Common to Epic gear gives parts, guardian drops included. Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. New finds give far more than gear from before the Forge opened.</p>' +
       '<div class="ltitle">Recipes you know</div>' + (known.length > 5 && kc.length > 1 ? '<div class="fgchips fgcls" role="group" aria-label="Show recipes for">' + [['', 'All']].concat(kc.map(c => [c, L.CLASSES[c].name])).map(([c, n]) => '<button class="ewchip' + (pick === c ? ' sel' : '') + '" data-fgcls="' + c + '" aria-pressed="' + (pick === c) + '"><b>' + n + '</b></button>').join('') + '</div>' : '') + (known.length ? show.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
@@ -3363,10 +3363,11 @@
   function forgeClick(d) {
     if (d.fgcls != null) { fgCls = d.fgcls; return paintEnchPanel(true); }
     if (d.fgrar) { fgRar[d.fgrar] = !fgRar[d.fgrar]; AW.done = null; return paintEnchPanel(true); }
+    if (d.fg === 'hs') { fgHs = !fgHs; AW.done = null; return paintEnchPanel(true); }
     if (d.fg === 'all') { fgAll = !fgAll; return paintEnchPanel(true); }
     if (d.fg === 'satchels') return openSatchels();
     const after = done => { AW.done = done; save(); updateGear(true); updateSeats(true); sfx.relic(); shopBurst(); paintEnchPanel(true); };
-    if (d.fg === 'break') { const r = L.breakMany(S, Object.keys(fgRar).filter(k => fgRar[k])); if (!r.n) return; craftLog('hammer', 'Broken down at the Forge', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' of gear.', [partNum(r.got) + ' parts'], []); return after('Broke down ' + r.n + (r.n === 1 ? ' piece' : ' pieces') + ' for ' + partNum(r.got) + ' parts.'); }
+    if (d.fg === 'break') { const r = L.breakMany(S, Object.keys(fgRar).filter(k => fgRar[k]), undefined, fgHs); if (!r.n) return; craftLog('hammer', 'Broken down at the Forge', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' of gear.', [partNum(r.got) + ' parts'], []); return after('Broke down ' + r.n + (r.n === 1 ? ' piece' : ' pieces') + ' for ' + partNum(r.got) + ' parts.'); }
     if (d.fgpet) { const g = L.forgePetGear(S, d.fgpet); if (!g) return; const by = L.pgWearer(S, g.id); craftLog('hammer', 'Forged at the Armorer', L.pgName(g) + ' was forged.', [L.pgName(g), L.pgText(g)], [partNum(L.PG_PARTS[g.r]) + ' parts', partNum(L.PG_FDUST[g.r]) + ' Dust'], 'feat'); return after(esc(L.pgName(g)) + (by ? ' is on ' + esc(by.name) + '.' : ' is at the Hatchery.')); }
     if (d.fgmake) { const it = L.forgeItem(S, d.fgmake); if (!it) return; craftLog('hammer', 'Forged at the Armorer', L.gearName(it) + ' was forged.', [L.gearName(it), L.recipeOf(it).fx], [partNum(L.FORGE_COST[it.rar]) + ' parts', partNum(L.FORGE_DUST[it.rar]) + ' Dust'], 'feat'); after(esc(L.gearName(it)) + ' is in your pack, locked so nothing scraps it.'); return itemModal(it.uid); }
     if (d.fgbuy) { const c = L.recipePrice(S, d.fgbuy); if (!L.buyRecipe(S, d.fgbuy, Date.now())) return; const rc = L.RECIPE_BY[d.fgbuy]; craftLog('book', 'Recipe bought', rc.name, [rc.name], [craftCost(c, 'gold')]); return after('You learned ' + esc(rc.name) + '.'); }
@@ -3452,6 +3453,7 @@
         '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
+        '<label class="chk"><input type="checkbox" data-ewopt="hs"' + (scrapOpts.hs ? ' checked' : '') + '><span><b>Include gear with a hero stat</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece becomes' : 'pieces become') + ' <b>' + fmt(g) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
         '<button class="btn danger" data-awgo="smelt"' + (list.length ? '' : ' disabled') + '>Melt ' + list.length + '</button></div>';
     }
@@ -3566,6 +3568,7 @@
         '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
+        '<label class="chk"><input type="checkbox" data-ewopt="hs"' + (scrapOpts.hs ? ' checked' : '') + '><span><b>Include gear with a hero stat</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' become <b>' + fmt(dd) + ' Dust</b> and <b>' + fmt(gold) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
         '<button class="btn danger" data-ewgo="scrap"' + (list.length ? '' : ' disabled') + '>Scrap ' + list.length + '</button></div>';
       return '<div class="ephead"><b>' + title + '</b>' + dust + '</div>' + tabs + done + body;
@@ -4145,7 +4148,7 @@
 
 
   // ---------- mass scrap ----------
-  const scrapOpts = { common: true, fine: true, rare: false, epic: false, set: false, keepBest: true, keepUp: true };
+  const scrapOpts = { common: true, fine: true, rare: false, epic: false, set: false, keepBest: true, keepUp: true, hs: false };
   // scrap ticks are a per-device choice, kept across reloads and the Normal/Hardcore swap
   try { const o = JSON.parse(localStorage.getItem('lh_scrap') || 'null'); if (o) for (const k in o) if (typeof o[k] === 'boolean' && /^[a-zA-Z]{1,12}$/.test(k)) scrapOpts[k] = o[k]; } catch (e) {}
   const keepScrap = () => { try { localStorage.setItem('lh_scrap', JSON.stringify(scrapOpts)); } catch (e) {} };
@@ -4157,8 +4160,9 @@
       for (const it of S.bag) { const k = it.cls + it.slot; if (!top[k] || L.gearPct(it) > L.gearPct(top[k])) top[k] = it; }
       Object.values(top).forEach(it => best.add(it.uid));
     }
-    return S.bag.filter(it => o[it.rar] && !it.lk && !it.hs && !L.wearer(S, it.uid) && !best.has(it.uid) && !(o.keepUp && it.up > 0));
+    return S.bag.filter(it => o[it.rar] && !it.lk && L.hsBulk(S, it, o.hs) && !L.wearer(S, it.uid) && !best.has(it.uid) && !(o.keepUp && it.up > 0));
   }
+  const hsSpares = () => S.bag.filter(it => it.hs && !it.lk && !L.wearer(S, it.uid) && L.hsBulk(S, it, true)).length;
   const scrapList = () => bulkList(scrapOpts);
   const shopScrap = () => scrapList().filter(it => sfPass(it, true));
   const shopMass = () => L.massMergePlan(S, mmCap).filter(p => sfPass(p.a));
@@ -4172,6 +4176,7 @@
         '<div class="scrapgrid">' + L.RARITY.filter(r => !pt || L.FORGE_PARTS[r.id]).map(r => chk(r.id, '<span class="r-' + r.id + '" style="--ic:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !L.wearer(S, x.uid)).length + ' unworn')).join('') + '</div>' +
         chk('keepBest', 'Keep the best of each kind', 'Saves your strongest spare piece for every class and slot.') +
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
+        chk('hs', 'Include gear with a hero stat', hsSpares() + ' spare in your pack. Any saved in a loadout stay.') +
         '<p class="scrapsum">' + (pt ? (room <= 0 ? 'Your satchel is full. Forge something, or wear a bigger one.' : list.length ? 'Breaks down <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for up to <b>' + partNum(Math.min(psum, room)) + ' parts</b>. You have room for ' + partNum(Math.floor(room)) + '. Gear found before the Forge opened gives very little.' : 'Nothing here gives parts. Tick more rarities above.') : list.length ? 'Scraps <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> and <b>' + fmt(list.reduce((a, it) => a + L.dustValue(it), 0)) + ' Dust</b>.' : 'Nothing matches. Tick more rarities above.') + '</p>' +
         '<div class="row"><button class="btn danger" id="s-go"' + (list.length && !(pt && room <= 0) ? '' : ' disabled') + '>' + (pt ? 'Break down ' : 'Scrap ') + list.length + '</button><button class="btn ghost" id="s-x">Cancel</button></div>', md => {
           md.querySelectorAll('[data-opt]').forEach(c => c.onchange = () => { scrapOpts[c.dataset.opt] = c.checked; keepScrap(); draw(); });
@@ -4239,6 +4244,7 @@
         '<label class="asmaster"><span class="sw' + (a.on ? ' on' : '') + '"><i></i></span><input type="checkbox" id="as-on"' + (a.on ? ' checked' : '') + '><b>Auto-scrap is ' + (a.on ? 'on' : 'off') + '</b></label>' +
         '<div class="asgrid' + (a.on ? '' : ' off') + '">' + rows + '</div>' +
         '<label class="chk"><input type="checkbox" id="as-up"' + (a.up ? ' checked' : '') + '><span><b>Scrap upgrades too</b><small>Off by default, so a drop that beats what a companion wears is always kept.</small></span></label>' +
+        '<label class="chk"><input type="checkbox" id="as-hs"' + (a.hs ? ' checked' : '') + '><span><b>Include gear with a hero stat</b><small>Rings and trinkets like +4 Luck are kept unless you tick this.</small></span></label>' +
         '<label class="chk"><input type="checkbox" id="as-pt"' + (a.pt ? ' checked' : '') + '><span><b>Break down for forge parts</b><small>Common to Epic drops become parts instead of gold and Dust until your satchel is full.</small></span></label>' +
         (() => { const l = a.on ? L.autoScrapPack(S) : [], g = l.reduce((t, it) => t + L.salvageValue(it), 0), d = l.reduce((t, it) => t + L.dustValue(it), 0);
           return '<div class="aspack' + (l.length ? ' on' : '') + '"><div><b>' + (l.length ? l.length + (l.length === 1 ? ' piece' : ' pieces') + ' already in your pack match' + (l.length === 1 ? 'es' : '') : 'Nothing in your pack matches') + '</b><small>' + (l.length ? 'Auto-scrap only catches new drops. Scrap these now for ' + fmt(g) + ' gold and ' + fmt(d) + ' Dust.' : a.on ? 'Your pack is already clear of these rarities.' : 'Turn auto-scrap on to clear matching pieces you already carry.') + '</small></div>' +
@@ -4252,6 +4258,7 @@
           };
           md.querySelector('#as-on').onchange = e => { a.on = e.target.checked; save(); paintPackCap(); draw(); };
           md.querySelector('#as-pt').onchange = e => { a.pt = e.target.checked; save(); };
+          md.querySelector('#as-hs').onchange = e => { a.hs = e.target.checked; save(); draw(); };
           md.querySelector('#as-up').onchange = e => { a.up = e.target.checked; save(); };
           md.querySelectorAll('[data-r]').forEach(c => c.onchange = () => {
             a.r = L.RARITY.map(r => r.id).filter(id => id === c.dataset.r ? c.checked : a.r.includes(id));
@@ -9920,7 +9927,7 @@
         'Spend points under Skills, Stats. A reset costs 50 Sigils.',
         'Some Rare and Epic <b>rings and trinkets</b> add to a stat while your hero wears them: +' + L.HS_PTS.rare + ' on Rare, +' + L.HS_PTS.epic + ' on Epic, up to +' + L.HS_CAP + ' a stat, even past ' + L.STAT_MAX + '. On a companion the stat does nothing.',
         'A stat from gear counts from the next foe after you put it on. It does not change merge risk or wages.',
-        'Equip best goes by damage and health, so lock a piece you wear for its stat. Mass scrap, auto-scrap and mass merge leave these pieces alone.']],
+        'Equip best goes by damage and health, so lock a piece you wear for its stat. Mass scrap, auto-scrap and the Forge leave these pieces alone unless you tick them, and mass merge always does.']],
       ['Skill Web and Kindling', 'i:flare', 'Rekindling earns Kindling, spent on the Skill Web.', [
         'Open it under Skills, Skill tree. One web for every class. Your hero starts on its class’s spot and learns any node next to one it holds. Tap a far node and Learn path buys the cheapest way there.',
         'Each class’s ground has three branches that fork into two paths: small skills, notables, abilities (keys 6 to 9) and keystones. Keystones are big trade-offs and need an Ascended hero.',
