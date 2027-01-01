@@ -1,4 +1,4 @@
-/* lh-build 202701010643 */
+/* lh-build 202701010713 */
 /* Lanternhold: the Town tab's map of the Hold, an inked town plan seen from above (v209, John picked "the inked map"
    1 Jan 2027). Every building is a small 3D model (footprint, walls, roof) turned into ink lines, so a new place needs a
    position in AT (computer and phone) and a drawing in M, nothing else.
