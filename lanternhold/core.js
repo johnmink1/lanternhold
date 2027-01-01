@@ -3705,7 +3705,7 @@
   function statVal(s, key) {
     const c = heroCls(s), pri = STAT_CLASS[c] || [];
     let t = 0;
-    for (const st of STATS) { const v = st.fx[key], n = (s.attr || {})[st.id]; if (v && n) t += v * n * (pri.includes(st.id) ? STAT_AFFINITY : 1); }
+    for (const st of STATS) { const v = st.fx[key], n = v ? ((s.attr || {})[st.id] || 0) + gearPtsOn(s, st.id) : 0; if (v && n) t += v * n * (pri.includes(st.id) ? STAT_AFFINITY : 1); }
     return t;
   }
   // Bestiary mastery (John, 24 Nov 2026): every BEAST_STEP kills of one kind of creature gives +1% damage and +1% hero
@@ -4083,6 +4083,7 @@
     else if (it.slot === 'trinket') it.slot = 'neck';
     if (it.wb != null && it.rar === 'legend') it.rar = 'mythic'; // v125: world boss gear is Mythic, above Legendary
     if (!it.ty || !ITYPES[it.ty]) it.ty = tyOf(Object.assign({}, it, { ty: null }));
+    if (it.hs && !hsFits(it)) delete it.hs;
     if (typeof it.en !== 'string') { if (it.uid) rollEnch(it, seeded(it.uid)); else it.en = ''; }
     else if (enchList(it).length > sockets(it) || !/^([a-m][0-9])*$/.test(it.en)) it.en = enchStr(enchList(it).slice(0, sockets(it)));
     return it;
@@ -4268,9 +4269,28 @@
     const it = { uid: Date.now().toString(36) + (uidSeq++), cls, slot, rar, ilvl: npIlvl(s, f), up: 0, t: npT(s) };
     if (slot === 'main') { const l = TY_MAIN[cls] || ['sword']; it.ty = r() < 0.5 ? l[0] : l[Math.floor(r() * l.length)]; }
     if (r() < (AFFIX_CHANCE[rar] || 0)) it.aff = { j: JOB_KEYS[Math.floor(r() * JOB_KEYS.length)], v: Math.round((0.1 + r() * 0.2) * (rar === 'epic' ? 1.5 : 1) * 100) / 100 };
-    return rollEnch(it, r);
+    return rollEnch(rollHs(it, r), r);
   }
   const JOB_KEYS = Object.keys(JOB_SETS);
+  // Hero stats on rings and trinkets (John, 1 Jan 2027: "if the hero is wearing that item then it gets + to that stat").
+  // it.hs = a STATS id on found Rare and Epic pieces. The points follow from the rarity, so nothing on the item can claim more.
+  const HS_PTS = { rare: 2, epic: 4 }, HS_CAP = 20, HS_CHANCE = 1 / 3, HS_ROLL = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'lck', 'lck'];
+  const hsFits = it => !!HS_PTS[it.rar] && (it.slot === 'ring' || it.slot === 'neck') && HS_ROLL.includes(it.hs) && !it.pw && !it.cu && !it.set && !it.jset && !it.gob && it.wb == null && it.rset == null && !it.aset;
+  const hsPts = it => it && it.hs && hsFits(it) ? HS_PTS[it.rar] : 0;
+  function rollHs(it, r) { delete it.hs; if (HS_PTS[it.rar] && (it.slot === 'ring' || it.slot === 'neck') && r() < HS_CHANCE) it.hs = HS_ROLL[Math.floor(r() * HS_ROLL.length)]; return it; }
+  // What the hero wears now: { stat: points }, at most HS_CAP a stat. Only your own hero has stats.
+  let hsMemo = { s: null, k: null, t: 0, v: {} };
+  function hsWorn(s) {
+    const g = s.gear && s.gear.you; if (!g || !s.bag) return {};
+    const now = Date.now(), k = Object.values(g).join(); if (hsMemo.s === s && hsMemo.k === k && now - hsMemo.t < 500) return hsMemo.v;
+    const v = {}; for (const p in g) { const it = itemOf(s, g[p]), n = hsPts(it); if (n) v[it.hs] = Math.min(HS_CAP, (v[it.hs] || 0) + n); }
+    hsMemo = { s, k, t: now, v }; return v;
+  }
+  const gearPts = (s, id) => hsWorn(s)[id] || 0;
+  // A Campfire Draught keeps a nearly dead guardian waiting while gear changes, so a piece only counts from the next foe:
+  // tick() notes what was worn when each foe appeared (foe.hs), and until it falls the lower of then and now counts.
+  const hsMark = s => { if (s.foe && !s.foe.hs) s.foe.hs = Object.assign({}, hsWorn(s)); };
+  const gearPtsOn = (s, id) => { const n = gearPts(s, id); return n && s.foe && s.foe.hs ? Math.min(n, s.foe.hs[id] || 0) : n; };
   function rollRegionSet(s, f, r) {
     const i = regionSetAt(f); if (i < 0) return null;
     const classes = Array.from(new Set(s.party.filter(Boolean).map(id => memberById(id).cls)));
@@ -4442,7 +4462,7 @@
   }
   function autoScrapBase(s, it) {
     const a = s.autoScrap;
-    return !!(a && a.r && a.r.includes(it.rar) && !it.wr && !it.set && !it.jset && it.rset == null && it.rar !== 'set' && it.rar !== 'goblin');
+    return !!(a && a.r && a.r.includes(it.rar) && !it.wr && !it.hs && !it.set && !it.jset && it.rset == null && it.rar !== 'set' && it.rar !== 'goblin');
   }
   // Pack items the current auto-scrap rules would take: unworn, unlocked, and not in any party member's best kit.
   function autoScrapPack(s) {
@@ -4661,7 +4681,7 @@
   // item level and the better camp-job affix. Every merge can fail and destroy BOTH pieces. The risk climbs with the
   // level you are merging up to; your hero's Luck and Intelligence points shave it down (by up to half).
   const mergeKey = it => [it.cls, it.slot, tyOf(it), it.rar, it.set || '', it.jset || '', it.rset != null ? it.rset : '', it.aset || '', it.pw || ''].join('|');
-  const mergeable = (a, b) => !!a && !!b && a !== b && a.wb == null && b.wb == null && mergeKey(a) === mergeKey(b) && (!a.wr || !b.wr || a.wr === b.wr) && Math.max(a.up, b.up) < UP_MAX;
+  const mergeable = (a, b) => !!a && !!b && a !== b && a.wb == null && b.wb == null && mergeKey(a) === mergeKey(b) && (!a.wr || !b.wr || a.wr === b.wr) && (!a.hs || !b.hs || a.hs === b.hs) && Math.max(a.up, b.up) < UP_MAX;
   function mergeRisk(s, a, b) {
     const to = Math.max(a.up, b.up) + 1, base = Math.min(0.9, 0.08 + 0.06 * (to - 1));
     const at = s.attr || {}, cut = Math.min(0.5, (at.lck || 0) * 0.006 + (at.int || 0) * 0.004);
@@ -4682,6 +4702,7 @@
     if (b.aff && (!a.aff || b.aff.v > a.aff.v)) a.aff = b.aff;
     a.en = enchStr(enchList(a).concat(enchList(b)).sort((x, y) => y.t - x.t).slice(0, sockets(a)));
     if (b.wr && !a.wr) a.wr = b.wr; // a ward carries over
+    if (b.hs && !a.hs) a.hs = b.hs; // and so does a hero stat
     drop(b); enchDirty();
     return { ok: true, risk: m.risk, item: a, xp };
   }
@@ -4689,7 +4710,7 @@
   // Only merges whose result is at most `cap` are planned. Each pair carries its own risk of losing both.
   function massMergePlan(s, cap) {
     const g = {};
-    for (const it of s.bag) if (!it.lk && !it.wr && !wornAt(s, it.uid) && it.up < UP_MAX) (g[mergeKey(it)] = g[mergeKey(it)] || []).push(it);
+    for (const it of s.bag) if (!it.lk && !it.wr && !it.hs && !wornAt(s, it.uid) && it.up < UP_MAX) (g[mergeKey(it)] = g[mergeKey(it)] || []).push(it);
     const out = [];
     for (const k in g) {
       const l = g[k].sort((a, b) => b.up - a.up || b.ilvl - a.ilvl);
@@ -6745,7 +6766,7 @@
     return null;
   }
   function tick(s, dt, now, rng, events) {
-    s.stats.playTime += dt; s.clock = now;
+    s.stats.playTime += dt; s.clock = now; hsMark(s);
     if (s.daily && !s.daily.e && Array.isArray(s.daily.q)) questEmbers(s);
     if (s.shuf && (now >= s.shuf.until || !s.foe || !s.foe.shOn)) shufRestore(s, events); // the line snaps back
     nxTick(s, dt, now, events);
@@ -7438,7 +7459,7 @@
     if (rar === 'set') return rollGear(s, Math.max(15, f), { set: true }, r);
     const it = rollGear(s, f, null, r); it.rar = rar; delete it.aff;
     if (r() < (AFFIX_CHANCE[rar] || 0)) it.aff = { j: JOB_KEYS[Math.floor(r() * JOB_KEYS.length)], v: Math.round((0.1 + r() * 0.2) * (rar === 'epic' ? 1.5 : 1) * 100) / 100 };
-    return rollEnch(it, r);
+    return rollEnch(rollHs(it, r), r);
   }
   // Opens one crate: gear always, a Curio sometimes (one you don't own yet; caskets guarantee one every CURIO_PITY).
   function openCrate(s, id, rng) {
@@ -7670,7 +7691,7 @@
   // Spare pieces of the ticked rarities, best parts first, leaving out anything a party member would rather wear.
   function breakList(s, rars) {
     const keep = new Set(); for (const id of s.party) if (id && !isGuest(s, id)) { const k = bestKit(s, id); for (const p in k) keep.add(k[p].uid); }
-    return s.bag.filter(it => rars.includes(it.rar) && !it.up && canBreak(s, it) && !keep.has(it.uid)).sort((a, b) => partsOf(s, b) - partsOf(s, a));
+    return s.bag.filter(it => rars.includes(it.rar) && !it.up && !it.hs && canBreak(s, it) && !keep.has(it.uid)).sort((a, b) => partsOf(s, b) - partsOf(s, a));
   }
   // Breaks down until the satchel is full; what is left stays in the pack.
   const breakMany = (s, rars, rng) => breakEach(s, breakList(s, rars), rng);
@@ -8461,7 +8482,7 @@
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,
     reqLevel, wearLv, canWear, JOBS, jobValue, jobFree, campBonus, jobOf, assignJob, jobText,
     CAMP_FLOOR, atCamp, atMainCamp, regionTop, campLeft, SHOP, shopPrice, buyShop, useDraught, useOil, TONICS, TONIC_CAP, ITEM_SIGILS, TRAIT_FX, CAMP_TRAITS, traitsOf, traitState, traitVal, traitText, campTrait, tonicById, tonicLeft, tonicVal, drinkTonic,
-    STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
+    HS_PTS, HS_CAP, HS_CHANCE, hsPts, hsWorn, gearPts, gearPtsOn, STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
     VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, VOLLEY_SEC, VOLLEY_MARK, SWELL, SWELL_HEAL, SONGS, HIRE_CLASSES, TRAIN_K, songOf, singing, singerOf, HIRE_SONG, songK, songVal, songNow, swellK, setSong, songText, markK, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
     FEAT_PER, DEEP, DEEP_BY_CLS, DEEP_TREES, DEEP_COST, SKILL_FULL, WEB, WEB_LIST, WEB_EDGES, WEB_ADJ, WEB_OUT, WEB_START, WEB_ANG, webOwned, webPath, webPathCost, learnPath, webMigrate, legacySkill, SPEC_SLOTS, specSlots, specsLearned, toggleSpec, skTotals,
