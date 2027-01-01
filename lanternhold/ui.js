@@ -1,4 +1,4 @@
-/* lh-build 202701010710 */
+/* lh-build 202701010729 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -9197,7 +9197,7 @@
   }
   function petRowHtml(pt) {
     const look = petIsLook(pt), st = L.petStage(pt), [sp, hue] = petSpr(pt.k), nx = L.petLvNext(pt), open = HX.open === pt.id, g = L.petGrowPct(pt);
-    return '<div class="petrow r-' + pt.r + (open ? ' open' : '') + '"><div class="prtop"><button type="button" class="prmain" data-petopen="' + pt.id + '" aria-expanded="' + open + '"><img src="' + petImg(sp, hue) + '" alt=""><span class="prtx"><b>' + petFull(pt) + (petNeeded(pt) ? ' <em title="Still to grow for your Pet Log">Pet Log</em>' : '') + '</b><small>' + (look ? petLookN(w.k) + ' · Looks only' : petRarN(pt.r) + ' · Pet level ' + L.petLv(pt)) + '</small>' +
+    return '<div class="petrow r-' + pt.r + (open ? ' open' : '') + '"><div class="prtop"><button type="button" class="prmain" data-petopen="' + pt.id + '" aria-expanded="' + open + '"><img src="' + petImg(sp, hue) + '" alt=""><span class="prtx"><b>' + petFull(pt) + (petNeeded(pt) ? ' <em title="Still to grow for your Pet Log">Pet Log</em>' : '') + '</b><small>' + (look ? petLookN(pt.k) + ' · Looks only' : petRarN(pt.r) + ' · Pet level ' + L.petLv(pt)) + '</small>' +
       (look ? '' : '<span class="prbar"><span class="qbar"><i style="width:' + (nx ? nx.f * 100 : 100).toFixed(1) + '%"></i></span>' + (g < 1 ? '<small title="Fighting time until it is Grown">' + (h => h > 1 ? Math.ceil(h) + 'h' : Math.max(1, Math.ceil(h * 60)) + 'm')(L.PET_RAR[L.petRarI(pt.r)].grow * (1 - g)) + ' left</small>' : '') + L.PG_SLOTS.map(x => { const w = L.pgWorn(S, pt, x.id); return '<i class="pip' + (w ? ' r-' + w.r : '') + '" title="' + (w ? esc(L.pgName(w)) : x.n + ': empty') + '"></i>'; }).join('') + '</span>') + '</span></button>' +
       '<button class="btn small ghost" data-petwalk="' + pt.id + '" aria-label="Walk with ' + esc(pt.name) + '">Walk</button></div>' + (open ? petBody(pt) : '') + '</div>';
   }
