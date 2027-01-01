@@ -1,4 +1,4 @@
-/* lh-build 202701010833 */
+/* lh-build 202701010842 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -10589,7 +10589,7 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 212, date: 'February 2027', title: 'Season 2: The Expansion', items: [
+    { v: 213, date: 'February 2027', title: 'Season 2: The Expansion', items: [
       'Season 2 runs from February 1 to April 25. Nothing is wiped, and the season boards start from zero.',
       'New: Rising Water. Three flooded rooms a day, ten waves each. Climb out with what you have, or go on before the water wins.',
       'Playing idle? Choose a wave and your party climbs out by itself.',

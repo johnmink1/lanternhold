@@ -1,4 +1,4 @@
-# Lanternhold v212: Season 2 rewards (John, 1 Jan 2027: "Build the full plan"). Run AFTER v211/all.sh, by January 28, 2027.
+# Lanternhold v213: Season 2 rewards (John, 1 Jan 2027: "Build the full plan"). Run AFTER v211/all.sh, by January 28, 2027.
 # Paste into AWS CloudShell. Changes one function (lanternhold-season), lets it read one hero at a time, and adds the route
 # POST /season/claim. Nothing is given to anyone by this script. Code comes from GitHub at commit 2c4737ba0b1dadfbb04cb26c9e012802b1bf6ac3, checked by md5.
 # The live code must be the version this script expects BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.

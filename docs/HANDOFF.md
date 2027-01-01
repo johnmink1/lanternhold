@@ -6,7 +6,7 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## v212 (not shipped yet): Season 2, "The Expansion", Feb 1 to Apr 25, 2027 (John picked "Build the full plan", 1 Jan 2027)
+## v213 (not shipped yet): Season 2, "The Expansion", Feb 1 to Apr 25, 2027 (John picked "Build the full plan", 1 Jan 2027)
 
 Plan: https://claude.ai/artifact/QdLsiwirfDXcos1fYgXhHU . PR #283, built on v211 (live). Must be live by Jan 31. Looks, room pay and dials were proposed by Claude.
 
