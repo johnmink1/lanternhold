@@ -1,5 +1,5 @@
-"""Builds infra/deploy/v211/server.sh and the bundles it deploys (infra/deploy/v211/dist/*.js).
-Usage: COMMIT=<sha of the commit holding dist/> ESBUILD='npx --yes esbuild' python3 infra/deploy/v211/build.py
+"""Builds infra/deploy/season1/server.sh and the bundles it deploys (infra/deploy/season1/dist/*.js).
+Usage: COMMIT=<sha of the commit holding dist/> ESBUILD='npx --yes esbuild' python3 infra/deploy/season1/build.py
 Run once to make dist/, commit it, then run again with COMMIT set to that commit and commit the script."""
 import hashlib, json, os, subprocess, shlex
 here = os.path.dirname(os.path.abspath(__file__)); infra = os.path.join(here, '..', '..')
@@ -22,7 +22,7 @@ for fn, (src, live) in FN.items():
 sx, sv = json.loads(subprocess.check_output(['node', '-e', 'const s=require("./seasons");process.stdout.write(JSON.stringify(s.stamp(s.S1_END)))'], cwd=os.path.join(infra, 'lambda')))
 probe = json.dumps({'TableName': 'lanternhold-heroes', 'Key': {'pid': {'S': 'season-check'}}, 'UpdateExpression': 'SET hf=:h, c0=if_not_exists(c0,:c)' + sx,
   'ConditionExpression': 'attribute_exists(#n) AND attribute_not_exists(ban)', 'ExpressionAttributeNames': {'#n': 'name'}, 'ExpressionAttributeValues': dict({':h': {'S': '{}'}, ':c': {'N': '1'}}, **sv)})
-raw = 'https://raw.githubusercontent.com/johnmink1/lanternhold/' + commit + '/infra/deploy/v211/dist/'
+raw = 'https://raw.githubusercontent.com/johnmink1/lanternhold/' + commit + '/infra/deploy/season1/dist/'
 out = ['''# Lanternhold v211: the end of Season 1 (John, 1 Jan 2027: "Build the full plan"). Run by January 20, 2027.
 # Paste into AWS CloudShell. Locks the season boards at the end of Jan 24 Eastern, starts Season 2 counting on Feb 1, and adds the
 # winners list to the Admin tab. Nothing is given to anyone by this script. Also does everything v209/server.sh does.
@@ -32,7 +32,7 @@ out = ['''# Lanternhold v211: the end of Season 1 (John, 1 Jan 2027: "Build the 
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1 AWS_PAGER=""
 API=nyu3u8gc73; B=https://$API.execute-api.us-east-1.amazonaws.com; SE=lanternhold-season; ROLE=lanternhold-season-role
-TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv211 && cd ~/lhv211
+TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhseason1 && cd ~/lhseason1
 ACC=$(aws sts get-caller-identity --query Account --output text)
 RAW=''' + raw + '''
 echo "1/4 fetching the new code"''']

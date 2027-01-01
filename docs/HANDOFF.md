@@ -14,7 +14,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - born2game-bot has no Season 2 yet (week stops at 12, season number fixed at 1), so live territories stay on Season 1's final map until it is set up (Feb 1 to Apr 25, 2027).
 - Test: `tests/ui/seasonend.ui.js`.
 
-### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). NEEDS `infra/deploy/v211/server.sh` RUN BY JAN 20
+### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). NEEDS `infra/deploy/season1/server.sh` RUN BY JAN 20
 
 - No wipe, ever: heroes carry on, only the race restarts. Codex > Leaderboard > Season shows it. Dates and rules live in `infra/lambda/seasons.js`.
 - Season 1 locks at 05:00 UTC on Jan 25. No scheduled job: the first save after that copies the hero's last earlier record (`hf`) to `s1` on the public hero row. That is why the server must be live before then.
@@ -22,7 +22,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Looks only: 1st gets title `t.first1` and frame `f.first1`, top 3 and best of class the frame, everyone past floor 10 the emblem `e.first1`.
 - John gives them: Admin tab > Season 1 winners, from Jan 25. It shows Watch list reasons; "Leave out" moves the next hero up. Giving them freezes the final boards (world boss table, `w` = season). It can only be done once.
 - Season 2 counts from 05:00 UTC on Feb 1, gains only (`s2` on the hero row): new floors, guardians, Embers, and world boss points by weekend finish. It ends with Sunday Apr 25 Eastern (John confirmed Feb 1 to Apr 25 for the store too, 1 Jan 2027). Its rewards and reward track are not built.
-- v211/server.sh also does everything in v209/server.sh, and replaces it. Any later change to save.js must accept the md5 of `infra/deploy/v211/dist/lanternhold-save.js`.
+- season1/server.sh also does everything in v209/server.sh, and replaces it. Any later change to save.js must accept the md5 of `infra/deploy/season1/dist/lanternhold-save.js`.
 - Tests: `infra/test/season.test.js`, `tests/ui/seasonboards.ui.js`.
 
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
