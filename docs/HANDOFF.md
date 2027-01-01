@@ -23,6 +23,11 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
 - The Guide's "Rarity and sets" topic says so and reads the floors from `RECIPES`. The topic is now called "Alliance sets".
 
+## Hotfix 1 Jan 2027 UTC: Luck's bonuses were cut off on the Stats page (John)
+
+- Each stat box held its bonuses on one line and cut the rest, so Luck hid its last ones on a computer. The text now wraps, and the hover lists every bonus. The other six stats already fit.
+- `tests/ui/statbox.ui.js` checks all seven on computer and phone.
+
 ## Hotfix 1 Jan 2027 UTC: the Hold works building on the map opened the Guild (Kyvia, Discord)
 
 - Once the Map Room was built, an extra button over the Hold works building led to Expeditions, a leftover from the old street. It is gone: building and name both open Hold works. Expeditions are in the Guild.
