@@ -6,7 +6,7 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## v211 (not shipped yet): the bundle, and its ONE AWS paste
+## v211 (shipped 1 Jan 2027): the bundle, and its ONE AWS paste
 
 - In it: #269 season end, #270 stat gear mass scrap, #271 install and alerts, #272 loadout names, #273 share card, #274 Siege, #277 welcome back, #278 Daily Delve, #275 the open Market, #281 Discord version fixes and the Terms page. Each has its own section below.
 - **AWS**: `infra/deploy/v211/all.sh`, run by John in CloudShell before the game ships and by January 14, 2027 (it also brings save, hof and heroes up to v209, which Marlow's Cup needs on the 15th). It runs the season1, delve, alerts and openmarket scripts, so don't run those or `siege.sh` apart. John ran the delve part on 1 Jan 2027. Changed any of the four? Run its build.py, push, then `COMMIT=<pushed commit> python3 infra/deploy/v211/build_all.py`. Keep branch `claude/project-thread-asvai4`: the paste downloads from it.
@@ -15,7 +15,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Added while bundling: the Siege has its own phone alert (and replaces the world boss alert that weekend, they start together); the Siege and the Delve are on the welcome back page (`AWAY_ORDER`: a new `todoRows` key shows there only if it is in that list); the strips above the town map are tighter on phones.
 - Test: `tests/ui/together.ui.js`, the busiest day there could be, on computer and phone.
 
-## Next release (not shipped yet): the end of Season 1, dates and wording (John, 1 Jan 2027: "finish everything else you need for season 1, and the end of it")
+## v211 (shipped 1 Jan 2027): the end of Season 1, dates and wording (John, 1 Jan 2027: "finish everything else you need for season 1, and the end of it")
 
 - The countdown used to reach zero at 05:00 UTC on Jan 24, hours before that day's finale (StarCraft championship, noon to 5 PM Eastern, triple points). `SEASON.surge` is now 05:00 UTC on Jan 25, the end of Sunday in Eastern time.
 - After it the strip and war room say the winner is crowned soon, and name the winner only when `nexus.json` does (`seasonCrowned()` in ui.js). That happens when John runs `/war-staff setup season-end` in Discord; Victor's Banner then switches on by itself, within about 20 minutes. Most sectors wins, ties go to war points, an exact tie means no Nexus holder and no banner.
@@ -34,7 +34,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - season1/server.sh also does everything in v209/server.sh, and replaces it. Any later change to save.js must accept the md5 of `infra/deploy/season1/dist/lanternhold-save.js`.
 - Tests: `infra/test/season.test.js`, `tests/ui/seasonboards.ui.js`.
 
-## Held for the next release: home screen install and phone alerts (John, 1 Jan 2027: "I like 1 to 5", idea 4)
+## v211 (shipped 1 Jan 2027): home screen install and phone alerts (John, 1 Jan 2027: "I like 1 to 5", idea 4)
 
 - **Install**: `manifest.webmanifest`, icons in `lanternhold/app/` (drawn by `app/icons.js`). Menu has **Get the app** on phones, and on computers whose browser offers an install. Hidden inside the installed app, in Discord and in frames. iPhone and iPad give a home screen app its own empty storage, so guests are told to sign in first.
 - **Alerts** are off until the player turns them on (Settings, Phone app and alerts, or the link under teams on the road on the Expedition Board). Kinds: expedition back, egg ready, party has earned all it can while away, event begins (world boss, Marlow's Cup, festivals). Quiet from 10 PM to 8 AM on that device unless switched off.
@@ -45,13 +45,13 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - **Not tested on a real iPhone or Android phone yet.** Send a test alert from Settings on each after the AWS step.
 - Tests: `tests/alerts.test.js`, `tests/ui/alerts.ui.js`, `infra/test/push.test.js`.
 
-## v211 (not shipped yet): players can name their gear loadouts (Kyvia asked, John passed it on 1 Jan 2027)
+## v211 (shipped 1 Jan 2027): players can name their gear loadouts (Kyvia asked, John passed it on 1 Jan 2027)
 
 - Tap a saved loadout's name (Gear tab) to rename it: `nameLoadout` in core.js, `s.loadouts[i].n`, at most `LOADOUT_NAME_MAX` 20, tags stripped, empty goes back to "Set 1". Save over it keeps the name. Only the player sees it, so there is no word filter and no server step.
 - Loadouts, names included, still end with a Riftfall, like the gear in them.
 - Test: `tests/ui/loadout.ui.js`.
 
-## Held for the next bundle: the welcome back page (John liked the idea, 1 Jan 2027)
+## v211 (shipped 1 Jan 2027): the welcome back page (John liked the idea, 1 Jan 2027)
 
 - `awayShow` in ui.js replaces the old gold-only window: gold, fish and wages on top, one "Best next step", up to `AWAY_ROWS` more things that are ready, then news (raids won, hires who left). It opens after `AWAY_LOAD` (5 min) away when the game loads, or `AWAY_WAKE` (30 min) when a sleeping phone or computer wakes with the game open. Shorter trips get one small pop-up.
 - The rows come from `todoRows`, so anything new on the Notice Board with a key can appear here: add its key to `AWAY_ORDER`, most useful first. Muted notes stay off. With nothing waiting it suggests training, an expedition or the chapter goal.
@@ -59,7 +59,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - The Notice Board now also lists finished expeditions (it never did).
 - Tests: `tests/ui/welcome.ui.js`, `tests/ui/away.ui.js`.
 
-## v211 (not shipped yet): share my hero (John picked it from the "what else are we missing" list, 1 Jan 2027)
+## v211 (shipped 1 Jan 2027): share my hero (John picked it from the "what else are we missing" list, 1 Jan 2027)
 
 - Tap your portrait, then **Share my hero**. `shareHero` in `ui.js` opens the window, `heroCard` picks what goes on it, `lanternhold/herocard.js` (`LHCard.draw`) draws a 1200x630 PNG in the browser. Nothing is uploaded and no server change is needed.
 - It follows the Public profile switches (`myPublic`). Signed in with the profile not loaded, it refuses to draw rather than guess. The pet's own name is never on it. With gear hidden or none worn, three records take its place.
@@ -68,7 +68,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - No reward for sharing, on purpose: most sites ban it.
 - Test: `tests/ui/herocard.ui.js`.
 
-## v211 (not shipped yet): the Daily Delve (John picked it from a list of ideas, 1 Jan 2027: "I like 1 to 5")
+## v211 (shipped 1 Jan 2027): the Daily Delve (John picked it from a list of ideas, 1 Jan 2027: "I like 1 to 5")
 
 - One short run a day, midnight to midnight UTC, opens at hero level 4. Everyone gets the same borrowed hero, eight rooms, twist and finds, so a new player can beat an old one. Own hero level, gear and Embers do not count, so the "harder at a later Riftfall" rule does not apply.
 - **Rules file:** `lanternhold/delve.js`. Turn-based, whole numbers only, no luck. The browser and the server both run it. The game sends only the list of moves and the server replays them, so a score cannot be typed in. **If any rule or number in it changes, raise `VER`, build the server again and ship both together** (an older game then says "reload to send your score"). Names and text are safe to change.
@@ -82,7 +82,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Known limit: a player could write a program to look for good moves. Nothing stops that, which is why place pays nothing extra.
 - Tests: `tests/delve.test.js`, `infra/test/delve.test.js`, `tests/ui/delve.ui.js` (the last one plays the game against the real server code).
 
-## v211 (not shipped yet): Siege of the Hold (John: "Build it, monthly", 1 Jan 2027)
+## v211 (shipped 1 Jan 2027): Siege of the Hold (John: "Build it, monthly", 1 Jan 2027)
 
 - **When**: the last full Friday to Sunday (UTC) of each month, first 29 Jan 2027, beside the world boss. `sgWin` in core.js and `win` in `infra/lambda/siege.js` hold the same calendar; the test compares them.
 - **Play**: three gates, six waves of 12 hours, three 2-minute defenses a wave, ten ranks worth 10 points each (`SG_RANKS`, in seconds of the party's own damage, `sgPower`). A fight is `s.wb` with `sg` = the gate (`sgOn`). Nothing drops, health is put back after, and nobody dies, Hardcore too. Each member of the gate's weak class adds 10% party damage, 30% at most.
@@ -95,7 +95,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Tests: `tests/siege.test.js`, `infra/test/siege.test.js`, `tests/ui/siege.ui.js` (plays against the real server code).
 
 ## v210 (shipped 1 Jan 2027 UTC, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
-## Held for the next bundle (PR #275): one Market for all Riftfall tiers, with a gold cap (John, 1 Jan 2027: "should we open up the markets to all rift levels?", then "ok that sounds good" to "Open it, with a gold cap")
+## v211 (shipped 1 Jan 2027, PR #275): one Market for all Riftfall tiers, with a gold cap (John, 1 Jan 2027: "should we open up the markets to all rift levels?", then "ok that sounds good" to "Open it, with a gold cap")
 
 - A hero also sees and buys gear listed on LATER tiers. Gear from an earlier tier can't be worn (`npOld`), so it is neither shown nor sold: gear moves down the tiers, gold moves up. A player on the highest tier gains buyers, not more to buy.
 - **Cap** (`infra/lambda/opencap.js`, `CAP_H` 4, same number as `MKT_CAP_H` in core.js): earlier tiers can pay a seller 4 hours of the seller's own income a UTC day, all sales together. Income = gold earned on this tier over the trusted save points, in real time, over a day at least. The seller's cap is kept on the listing (`cap`) when it is listed; `mcap#<seller>`/`<day>` counts what was paid. A listing above the cap, or above what is left today, only shows on its own tier. Own-tier sales have no cap, as before.
@@ -107,7 +107,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - **Boss shards and Sigils** (John, 1 Jan 2027: "Cap both the same way") already traded across tiers with no cap. Now a sale to ANY other tier, up or down, counts toward the same 4 hours and the same `mcap#` row as gear. Their listings survive a Riftfall, so the seller's tier and cap are read when somebody looks or buys (`sellers()` in opencap.js), not at listing. Not tied to the off switch. Hardcore shards use the Hardcore save. Why: 1 shard sold for 100M to a hero with 3.6K gold earned ever, who went from floor 40 to 86 in two hours (9 Dec); 10 shards for 500B, about 60 times that seller's cap (8 Dec).
 - Tests: `infra/test/openmarket.test.js`, `tests/ui/openmarket.ui.js`, `tests/mktquest.test.js`.
 
-## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
+## v210 (shipped 1 Jan 2027 UTC, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
 - The Guide's "Rarity and sets" topic says so and reads the floors from `RECIPES`. The topic is now called "Alliance sets".
