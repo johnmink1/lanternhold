@@ -4276,6 +4276,10 @@
   // it.hs = a STATS id on found Rare and Epic pieces. The points follow from the rarity, so nothing on the item can claim more.
   const HS_PTS = { rare: 2, epic: 4 }, HS_CAP = 20, HS_CHANCE = 1 / 3, HS_ROLL = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'lck', 'lck'];
   const hsFits = it => !!HS_PTS[it.rar] && (it.slot === 'ring' || it.slot === 'neck') && HS_ROLL.includes(it.hs) && !it.pw && !it.cu && !it.set && !it.jset && !it.gob && it.wb == null && it.rset == null && !it.aset;
+  // Bulk actions skip pieces with a hero stat unless the player says otherwise (Kyvia, Discord 1 Jan 2027: "Stat-boost epics
+  // cannot be mass salvaged"). Even then, one saved in a loadout stays.
+  const inLoadout = (s, uid) => (s.loadouts || []).some(l => l && Object.values(l.g || {}).some(g => g && Object.values(g).includes(uid)));
+  const hsBulk = (s, it, on) => !it.hs || (!!on && !inLoadout(s, it.uid));
   const hsPts = it => it && it.hs && hsFits(it) ? HS_PTS[it.rar] : 0;
   function rollHs(it, r) { delete it.hs; if (HS_PTS[it.rar] && (it.slot === 'ring' || it.slot === 'neck') && r() < HS_CHANCE) it.hs = HS_ROLL[Math.floor(r() * HS_ROLL.length)]; return it; }
   // What the hero wears now: { stat: points }, at most HS_CAP a stat. Only your own hero has stats.
@@ -4448,7 +4452,7 @@
   }
   // Auto-scrap (John, 2026-11-23): drops of the ticked rarities are scrapped on pickup for gold and Dust.
   // Set and job-set pieces are always kept, and so is anything that would beat what a companion wears
-  // unless the player turns that guard off. s.autoScrap = { on, r: [rarity ids], up: scrap upgrades too }.
+  // unless the player turns that guard off. s.autoScrap = { on, r: [rarity ids], up: scrap upgrades too, hs: take pieces with a hero stat }.
   // Only someone in the party who can wear it now counts: gear nobody can use yet, or that only a benched
   // companion could use, is scrapped (John, 2026-11-23: auto-scrap kept almost every drop before).
   function isUpgrade(s, it) {
@@ -4462,7 +4466,7 @@
   }
   function autoScrapBase(s, it) {
     const a = s.autoScrap;
-    return !!(a && a.r && a.r.includes(it.rar) && !it.wr && !it.hs && !it.set && !it.jset && it.rset == null && it.rar !== 'set' && it.rar !== 'goblin');
+    return !!(a && a.r && a.r.includes(it.rar) && !it.wr && hsBulk(s, it, a.hs) && !it.set && !it.jset && it.rset == null && it.rar !== 'set' && it.rar !== 'goblin');
   }
   // Pack items the current auto-scrap rules would take: unworn, unlocked, and not in any party member's best kit.
   function autoScrapPack(s) {
@@ -7327,7 +7331,7 @@
     s.items = Object.assign({ draught: 1, oil: 0 }, o.items || {}); s.tonic = o.tonic || {}; s.campUntil = o.campUntil || 0; s.jobs = o.jobs || {};
     // Skill trees arrived after some players had already rekindled: 2 points for each past rekindle.
     s.kup = o.kup || {}; s.autoTrain = o.autoTrain || {}; s.skills = o.skills || {}; s.kindling = o.kindling != null ? o.kindling : 2 * ((o.stats && o.stats.rekindles) || 0);
-    s.forge = forgeNorm(o.forge); s.bagUps = o.bagUps || 0; s.boh = !!o.boh; s.traits = o.traits || {}; s.goblin = o.goblin && o.goblin.item ? { item: normItem(o.goblin.item), floor: o.goblin.floor || 1, at: o.goblin.at || 0, hp: o.goblin.hp > 0 ? Math.min(1, +o.goblin.hp) : 1 } : null; s.unlocks = o.unlocks || {}; s.campReturn = o.campReturn || 0; s.dust = o.dust || 0; s.autoScrap = o.autoScrap && Array.isArray(o.autoScrap.r) ? { on: !!o.autoScrap.on, r: o.autoScrap.r.filter(x => typeof x === 'string'), up: !!o.autoScrap.up, pt: !!o.autoScrap.pt } : { on: false, r: ['common'], up: false };
+    s.forge = forgeNorm(o.forge); s.bagUps = o.bagUps || 0; s.boh = !!o.boh; s.traits = o.traits || {}; s.goblin = o.goblin && o.goblin.item ? { item: normItem(o.goblin.item), floor: o.goblin.floor || 1, at: o.goblin.at || 0, hp: o.goblin.hp > 0 ? Math.min(1, +o.goblin.hp) : 1 } : null; s.unlocks = o.unlocks || {}; s.campReturn = o.campReturn || 0; s.dust = o.dust || 0; s.autoScrap = o.autoScrap && Array.isArray(o.autoScrap.r) ? { on: !!o.autoScrap.on, r: o.autoScrap.r.filter(x => typeof x === 'string'), up: !!o.autoScrap.up, pt: !!o.autoScrap.pt, hs: !!o.autoScrap.hs } : { on: false, r: ['common'], up: false };
     if (s.hero) s.mode = 'multi'; // every game is multiplayer now; story companions stay at camp
     s.bag = (o.bag || []).map(normItem); s.gear = o.gear || {};
     const OLD = { weapon: 'main', armor: 'chest', trinket: 'neck' };
@@ -7689,12 +7693,12 @@
     const n = addParts(s, it, rng); s.bag = s.bag.filter(x => x !== it); enchDirty(); return n;
   }
   // Spare pieces of the ticked rarities, best parts first, leaving out anything a party member would rather wear.
-  function breakList(s, rars) {
+  function breakList(s, rars, hs) {
     const keep = new Set(); for (const id of s.party) if (id && !isGuest(s, id)) { const k = bestKit(s, id); for (const p in k) keep.add(k[p].uid); }
-    return s.bag.filter(it => rars.includes(it.rar) && !it.up && !it.hs && canBreak(s, it) && !keep.has(it.uid)).sort((a, b) => partsOf(s, b) - partsOf(s, a));
+    return s.bag.filter(it => rars.includes(it.rar) && !it.up && hsBulk(s, it, hs) && canBreak(s, it) && !keep.has(it.uid)).sort((a, b) => partsOf(s, b) - partsOf(s, a));
   }
   // Breaks down until the satchel is full; what is left stays in the pack.
-  const breakMany = (s, rars, rng) => breakEach(s, breakList(s, rars), rng);
+  const breakMany = (s, rars, rng, hs) => breakEach(s, breakList(s, rars, hs), rng);
   function breakEach(s, list, rng) {
     let n = 0, got = 0; for (const it of list) { if (partsRoom(s) <= 0) break; got += breakDown(s, it.uid, rng); n++; }
     return { n, got: Math.round(got * 10) / 10 };
@@ -8474,7 +8478,7 @@
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, ASET_GUARD, ASET_PDPS, ASET_TRADE, rollAllySet, asetBonus, asetCounts, asetParty, asetSpares, asetOffers, asetTrade, RSET_SLOTS, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, recipeLuck, powVal, powParty,
+    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, hsBulk, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, recipeLuck, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     RAISE_CAP, RAISE_OWN, RAISE_NO, RAISE_WINS, relicUps, relicLv, raiseCap, raiseCost, raisesToday, raiseWhy, raiseRelic, raiseHalf, EXP_DUST,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npMythics, npEarly, npFoeTier, canRejoin, rejoinStory,
