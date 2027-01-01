@@ -6,7 +6,7 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## Held for the next bundle: one Market for all Riftfall tiers, with a gold cap (John, 1 Jan 2027: "should we open up the markets to all rift levels?", then "ok that sounds good" to "Open it, with a gold cap")
+## Held for the next bundle (PR #275): one Market for all Riftfall tiers, with a gold cap (John, 1 Jan 2027: "should we open up the markets to all rift levels?", then "ok that sounds good" to "Open it, with a gold cap")
 
 - A hero also sees and buys gear listed on LATER tiers. Gear from an earlier tier can't be worn (`npOld`), so it is neither shown nor sold: gear moves down the tiers, gold moves up. A player on the highest tier gains buyers, not more to buy.
 - **Cap** (`infra/lambda/opencap.js`, `CAP_H` 4, same number as `MKT_CAP_H` in core.js): earlier tiers can pay a seller 4 hours of the seller's own income a UTC day, all sales together. Income = gold earned on this tier over the trusted save points, in real time, over a day at least. The seller's cap is kept on the listing (`cap`) when it is listed; `mcap#<seller>`/`<day>` counts what was paid. A listing above the cap, or above what is left today, only shows on its own tier. Own-tier sales have no cap, as before.
