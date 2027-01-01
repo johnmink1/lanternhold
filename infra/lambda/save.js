@@ -103,9 +103,9 @@ async function putHof(sub, s) {
   // takes the save's time, capped at now; every later rise is stamped with the server clock.
   const up = (expr, cond, vals) => db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: expr,
     ConditionExpression: cond, ExpressionAttributeNames: { '#n': 'name' }, ExpressionAttributeValues: vals })).catch(e => { if (e.name !== 'ConditionalCheckFailedException') throw e; });
-  // The season race (seasons.js): what this hero gained since Season 2 opened.
+  // The season race (seasons.js): what this hero gained since the running season opened.
   const s2 = SE.race(was, h, now);
-  if (s2) await up('SET s2=:x', 'attribute_exists(#n)', { ':x': { S: JSON.stringify(s2) } });
+  if (s2) await up('SET s' + SE.at(now).n + '=:x', 'attribute_exists(#n)', { ':x': { S: JSON.stringify(s2) } });
   const f = { N: String(h.ft) };
   await up('SET ftc=:f, fas=:a', 'attribute_exists(#n) AND attribute_not_exists(ftc)', { ':f': f, ':a': { N: String(Math.min(Date.now(), h.fa || Date.now())) } });
   await up('SET ftc=:f, fas=:t', 'attribute_exists(#n) AND ftc < :f', { ':f': f, ':t': { N: String(Date.now()) } });

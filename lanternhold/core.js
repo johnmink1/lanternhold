@@ -1869,7 +1869,7 @@
   const PET_LOOKS = { frost: { id: 'frost', egg: 'Frost egg', pet: 'Frost Owlet', art: 'shade', hue: 320, fest: 'night26' },
     deer: { id: 'deer', egg: 'Jingle egg', pet: 'Reindeer Calf', art: 'deer', hue: 0, fest: 'xmas26' },
     snow: { id: 'snow', egg: 'Snow egg', pet: 'Snowling Pup', art: 'snow', hue: 0, fest: 'xmas26b' },
-    thaw: { id: 'thaw', egg: 'Thaw egg', pet: 'Brook-newt', art: 'glow', hue: 200, fest: 'thaw27' },
+    thaw: { id: 'thaw', egg: 'Thaw egg', pet: 'Brook-newt', art: 'glow', hue: 290, fest: 'thaw27' },
     otter: { id: 'otter', egg: 'Otter egg', pet: 'Meltwater Otter', art: 'otter', hue: 0, fest: 'sea2' } };
   const PET_RAR = [
     { id: 'common', n: 'Common', h: 1, grow: 2 }, { id: 'fine', n: 'Uncommon', h: 3, grow: 6 }, { id: 'rare', n: 'Rare', h: 6, grow: 12 },

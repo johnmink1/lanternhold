@@ -196,7 +196,7 @@
     const key = name + '|' + (hue || 0); let k = looks.get(key); if (k) { k.used = ++tick; return k; }
     const sp = String(hue || 0).split('~'), o = KIT.OUTFITS[sp[1]], ids = sp[2] ? sp[2].split('+').filter(w => KIT.WEAR[w]) : [], W = ids.map(i => KIT.WEAR[i]);
     const paint = o ? x => KIT.recolor(x, o) : x => x;
-    k = { key, name, pic: {}, left: 0, ready: false, used: ++tick, nohat: W.some(w => w.hat || w.at === 'top') || W.some(w => w.at === 'head'), nocape: ids.includes('cape'), glow: c => paint(c) };
+    k = { key, name, pic: {}, left: 0, ready: false, used: ++tick, nohat: W.some(w => w.hat || w.at === 'top') || W.some(w => w.at === 'head'), nocape: ids.includes('cape') || ids.includes('oilskin'), glow: c => paint(c) };
     const add = (part, b, src) => { const im = new Image(); k.pic[part] = { im, b, w: b[2] - b[0], h: b[3] - b[1] }; k.left++; im.onload = () => { if (!--k.left) k.ready = true; }; im.onerror = () => { k.bad = true; }; im.src = src; };
     turn = o ? 0 : +sp[0] || 0;
     for (const p in ART[name]) { if ((p === 'hat' && k.nohat) || (p === 'hair' && !k.nohat) || (p === 'cape' && k.nocape)) continue; defs = []; const [b, f] = ART[name][p], art = f(); add(p, b, svg(b, [], paint(`<defs>${defs.join('')}</defs>` + art))); }
