@@ -6,7 +6,19 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
+## v211 (not shipped yet): Siege of the Hold (John: "Build it, monthly", 1 Jan 2027)
+
+- **When**: the last full Friday to Sunday (UTC) of each month, first 29 Jan 2027, beside the world boss. `sgWin` in core.js and `win` in `infra/lambda/siege.js` hold the same calendar; the test compares them.
+- **Play**: three gates, six waves of 12 hours, three 2-minute defenses a wave, ten ranks worth 10 points each (`SG_RANKS`, in seconds of the party's own damage, `sgPower`). A fight is `s.wb` with `sg` = the gate (`sgOn`). Nothing drops, health is put back after, and nobody dies, Hardcore too. Each member of the gate's weak class adds 10% party damage, 30% at most.
+- `sgPower` = `steadyPartyDps` plus what that leaves out (Rogue and Ranger abilities, the mark, "against guardians" gear). Without it a Rogue party scored about 15 points more than others. Simulated on auto: 71 to 79 points from floor 9 to 340.
+- **Walls** (`state` in siege.js, never stored): a gate needs `MUL[wave] x (200 + 90 x last wave's players / 3)`; townsfolk give 200. Short loses that share of the wall, extra mends a quarter of it. Two gates up after wave six = the Hold stands. To make it easier or harder change `TOWN`, `SHARE` or `MUL` (server only). Simulated odds, players in half the waves: 3 players 43%, 8 players 89%, 17 players 100%; barely turning up 4 to 8%.
+- **Rewards**: 3 defenses = 3 Sigils + 1 h gold; Hold stands +5 and +1 h; all three gates +2. Sigils once per account (server), gold once per hero (`siegePaid`). Gatekeeper (`gk`, kind `look`, no bonus) for all six waves. A reward can be collected until the next month's Siege ends.
+- **Server**: part of `lanternhold-worldboss`, rows `w='siege#<id>'` in its table. `infra/deploy/v211/siege.sh` adds three routes and goes BEFORE the game. Until then the game says "The gates open soon".
+- **UI**: red bar and banners on the town map, To do entry (from 3 days before), gate window `openSiege`, scorch marks for 3 days if it falls.
+- To check after 29 to 31 Jan: players who joined and players online, against the world boss weekend of 22 to 24 Jan.
+- Tests: `tests/siege.test.js`, `infra/test/siege.test.js`, `tests/ui/siege.ui.js` (plays against the real server code).
+
+## v210 (shipped 1 Jan 2027 UTC, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
 - The Guide's "Rarity and sets" topic says so and reads the floors from `RECIPES`. The topic is now called "Alliance sets".
@@ -17,7 +29,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Neighbors on the map shared some tap space (Pip's wagon and Gulp on a computer, Fishmonger and Fishing on a phone). Each button now ends halfway to the next, and names sit on top.
 - `tests/ui/hold.ui.js` taps every building and name on computer and phone and checks they agree.
 
-## v210 (not shipped yet, PR #268): hero stats on rings and trinkets (John: "if the hero is wearing that item then it gets + to that stat"; picked "All seven stats" on a card, 1 Jan 2027)
+## v210 (shipped 1 Jan 2027 UTC, PR #268): hero stats on rings and trinkets (John: "if the hero is wearing that item then it gets + to that stat"; picked "All seven stats" on a card, 1 Jan 2027)
 
 - `it.hs` = a `STATS` id. One in three Rare and Epic rings and trinkets from `rollGear` and Pip's crates get one (`HS_CHANCE`), Luck twice as often (`HS_ROLL`). Points follow the rarity (`HS_PTS`: Rare 2, Epic 4), at most `HS_CAP` 20 a stat. Older gear, sets, forged, Curio and Mythic pieces have none; `normItem` strips a wrong one.
 - `statVal` adds them to placed points, past 99 too, while your own hero wears the piece. Nothing on a companion. So gear Luck also helps recipes and fish. `s.attr` is untouched, and merge risk and wages read only that, so swapping rings at the shop gains nothing.
@@ -28,11 +40,11 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Simulated with the full +20 in one stat (floors 25, 75, 150): Strength +10 to 13% party damage, Luck +10 to 14% gear finds, a Legendary recipe 87 to 79 hours with no placed Luck. Scripts: project files `hero-stat-gear/sim/`.
 - Tests: `tests/herostat.test.js`, `tests/ui/herostat.ui.js`, `infra/test/v210.test.js`.
 
-## v210 (not shipped yet, PR #268): the next-step tip covered the hazard room button on phones
+## v210 (shipped 1 Jan 2027 UTC, PR #268): the next-step tip covered the hazard room button on phones
 
 - Found by `tests/ui/hazard.ui.js`, live since v209 or earlier. On narrow screens the tip moves to the row under the room chips (style.css, `.nextrow`). The test now checks it every time.
 
-## v210 (not shipped yet, PR #268): Luck helps find Forge recipes (John: "luck should work for recipes.. the luck for your character stat that is")
+## v210 (shipped 1 Jan 2027 UTC, PR #268): Luck helps find Forge recipes (John: "luck should work for recipes.. the luck for your character stat that is")
 
 - Only the hero's own Luck stat (`recipe: 0.005` on the `lck` row of `STATS`, read by `recipeLuck`): +0.5% a point, the same as for gear, half again for a Rogue. No pets, tonics, fishing luck or gear-find bonuses, and satchels are not affected.
 - It raises the chance and also how much each miss counts toward the certain find (still twice the odds), so Luck helps the unluckiest too. Counting misses this way, not lowering the limit, means a stat reset can't cash in old misses. `forge.mi` can now hold fractions.
@@ -1032,7 +1044,7 @@ John, 30 Nov 2026 12:58 UTC: build Acts 2-4 now, hard floors for a year-long gam
 - Difficulty (final pass): past 150 a one-time step (`DEEP_STEP_HP` 3.6, `DEEP_STEP_ATK` 2), then `DEEP_HP` 0.952 / `DEEP_ATK` 0.955 per floor on top of the old curve (which alone grows foe health 3.6x per 10 floors). Sim harness: /tmp/claude-0/sim/sim.js style bot (not in the repo); re-tune from real leaderboard progress after Dec 4.
 - New creature families (John 30 Nov: "new creatures that match our story with new artwork"): `wick` Wickling, `bell` Cantor Bell, `tome` Tomeling, `banner` Warbanner, `maw` Tidemaw, `foundry` Foundry Golem, `nyxling` Nyxling, `toad` Fen Croaker, `coffer` Coffer, `cloak` Hollow Cloak, `stag` Rootstag. Art in `vector.js` (`ART.*` + `ANCH`, `fitArt` scales banner/stag), names in core `FAMILY`, specials in `FOE_SPECIAL`, family lore `foe_*`, hunts in the quest list. 44 Act 2-4 roster creatures use them (every Act 2-4 region has at least one). No pixel fallback sprites (same as beetle/moth/crab).
 - Also in v146 (roadmap features, all client-side): Expeditions (`expState`/`expSend`/`expClaim`, Guild tab, hero level 10; teams of 3, ranks, falls + Mercy Corps rescue; Act 3 alliance contract, Act 4 Nexus run), Rebuild the Hold (`HOLD_BUILD`, `s.hold`, kept through NP+), Rift-glass (`s.rglass`, tier X enchant written as '0' in `en`; such items are bound because Market/Mail servers accept tiers 1-9 only), Warlords (`warlords(now)`, weekly, floor X7 of an Act 3/4 region), alliance Legendary sets (`ALLY_SETS`, item field `aset`, bound), festivals (`FESTIVALS`, Guild tab quest line, looks-only feats) and the One Year in the Deep feat (Nov 22, 2027).
-- Not built (need AWS or belong to 2027 seasons): Siege of the Hold, company expeditions, final-week world boss, Mercy goal, Expedition traits.
+- Not built (need AWS or belong to 2027 seasons; the Siege of the Hold came in v211): company expeditions, final-week world boss, Mercy goal, Expedition traits.
 
 ## v144: small fixes bundle (SHIPPED 28 Nov 2026 ~02:45 UTC, PR #115, build 202611280240)
 

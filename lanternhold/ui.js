@@ -1208,12 +1208,12 @@
     document.body.classList.toggle('resting', L.resting(S, nowMs));
     if (L.resting(S, nowMs)) { lookIdle(); HFX.clear(); LOOK.pace(ms, true); drawCamp(nowMs); drawPet(); requestAnimationFrame(render); return; }
     const xm = L.xmOn(S, nowMs) && !(S.wb && S.wb.until > nowMs) ? L.XMAS_CH.indexOf(L.xmCh(S.xmas.stop)) : -1;
-    const b = L.biomeOf(S.floor);
+    const stF = L.sgOn(S) ? L.SG_FLOOR : S.floor, b = L.biomeOf(stF); // a gate of the Hold has its own room
     const key = (xm >= 0 ? 'xmas' + xm : b.name + (roomMoves() ? '' : 'still')) + W + 'x' + H;
     const floorY = Math.round(H * 0.7), hold = LOOK.pace(ms); if (HFX.count && !(hold && ms > 37)) HFX.pace(ms); // light and fog give way before the hit effects do
     if (key !== bgKey || (xm < 0 && LOOK.lit && !room)) {
       const hm = xm < 0 && LOOK.lit ? LOOK.bumps(W, H) : null, aw = 56;
-      bgCanvas = xm >= 0 ? xmBackground(xm) : buildBackground(b, Math.floor((S.floor - 1) / 10) + 3, hm); bgKey = key; if (hm) hm.done();
+      bgCanvas = xm >= 0 ? xmBackground(xm) : buildBackground(b, Math.floor((stF - 1) / 10) + 3, hm); bgKey = key; if (hm) hm.done();
       room = hm && { key: key + R + '|' + (++roomN), bg: bgCanvas, bump: hm.canvas, W, H, floor: floorY, ax: Math.round(W * FOE_X), top: floorY - Math.round(floorY * 0.8) + aw / 2, half: aw / 2 };
     }
     const torches = [W * 0.17, W * 0.83].map(x => ({ x: Math.round(x), y: Math.round(floorY * 0.42) - 3 })), lay0 = partyLayout(), lx = lay0.length ? lay0[0].x : W * 0.4;
@@ -1263,7 +1263,7 @@
       const fx = Math.round(fxC - sw / 2 + shake + lungeF), fy = Math.round(floorY + 4 - sh + bob + drop) - (flier ? 10 : 0), lift = po ? Math.max(0.4, Math.min(1, 1 + po.y / 40)) : 1;
       if (!live) { ctx.fillStyle = 'rgba(0,0,0,' + 0.45 * lift + ')'; ctx.beginPath(); ctx.ellipse(fxC + (po ? po.x : 0), floorY + 4, sw * 0.42 * lift, 3 * lift, 0, 0, Math.PI * 2); ctx.fill(); }
       if (foe.boss || foe.world) {
-        const gg = ctx.createRadialGradient(fxC, fy + sh / 2, 4, fxC, fy + sh / 2, sw), gc = foe.world ? '170,90,255,' : '255,80,40,';
+        const gg = ctx.createRadialGradient(fxC, fy + sh / 2, 4, fxC, fy + sh / 2, sw), gc = foe.sg ? '255,120,50,' : foe.world ? '170,90,255,' : '255,80,40,';
         gg.addColorStop(0, 'rgba(' + gc + (foe.world ? '0.3)' : '0.18)')); gg.addColorStop(1, 'rgba(' + gc + '0)');
         ctx.fillStyle = gg; ctx.fillRect(fxC - sw, fy - 10, sw * 2, sh + 20);
       }
@@ -1682,6 +1682,9 @@
         const lo = L.LORE.find(x => x.id === e.id); toast('book', 'New journal entry', lo.title, 'feat');
       } else if (e.type === 'wbend') {
         if (e.gob) sendGoblin(e.gob, e.score, e.fell, e.ck, e.iv); else sendAssault(e.score, e.fell, e.ck, e.iv);
+      } else if (e.type === 'sgrank') {
+        sfx.relic(); floatText(e.k >= 10 ? 'Every rank beaten!' : 'Rank ' + e.k + ' beaten', 'skill', FOE_X, 0.2);
+      } else if (e.type === 'sgend') { sendDefense(e);
       } else if (e.type === 'goblinflee') {
         sfx.fail(); floatText(e.item ? 'Stolen!' : 'Escaped!', 'crit', 0.5, 0.3);
         if (e.item) toast('bag', e.again ? 'He got away again' : 'The ' + L.gobName() + ' stole ' + L.gearName(e.item), (e.again ? 'He still has ' + L.gearName(e.item) + ' and' : 'He') + ' fled to floor ' + e.floor + '. Find him there and kill him to get it back.' + (e.left < 0.995 ? ' He keeps his wounds: ' + Math.max(1, Math.round(e.left * 100)) + '% health left.' : ''), 'warn');
@@ -4365,7 +4368,7 @@
     if (!got.length) return;
     toastKind = 'progress';
     if (first && got.length > 1) toast('crown', 'You have earned ' + got.length + ' titles', 'For what you have already done. Pick one to wear under Codex, Titles.', 'feat');
-    else got.forEach(t => toast('crown', (t.hidden ? 'Hidden title: ' : 'Title earned: ') + t.name, t.desc + '. Wear it for ' + L.titleText(t) + '.', 'feat'));
+    else got.forEach(t => toast('crown', (t.hidden ? 'Hidden title: ' : 'Title earned: ') + t.name, t.desc + (L.TITLE_FX[t.k] ? '. Wear it for ' + L.titleText(t) + '.' : '. Wear it from Codex, Titles.'), 'feat'));
     toastKind = null; save();
   }
   $('titlebox').addEventListener('click', e => {
@@ -4918,26 +4921,29 @@
     $('floor').textContent = S.floor;
     const xm = L.xmOn(S, Date.now()) ? S.xmas : null, xmc = xm && L.xmCh(xm.stop);
     $('floor').previousElementSibling.textContent = xm ? 'Stop' : 'Floor'; if (xm) $('floor').textContent = Math.min(12, xm.stop);
-    $('biome').textContent = xm ? xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
+    const sgf = L.sgOn(S) ? S.wb : null; if (sgf) { $('floor').previousElementSibling.textContent = 'Siege'; $('floor').textContent = L.SG_GATES[sgf.sg].name.replace(' Gate', ''); }
+    $('biome').textContent = sgf ? L.SG_GATES[sgf.sg].band : xm ? xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
     document.documentElement.style.setProperty('--accent', xm ? xmc.accent : b.accent);
-    $('prev').disabled = !!xm || S.floor <= 1;
-    $('next').disabled = !!xm || S.floor >= S.maxFloor;
+    $('prev').disabled = !!xm || !!sgf || S.floor <= 1;
+    $('next').disabled = !!xm || !!sgf || S.floor >= S.maxFloor;
     const boss = L.isBossFloor(S.floor);
-    const xmb = xm && L.xmBossStop(xm.stop) && xm.n >= L.XMAS_FOES, xmi = xm ? Math.floor(xm.n / L.XMAS_FOES * 10) : 0, pk = xm ? 'x' + xm.stop + ':' + (xmb ? 'b' : xmi) : S.floor + ':' + S.foeIdx + ':' + boss;
+    const xmb = xm && L.xmBossStop(xm.stop) && xm.n >= L.XMAS_FOES, xmi = xm ? Math.floor(xm.n / L.XMAS_FOES * 10) : 0, pk = sgf ? 'sg' + sgf.k : xm ? 'x' + xm.stop + ':' + (xmb ? 'b' : xmi) : S.floor + ':' + S.foeIdx + ':' + boss;
     if (pk !== lastPipKey) {
       lastPipKey = pk;
-      $('pips').innerHTML = (xm ? xmb : boss) ? '<i class="boss now"></i>' : xm ? Array.from({ length: 10 }, (_, i) => '<i class="' + (i < xmi ? 'done' : i === xmi ? 'now' : '') + '"></i>').join('') : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
+      $('pips').innerHTML = sgf ? L.SG_RANKS.map((_, i) => '<i class="' + (i < sgf.k ? 'done' : i === sgf.k ? 'now' : '') + '"></i>').join('') : (xm ? xmb : boss) ? '<i class="boss now"></i>' : xm ? Array.from({ length: 10 }, (_, i) => '<i class="' + (i < xmi ? 'done' : i === xmi ? 'now' : '') + '"></i>').join('') : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
     }
     $('goalch').textContent = 'Chapter ' + L.chapterOf(S);
     { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } else if (S.maxFloorEver > L.STORY_END && !L.crystalOpen(S)) g = 'Open the Eternal Crystal in Skills > Rekindle'; else if (L.crystalOpen(S) && S.maxFloorEver > L.STORY_END) g = 'Climb the Eternal Crystal: best depth ' + ((S.crystal && S.crystal.best) || 0); if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
     paintGoblinHunt(); paintRoom(); paintCold();
     const f = S.foe;
     if (f) {
-      $('foename').textContent = f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
+      $('foename').textContent = f.sg && sgf ? 'Rank ' + Math.min(10, sgf.k + 1) + ' of 10: ' + f.name : f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
       if (f.goblin && !f.seen) { f.seen = 1; goblinArrives(f); }
-      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin || f.grump ? 'Thief' : f.xm && f.boss ? 'Road boss' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
-      { const sp = f.sp && L.SPECIALS[f.sp], mk = (f.mods || []).join(',') + '|' + (f.sp || ''); if (mk !== lastModKey) { lastModKey = mk; $('foemods').innerHTML = (sp ? '<span class="mod m-sp' + (sp.dot ? ' m-' + sp.dot : '') + '" title="' + esc(sp.desc + (sp.dot ? '. ' + (sp.dot === 'burn' ? 'Burns' : 'Poison') + ' last ' + L.DOT_FIGHTS + ' fights.' : '.')) + '">' + esc(sp.name) + '</span>' : '') + (f.mods || []).map(m => '<span class="mod m-' + m + '" title="' + esc(L.MODS[m].desc) + '">' + esc(L.MODS[m].name) + '</span>').join(''); } }
-      if (f.world && S.wb && S.wb.gob) {
+      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.sg ? 'Siege' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin || f.grump ? 'Thief' : f.xm && f.boss ? 'Road boss' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
+      { const sp = f.sp && L.SPECIALS[f.sp], mk = (f.mods || []).join(',') + '|' + (f.sp || '') + (f.sg && sgf ? '|sg' + sgf.sg : ''); if (mk !== lastModKey) { lastModKey = mk; $('foemods').innerHTML = (f.sg && sgf ? '<span class="mod m-sg" title="Each ' + L.CLASSES[sgWeak(sgf.sg)].name + ' in your party adds ' + L.SG_RIGHT * 100 + '% to its damage here, up to ' + L.SG_RIGHT * L.SG_RIGHT_MAX * 100 + '%.">Weak to ' + sgClsN(sgWeak(sgf.sg)) + '</span>' : '') + (sp ? '<span class="mod m-sp' + (sp.dot ? ' m-' + sp.dot : '') + '" title="' + esc(sp.desc + (sp.dot ? '. ' + (sp.dot === 'burn' ? 'Burns' : 'Poison') + ' last ' + L.DOT_FIGHTS + ' fights.' : '.')) + '">' + esc(sp.name) + '</span>' : '') + (f.mods || []).map(m => '<span class="mod m-' + m + '" title="' + esc(L.MODS[m].desc) + '">' + esc(L.MODS[m].name) + '</span>').join(''); } }
+      if (f.sg && sgf) {
+        const h = L.sgLeft(sgf), m = sgf.D * (L.SG_RANKS[sgf.k] || 1); $('hpbar').style.width = h * 100 + '%'; $('wardbar').style.width = '0%'; $('hptext').textContent = fmt(Math.ceil(m * h)) + ' / ' + fmt(Math.ceil(m));
+      } else if (f.world && S.wb && S.wb.gob) {
         const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + Math.min(S.wb.score, S.wb.cap || Infinity)) / hp);
         $('hpbar').style.width = left * 100 + '%'; $('wardbar').style.width = '0%';
         $('hptext').textContent = Math.ceil(left * 100) + '% left · your damage ' + fmt(Math.floor(S.wb.score)) + (L.gobDash(S, Date.now()) ? (L.gobRogue(S) ? ' · it dashes, your Rogue keeps up!' : ' · it dashed away!') : '');
@@ -4956,7 +4962,7 @@
       if (f.world && S.wb) {
         const left = Math.max(0, (S.wb.until - Date.now()) / 1000);
         $('lanternbar').style.width = (left / L.WB_TIME * 100) + '%';
-        $('lanterntext').textContent = 'Assault ends in ' + left.toFixed(0) + 's';
+        $('lanterntext').textContent = f.sg && sgf ? Math.ceil(left) + 's · ' + L.sgPts(sgf) + ' points' : 'Assault ends in ' + left.toFixed(0) + 's';
       } else if (f.wounded) {
         const left = Math.max(0, L.AID_TIME - f.aidT);
         $('lanternbar').style.width = (left / L.AID_TIME * 100) + '%';
@@ -9482,7 +9488,7 @@
       story: 'All four acts are open. Here is what is still coming to the Hold. Tap any line to open it.',
       items: [
         ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.']],
-        ['lantern', 'Siege of the Hold', 'A weekend event for everyone', ['Warbands storm the Hold and every player defends a gate.', 'If the Hold stands, everyone shares the rewards.']],
+        ['lantern', 'Siege of the Hold', 'Jan 29 to 31, 2027, then monthly', ['Three warbands storm the Hold and every player can defend a gate.', 'If two gates stand, every defender shares the rewards. The Guide has the rules, under Events.']],
         ['users', 'Company expeditions and traits', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
         ['star', 'Seasonal festivals', 'March, June and October', ['The Thaw in spring, the Midsummer Ember Games and the Harvest of the Bone Orchard.']],
         ['flame', 'The final week', 'Autumn 2027', ['A world boss that lasts the whole week, with every point of damage counting for the striker’s alliance.', 'A Mercy Corps goal for everyone: reach it and every company gets help, whatever the ending.', 'The alliance holding the Nexus decides how the year ends.']],
@@ -9912,6 +9918,16 @@
         'Afterward tap <b>Claim</b>: 3 Sigils for taking part, 1 more per phase broken (up to 5), 5 more for the top three, and a purse of gold.',
         'Each boss guards a four-piece <b>Mythic</b> set, the strongest gear in the game. Drops are rare (under 3% a weekend), so most delvers earn pieces with Rift tokens (' + L.WB_TOKEN_COST + ' each at the Rift Gate) and upgrade them with boss shards.',
         'The board also shows each delver’s <b>personal best</b> assault, which never resets.']],
+      ['Siege of the Hold', 's:skeleton,eel,beetle', 'One weekend a month, three warbands storm the town and every player helps hold the gates.', [
+        'Opens at hero level ' + L.unlockOf('siege').lv + '. The last full weekend of each month, Friday to Sunday (UTC), beside the world boss. Open it from <b>To do</b> or the red bar over the town map.',
+        'Six waves land, one every 12 hours. Pick a gate and fight for <b>two minutes</b>, up to <b>' + L.SG_PER + ' times a wave</b>. Ten ranks of raiders come, and each is worth 10 points.',
+        '<b>Fair at any floor.</b> Raiders are sized to your own party, so a new player can score as much as a veteran. Auto skills, tapping and the right class raise your score.',
+        L.SG_GATES.map(g => '<b>' + g.name + '</b>: ' + g.band + ', weak to ' + L.CLASSES[g.weak].name + 's').join('. ') + '. Each party member of that class adds ' + L.SG_RIGHT * 100 + '% to your party’s damage there, up to ' + L.SG_RIGHT * L.SG_RIGHT_MAX * 100 + '%.',
+        '<b>The walls.</b> A gate that gets less defense than it needs loses that share of its wall. Extra defense mends a little. At 0% the gate falls for good, and its defenders move to the others. Townsfolk help at every gate but can’t hold one alone.',
+        'How much a gate needs depends on how many players fought in the wave before, so joining always helps.',
+        '<b>The Hold stands</b> if two gates are up after the sixth wave. Defend ' + L.SG_NEED + ' times for 3 Sigils and an hour of your gold income, win or lose. If the Hold stands you get 5 more Sigils and another hour, and 2 more Sigils if all three gates do.',
+        'Fight in all six waves to earn the title <b>Gatekeeper</b>, for looks only.',
+        'A beaten party keeps its points and its gear. Hardcore heroes can join, and nobody dies at the gates. Sigils are paid once per account.']],
       ['The Christmas Road', 'i:star', 'A rift led to a snowy world from Dec 24 to 28, 2026 (Eastern time). The road is closed now, and what you earned is yours to keep.', [
         'The candy cane stall takes your last canes through Dec 31, 2026 (Eastern time). Open it from To do.',
         '<b>Christmas wear</b> goes over any outfit and gear, on any companion, and never changes stats. Tap <b>Christmas wear</b> beside a hero in the Gear tab.',
@@ -10139,6 +10155,12 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 211, date: 'January 2027', title: 'Siege of the Hold', items: [
+      'New every month: the Siege of the Hold. Three warbands storm the town from January 29 to 31, then on the last full weekend of each month.',
+      'Pick a gate and hold it for two minutes, up to three times a wave. Raiders match your own party, so every player can help.',
+      'If two of the three gates stand after six waves, every defender gets Sigils and gold.',
+      'Fight in all six waves for the title Gatekeeper.',
+    ] },
     { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [
       'Some Rare and Epic rings and trinkets you find now add to a hero stat, like +4 Luck.',
       'They only work on your own hero, up to +' + L.HS_CAP + ' a stat, and count from the next foe after you put them on.',
@@ -11156,7 +11178,8 @@
   function paintBoss() {
     const el = $('wbbar'), x = wbState(), inA = S.wb && S.wb.until > x.now;
     let h = '';
-    if (inA) h = icon('skull') + '<span><b>Assault on ' + esc(S.wb.name) + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · your damage <b>' + wbNum(S.wb.score, S.wb.old) + '</b></span><em>Escape</em>';
+    if (inA && L.sgOn(S)) h = icon('shield') + '<i class="cb">' + L.sgPts(S.wb) + '</i><span><b>Defending ' + L.SG_GATES[S.wb.sg].name + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · <b>' + L.sgPts(S.wb) + '</b> points</span><em>Leave</em>';
+    else if (inA) h = icon('skull') + '<span><b>Assault on ' + esc(S.wb.name) + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · your damage <b>' + wbNum(S.wb.score, S.wb.old) + '</b></span><em>Escape</em>';
     else if (x.claim) h = icon('crown') + '<span><b>The world boss has fallen back.</b> Your reward is waiting.</span><em>Claim</em>';
     else if (x.live) {
       const ph = L.wbPhase(x.total, x.w.id);
@@ -11211,7 +11234,9 @@
   // v143 (John, 27 Nov 2026): world bosses can kill, so the party can always get out. The damage dealt still counts.
   function escapeBoss() {
     if (!S.wb || S.wb.gob) return;
-    const dn = S.party.filter(id => id && S.down[id]).length;
+    const dn = S.party.filter(id => id && S.down[id]).length, sgd = L.sgOn(S);
+    if (sgd) { modal('<div class="center"><h2 class="hch">' + icon('shield') + 'Leave the gate?</h2><p>You keep the ' + L.sgPts(S.wb) + ' points you have so far' + (L.sgPts(S.wb) < L.SG_MIN ? ', but a defense only counts once you beat the first rank' : ', and this counts as one of your ' + L.SG_PER + ' defenses this wave') + '.</p></div><div class="row" style="justify-content:center"><button class="btn ghost" id="es-no">Keep fighting</button><button class="btn" id="es-go">Leave</button></div>', md => {
+      md.querySelector('#es-no').onclick = closeModal; md.querySelector('#es-go').onclick = () => { closeModal(); if (L.sgOn(S) && L.fleeAssault(S, events)) { save(); paintBoss(); } }; }); return; }
     modal('<div class="center"><h2 class="hch">' + icon('skull') + 'Escape the assault?</h2><p>Your party pulls back from ' + esc(S.wb.name) + '. The damage you dealt still counts' + (HCS ? (dn ? ', and your healer can still raise anyone who is down before time runs out' : '') + '. In Hardcore, staying until the whole party falls loses everything they wear.' : '.') + '</p></div>' +
       '<div class="row" style="justify-content:center"><button class="btn ghost" id="es-no">Keep fighting</button><button class="btn" id="es-go">Escape</button></div>', md => {
         md.querySelector('#es-no').onclick = closeModal;
@@ -11320,6 +11345,123 @@
   setTimeout(() => loadBoss().then(paintBoss), 3000);
   setInterval(() => { if (!document.hidden) loadBoss().then(paintBoss); }, 120000);
   setInterval(paintBoss, 1000);
+  // ---------- Siege of the Hold (John, 1 Jan 2027: "Build it, monthly") ----------
+  // Three gates, six waves of 12 hours, the last full weekend of each month. The fight and the calendar are in core.js
+  // (startSiege, sgWin); infra/lambda/siege.js keeps the points and the walls. `none`: the server part is not there yet.
+  const sg = { st: null, at: 0, none: false, busy: false, hello: '' }, SG_LATE = 150e3, SG_SOON = 3 * 864e5;
+  const sgClsN = c => L.CLASSES[c].name + 's', sgWeak = g => L.SG_GATES[g].weak, sgH = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)), h = Math.floor(m / 60), d = Math.floor(h / 24), n = (v, w) => v + ' ' + w + (v === 1 ? '' : 's'); return d ? n(d, 'day') + (h % 24 ? ' ' + n(h % 24, 'hour') : '') : h ? n(h, 'hour') : n(m, 'minute'); };
+  const sgDates = w => { const f = (t, o) => new Date(t).toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o)); return f(w.start, { month: 'long', day: 'numeric' }) + ' to ' + f(w.end - 1, { day: 'numeric' }); };
+  async function loadSiege() {
+    if (!CL || !signedIn()) { sg.st = null; return; }
+    try { const r = await chatCall('GET', '/siege'); if (r && r.w && r.gates) { sg.st = r; sg.none = false; } } catch (e) { if (!e || !e.status ? !sg.st : e.status === 404) sg.none = true; } // some browsers only see a failed call when the address is missing
+    sg.at = Date.now();
+  }
+  const sgGot = id => !!(S.siege && S.siege.got && S.siege.got[id]);
+  function sgState() {
+    const now = Date.now(), w = L.sgWin(now), st = sg.st && sg.st.w.id === w.id ? sg.st : null, live = now >= w.start && now < w.end, wave = L.sgWaveAt(w, now), me = st ? st.me : null;
+    const owed = o => o && !(o.cl && sgGot(o.id)) && (o.n >= L.SG_NEED || o.all), cur = me && { id: w.id, n: me.n, cl: me.cl, all: me.k.every(x => x > 0) };
+    const claim = now >= w.end + SG_LATE && owed(cur) ? w.id : sg.st && sg.st.prev && owed(sg.st.prev) ? sg.st.prev.id : null;
+    // the wave on show is over and the new one not loaded yet: nothing of the old one counts any more
+    const fresh = !!(st && live && st.w.wave === wave), used = fresh ? me.k[wave] || 0 : 0, next = now < w.start ? w.start : w.next;
+    // the gate that needs help most: the biggest share still missing, then the weakest wall
+    let need = -1; if (fresh) { const k = st.gates.map((g, i) => [g.wall > 0 ? (1 - g.score / st.need) * 10 - g.wall : -99, i]).sort((a, b) => b[0] - a[0])[0]; if (k[0] > -99) need = k[1]; }
+    const over = !!(st && now >= w.end && st.w.wave >= L.SG_WAVES);
+    return { now, w, st, live, wave, me, claim, fresh, used, left: L.SG_PER - used, next, need, soon: next - now < SG_SOON, over, scar: over && st.up < 2 && now < w.end + L.SG_SCAR, end: w.start + (wave + 1) * L.SG_WAVE };
+  }
+  // What the red bar over the town map and the To do entry say. null = nothing to show.
+  function sgNews() {
+    if (!S.hero) return null; const x = sgState(), lock = !L.canUse(S, 'siege');
+    if (L.sgOn(S)) return { t: 'Defending ' + L.SG_GATES[S.wb.sg].name, s: wbDur(S.wb.until - x.now) + ' left · ' + L.sgPts(S.wb) + ' points', b: 'Leave' };
+    if (x.claim) return { t: 'The Siege is over', s: 'Your reward is waiting', b: 'Collect', n: 1, ready: 1 };
+    if (lock) return null;
+    if (x.live) {
+      const t = 'Siege of the Hold, wave ' + (x.wave + 1) + ' of ' + L.SG_WAVES;
+      if (sg.none) return { t: 'Siege of the Hold', s: 'The gates open soon', b: 'See' };
+      if (!CL || !signedIn()) return { t, s: 'Sign in to defend a gate', b: 'See' };
+      if (!x.fresh) return { t, s: 'Lands in ' + sgH(x.end - x.now), b: 'See' };
+      if (x.need < 0) return { t, s: 'Every gate has fallen', b: 'See' };
+      return { t, s: (x.left > 0 ? L.SG_GATES[x.need].name + ' needs defenders' : 'You have done your part this wave') + ' · lands in ' + sgH(x.end - x.now), b: x.left > 0 ? 'Defend' : 'See', n: x.left > 0 ? 1 : 0 };
+    }
+    if (x.over && x.now < x.w.end + L.SG_SCAR) return { t: x.st.up >= 2 ? 'The Hold stands' : 'The Hold was overrun', s: x.st.up + ' of 3 gates held through the Siege', b: 'See' };
+    if (x.soon) return { t: 'Siege of the Hold', s: 'Three warbands arrive in ' + sgH(x.next - x.now), b: 'Details' };
+    return null;
+  }
+  const sgBar = () => { const n = sgNews(); return n ? '<button class="sgstrip" data-siege><span><b>' + esc(n.t) + '</b><small>' + esc(n.s) + '</small></span><em>' + esc(n.b) + '</em></button>' : ''; };
+  const SG_AT = { tall: [[13, 70], [40, 93], [87, 67.5]], wide: [[9.2, 51.5], [32, 91.5], [92.5, 65.5]] };
+  const sgFlag = z => '<svg width="' + 34 * z + '" height="' + 40 * z + '" viewBox="0 0 34 40"><path d="M6 2v37" stroke="#2c1508" stroke-width="3"/><path d="M8 4h23l-6 8 6 8H8z" fill="#a32a1a" stroke="#2c1508" stroke-width="1.6"/><path d="M14 8l8 8M22 8l-8 8" stroke="#ffe9c4" stroke-width="2.2"/></svg>';
+  const sgSoot = '<svg width="96" height="62" viewBox="0 0 96 62"><g fill="#1b0f08"><ellipse cx="48" cy="40" rx="44" ry="17" opacity=".3"/><ellipse cx="44" cy="39" rx="29" ry="11" opacity=".42"/><path d="M14 42l12-9 5 6 9-14 8 13 10-10 6 11 15-4-9 9-16 4-27-1z" opacity=".55"/></g><path d="M34 27q-9-8 0-15t-2-12M58 28q9-9 1-15t4-11" stroke="#4b4038" stroke-opacity=".55" stroke-width="5" fill="none" stroke-linecap="round"/></svg>';
+  // Banners with each wall's strength while it runs; scorch marks for three days at the gates of a Hold that fell.
+  function sgMarks(tall) {
+    if (!S.hero || !L.canUse(S, 'siege')) return ''; const x = sgState(), at = SG_AT[tall ? 'tall' : 'wide'], put = (i, c, h) => '<div class="sgmk ' + c + '" style="left:' + at[i][0] + '%;top:' + at[i][1] + '%">' + h + '</div>';
+    if (x.live && x.st) return x.st.gates.map((g, i) => put(i, g.wall > 0 ? '' : 'gone', (g.wall > 0 ? sgFlag(.82) : sgSoot) + '<b>' + L.SG_GATES[i].name.replace(' Gate', '') + ' ' + (g.wall > 0 ? Math.round(g.wall * 100) + '%' : 'fell') + '</b>')).join('');
+    return x.scar ? x.st.gates.map((g, i) => (g.wall > 0 ? '' : put(i, 'scar', sgSoot))).join('') : '';
+  }
+  const sgMeter = (p, c) => '<div class="t"><i class="' + c + '" style="width:' + Math.max(0, Math.min(100, p)) + '%"></i></div>';
+  const sgGateArt = ok => '<svg width="84" height="78" viewBox="0 0 84 78"><path d="M4 74V22h7v-7h9v7h8v-7h8v7h12v-7h8v7h8v-7h9v7h7v52z" fill="' + (ok ? '#a8977a' : '#7c6a58') + '" stroke="#2c1c10" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 36h16M12 50h10M60 36h16M62 50h12M10 63h12M62 63h14" stroke="#2c1c10" stroke-opacity=".35" stroke-width="1.6"/><path d="M27 74V48a15 16 0 0 1 30 0v26z" fill="' + (ok ? '#5b3618' : '#1c100a') + '" stroke="#2c1c10" stroke-width="2.4"/>' + (ok ? '<path d="M34 35v39M42 32v42M50 35v39M27 54h30" stroke="#2c1c10" stroke-width="1.6"/>' : '<path d="M29 74l9-22 6 9 10-13M33 74l18-8" stroke="#6a4020" stroke-width="4"/><path d="M62 15l-8 15 7 8-9 13" stroke="#1c100a" stroke-width="2.6" fill="none"/>') + '</svg>';
+  const sgHead = (t, s) => '<div class="maphead"><div><h2>' + t + '</h2><small>' + s + ' ' + helpQ('events', 'Siege of the Hold') + '</small></div><button class="iconbtn" data-sgx aria-label="Close">&times;</button></div>';
+  function sgBoard(st) {
+    if (!st || !st.top.length) return ''; const row = r => '<li' + (S.hero && r.name === S.hero.name && !!r.hc === HCS ? ' class="me"' : '') + '><span class="lbn"><b class="c-' + esc(r.cls) + '">' + whoLink(r.name, r.cls, r.hc) + (r.hc ? hcTag() : '') + '</b><small>' + r.n + (r.n === 1 ? ' defense' : ' defenses') + '</small></span><span class="lbf"><b>' + r.pts.toLocaleString('en-US') + '</b></span></li>', a = st.top.slice(0, 5), b = st.top.slice(5);
+    return '<h3 class="sub">Defenders <small>' + st.n + (st.n === 1 ? ' player' : ' players') + '</small></h3><ol class="lboard">' + a.map(row).join('') + '</ol>' + (b.length ? '<details class="qfold"><summary>' + (st.n - 5) + ' more</summary><ol class="lboard">' + b.map(row).join('') + '</ol></details>' : '');
+  }
+  const sgPrizes = me => { const n = me ? me.n : 0, k = me ? me.k.filter(v => v > 0).length : 0; return '<ul class="sgprize"><li><b>Defend ' + L.SG_NEED + ' times</b><span>' + (n >= L.SG_NEED ? 'Done: ' : n ? n + ' of ' + L.SG_NEED + ': ' : '') + '3 Sigils and 1 hour of your gold income</span></li><li><b>The Hold stands</b><span>5 more Sigils and 1 more hour</span></li><li><b>All three gates stand</b><span>2 more Sigils</span></li><li><b>Defend in all ' + L.SG_WAVES + ' waves</b><span>Title: Gatekeeper, looks only (' + k + ' of ' + L.SG_WAVES + ')</span></li></ul>'; };
+  function openSiege() {
+    if (L.sgOn(S)) { escapeBoss(); return; }
+    const x = sgState(); if (!x.claim && !gateUse('siege')) return;
+    if (x.claim && x.claim !== x.w.id) { claimSiege(x.claim, null, true); return; }
+    const on = md => { md.querySelectorAll('[data-sgx]').forEach(b => b.onclick = closeModal); md.querySelectorAll('[data-sgate]').forEach(b => b.onclick = () => defendGate(+b.dataset.sgate)); const i = md.querySelector('#sg-in'); if (i) i.onclick = () => { closeModal(); authForm('in'); }; const c = md.querySelector('#sg-claim'); if (c) c.onclick = () => claimSiege(x.claim, c); };
+    if (x.over && (x.claim || x.now < x.w.end + 14 * 864e5)) {
+      const me = x.me, ok = me.n >= L.SG_NEED, up = x.st.up, all = me.k.every(v => v > 0), sig = ok ? 3 + (up >= 2 ? 5 : 0) + (up === 3 ? 2 : 0) : 0, hr = ok ? 1 + (up >= 2 ? 1 : 0) : 0;
+      modal(sgHead(up >= 2 ? 'The Hold stands' : 'The Hold was overrun', 'Siege of ' + sgDates(x.w)) + '<div class="sgend"><p class="note">' + (up === 3 ? 'All three gates' : up ? ['', 'One', 'Two'][up] + ' of three gates' : 'No gate') + ' held through all six waves.' + (up < 2 ? ' The townsfolk put out the fires. Nothing you own was lost.' : '') + '</p><div class="sgthree">' + x.st.gates.map((g, i) => '<div>' + sgGateArt(g.wall > 0) + '<b>' + L.SG_GATES[i].name + '</b><small>' + (g.wall > 0 ? 'Wall ' + Math.max(1, Math.round(g.wall * 100)) + '%' : 'Fell in wave ' + g.fell) + '</small></div>').join('') + '</div>' +
+        (sig || all ? '<div class="sgsc">' + (sig ? '<span><b>' + sig + '</b>Sigils</span><span><b>' + hr + (hr === 1 ? ' hour' : ' hours') + '</b>of your gold income</span>' : '') + (all ? '<span><b>Gatekeeper</b>title</span>' : '') + '</div>' : '<p class="note small">' + (me.n ? 'You defended ' + me.n + (me.n === 1 ? ' time' : ' times') + '. ' : '') + L.SG_NEED + ' defenses earn a reward next time.</p>') + '</div>' + sgBoard(x.st) +
+        '<div class="row">' + (x.claim ? '<button class="btn" id="sg-claim">Collect</button>' : '') + '<button class="btn ghost" data-sgx>Close</button></div>', on);
+      return;
+    }
+    const need = CL && signedIn() ? '' : '<div class="row"><button class="btn" id="sg-in">Sign in to defend</button></div>';
+    const open = x.live && x.fresh && !sg.none, gates = L.SG_GATES.map((G, i) => { const g = open ? x.st.gates[i] : null, down = g && g.wall <= 0, r = L.sgRight(S, i);
+      return '<div class="sgate' + (open && i === x.need && x.left > 0 ? ' need' : '') + (down ? ' down' : '') + '"><img src="' + SP.spriteURL(G.sprite, 3, G.hue) + '" alt=""><div><h4>' + G.name + '</h4><small>' + G.band + '. ' + (down ? 'Fell in wave ' + g.fell : 'Weak to ' + sgClsN(G.weak) + (r ? ': your party hits ' + Math.round(r * 100) + '% harder' : '')) + '</small></div>' +
+        (open && !down ? '<button class="btn small' + (i === x.need ? '' : ' ghost') + '" data-sgate="' + i + '"' + (x.left > 0 ? '' : ' disabled') + '>Defend</button><div class="sgbars"><span>Wall</span>' + sgMeter(g.wall * 100, g.wall > .8 ? 'ok' : 'mid') + '<b>' + Math.round(g.wall * 100) + '%</b><span>Defense</span>' + sgMeter(g.score / x.st.need * 100, g.score >= x.st.need ? 'ok' : 'low') + '<b>' + fmt(g.score) + ' / ' + fmt(x.st.need) + '</b></div>' : '') + '</div>'; }).join('');
+    const pips = Array.from({ length: L.SG_WAVES }, (_, i) => '<i class="' + (i < x.wave ? (x.me && x.me.k[i] ? 'ok' : 'past') : i === x.wave ? 'now' : '') + '"></i>').join('');
+    modal(sgHead('Siege of the Hold', x.live ? sgDates(x.w) + ' · ends in ' + wbDur(x.w.end - x.now) : 'Starts in ' + sgH(x.next - x.now)) +
+      (x.live ? '<div class="sgwave"><div><b>Wave ' + (x.wave + 1) + ' of ' + L.SG_WAVES + '</b><small>Lands in ' + sgH(x.end - x.now) + '</small></div><div class="sgpips" title="Green: waves you fought in">' + pips + '</div></div>' : '<p class="note">Three warbands storm the town. Pick a gate and hold it for two minutes, up to three times a wave. If two gates stand after six waves, the Hold stands and every defender is paid.</p>') + gates +
+      (sg.none && x.live ? '<p class="note"><b>The gates open soon.</b> The Siege is still being set up. Check back in a little while.</p>' : x.live && !need ? '<p class="note">' + (!x.fresh ? 'Checking the walls…' : x.need < 0 ? '<b>Every gate has fallen.</b> The Siege is lost, but your defenses still earn their reward.' : x.left > 0 ? '<b>' + x.left + ' of your ' + L.SG_PER + ' defenses left</b> this wave. ' + L.SG_GATES[x.need].name + ' needs help most.' : '<b>You have used your ' + L.SG_PER + ' defenses</b> this wave. Come back in ' + sgH(x.end - x.now) + '.') + '</p>' : '') + need +
+      '<h3 class="sub">' + (x.me && x.me.n ? 'Your Siege <small>' + x.me.pts.toLocaleString('en-US') + ' points, ' + x.me.n + (x.me.n === 1 ? ' defense' : ' defenses') + '</small>' : 'Rewards') + '</h3>' + sgPrizes(x.live ? x.me : null) + (x.live ? sgBoard(x.st) : ''), on);
+    if (x.live && !x.fresh && !sg.none && CL && signedIn()) loadSiege().then(() => { if (document.querySelector('#modal:not([hidden]) .sgate') && sgState().fresh) openSiege(); });
+  }
+  function defendGate(g) {
+    const x = sgState(); if (!gateUse('siege')) return; if (!x.live || !x.fresh || x.left <= 0 || !signedIn()) return openSiege();
+    if (L.resting(S, x.now)) { toast('flame', 'Your party is resting', 'Head back into the deep first, then defend a gate.', 'warn'); return; }
+    if (HCS && S.party.some(id => id && S.down[id])) { toast('skull', 'Someone is down', 'Get your party back on its feet first.', 'warn'); return; }
+    if (!L.startSiege(S, x.now, g, x.w.id, x.wave)) { toast('shield', 'Your party is busy', 'Finish what it is doing first: a shop visit or another fight.', 'warn'); return; }
+    closeModal(); if (phone()) setPage(false); sfx.boss(); updateStage(); paintBoss(); const G = L.SG_GATES[g]; toast('shield', 'To the ' + G.name + '!', 'Two minutes against ' + G.band.replace(/^The/, 'the') + '. Strike and use your abilities. Every rank you beat is worth 10 points.', 'feat');
+  }
+  async function sendDefense(e, again) {
+    const G = L.SG_GATES[e.g]; updateStage(); paintBoss();
+    if (e.pts < L.SG_MIN) { toast('shield', 'The raiders pushed you back', 'Beat at least one rank for a defense to count. This one was not used up.', ''); return; }
+    try {
+      const r = await chatCall('POST', '/siege/defend', { id: e.id, w: e.w, g: e.g, pts: e.pts, ck: e.ck, iv: e.iv }); sg.st = Object.assign({ prev: sg.st && sg.st.prev }, r); sg.at = Date.now(); sg.none = false;
+      const x = sgState(); toast('shield', r.add + ' points for the ' + G.name, (e.fell ? 'Your party fell back, but every point counts. ' : e.ranks >= 10 ? 'You beat all ten ranks! ' : 'You beat ' + e.ranks + ' of 10 ranks. ') + (x.fresh ? x.left + (x.left === 1 ? ' defense' : ' defenses') + ' left this wave.' : ''), 'feat');
+    } catch (x) {
+      const c = x && x.code; // no answer: send it again. If it did arrive the first time, the server says 'limit' to the repeat.
+      if (!c && (again || 0) < 4) { if (!again) toast('shield', 'Sending your points', 'The connection dropped. Trying again.', ''); setTimeout(() => sendDefense(e, (again || 0) + 1), [4e3, 1e4, 2e4, 4e4][again || 0]); return; }
+      if (!(c === 'limit' && again)) toast('lock', 'That defense did not count', c === 'fallen' ? 'The ' + G.name + ' had already fallen.' : c === 'limit' ? 'This hero has already defended ' + L.SG_PER + ' times this wave, or less than a minute ago.' : c === 'wave' ? 'That wave was already over.' : 'The server could not record it.', 'warn');
+      await loadSiege();
+    }
+    paintTownPage(false); paintTodo(); if (document.querySelector('#modal:not([hidden]) .sgate')) openSiege();
+  }
+  async function claimSiege(id, btn) {
+    if (sg.busy) return; sg.busy = true; if (btn) btn.disabled = true;
+    try {
+      const r = await chatCall('POST', '/siege/claim', { id }), p = L.siegePaid(S, id, r) || { gold: 0 }; if (r.bal != null && typeof prof !== 'undefined' && prof) prof.bal = r.bal; save(); try { pushCloud(true); } catch (e) {}
+      closeModal(); sfx.relic(); toast('shield', r.up >= 2 ? 'The Hold stands!' : 'Siege reward', [r.sig ? '+' + r.sig + ' Sigils' : '', p.gold ? '+' + fmt(p.gold) + ' gold' : ''].filter(Boolean).join(' and ') + (r.sig || !r.h || r.again ? '' : '. Your account already got this Siege’s Sigils') + (r.sig || p.gold ? '. ' : '') + (r.gk ? 'You earned the title Gatekeeper.' : 'Thank you for holding the line.'), 'feat');
+    } catch (e) { if (btn) btn.disabled = false; toast('lock', 'Could not collect yet', e && e.code === 'open' ? 'The last defenses are still being counted. Try again in a few minutes.' : 'Try again in a moment.', 'warn'); }
+    sg.busy = false; await loadSiege(); paintTownPage(false); paintTodo(); updatePanel(true);
+  }
+  function siegeBeat() {
+    if (document.hidden || !S.hero) return; const x = sgState(), age = x.now - sg.at; if (x.now < x.w.start - 36e5) return; // nothing to ask before the first one
+    const lag = x.live ? (x.fresh ? 12e4 : 15e3) : x.now < x.w.end + 36e5 || x.claim ? 12e4 : 18e5; if (age < (sg.none ? 3e5 : lag)) return;
+    sg.at = x.now; loadSiege().then(() => { const y = sgState(); if (y.live && y.fresh && !y.me.n && sg.hello !== y.w.id && L.canUse(S, 'siege') && y.need >= 0) { sg.hello = y.w.id; let was = ''; try { was = localStorage.getItem('lh_sghello'); localStorage.setItem('lh_sghello', y.w.id); } catch (e) {} if (was !== y.w.id) { toastKind = 'events'; toast('shield', 'The Hold is under siege!', 'Three warbands are at the gates until Sunday night, UTC. Open To do to defend one.', 'feat'); toastKind = null; } } paintTownPage(false); });
+  }
+  setTimeout(siegeBeat, 4000); setInterval(siegeBeat, 5000);
   // ---------- NP+ gold sinks (v125): Pip the Dicer's wagon and Gulp the Hoard Mimic ----------
   // Both are visited shops (S.shopK 'dicer' / 'gulp') that only NP+ heroes see. Pip sells Lucky Crates for gold and
   // keeps the Curio shelf; Gulp eats morsels of gold for the whole NP+ community (server gulp.js) and, very rarely,
@@ -12334,7 +12476,7 @@
   window.addEventListener('pagehide', save);
   // v144: the debug handle (the live game state) only exists on a local test server. On the live site it let anyone set
   // their gold or script strikes from the browser console.
-  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, getSigils, save, L, events, lootBoss, visitEnch, paintTonics, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
+  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, getSigils, save, L, events, lootBoss, visitEnch, paintTonics, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, siege: { sg, state: sgState, open: () => openSiege(), load: loadSiege, news: sgNews }, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
   // ---------- v178 Lantern look (John, 24 Dec 2026: "less cluttered and easier to follow", "more themed with the game") ----------
   // The top bar keeps the lamp, gold, Embers, To do and Menu. Everything else that sat there lives in the Menu; everything
   // waiting for the player (events, points to spend, quests, the chapter goal) is one list, the Notice Board. The real
@@ -12372,7 +12514,8 @@
     if (!S.hero) return r;
     if (xmUp()) { const e = $('xmchip'), t = (e.querySelector('b') || {}).textContent || '', dot = !!e.querySelector('.dot'), on = e.classList.contains('on');
       add(0, 'Christmas Road', dot ? 'Something is waiting for you' : on ? 'You are on the road: ' + t : t === 'Christmas Road' ? 'Open through ' + xmDate(L.XMAS.to) : t, on ? 'See' : 'Go', () => openXmas(), dot, 'xmas'); }
-    if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
+    if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = L.sgOn(S) ? null : chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
+    if (typeof sgNews === 'function') { const c = sgNews(); if (c) add(c.ready ? 1 : 0, c.t, c.s, c.b, openSiege, c.n, 'siege'); }
     { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
     if (L.canUse(S, 'guild')) { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
     if (L.fishOpen(S) && S.fish) { const n = Date.now(), c = L.cupAt(n), v = L.cupScore(S, c.m); if (c.live) add(0, 'Marlow’s Cup', (v ? fmt(v) + ' points. ' : 'Cast by hand to enter. ') + 'Ends in ' + cupLeft(c.end - n), 'Fish', () => openFishing('cup'), !v, 'cup'); }
@@ -12457,7 +12600,7 @@
     const box = $('townbox'); if (!box || tab !== 'town' || !window.LHTown) return;
     const hs = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
     const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '', tall = box.clientWidth < 440, night = townNight(), cup = L.fishOpen(S) && S.fish && (L.cupAt(Date.now()).live || L.cupOwed(S, Date.now()).length) ? 'Cup' : 0;
-    const raid = raidBars(), key = JSON.stringify([hs, raid, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const raid = sgBar() + raidBars(), marks = sgMarks(tall), key = JSON.stringify([hs, raid, marks, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
     // what each spot on the map is: [data-hold id, name, what it does, badge, sign button]
     const at = { map: ['map', 'Map', 'Floors you have reached'] }, SUB = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
@@ -12473,13 +12616,13 @@
     const spot = ([k, x, y], i) => { const bw = wide[i], [id, n, sub, dot, sign] = at[k], lock = sign && sign.classList.contains('locked');
       return '<button class="' + (sign ? 'tsign' : 'tplace') + (lock ? ' locked' : '') + '" ' + (sign ? 'data-tsign' : 'data-hold') + '="' + id + '" style="left:' + pc(x - bw / 2, map.W) + ';top:' + pc(y + 18 - bh, map.H) + ';width:' + pc(bw, map.W) + ';height:' + pc(bh, map.H) + '"' + (sub ? ' title="' + esc(sub) + '"' : '') + '><b>' + (lock ? icon('lock') : '') + '<span>' + esc(n) + '</span>' + (dot ? '<i class="tdot">' + esc(String(dot)) + '</i>' : '') + '</b></button>'; };
     const old = box.querySelector('.tmap img'), src = townPics.get(picKey) || (old ? old.src : '');
-    box.innerHTML = raid + '<div class="tmap' + (night ? ' night' : '') + (tall ? ' tall' : '') + '" style="aspect-ratio:' + map.W + '/' + map.H + '"><img alt="Map of the Hold"' + (src ? ' src="' + src + '"' : '') + '><h3 style="left:' + pc(map.title[0], map.W) + ';top:' + pc(map.title[1], map.H) + '">The Hold</h3>' + helpQ('camp', '') + map.places.map(spot).join('') + '</div>';
+    box.innerHTML = raid + '<div class="tmap' + (night ? ' night' : '') + (tall ? ' tall' : '') + '" style="aspect-ratio:' + map.W + '/' + map.H + '"><img alt="Map of the Hold"' + (src ? ' src="' + src + '"' : '') + '><h3 style="left:' + pc(map.title[0], map.W) + ';top:' + pc(map.title[1], map.H) + '">The Hold</h3>' + helpQ('camp', '') + marks + map.places.map(spot).join('') + '</div>';
     townPicKey = picKey; townMap = map; if (!townPics.has(picKey)) townPic(picKey, map, url => { const im = box.querySelector('.tmap img'); if (im && url && townPicKey === picKey) im.src = url; });
   }
   setInterval(() => paintTownPage(false), 1500);
   $('tab-town').addEventListener('click', e => {
     const s = e.target.closest('[data-tsign]'); if (s) { document.querySelector('.tabs [data-tab="' + s.dataset.tsign + '"]').click(); return; }
-    const f = e.target.closest('[data-fix]'); if (f) { repairUi(f.dataset.fix); return; } if (e.target.closest('[data-guards]')) { openGuards(); return; }
+    const f = e.target.closest('[data-fix]'); if (f) { repairUi(f.dataset.fix); return; } if (e.target.closest('[data-guards]')) { openGuards(); return; } if (e.target.closest('[data-siege]')) { openSiege(); return; }
     const b = e.target.closest('[data-hold]'); if (b) holdGo(b.dataset.hold);
   });
   $('townback').addEventListener('click', () => switchTab('town'));

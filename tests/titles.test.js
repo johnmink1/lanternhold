@@ -5,9 +5,9 @@ const T = suite('titles'), near = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(1,
 const comps = [COMP.healer, COMP.rogue, COMP.mage, COMP.necro], mk = o => party('tank', comps, Object.assign({ floor: 51, lv: 200 }, o));
 const NOON = new Date(2026, 5, 10, 12).getTime(), wear = (s, id) => { s.ttl = { got: { [id]: 1 }, on: id }; return s; };
 const vis = L.TITLES.filter(t => !t.hidden), hid = L.TITLES.filter(t => t.hidden);
-T.ok(vis.length === 102 && hid.length === 10, '102 titles and 10 hidden');
-T.ok(new Set(L.TITLES.map(t => t.id)).size === 112 && new Set(L.TITLES.map(t => t.name.toLowerCase())).size === 112, 'every id and name is unique');
-T.ok(L.TITLES.every(t => /^[a-z0-9]{1,8}$/.test(t.id) && L.TITLE_FX[t.k] && t.t >= 1 && t.t <= 4 && t.n > 0 && (t.hidden || L.TITLE_CATS.some(c => c[0] === t.c))), 'ids fit the server rule; kinds, tiers and goals are real');
+T.ok(vis.length === 103 && hid.length === 10, '103 titles and 10 hidden');
+T.ok(new Set(L.TITLES.map(t => t.id)).size === 113 && new Set(L.TITLES.map(t => t.name.toLowerCase())).size === 113, 'every id and name is unique');
+T.ok(L.TITLES.every(t => /^[a-z0-9]{1,8}$/.test(t.id) && (L.TITLE_FX[t.k] || t.k === 'look') && t.t >= 1 && t.t <= 4 && t.n > 0 && (t.hidden || L.TITLE_CATS.some(c => c[0] === t.c))), 'ids fit the server rule; kinds, tiers and goals are real');
 T.ok(Object.values(L.TITLE_FX).every(f => f.u === 's' ? f.v[3] <= 3 : f.v.every((v, i) => v <= 0.2 && (!i || v > f.v[i - 1]))), 'bonuses stay small and grow by tier');
 { // goals that name a total match what the game holds
   const n = id => L.TITLE_BY[id].n;
