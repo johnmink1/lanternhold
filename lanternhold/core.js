@@ -223,7 +223,7 @@
     { name: 'The Nyx Heart',          adj: ['Heartbeat', 'Rift-born', 'Final'],     hue: 270, bg: ['#160a24', '#05020b'], accent: '#d7b0ff', boss: 'The Nyx Heart', act: 4,
       war: { side: 'tide', units: ['Nyxborn Champion', 'Heartspawn'] }, mod: 'enrage' },
   ];
-  // Act One ends with the guardian on this floor. Act Two opens with Season 2 of the Grand War.
+  // Act One ends with the guardian on this floor.
   // Acts Two to Four (John, 30 Nov 2026: "build in Acts 2 - 4 ... All of these need to open up Dec 4th"). The whole story,
   // floors 151 to STORY_END, opens at ACT_TWO_AT (Fri 4 Dec 2026, midnight Eastern). Admins, and players an admin turns
   // "Full story" on for (wallet item STORY_ITEM), get it early: the page calls setEarly(true). It is never saved, so a
@@ -6186,7 +6186,7 @@
     if (s.hc && s.hc.pack && s.hc.pack.f === s.floor) hcRecover(s, Date.now(), events);
     qEv(s, 'floor', { f: s.floor, clean: !s.qdown }); s.qdown = 0;
     if (s.wipeRun && s.wipeRun.f <= s.floor) s.wipeRun = null;
-    // Past the end of Act One the way is sealed until Season 2.
+    // Past the end of Act One the way is sealed until ACT_TWO_AT (only before 4 Dec 2026).
     if (s.floor >= ACT_ONE_END && !actTwoOpen()) {
       if (s.floor >= s.maxFloor) { s.maxFloor = Math.max(s.maxFloor, ACT_ONE_END + 1); if (s.maxFloor > s.maxFloorEver) { s.maxFloorEver = s.maxFloor; qEv(s, 'newfloor'); events && events.push({ type: 'newfloor', floor: s.maxFloor }); } }
       s.lantern = 0; s.foeIdx = 0; healParty(s, 0.3, true); events && events.push({ type: 'sealed' });

@@ -7287,7 +7287,7 @@
       const next = side ? { side, season: m.season } : null, was = S.warWin;
       S.warWin = next;
       if (next && (!was || was.season !== next.season) && L.warWinOn(S)) toast('crown', 'Victor’s Banner', L.SIDES[side].name + ' won Grand War Season ' + next.season + '. Your heroes get +' + Math.round(L.WARWIN_FX.dps * 100) + '% damage, health, healing and gold until the next season.', 'feat');
-      paintWin(); updatePanel(true);
+      paintWin(); paintWarStrip(); paintWarRoom(); updatePanel(true);
     } catch (e) {}
   }
   setTimeout(loadWarWin, 3000); setInterval(loadWarWin, 9e5); setInterval(paintWin, 5000);
@@ -7825,12 +7825,15 @@
   const WAR_URL = 'https://war.born2gamellc.com/';
   const WAR_IMG = DC && !DC.mock ? location.origin + '/lh-war/' : WAR_URL; // inside Discord the art comes through the /lh-war URL mapping
   const WAR_ART = { covenant: WAR_IMG + 'static/alliance-covenant.jpg', radiant: WAR_IMG + 'static/alliance-ascendancy.jpg', tide: WAR_IMG + 'static/alliance-tide.jpg' };
-  const SEASON = { n: 1, name: 'The First Incursion', start: Date.UTC(2026, 10, 1, 5), week1: Date.UTC(2026, 10, 8, 5), surge: Date.UTC(2027, 0, 24, 5), weeks: 12 };
+  // The season ends with Sunday Jan 24 in the store's time zone (05:00 UTC on the 25th): the last finale is played that
+  // afternoon, and John crowns the winner in Discord after it. Until the war site names a winner, nothing here calls one.
+  const SEASON = { n: 1, name: 'The First Incursion', start: Date.UTC(2026, 10, 1, 5), week1: Date.UTC(2026, 10, 8, 5), surge: Date.UTC(2027, 0, 25, 5), weeks: 12 };
+  const seasonCrowned = () => !!(S.warWin && S.warWin.season >= SEASON.n && L.SIDES[S.warWin.side]);
   function paintWarStrip() {
     const now = Date.now(), wk = Math.max(1, Math.min(SEASON.weeks, Math.floor((now - SEASON.week1) / 6048e5) + 1));
     const left = SEASON.surge - now, d = Math.floor(left / 864e5);
     $('ws-season').textContent = 'Season ' + SEASON.n + ' · ' + SEASON.name + ' · week ' + wk + ' of ' + SEASON.weeks;
-    $('ws-surge').textContent = left > 0 ? 'Rift surge in ' + (d > 0 ? d + ' days' : Math.max(1, Math.floor(left / 36e5)) + ' hours') : 'The Rift has surged. Season 2 is coming.';
+    $('ws-surge').textContent = left > 0 ? 'Rift surge in ' + (d > 0 ? d + (d === 1 ? ' day' : ' days') : Math.max(1, Math.floor(left / 36e5)) + ' h') : seasonCrowned() ? L.SIDES[S.warWin.side].name + ' won Season ' + SEASON.n : 'The Rift has surged. The winner is crowned soon.';
   }
   paintWarStrip(); setInterval(paintWarStrip, 60000);
 
@@ -7853,7 +7856,7 @@
     const left = SEASON.surge - Date.now(), d = Math.max(0, Math.floor(left / 864e5));
     box.innerHTML =
       '<section class="wroom-hero"><small>Born 2 Game · The Shattered Reach</small><h3>The Grand War</h3><p>Three alliances fight for the Nexus, sector by sector, at the Born 2 Game store’s tables. Lanternhold is the war’s only online front: the Lantern Deep, a tear of the Nyx Rift sealed under a Covenant hold.</p>' +
-      '<div class="wstats"><div><b>Season ' + SEASON.n + '</b><small>' + SEASON.name + '</small></div><div><b>' + (left > 0 ? d + ' days' : 'Now') + '</b><small>until the Rift surges</small></div><div><b>Act One</b><small>ends with the season</small></div></div>' +
+      '<div class="wstats"><div><b>Season ' + SEASON.n + '</b><small>' + SEASON.name + '</small></div><div><b>' + (left > 0 ? (d ? d + (d === 1 ? ' day' : ' days') : Math.max(1, Math.floor(left / 36e5)) + ' h') : 'Now') + '</b><small>' + (left > 0 ? 'until the Rift surges' : 'the Rift has surged') + '</small></div><div><b>' + (seasonCrowned() ? esc(L.SIDES[S.warWin.side].name) : left > 0 ? 'Jan 24' : 'Soon') + '</b><small>' + (seasonCrowned() ? 'won the season' : 'the winner is crowned') + '</small></div></div>' +
       '<a class="btn small" href="' + WAR_URL + '" target="_blank" rel="noopener">Open the war room ↗</a></section>' +
       '<h3 class="sub">The alliances</h3><div class="wcards">' + ['covenant', 'radiant', 'tide'].map(k => warCard(k, k === mine)).join('') + '</div>' +
       (mine === 'mercy' || mine === 'unsworn' ? '<div class="wcards one">' + warCard(mine, true) + '</div>' : '') +
@@ -7862,11 +7865,11 @@
       '<p><b>The Nexus.</b> At the centre of the Reach, where every swallowed reality is knotted to every other, burns the Nexus. When the Rift surges at the end of each season, the alliance holding the most sectors seizes it and decides the Rift’s fate: sealed, ruled, or torn wider.</p>' +
       '<p><b>The Lantern Deep.</b> One thin tear of the Rift runs under the Hold, and a lantern that has never gone out sits on top of it like a cork. Every alliance believes the Deep is a back door to the Nexus, and the commanders up top have started to listen: they hold it from home between store nights.</p>' +
       '<p><b>The Mercy Corps.</b> In the middle of it all, medics who answer to no banner carry the wounded out of every battle. In the real world the Corps raises food, toys and funds for local charities, and every supply run reinforces an alliance.</p></div>' +
-      '<h3 class="sub">Seasons and acts</h3><ol class="wtime">' +
-      '<li class="now"><b>Season 1 · The First Incursion</b><small>Nov 1, 2026 to Jan 24, 2027. Lanternhold Act One: fifteen regions down to the Lampmother.</small></li>' +
-      '<li><b>Acts Two to Four</b><small>Open Dec 4, 2026. The rest of the Deep, down to floor 400, and an ending for each alliance.</small></li>' +
-      '<li><b>Season 2 · The Expansion</b><small>2027. The war up top moves into its next season.</small></li>' +
-      '<li><b>The Long War</b><small>Every season after. Each new season of the war opens a new act of the Deep.</small></li></ol>';
+      '<h3 class="sub">Seasons</h3><ol class="wtime">' +
+      '<li class="now"><b>Season 1 · The First Incursion</b><small>Nov 1, 2026 to Jan 24, 2027. The alliance holding the most sectors at the end takes the Nexus.</small></li>' +
+      '<li><b>The Lantern Deep</b><small>All four acts are open, down to floor 400, with an ending for each alliance.</small></li>' +
+      '<li><b>Season 2 · The Expansion</b><small>2027. The war up top moves into its next season. Your heroes and gear carry on.</small></li>' +
+      '<li><b>The Long War</b><small>Every season after. Sectors change hands, and so does the Nexus.</small></li></ol>';
   }
   $('codexseg').addEventListener('click', e => { if (e.target.closest('[data-cx="war"]')) paintWarRoom(); });
   paintWarRoom();
@@ -11621,7 +11624,7 @@
   const ringDays = t => Math.max(1, Math.ceil((t - Date.now()) / 864e5));
   const ringSeasonNo = sn => { const [y, m] = sn.split('-').map(Number); return (y - 2026) * 12 + m - 11; };
   const ringSeasonEnds = z => ringDays(z.ends) + (ringDays(z.ends) === 1 ? ' day' : ' days');
-  function ringSeasonChip(st) { const z = st.season; return z ? '<span class="rseason" data-tip="' + esc('Ring Season ' + z.no + ' ends in ' + ringSeasonEnds(z) + '. See Standings for the rewards.') + '" tabindex="0">' + icon('star') + 'Season ' + z.no + ' <small>' + ringDays(z.ends) + 'd</small></span>' : ''; }
+  function ringSeasonChip(st) { const z = st.season; return z ? '<span class="rseason" data-tip="' + esc('Ring Season ' + z.no + ' ends in ' + ringSeasonEnds(z) + '. See Standings for the rewards.') + '" tabindex="0">' + icon('star') + 'Ring Season ' + z.no + ' <small>' + ringDays(z.ends) + 'd</small></span>' : ''; }
   const ringAwards = sa => (sa || []).map(a => a.split(':')).sort().map(([sn, p]) => '<span class="rtitle sm raward" title="' + esc('Finished Ring Season ' + ringSeasonNo(sn) + ' in place ' + p) + '">S' + ringSeasonNo(sn) + ' #' + p + '</span>').join('');
   function ringSeasonBox(st) {
     const z = st.season; if (!z) return '';
