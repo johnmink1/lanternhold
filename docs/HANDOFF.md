@@ -19,7 +19,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - The countdown used to reach zero at 05:00 UTC on Jan 24, hours before that day's finale (StarCraft championship, noon to 5 PM Eastern, triple points). `SEASON.surge` is now 05:00 UTC on Jan 25, the end of Sunday in Eastern time.
 - After it the strip and war room say the winner is crowned soon, and name the winner only when `nexus.json` does (`seasonCrowned()` in ui.js). That happens when John runs `/war-staff setup season-end` in Discord; Victor's Banner then switches on by itself, within about 20 minutes. Most sectors wins, ties go to war points, an exact tie means no Nexus holder and no banner.
 - The old "Act One ends with the season" and "each season opens a new act" lines are gone. The Ring chip says "Ring Season", since Ring seasons are monthly and numbered apart from the Grand War's.
-- born2game-bot has no Season 2 yet (week stops at 12, season number fixed at 1), so live territories stay on Season 1's final map until it is set up (Feb 1 to Apr 25, 2027).
+- born2game-bot Season 2 (Feb 1 to Apr 25, 2027) is born2game-bot PR #342: it must be merged before Feb 1, then switches by itself. Until Feb 1 live territories show Season 1's final map; from Feb 1 they start again from zero (`/api/nexus.json` `live`), while the last crowned season's winner stays.
 - Test: `tests/ui/seasonend.ui.js`.
 
 ### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). Server step: in `v211/all.sh`, by Jan 20
