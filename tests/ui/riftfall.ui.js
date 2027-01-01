@@ -1,5 +1,5 @@
 // node tests/ui/riftfall.ui.js   (SHOTS=dir to save screenshots)
-// v210: the Riftfall badge is longer than NP+3 was. It stays on one line and inside its box in chat, on the Players Guild
+// v209: the Riftfall badge is longer than NP+3 was. It stays on one line and inside its box in chat, on the Players Guild
 // board, on a profile card and beside the panel's heading, and the window to start one takes the name typed any way.
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');

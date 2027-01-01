@@ -1,4 +1,4 @@
-/* lh-build 202701010152 */
+/* lh-build 202701010205 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -4365,7 +4365,7 @@
   }
   // ---------- New Playthrough (NP+, v122, John 25 Nov 2026) ----------
   // The server grants the tier and its Sigils (POST /np) and owns the tier number; the game then resets itself.
-  // v210 (John, 1 Jan 2027): players read "Riftfall 3" where they used to read "NP+3". Names in code, saves and the server stay np.
+  // v209 (John, 1 Jan 2027): players read "Riftfall 3" where they used to read "NP+3". Names in code, saves and the server stay np.
   // The "was NP+" notes (beside the panel's heading, in the Guide) go away by themselves on this day; then this can be deleted.
   const WAS_NP = Date.now() < Date.UTC(2027, 1, 15);
   if (WAS_NP && $('npwas')) $('npwas').hidden = false;
@@ -9745,7 +9745,8 @@
     ] },
     { id: 'end', name: 'After the story', icon: 'crown', topics: [
       ['Riftfall', 'i:star', 'After the story ends on floor ' + L.STORY_END + ', the Rift breaks open again, stronger. Go back down for Sigils, a badge and lasting power.', [
-        ...(WAS_NP ? ['Riftfall is the new name for <b>New Playthrough (NP+)</b>. NP+3 is now Riftfall 3. Only the name changed.'] : []),
+        ...(Date.now() < Date.UTC(2027, 1, 15) ? [ // same day as WAS_NP; the wiki reads this list on its own, so no outside names here
+          'Riftfall is the new name for <b>New Playthrough (NP+)</b>. NP+3 is now Riftfall 3. Only the name changed.'] : []),
         'Open it from <b>Skills</b>, Rekindle & Riftfall. Tiers go from <b>Riftfall 1</b> to <b>Riftfall 10</b>, at most one a week.',
         'Each start pays <b>+' + L.NP_SIGILS + ' Sigils</b>, and each tier gives <b>+2%</b> damage, health and gold for good. Gear drops at <b>+10%</b> item level per tier.',
         'Monsters get tougher with each tier and the deeper you go. Compared with a first playthrough, Riftfall 1 health is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 1 }, f)) + '</b> on floor ' + f).join(', ') + '; Riftfall 3 is ' + [1, L.ACT_ONE_END, L.STORY_END].map(f => '<b>×' + Math.round(L.npFoeHp({ np: 3 }, f)) + '</b>').join(', ') + '. Damage grows more slowly. They drop more gold, and training costs more. From Riftfall ' + L.NP_TDUST_TIER + ', Healers, Mages, Necromancers and Bards past power level ' + L.NP_TDUST_LV + ' also need Dust to train.',
@@ -9954,15 +9955,11 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 210, date: 'January 2027', title: 'New Playthrough is now Riftfall', items: [
-      'The lantern holds the Rift shut, and after the story the Rift breaks open again. So New Playthrough (NP+) is now called Riftfall.',
-      'NP+1, NP+2 and NP+3 are now Riftfall 1, 2 and 3, and so on up to Riftfall 10.',
-      'Only the name changed. Your tier, rewards and progress are the same.',
-    ] },
     { v: 209, date: 'January 2027', title: 'The town map', items: [
       'Town is now an inked map of the Hold seen from above. Tap a place to go there.',
       'What you build in Hold works shows up on the map, and so does raid damage.',
       'The map turns to night when Dark mode is on.',
+      'New Playthrough (NP+) is now called Riftfall: after the story the Rift breaks open again. NP+3 is now Riftfall 3, and only the name changed.',
     ] },
     { v: 208, date: 'January 2027', title: 'Dark mode', items: [
       'New in Settings: Dark mode, with dark leather and light text instead of parchment. Each device keeps its own choice.',

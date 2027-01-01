@@ -16,7 +16,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Test: `tests/ui/hold.ui.js` (names never touch or leave the map, buttons 44 px or more, every build changes the map).
 - Client only, no AWS.
 
-## v210 (built 1 Jan 2027, held for John's OK): New Playthrough (NP+) is called Riftfall
+## v209, the Riftfall name (built 1 Jan 2027, held for John's OK): New Playthrough (NP+) is called Riftfall
 
 John picked the name on 1 Jan 2027: the lantern holds the Nyx Rift shut, and after the story the Rift breaks open again, stronger. Players read "Riftfall 3" where they used to read "NP+3".
 
