@@ -6,6 +6,14 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Held for the next bundle: the welcome back page (John liked the idea, 1 Jan 2027)
+
+- `awayShow` in ui.js replaces the old gold-only window: gold, fish and wages on top, one "Best next step", up to `AWAY_ROWS` more things that are ready, then news (raids won, hires who left). It opens after `AWAY_LOAD` (5 min) away when the game loads, or `AWAY_WAKE` (30 min) when a sleeping phone or computer wakes with the game open. Shorter trips get one small pop-up.
+- The rows come from `todoRows`, so anything new on the Notice Board with a key can appear here: add its key to `AWAY_ORDER`, most useful first. Muted notes stay off. With nothing waiting it suggests training, an expedition or the chapter goal.
+- `awayCap` holds the raid and fishing events of the first tick back so they don't pop up as well; they still go to the bell. Signed in, the page waits for the cloud save that settles the time away; after `AWAY_HOLD` (8 s) the held news goes out as normal pop-ups. What is paid did not change.
+- The Notice Board now also lists finished expeditions (it never did).
+- Tests: `tests/ui/welcome.ui.js`, `tests/ui/away.ui.js`.
+
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.

@@ -3945,3 +3945,10 @@ body.atench .roomglow{display:none}
 .tmap.night h3{color:#ffe9b8}.tmap.night .helpq{color:#ffe9b8;border-color:#a08a60;background:#22244a}
 .tmap.night :is(.tplace,.tsign) b{color:#ffe9b8;background:rgba(24,23,48,.78);box-shadow:0 0 4px 2px rgba(24,23,48,.78)}.tmap.night :is(.tplace,.tsign):hover b{background:#3a3560}
 .tmap.night :is(.tplace,.tsign):focus-visible{outline-color:#ffbe55}
+/* the welcome back page (ui.js awayShow) */
+.modal .sheet.wbpage{max-width:460px}
+.wbgot{display:flex;align-items:center;gap:14px;margin:4px 0 2px}.modal .wbgot .lantern-hero{width:62px;height:62px;margin:0;flex:none}
+.wbgot ul,.wbnews{list-style:none;margin:4px 0 0;padding:0}.wbgot li{display:flex;align-items:center;gap:6px;font-size:14.5px;line-height:1.5}.wbgot li svg{width:17px;height:17px;flex:none}
+.wbnews li{display:flex;gap:9px;align-items:flex-start;margin-bottom:8px}.wbnews svg{width:20px;height:20px;flex:none;margin-top:1px}.wbnews b{display:block;font-size:14.5px;line-height:1.3}.wbnews small{display:block;color:var(--muted);font-size:13px;line-height:1.4}
+.wbmore{display:block;margin:0 auto 4px;padding:8px 10px;font-size:14px}
+.wbend .btn{flex:1}
