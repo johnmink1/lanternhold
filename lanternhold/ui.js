@@ -1,4 +1,4 @@
-/* lh-build 202701010742 */
+/* lh-build 202701010756 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6264,7 +6264,7 @@
     modal('<form class="auth" novalidate><h2>' + titles[mode] + '</h2><p>' + lead + '</p>' + (mode === 'in' || mode === 'up' ? '<button type="button" class="btn b2g" id="f-b2g">Continue with Born 2 Game</button><div class="or"><span>or use your email</span></div>' : '') + f +
       '<div class="err" id="f-err"></div><button class="btn" type="submit" id="f-go">' + btn + '</button><div class="links">' + links + '</div>' +
       '<button type="button" class="btn ghost skipacct" id="f-skip">' + (S.hero ? 'Play without an account' : 'Back to making a new hero') + '</button>' +
-      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p></form>', m => {
+      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' + whereLine() + '</form>', m => {
         m.querySelector('#f-skip').onclick = () => { if (DC && dcLinkTok && !signedIn()) { dcWelcome(); return; } const had = !!S.hero; closeModal(); if (had) toast('user', 'Playing without an account', 'Your progress saves on this device. You can sign in any time from the top bar.', 'feat'); };
         const ca = m.querySelector('.codeage'); if (ca) { const t = codeSent(email); ca.textContent = t ? 'The newest code was sent at ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Older codes stop working. It can take a few minutes, so check Spam or Junk too.' : 'It can take a few minutes, so check Spam or Junk too.'; }
         m.querySelectorAll('.em').forEach(x => x.textContent = email || '');
@@ -6350,6 +6350,14 @@
     return j;
   }
   let dcFail = '';
+  // A small line on the sign-in form, only inside a frame (Discord, itch.io): which build and what the game saw about
+  // where it runs, so one screenshot shows why Discord sign-in did or did not switch on.
+  function whereLine() {
+    const w = window.LH_WHERE || {}, b = window.LH_BUILD || '';
+    if (!w.framed && !w.fid) return '';
+    return '<p class="credits" style="opacity:.6;font-size:11px">build ' + esc(b.slice(4, 8) + '.' + b.slice(8)) + ' · ' + esc(String(w.host || '?')) + ' · loader ' + (w.loader ? 'yes' : 'no') +
+      ' · discord ' + (DC ? 'on' : 'off') + ' · sdk ' + (window.LHDiscordSDK ? 'yes' : 'no') + (w.fid ? ' · frame' : '') + (dcFail ? ' · ' + esc(dcFail) : '') + '</p>';
+  }
   async function dcStart() {
     let j, step = 'ready';
     try {
