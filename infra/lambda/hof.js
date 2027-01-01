@@ -7,8 +7,12 @@
 // kept for 2 minutes.
 // v143 Hardcore (John, 27 Nov 2026): Hardcore heroes get their own Hall of Fame (hc: the same lists, Hardcore heroes
 // only). The main lists still leave them out.
+// v209 fishing (John, 1 Jan 2027): `fish` holds the fishing boards (lv: top 10 by fishing XP, big: top 10 heaviest fish) and
+// Marlow's Cup: cups[month] = { n anglers, top: 10 rows with their fish, v: every score } for the last 12 contests. A
+// contest keeps everyone who entered it, also heroes unseen for 60 days, so past results never change.
 const { DynamoDBClient, ScanCommand } = require('@aws-sdk/client-dynamodb');
 const { CognitoIdentityProviderClient, ListUsersInGroupCommand } = require('@aws-sdk/client-cognito-identity-provider');
+const FC = require('./fishcup');
 const db = new DynamoDBClient({}), idp = new CognitoIdentityProviderClient({});
 const T = process.env.HEROES, POOL = process.env.POOL, CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin', 'ranger', 'bard'];
 let body = '', at = 0;
@@ -21,15 +25,17 @@ exports.handler = async () => {
     do { const r = await db.send(new ScanCommand({ TableName: T, ExclusiveStartKey: k })); items.push(...(r.Items || [])); k = r.LastEvaluatedKey; } while (k);
     // If the admin list can't be read, show nothing rather than risk listing an admin.
     const adm = new Set(((await idp.send(new ListUsersInGroupCommand({ UserPoolId: POOL, GroupName: 'admins' }))).Users || []).map(u => u.Username));
-    const cut = Date.now() - 60 * 864e5, rows = [], hrows = [];
+    const cut = Date.now() - 60 * 864e5, rows = [], hrows = [], cups = {}, hcups = {};
     for (const i of items) {
-      if (!i.name || i.ban || (i.u && adm.has(i.u.S)) || !i.hf || !i.seen || +i.seen.N < cut) continue;
+      if (!i.name || i.ban || (i.u && adm.has(i.u.S))) continue;
+      const fc = FC.cups(i), to = i.hc ? hcups : cups; for (const m in fc) (to[m] = to[m] || []).push({ name: i.name.S, cls: i.cls ? i.cls.S : '', v: fc[m].v, e: fc[m].e, t: fc[m].t });
+      if (!i.hf || !i.seen || +i.seen.N < cut) continue;
       let h; try { h = JSON.parse(i.hf.S); } catch (e) { continue; }
       const c0 = i.c0 ? +i.c0.N : 0, np = i.np ? +i.np.N : 0;
       (i.hc ? hrows : rows).push({ name: i.name.S, cls: i.cls ? i.cls.S : '', lv: i.lv ? +i.lv.N : 0, np, ts: c0 || Date.now(), h, fas: i.fas ? +i.fas.N : 0,
         fast: np >= 1 && h.n1 > c0 && c0 > 0 ? h.n1 - c0 : 0 });
     }
-    const hall = rows => {
+    const hall = (rows, cups) => {
     const out = {
       fast: top(rows, r => r.fast, true),
       rich: top(rows, r => r.h.g),
@@ -43,14 +49,20 @@ exports.handler = async () => {
       // v164 (John, 5 Dec 2026: "a leaderboard for top embers"): top 10 by Embers earned, all time (save.js hf.em).
       embers: top(rows, r => r.h.em, false, 10),
       cls: {}, n: rows.length,
+      fish: { lv: top(rows, r => r.h.fx, false, 10).map(p => ({ name: p.name, cls: p.cls, v: FC.level(p.v) })), big: [], cups: {} },
     };
     for (const c of CLS) {
       const b = rows.filter(r => r.cls === c).sort((a, z) => z.lv - a.lv || (z.h.gr || 0) - (a.h.gr || 0) || a.ts - z.ts)[0];
       if (b) out.cls[c] = { name: b.name, lv: b.lv, gr: b.h.gr || 0 };
     }
+    out.fish.big = rows.filter(r => Array.isArray(r.h.fw)).sort((a, b) => b.h.fw[2] - a.h.fw[2] || a.ts - b.ts).slice(0, 10).map(r => ({ name: r.name, cls: r.cls, v: r.h.fw[2], e: r.h.fw }));
+    for (const m of Object.keys(cups).sort().slice(-12)) {
+      const l = cups[m].sort((a, b) => b.v - a.v || a.t - b.t);
+      out.fish.cups[m] = { n: l.length, top: l.slice(0, 10).map(({ name, cls, v, e }) => ({ name, cls, v, e })), v: l.slice(0, 1000).map(x => x.v) };
+    }
     return out;
     };
-    const out = hall(rows); out.hc = hall(hrows);
+    const out = hall(rows, cups); out.hc = hall(hrows, hcups);
     body = JSON.stringify(out); at = Date.now();
   }
   return { statusCode: 200, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=120' }, body };

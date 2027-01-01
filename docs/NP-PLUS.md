@@ -1,5 +1,7 @@
 # New Playthrough (NP+) — approved spec
 
+Since v209 players see this as **Riftfall** (NP+3 is Riftfall 3). Code, saves and the server keep `np`.
+
 John approved this design on 25 Nov 2026 ("Yes, as designed"). Build it in one bundled release. The server part changes AWS Lambdas, so deploy it only with John's go, as usual.
 
 ## Player side

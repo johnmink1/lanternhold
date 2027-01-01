@@ -23,6 +23,7 @@ const mk = L => { const s = L.newState(); s.kindling = 22; L.startGame(s, 'multi
     T.ok(sch === (dark ? 'dark,dark,dark,dark,dark,dark,dark,dark' : 'light,light,light,light,dark,dark,dark,dark'), `${size}: panels are ${dark ? 'dark' : 'parchment'}, buttons and the fight stay dark (${sch})`);
     const hit = await pg.evaluate(() => ['#prev', '#next', '#btn-map'].filter(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].some(y => !e.contains(document.elementFromPoint(r.left + r.width / 2, y))); })); T.ok(!hit.length, `${size}: the frame covers no header button (${hit})`);
     await at('fight', async () => {}); await at('party', () => tab('party')); await at('camp', () => pg.click('#tab-party [data-pv=camp]'));
+    await pg.waitForFunction(() => [...document.querySelectorAll('.cbseg')].some(x => x.offsetWidth), null, { timeout: 15000 });
     const seg = await pg.evaluate(() => { const g = [...document.querySelectorAll('.cbseg')].find(x => x.offsetWidth), b = [...g.children].map(x => x.getBoundingClientRect()), f = g.getBoundingClientRect();
       return { n: b.length, w: [...g.children].every(x => { const c = getComputedStyle(x); return c.borderTopWidth === '1px' && c.borderLeftWidth === '1px' && c.borderRightWidth === '0px'; }), edge: b.filter(r => r.right < f.right - 2 && !b.some(o => o !== r && Math.abs(o.top - r.top) < 2 && Math.abs(o.left - r.right) < 1.5)).length }; });
     T.ok(seg.n > 3 && seg.w && !seg.edge, `${size}: the lines between the camp buttons meet (${JSON.stringify(seg)})`);

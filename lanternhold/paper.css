@@ -1,4 +1,4 @@
-/* lh-build 202701010102 */
+/* lh-build 202701010257 */
 /* Made by paper.py from style.css: do not edit. */
 @supports (color:light-dark(#000,#fff)) and (color:oklch(from #000 .4 c h)){
 :root{--bg:light-dark(#cdb480,#110c08);--bg2:light-dark(#dec99a,#1c130d);--panel:light-dark(#dec99a,#251a11);--panel2:light-dark(#eee0bc,#322419);--line:light-dark(#b08f58,#453528);--line2:#594535;--text:light-dark(#3b2512,#e8eef8);--muted:light-dark(#51361f,#aea08a);--dim:light-dark(#644326,#81735e);--gold:light-dark(#60330b,#f5c242);--gold2:light-dark(#593313,#c8952a);--ember:light-dark(#652f0b,#ff8a3d);--good:light-dark(#284516,#8fcf6a);--bad:light-dark(#8c2312,#e8604a);--sky:light-dark(#114255,#9fd6ec);--violet:light-dark(#690d77,#e879f9)}
@@ -87,6 +87,9 @@ button{color:inherit}
 .relic svg{color:light-dark(#561197,#c78bff)}
 .relic small{color:var(--muted)}
 .relic .lvl{color:light-dark(oklch(from var(--accent) .4 c h),var(--accent))}
+.relbar{background:var(--bg2);border:1px solid var(--line)}
+.relbar small{color:var(--muted)}
+.rraise .btn small{color:inherit}
 .relic.unknown svg{color:var(--dim)}
 .rekindle .bigflame{color:light-dark(#5a3311,#e9c98a)}
 .rekindle p{color:var(--muted)}
@@ -1237,10 +1240,6 @@ button.stat.quests.done{color:var(--good);background:light-dark(rgba(96,58,20,0.
 .tonic.mercy svg{color:light-dark(#114626,#7ee0a5)}
 .holdhit:hover{fill:light-dark(rgba(96,51,11,0.08),rgba(245,194,66,.08))}
 .holdview{border:1px solid var(--line2)}
-.hstreet{background:light-dark(#beaa88,#070b1a)}
-.hstreet .hlot{border:0;background:transparent}
-.hstreet .hlot:hover,.hstreet .hlot:focus-visible{background:light-dark(rgba(96,58,20,0.07),rgba(245,194,66,.07));box-shadow:inset 0 0 0 2px rgba(245,194,66,.55);outline:none}
-@media (max-width:640px){.hstreet .hswipe{color:light-dark(#3d250f,#f1e4c6);background:light-dark(rgba(190,171,136,0.78),rgba(8,10,16,.78));border:1px solid light-dark(rgba(96,58,20,0.56),rgba(233,201,138,.35))}}
 .holdtents{background:light-dark(#dec99a,#1d1610);border-top:1px solid var(--line)}
 .holdtents button{border:1px solid var(--line2);background:light-dark(#eee0bc,#302319);color:var(--text)}
 .holdtents button:hover{border-color:var(--gold)}
@@ -1398,6 +1397,8 @@ button.stat.quests.done{color:var(--good);background:light-dark(rgba(96,58,20,0.
 .rgrow small{color:var(--muted,light-dark(#51361f,#b3a999))}
 .goal.trial b{color:light-dark(#402207,#ffcf6a)}
 .npb{color:#1b1206;background:linear-gradient(180deg,#f3d58a,#c9953c);box-shadow:0 0 6px rgba(240,190,90,.45)}
+.msg .npb{color:#1b1206}
+.npwas{color:var(--muted)}
 #tab-rekindle .npbox{border-top:1px solid var(--line)}
 .npcols ul{color:var(--muted)}
 .pfava.npring{outline:2px solid light-dark(#9e5719,#e6bf63);outline-offset:2px;box-shadow:0 0 calc(4px + var(--npg,1) * 2px) rgba(240,190,90,calc(.25 + var(--npg,1) * .06))}
@@ -1901,12 +1902,6 @@ body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 .campbar,.seat.bench,.growcard{background:linear-gradient(light-dark(#eee0bc,#33261d),light-dark(#eee0bc,#261b15));border-color:#6b4c26}
 .invtop .btn.on{background:var(--lit);color:light-dark(#402207,#ffe3a6)}
 .invtop .btn.warn{border-color:#e0503a;color:light-dark(#73200d,#ffb8a8)}
-#tab-town .hstreet{border:2px solid var(--bronze);box-shadow:inset 0 0 0 2px light-dark(rgba(70,40,10,0.4),#120c09)}
-.tplace{background:linear-gradient(light-dark(#eee0bc,#33261d),light-dark(#eee0bc,#261b15));border:1px solid #6b4c26;color:light-dark(#3f2208,#f7e6c2)}
-.tplace:hover,.tsign:hover{border-color:var(--glow)}
-.tplace small{color:light-dark(#51361f,#c0a988)}
-.tth{border:1px solid var(--bronze);background-color:light-dark(#cdb480,#140e0b);background-repeat:no-repeat;color:var(--glow)}
-.tsign{border:2px solid light-dark(#b08f58,#2e1b0d);outline:1px solid var(--bronze2);background:repeating-linear-gradient(0deg,light-dark(rgba(96,58,20,0.042),rgba(0,0,0,.13)) 0 1px,transparent 1px 9px),linear-gradient(light-dark(#e0c48a,#6b4524),light-dark(#eee0bc,#4b2e17));color:light-dark(#402207,#ffe3a6)}
 details.fold{border:1px solid #6b4c26;background:linear-gradient(light-dark(#eee0bc,#2c2019),light-dark(#dec99a,#211711))}
 details.fold>summary{color:light-dark(#402208,#f0cd86)}
 details.fold>summary::after{border:solid light-dark(#905e32,#c9a562);border-width:0 2px 2px 0}
@@ -2062,6 +2057,21 @@ body:not(.inpage) .panel{background:none;border:0;box-shadow:none}
 .ffil span{border:1px solid var(--line);background:var(--bg2)}
 .ffil small{color:var(--muted)}
 .fneed .short{color:var(--dim)}
+.cuphead,.cupwon,.cupstrip{border:1px solid var(--line2);background:var(--bg2)}
+.cuphead.live,.cupwon,.cupstrip{border-color:var(--gold)}
+.cuphead b,.cupwon b,.cupstrip b{color:light-dark(#402208,#f0cd86)}
+.cuphead small,.cupwon small,.cupstrip small{color:var(--muted)}
+.fsky,.fboat{border:1px solid var(--line2);background:var(--bg2)}
+.fsky b,.fboat b{color:light-dark(#402208,#f0cd86)}
+.fsky small,.fboat small{color:var(--muted)}
+.fsky .fwild b{color:light-dark(oklch(from var(--rc) .4 c h),var(--rc))}
+.cupstrip.dim{border-color:var(--line2)}
+.cupstrip{color:var(--text)}
+.cupstrip em{color:light-dark(#402208,#f0cd86)}
+.cupmine span{border:1px solid var(--rc,var(--line2));background:var(--bg2)}
+.cupmine .none{border-style:dashed}
+.cupmine small{color:var(--muted)}
+.cupprize span{color:var(--muted)}
 .hwrow{background:light-dark(rgba(96,58,20,0.03),rgba(255,220,160,.03))}
 .hwrow.broke{border-color:#a8432f;background:rgba(168,67,47,.16)}
 .hwpic{border:1px solid var(--bronze,#7a5a30);background-repeat:no-repeat}
@@ -2079,5 +2089,28 @@ body:not(.inpage) .panel{background:none;border:0;box-shadow:none}
 .raidbar.hit small{color:light-dark(#5c311f,#e6c3b4)}
 @media(max-width:720px){.hwpic{background-origin:border-box}}
 .trsel select{background:light-dark(#dec99a,#17130f);color:var(--text);border:1px solid var(--line)}
+.whoscene{border:2px solid #7d5a30;box-shadow:inset 0 0 40px 8px light-dark(rgba(70,40,10,0.26),rgba(0,0,0,.65));background:linear-gradient(transparent 82%,light-dark(rgba(96,58,20,0.176),rgba(0,0,0,.55)) 82%,light-dark(rgba(96,58,20,0.16),rgba(20,11,5,.5))),radial-gradient(ellipse 62% 90% at 50% 45%,rgba(255,176,80,.42),transparent 72%),linear-gradient(light-dark(rgba(96,58,20,0.096),rgba(12,8,5,.3)),light-dark(rgba(96,58,20,0.144),rgba(12,8,5,.45))),url(paper/wall.webp) 50% 0/300px}
+.whoscene::before{background:url(paper/lantern.svg) 50% 0/30px 130px no-repeat}
+.whox{border:0;background:light-dark(rgba(96,58,20,0.176),rgba(12,7,4,.55));color:light-dark(#40250c,#f3e3c0)}
+.whoquiet{border-top:1px solid var(--line2)}
+.whoquiet button{border:0;background:none;color:var(--text)}
+.whoquiet small{color:var(--muted)}
+#c-rep b{color:light-dark(#731e0d,#ff9c88)}
+.whoquiet button:hover{background:rgba(160,110,50,.16)}
 [style*="--ic:"]{color:light-dark(oklch(from var(--ic) .4 c h),var(--ic))}
+.tmap{background:#dcc08a;box-shadow:0 0 0 2px light-dark(rgba(70,40,10,0.4),#2a180c),0 0 0 4px #8a6430,0 8px 20px light-dark(rgba(70,40,10,0.24),rgba(0,0,0,.6))}
+.tmap.night{background:light-dark(#dbd0be,#33365a)}
+.tmap h3{color:#4a2208}
+.tmap .helpq{color:#4a2208;border-color:#6b4420;background:#f3e4bc}
+.tmap :is(.tplace,.tsign,.hlot){border:0;background:none}
+.tmap :is(.tplace,.tsign) b{color:#33170a;background:rgba(243,228,188,.84);box-shadow:0 0 4px 2px rgba(243,228,188,.84)}
+.tmap .tdot{background:radial-gradient(circle at 35% 30%,#d8473a,#9c1f17);color:#fff;box-shadow:inset 0 0 0 2px light-dark(rgba(70,40,10,0.4),#7c150e),0 1px 3px light-dark(rgba(70,40,10,0.2),rgba(0,0,0,.5))}
+.tmap :is(.tplace,.tsign,.hlot):hover{background:radial-gradient(closest-side,rgba(255,214,120,.5),rgba(255,214,120,0))}
+.tmap :is(.tplace,.tsign,.hlot):focus-visible{outline:2px solid #b0392c;outline-offset:1px}
+.tmap :is(.tplace,.tsign):hover b{background:#fff3cf}
+.tmap.night h3{color:light-dark(#402207,#ffe9b8)}
+.tmap.night .helpq{color:light-dark(#402207,#ffe9b8);border-color:#a08a60;background:light-dark(#dbd0be,#22244a)}
+.tmap.night :is(.tplace,.tsign) b{color:light-dark(#402207,#ffe9b8);background:light-dark(rgba(206,186,159,0.78),rgba(24,23,48,.78));box-shadow:0 0 4px 2px light-dark(rgba(70,40,10,0.312),rgba(24,23,48,.78))}
+.tmap.night :is(.tplace,.tsign):hover b{background:light-dark(#ddcfbe,#3a3560)}
+.tmap.night :is(.tplace,.tsign,.hlot):focus-visible{outline-color:light-dark(#a15412,#ffbe55)}
 }

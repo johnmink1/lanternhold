@@ -1,4 +1,4 @@
-/* lh-build 202701010102 */
+/* lh-build 202701010257 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -274,10 +274,10 @@
   // resistances and auras that a party has to be built around: swap classes in, heal through rot, wear Piercing.
   // Kept out of MOD_KEYS so a first playthrough never sees them. Rolled in makeFoe (npMark), used by npMarkMult/npHealCut.
   const NP_MODS = {
-    stone:  { name: 'Stoneskin',   desc: 'Hide like rock: Tanks, Rogues, Paladins and Rangers deal 60% less damage to it (NP+)' },
-    runed:  { name: 'Spellproof',  desc: 'Runes drink magic: Mages, Necromancers, Healers and Bards deal 60% less damage to it (NP+)' },
-    plague: { name: 'Plague Aura', desc: 'Its rot cuts all healing and life steal on your party by 60% (NP+)' },
-    iron:   { name: 'Ironclad',    desc: 'Heavy plate: takes only 10% damage from a hero without Piercing. Piercing gear and Rogues break through (90% Piercing lets 91% through), and skeletons use their Necromancer’s Piercing (NP+)' },
+    stone:  { name: 'Stoneskin',   desc: 'Hide like rock: Tanks, Rogues, Paladins and Rangers deal 60% less damage to it (Riftfall)' },
+    runed:  { name: 'Spellproof',  desc: 'Runes drink magic: Mages, Necromancers, Healers and Bards deal 60% less damage to it (Riftfall)' },
+    plague: { name: 'Plague Aura', desc: 'Its rot cuts all healing and life steal on your party by 60% (Riftfall)' },
+    iron:   { name: 'Ironclad',    desc: 'Heavy plate: takes only 10% damage from a hero without Piercing. Piercing gear and Rogues break through (90% Piercing lets 91% through), and skeletons use their Necromancer’s Piercing (Riftfall)' },
   };
   Object.assign(MODS, NP_MODS);
   const NP_MOD_KEYS = Object.keys(NP_MODS), NP_MARK_TIER = 2, NP_RESIST = 0.6, NP_PLAGUE = 0.6, NP_IRON = 0.1, ROGUE_PIERCE = 0.25;
@@ -988,11 +988,11 @@
     { id: 'up10',  name: 'Masterwork',        desc: 'Wear +10 gear in every open slot on your hero', test: s => maxedKit(s, 'you') },
     { id: 'pup10', name: 'Forged Company',    desc: 'Fill all five seats with heroes wearing +10 gear in every open slot', test: s => s.party.filter(Boolean).length >= PARTY_SIZE && s.party.every(id => id && maxedKit(s, id)) },
     { id: 'solo',  name: 'Lone Lantern',      desc: 'Defeat the Lampmother with only your own hero in the party', test: s => (s.stats.soloLamp || 0) >= 1 },
-    { id: 'np3',   name: 'Again, and Deeper', desc: 'Start New Playthrough 3 (NP+3)', test: s => (s.np || 0) >= 3 },
-    { id: 'np10',  name: 'Lantern Eternal',   desc: 'Reach the last tier, NP+10',  test: s => (s.np || 0) >= 10 },
+    { id: 'np3',   name: 'Again, and Deeper', desc: 'Start Riftfall 3', test: s => (s.np || 0) >= 3 },
+    { id: 'np10',  name: 'Lantern Eternal',   desc: 'Reach the last tier, Riftfall 10',  test: s => (s.np || 0) >= 10 },
     // hidden (John, 26 Nov 2026): only one player can ever hold it. The server records the first to start NP+1
     // and adds the title 't.dawn' to their wallet; loadProfile in ui.js grants the feat from that. Never listed until earned.
-    { id: 'dawn',  name: 'The First Dawn',    desc: 'The first delver ever to begin New Playthrough 1', hidden: true, test: () => false },
+    { id: 'dawn',  name: 'The First Dawn',    desc: 'The first delver ever to begin Riftfall 1', hidden: true, test: () => false },
   ];
   const LOOK_FEATS = {}; for (const f of FEATS) if (f.look) LOOK_FEATS[f.id] = 1;
   // every open gear spot on a hero holds an item upgraded to +10
@@ -1421,7 +1421,7 @@
       unlocked: [], levels: {}, party: [null, null, null, null, null],
       hp: {}, down: {}, abil: {}, minions: [], items: { draught: 1, oil: 0 }, campUntil: 0, jobs: {},
       skills: {}, kindling: 0, bagUps: 0, autoScrap: { on: false, r: ['common'], up: false, pt: false }, unlocks: {}, kup: {}, autoTrain: {},
-      relics: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {}, heroRar: 'rare', ladV: 1,
+      relics: {}, relUp: {}, embers: 0, emberSpend: 0, emberSpent: 0, feats: {}, heroRar: 'rare', ladV: 1,
       bag: [], gear: {}, lore: { hold: 1 },
       story: { seen: {}, queue: [] },
       autoAdvance: true, autoCast: true, retryAt: 0, formation: 1, formationManual: false,
@@ -1480,7 +1480,39 @@
   const foeDps = (f, boss) => deepAtk(f) * 1.1 * Math.pow(Math.pow(1.205, f - 1) * (f > 60 ? Math.pow(1.025, f - 60) : 1) * Math.sqrt(rawTough(f)), POW) * (boss ? 2.2 : 1);
   const FOE_SWING = 1.6;
 
-  function relicVal(s, id) { const r = RELICS.find(x => x.id === id); return (s.relics[id] || 0) * r.per; }
+  // ---------- raising relics with Dust (v209) ----------
+  // John, 1 Jan 2027, after Kyvia's "Rekindling is 99% of my power": lasting power that does not come from Rekindling. He
+  // picked "Build it, keep half". One raise a day on a found relic, a second once RAISE_WINS Expeditions are won that day.
+  // Raises live in s.relUp, apart from found levels (s.relics): a Rekindle keeps both, a New Playthrough wipes found levels
+  // and keeps half the raises. Each relic stops at RAISE_CAP by act; the Lamp at 5, since lantern time alone made guardians
+  // 6 to 7 times easier. Ember Heart is left out: it would feed Rekindling, and the server checks it.
+  const RAISE_CAP = [10, 15, 20, 25, 25], RAISE_OWN = { lamp: 5 }, RAISE_NO = { heart: 1 }, RAISE_WINS = 3, RAISE_BASE = 10;
+  const relicUps = (s, id) => (s.relUp && s.relUp[id]) | 0;
+  const relicLv = (s, id) => ((s.relics || {})[id] || 0) + relicUps(s, id);
+  const raiseCap = (s, id) => RAISE_NO[id] ? 0 : Math.min(RAISE_OWN[id] || Infinity, RAISE_CAP[actOf(s.maxFloorEver || 1) - 1]);
+  // Dust for the next raise: RAISE_BASE x the Dust a locked chest pays at your deepest floor, 20% more per raise already on it.
+  const raiseCost = (s, id) => Math.round(RAISE_BASE * (10 + 1.2 * lootF(Math.max(1, s.maxFloorEver || 1))) * (1 + relicUps(s, id) / 5));
+  function raisesToday(s, now) {
+    const t = now || Date.now(), n = s.evd && s.evd.d === new Date(t).toISOString().slice(0, 10) ? s.evd.n : {}, wins = n.expw || 0, max = 1 + (wins >= RAISE_WINS ? 1 : 0);
+    return { used: n.raise || 0, max, left: Math.max(0, max - (n.raise || 0)), wins };
+  }
+  // 'ok', or why not: 'none' (not found yet), 'never', 'full' (the effect is at its limit), 'cap', 'day' or 'dust'.
+  function raiseWhy(s, id, now) {
+    const r = RELICS.find(x => x.id === id); if (!r || !(s.relics || {})[id]) return 'none';
+    if (RAISE_NO[id]) return 'never';
+    const top = (RELIC_FX[id] || [])[2]; if (top && relicVal(s, id) >= top - 1e-9) return 'full';
+    if (relicUps(s, id) >= raiseCap(s, id)) return 'cap';
+    if (!raisesToday(s, now).left) return 'day';
+    return (s.dust || 0) < raiseCost(s, id) ? 'dust' : 'ok';
+  }
+  function raiseRelic(s, id, now) {
+    if (raiseWhy(s, id, now) !== 'ok') return 0;
+    const c = raiseCost(s, id); s.dust -= c; s.relUp = s.relUp || {}; s.relUp[id] = relicUps(s, id) + 1; evUse(s, 'raise', now || Date.now());
+    s.stats.raised = (s.stats.raised || 0) + 1; return c;
+  }
+  // What a New Playthrough carries over: half of each relic's raises, rounded up.
+  const raiseHalf = s => { const o = {}; for (const k in s.relUp || {}) { const n = Math.ceil(relicUps(s, k) / 2); if (n > 0) o[k] = n; } return o; };
+  function relicVal(s, id) { const r = RELICS.find(x => x.id === id); return relicLv(s, id) * r.per; }
   function milestoneMult(lvl, g) { const a = g ? g[0] : 2, b = g ? g[1] : 3; let m = 1; for (const t of MILESTONES) if (lvl >= t) m *= (t >= 200 ? b : a); return m; }
   function nextMilestone(lvl) { return MILESTONES.find(t => t > lvl) || null; }
 
@@ -1811,6 +1843,7 @@
   function dayLimits(s, now) {
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
     const out = Object.keys(EV_NAME).filter(k => k === 'egg' || k === 'pgear' ? hatchOpen(s) : k === 'fgear' ? fishOpen(s) : k !== 'ward' || (s.maxFloorEver || 1) >= HAZ_FLOOR).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
+    if (Object.keys(s.relics || {}).length) { const r = raisesToday(s, t); out.splice(1, 0, { k: 'raise', name: 'Relic raises', note: 'Codex, Relics. Win ' + RAISE_WINS + ' Expeditions in a day for a second one.', used: r.used, max: r.max }); }
     if (npPlus(s)) out.push({ k: 'press', name: 'Dust Press', note: 'Dust pressed at the Enchanter.', used: PRESS_DAY - Math.max(0, pressLeft(s, t)), max: PRESS_DAY });
     if (fishOpen(s)) out.push({ k: 'fgold', name: 'Fishmonger', note: 'Minutes of your income Marlow pays for whole fish.', used: Math.min(FISH_GOLD_DAY / 60, Math.round((FISH_GOLD_DAY - fishGoldLeft(s, t)) / 60)), max: FISH_GOLD_DAY / 60 });
     return { list: out, reset: Date.parse(d + 'T00:00:00Z') + 864e5 };
@@ -2227,6 +2260,9 @@
     { id: 'arc', n: 'The Drowned Stacks', f: 51, lv: 20, hue: 215 }, { id: 'wee', n: 'The Weeping Basin', f: 101, lv: 26, hue: 200 },
     { id: 'sto', n: 'Stormglass Tarn', f: 121, lv: 32, hue: 255 }, { id: 'loc', n: 'The Murmuring Locks', f: 171, lv: 38, hue: 160 },
     { id: 'fen', n: 'Nightbloom Fen', f: 211, lv: 44, hue: 290 }, { id: 'tid', n: 'Tidewrack Harbor', f: 261, lv: 50, hue: 225 },
+    // Only by boat (v209, Marlow's orders). `boat` is the boat it takes, `k` how deep it counts for Scales and XP (poolNo).
+    { id: 'lak', n: 'The Still Lake', f: 31, lv: 12, hue: 205, boat: 1, k: 3 }, { id: 'bla', n: 'Blackwater Reach', f: 151, lv: 30, hue: 265, boat: 2, k: 6.5 },
+    { id: 'sea', n: 'The Lightless Sea', f: 301, lv: 54, hue: 235, boat: 3, k: 10 },
   ];
   // Weight in pounds = FISH_SHAPE x length in inches cubed, give or take 12%.
   const FISH_SHAPE = { dace: 3.2e-4, carp: 6.5e-4, pike: 2.4e-4, eel: 0.6e-4, sun: 8e-4, cat: 4.5e-4, puff: 11e-4, ray: 5e-4, angler: 9e-4, sail: 2.8e-4 };
@@ -2244,7 +2280,22 @@
     ['Lockgate Minnow|dace|6a9a88|d8f0e0|3|7|x', 'Whisper Carp|carp|88a898|e0ecd8|12|26|m', 'Toll Perch|sun|b0984a|f0e4a8|8|17|l', 'Mutter Cat|cat|4f7068|a8d8c0|20|44|h', 'Chain Pickerel|pike|7a8a70|e8e0a0|18|38|d', 'Echo Angler|angler|2f5a58|8affd0|20|40|x', 'Keyhole Ray|ray|c0a050|3a5a50|28|56|l', 'The Lockkeeper|cat|3a4a48|ffd86a|50|88|h'],
     ['Petalfin|sun|e08ac0|fff0f8|4|9|m', 'Night Dace|dace|4a4078|d8b8f8|4|9|x', 'Bog Loach|cat|6a5a48|c8b080|10|22|h', 'Dream Puffer|puff|b088e0|ffe8ff|8|17|m', 'Orchid Sail|sail|d060b0|ffe08a|18|36|l', 'Moonpetal Eel|eel|c8c0f0|fff8d0|34|70|m', 'Fen Lurker|angler|38305a|ff9af0|26|50|d', 'The Midnight Bloom|sail|8a30c0|ffb8f0|46|84|x'],
     ['Harbor Herring|dace|7088a8|e8f4ff|6|12|h', 'Barnacle Bream|sun|98907a|e8e0c8|10|21|h', 'Rope Eel|eel|a08858|e8d8a8|28|56|d', 'Wreck Cod|carp|587898|c0d8e8|20|42|m', 'Anchor Ray|ray|485870|a8c0d8|34|66|h', 'Figurehead Pike|pike|b07848|ffe0a8|34|62|l', 'Ghostlight Angler|angler|203858|a0ffe8|34|64|x', 'The Tide Mother|ray|2a58a0|f0fcff|72|120|d'],
+    ['Lakelight Smelt|dace|a8c8d8|f4fbff|4|9|m', 'Oarblade Bream|sun|b09868|f0e0b8|9|18|h', 'Silt Carp|carp|7a7058|c8b888|11|23|h', 'Ripple Ray|ray|6a98b0|d0ecf8|12|26|x', 'Driftwood Pike|pike|8a6a48|e0c898|18|38|d', 'Mirror Perch|sun|c0d4e0|ffffff|8|17|l', 'Undertow Eel|eel|3a6078|98e0f0|28|58|m', 'The Lake’s Regret|sail|4a7898|ffe0a0|32|58|x'],
+    ['Inkwater Dace|dace|3a3458|b0a8e8|4|9|x', 'Coal Loach|cat|4a4448|c09078|11|24|d', 'Ferryman’s Chub|carp|68607a|d8d0e8|14|28|h', 'Lantern Snapper|sun|d08838|fff0a8|11|22|d', 'Hollow Eel|eel|584878|d0b8ff|30|62|m', 'Widow Ray|ray|302840|e88ab0|26|52|l', 'Blackwater Angler|angler|281c38|ffb870|28|56|x', 'Old Toll-Taker|cat|584060|ffd890|54|92|l'],
+    ['Lightless Herring|dace|485878|c8d8ff|7|14|h', 'Brine Puffer|puff|7888a8|f0f4ff|10|20|m', 'Keel Bream|sun|605878|d0c8f0|12|24|h', 'Abyss Cod|carp|384868|a0c0f0|24|48|d', 'Cable Eel|eel|686070|e0d0b0|34|70|x', 'Starless Sail|sail|302858|e0c0ff|36|68|l', 'Trench Angler|angler|181830|80ffd8|38|72|d', 'What the Dark Kept|angler|201030|fff0b0|76|128|x'],
   ].flatMap((l, p) => l.map((t, i) => { const a = t.split('|'); return { id: FISH_POOLS[p].id + i, pool: FISH_POOLS[p].id, n: a[0], r: FISH_ORDER[i], sh: a[1], c: '#' + a[2], c2: '#' + a[3], a: +a[4], b: +a[5], m: a[6] }; }));
+  // Wild fish (v209): two more to a pool that bite only at night or in one kind of weather (w). Same fields, then w and rarity.
+  // They are not needed to finish a pool, never wanted by the daily price, and townsfolk in the Cup never land them.
+  [
+    ['Moonlit Gudgeon|dace|8890c0|f0f0ff|5|10|x|night|1', 'Gutterspout|pike|6a90a8|d8f0ff|10|22|m|rain|2'], ['Owl Carp|carp|7a6848|f0d898|12|24|h|night|1', 'Mistwort Ray|ray|a0b8a0|f0fff0|12|24|m|fog|2'],
+    ['Nightcap Sunny|sun|6858a8|f8d0ff|5|10|l|night|1', 'Spore-rain Darter|dace|c8a0e0|fff8c0|5|10|x|rain|2'], ['Banked Ember|puff|a03828|ffd080|7|14|d|night|1', 'Steamback|cat|a8a0a0|ffe0d0|14|30|h|fog|2'],
+    ['Candle-end Loach|cat|d8b878|fff4d0|9|20|x|night|1', 'The Blotted Page|ray|283858|f0e8d0|20|40|l|storm|3'], ['Vesper Bream|sun|7880b8|ffe8d0|10|20|m|night|1', 'Downpour Trout|pike|58a0c8|f0ffff|18|38|m|rain|2'],
+    ['Afterglow Tetra|sun|b088f0|fff0a0|4|9|l|night|1', 'Thunderhead|cat|484880|fff860|30|60|d|storm|3'], ['Hush Eel|eel|506860|c8f0d8|24|50|x|night|1', 'Gatefog Perch|sun|b0c0b8|ffffff|9|18|l|fog|2'],
+    ['Duskpetal|sail|7838a0|ffc8e0|14|28|m|night|1', 'Rainbloom|puff|e090d0|fffff0|10|20|m|rain|2'], ['Wharf Lurker|cat|404860|d0d8f0|26|52|h|night|1', 'The Gale Rider|sail|6088b8|fffff0|44|80|d|storm|3'],
+    ['Star-counter|dace|505890|fff8c0|6|12|x|night|1', 'Fogbound Pike|pike|98a8b0|f8ffff|22|44|l|fog|2'], ['Ferry Bell|sun|a87840|ffe8a0|10|20|l|night|1', 'Blackrain Ray|ray|202848|90b8f0|28|56|d|rain|2'],
+    ['Sleepless Cod|carp|587090|f8e8c8|26|52|h|night|1', 'The Drowned Thunder|eel|3040a0|fff890|60|118|d|storm|3'],
+  ].forEach((l, p) => l.forEach((t, i) => { const a = t.split('|'); FISH.push({ id: FISH_POOLS[p].id + (8 + i), pool: FISH_POOLS[p].id, n: a[0], r: +a[8], sh: a[1], c: '#' + a[2], c2: '#' + a[3], a: +a[4], b: +a[5], m: a[6], w: a[7] }); }));
+  const FISH_SHORE = FISH_POOLS.filter(p => !p.boat);
   const FISH_BY = {}; for (const x of FISH) FISH_BY[x.id] = x;
   // Fishing stats: spd bites come faster, hook chance to land, luck rarer fish, size longer fish, xp fishing XP, twin a second
   // fish on the same bite, save the lure is not used up.
@@ -2320,6 +2371,29 @@
     { id: 'long', n: 'The Long Table', r: 4, lv: 28, need: { d: 12, h: 12, m: 12, x: 12, l: 12 }, k: ['d', 'h', 'm', 'x', 'l'], v: 0.03 },
   ]).sort((a, b) => a.lv - b.lv);
   const by = (list, id) => list.find(x => x.id === id) || null;
+  // ---------- Weather and time of day at the pools (v209, John, 1 Jan 2027: "rain, fog and night change what bites, and some
+  // fish only show up in certain conditions") ----------
+  // Worked out from the clock, the same for every player, nothing saved. Each pool has its own weather, a new roll every
+  // SKY_MS. Day and night are the same everywhere: SKY_DAY is 5 hours, the last 2 of them night, so night comes at a
+  // different hour each day and nobody always misses it. `s` is added to the fishing stats.
+  const SKY_MS = 3 * 36e5, SKY_DAY = 5 * 36e5, SKY_NIGHT = 3 * 36e5, SKY_WILD = 0.5;
+  const FISH_SKY = { clear: { n: 'Clear', p: 0.46, s: {} }, rain: { n: 'Rain', p: 0.27, s: { spd: 0.15 } }, fog: { n: 'Fog', p: 0.19, s: { luck: 0.15 } }, storm: { n: 'Storm', p: 0.08, s: { size: 0.3, luck: 0.1, hook: -0.05 } } };
+  const NIGHT_S = { luck: 0.1 };
+  const skyRoll = (pool, n) => { let h = 2166136261; for (const c of pool + ':' + n) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822507) >>> 0; h = Math.imul(h ^ h >>> 13, 3266489909) >>> 0; let x = ((h ^ h >>> 16) >>> 0) / 4294967296; for (const k in FISH_SKY) if ((x -= FISH_SKY[k].p) < 0) return k; return 'clear'; };
+  // { w weather, night, end: when this weather's roll ends, next: the weather after it, flip: when day turns to night or back }
+  function fishSky(pool, now) {
+    now = now || Date.now(); const n = Math.floor(now / SKY_MS), d = Math.floor(now / SKY_DAY) * SKY_DAY, night = now - d >= SKY_NIGHT;
+    return { w: skyRoll(pool, n), night, end: (n + 1) * SKY_MS, next: skyRoll(pool, n + 1), flip: d + (night ? SKY_DAY : SKY_NIGHT) };
+  }
+  const skyHas = (sky, w) => w === 'night' ? sky.night : sky.w === w;
+  // From NP+ROUGH_NP fish are harder to land in any weather but clear. Every boat takes a third of it off.
+  const ROUGH_NP = 5, ROUGH = 0.1, ROUGH_UP = 0.02;
+  const roughWater = s => { const t = npTier(s); return t >= ROUGH_NP ? (ROUGH + ROUGH_UP * (t - ROUGH_NP)) * (1 - boatOf(s) / FISH_BOATS.length) : 0; };
+  // Fishing stats in a pool's weather right now.
+  function fishStatsAt(s, now, pool) {
+    const st = fishStats(s), k = fishSky(pool || fishOf(s).pool, now), add = o => { for (const x in o) st[x] += o[x]; };
+    add(FISH_SKY[k.w].s); if (k.night) add(NIGHT_S); if (k.w !== 'clear') st.hook -= roughWater(s); return st;
+  }
   const fishOpen = s => !!(s && s.hero) && (heroLv(s) >= FISH_HLV || !!(s.fish && +s.fish.at > 0));
   function fishOf(s) {
     const f = s.fish = s.fish && typeof s.fish === 'object' && !Array.isArray(s.fish) ? s.fish : {}, ob = k => { if (!f[k] || typeof f[k] !== 'object' || Array.isArray(f[k])) f[k] = {}; };
@@ -2333,8 +2407,8 @@
   const fishNeed = lv => Math.round(38 * Math.pow(lv, 2) + 40);
   function fishLevel(s) { let x = (s.fish && +s.fish.x) || 0, lv = 1; while (lv < FISH_MAX && x >= fishNeed(lv)) { x -= fishNeed(lv); lv++; } return { lv, into: lv >= FISH_MAX ? 0 : x, need: lv >= FISH_MAX ? 0 : fishNeed(lv) }; }
   const fishLv = s => fishLevel(s).lv;
-  // Why a pool can't be fished yet: '' (open), 'floor' or 'lv'.
-  const poolWhy = (s, p) => fishOf(s).deep < p.f ? 'floor' : fishLv(s) < p.lv ? 'lv' : '';
+  // Why a pool can't be fished yet: '' (open), 'boat', 'floor' or 'lv'.
+  const poolWhy = (s, p) => p.boat > boatOf(s) ? 'boat' : fishOf(s).deep < p.f ? 'floor' : fishLv(s) < p.lv ? 'lv' : '';
   const fishSetN = s => { const f = s.fish; if (!f) return 0; let n = f.pole === 'tide' && f.poles && f.poles.tide ? 1 : 0; for (const sl in FISH_SLOTS) { const id = f.gear && f.gear[sl]; if (id === sl + '5' && f.own && f.own[id]) n++; } return n; };
   const fishBox = s => { const b = FISH_BOXES[fishOf(s).box]; return fishSetN(s) >= 3 ? Object.assign({}, b, { fish: b.fish + FISH_SET.three }) : b; };
   const fishSlots = p => p.r >= 3 ? 2 : 1;
@@ -2355,18 +2429,19 @@
   const fishOdds = luck => { const w = FISH_W.map((x, i) => x * (1 + luck * i * 0.6)), t = w.reduce((a, b) => a + b, 0); return w.map(x => x / t); };
   const FISH_GRADE = ['Small', 'Fair', 'Big', 'Trophy'];
   const fishGrade = (sp, len) => { const x = (len - sp.a) / (sp.b - sp.a); return x >= 0.85 ? 3 : x >= 0.65 ? 2 : x >= 0.3 ? 1 : 0; };
-  const poolNo = id => Math.max(0, FISH_POOLS.findIndex(p => p.id === id));
+  const poolNo = id => { const i = FISH_POOLS.findIndex(p => p.id === id); return i < 0 ? 0 : FISH_POOLS[i].k || i; };
   // What a fish in the basket ([species, inches, pounds]) sells for, in Scales.
   function fishPay(e) { const sp = FISH_BY[e[0]]; if (!sp) return 0; const x = Math.max(0, Math.min(1, (e[1] - sp.a) / (sp.b - sp.a))); return Math.round(FISH_PAY[sp.r] * (0.7 + 0.6 * x) * (1 + 0.25 * poolNo(sp.pool)) * (x >= 0.85 ? 2 : 1)); }
   // One bite. q: null on the idle line; by hand 0 missed, 1 good, 2 perfect. Returns { got: [...], lost, find }.
   function fishBite(s, q, now, r, st, events) {
-    const f = fishOf(s), pool = by(FISH_POOLS, f.pool), hand = q != null, lure = fishLure(s), out = { got: [], lost: null, find: null, loot: 0, pearls: 0, xp: 0 }, lv0 = fishLv(s);
+    const f = fishOf(s), pool = by(FISH_POOLS, f.pool), hand = q != null, lure = fishLure(s), out = { got: [], lost: null, find: null, loot: 0, pearls: 0, xp: 0 }, lv0 = fishLv(s), sky = fishSky(pool.id, now);
     if (lure.id !== 'bread' && r() >= st.save) { f.lures[lure.id]--; if (!(f.lures[lure.id] > 0)) { delete f.lures[lure.id]; events && events.push({ type: 'fishlure', lure }); } }
     s.stats.fishBites = (s.stats.fishBites || 0) + 1;
     const n = r() < st.twin ? 2 : 1, odds = fishOdds(st.luck);
     for (let i = 0; i < n; i++) {
       let x = r(), ri = 0; while (ri < 4 && (x -= odds[ri]) >= 0) ri++;
-      const list = FISH.filter(q2 => q2.pool === pool.id && q2.r === ri), sp = list[Math.min(list.length - 1, Math.floor(r() * list.length))];
+      const wild = FISH.filter(x => x.w && x.pool === pool.id && x.r === ri && skyHas(sky, x.w));
+      const list = wild.length && r() < SKY_WILD ? wild : FISH.filter(q2 => q2.pool === pool.id && q2.r === ri && !q2.w), sp = list[Math.min(list.length - 1, Math.floor(r() * list.length))];
       if (q === 0 || r() >= fishChance(s, pool.id, ri, q, st)) { if (!i) out.lost = sp; out.xp += FISH_XP[ri] * 0.2; continue; }
       const z = Math.pow(1 - (r() + r() + r()) / 3, 1 + st.size + (q === 2 ? 0.25 : 0)), len = Math.round((sp.a + (sp.b - sp.a) * (1 - z)) * 10) / 10;
       const w = Math.max(0.001, Math.round(FISH_SHAPE[sp.sh] * len * len * len * (0.88 + 0.24 * r()) * 1000) / 1000), e = [sp.id, len, w], g = fishGrade(sp, len);
@@ -2374,10 +2449,10 @@
       f.log[sp.id] = lg ? [lg[0] + 1, Math.max(lg[1], len), Math.max(lg[2], w)] : [1, len, w];
       s.stats.fish = (s.stats.fish || 0) + 1; if (g === 3) s.stats.fishTrophy = (s.stats.fishTrophy || 0) + 1;
       out.xp += FISH_XP[ri] * (g === 3 ? 1.5 : 1) * (isNew ? 3 : 1);
-      const c = { sp, len, w, g, isNew, best, sold: 0 };
+      const c = { sp, len, w, g, isNew, best, sold: 0, cup: hand ? cupEnter(s, e, now) : 0 };
       if (ri === 4 || ri === 3 && g === 3) out.pearls++;
-      if (isNew && FISH.every(y => y.pool !== pool.id || f.log[y.id])) { out.pearls += PEARL_POOL; events && events.push({ type: 'fishpool', pool }); }
-      if (f.auto && !hand && ri === 0 && !isNew && g < 3 || f.bag.length >= fishBox(s).fish) c.sold = cutFish(f, e).sc; else f.bag.push(e);
+      if (isNew && !sp.w && FISH.every(y => y.w || y.pool !== pool.id || f.log[y.id])) { out.pearls += PEARL_POOL; events && events.push({ type: 'fishpool', pool }); }
+      if (f.auto && !hand && ri === 0 && !isNew && g < 3 && !orderWants(s, sp.id) || f.bag.length >= fishBox(s).fish) c.sold = cutFish(f, e).sc; else f.bag.push(e);
       out.got.push(c);
       if (isNew || ri === 4 || g === 3) events && events.push({ type: 'fish', c, hand });
     }
@@ -2388,6 +2463,82 @@
     if (q !== 0 && left.length && r() < FISH_FIND * (hand ? 2 : 1)) { out.find = left[Math.floor(r() * left.length)]; f.own[out.find.id] = 1; if (!f.gear[out.find.sl]) f.gear[out.find.sl] = out.find.id; events && events.push({ type: 'fishgear', gear: out.find }); }
     const lv1 = fishLv(s); if (lv1 > lv0) events && events.push({ type: 'fishlv', lv: lv1, pools: FISH_POOLS.filter(p => p.lv > lv0 && p.lv <= lv1 && f.deep >= p.f) });
     return out;
+  }
+  // ---------- Marlow's Cup, the monthly fishing contest (v209, John, 1 Jan 2027: "a fishing event once a month for the
+  // largest fish & rarity. Or another metric. put in NPC opponents as well if there isn't enough people playing. Have a top 3
+  // for prizing") ----------
+  // From the 15th to the 21st of every month, UTC (CUP_FROM, CUP_DAYS). Only fish landed by hand count: everyone has the same
+  // FISH_CASTS a day, and the idle line can't win it. A fish scores cupPts: its rarity (CUP_BASE) times how big it is for its
+  // own kind, so every pool is as good as the next. A score is the best CUP_BEST fish.
+  // s.fish.cup = { '2027-01': { e: [[species, inches, pounds]...] best first, cl: prize place, seen } }, the last CUP_KEEP months.
+  // s.fish.won = [golds, silvers, bronzes]. Real players come from GET /hof `fish.cups` (save.js copies the entry, hof.js
+  // ranks it). Townsfolk fill the table up to CUP_FIELD; the best of them leave first as real anglers enter.
+  // Results are final CUP_GRACE after the end (save.js takes late syncs until then).
+  const CUP_FROM = 15, CUP_DAYS = 7, CUP_BEST = 5, CUP_FIELD = 8, CUP_KEEP = 3, CUP_GRACE = 65 * 60e3, CUP_BASE = [100, 160, 260, 450, 900];
+  // Prizes by place (the last row is for everyone else with a full score of CUP_BEST fish): Deep Pearls, and Scales per fishing level.
+  const CUP_PRIZE = [{ pr: 15, sc: 60 }, { pr: 10, sc: 40 }, { pr: 6, sc: 25 }, { pr: 2, sc: 10 }];
+  // Best first. c casts a day, h chance to land, l rare fish luck, z size. Changing a row changes past results too.
+  const CUP_FOLK = [
+    { n: 'Old Netta Quill', c: 30, h: 0.95, l: 1.3, z: 0.9 }, { n: 'Bargeman Tull', c: 30, h: 0.9, l: 1.1, z: 0.8 }, { n: 'Dorrit of the Locks', c: 28, h: 0.85, l: 0.7, z: 0.5 },
+    { n: 'Brother Osric', c: 24, h: 0.8, l: 0.5, z: 0.4 }, { n: 'Cook Hesper', c: 16, h: 0.75, l: 0.3, z: 0.2 }, { n: 'Fenwick Gill', c: 10, h: 0.7, l: 0.1, z: 0.1 },
+    { n: 'The Ropewalk Twins', c: 6, h: 0.65, l: 0.05, z: 0 }, { n: 'Little Pim', c: 3, h: 0.6, l: 0, z: 0 },
+  ];
+  // The contest running at `now`, or else the next one. m is its id (year and month).
+  function cupAt(now) {
+    const d = new Date(now || Date.now()), of = (y, mo) => { const a = Date.UTC(y, mo, CUP_FROM); return { m: new Date(a).toISOString().slice(0, 7), start: a, end: a + CUP_DAYS * 864e5 }; };
+    let c = of(d.getUTCFullYear(), d.getUTCMonth()); if (+d >= c.end) c = of(d.getUTCFullYear(), d.getUTCMonth() + 1);
+    c.live = +d >= c.start && +d < c.end; return c;
+  }
+  // A contest by its month id.
+  function cupOf(m) { const a = Date.parse(m + '-' + CUP_FROM + 'T00:00:00Z'); return { m, start: a, end: a + CUP_DAYS * 864e5 }; }
+  const cupFinal = (m, now) => (now || Date.now()) >= cupOf(m).end + CUP_GRACE;
+  function cupPts(e) { const sp = e && FISH_BY[e[0]]; if (!sp) return 0; return Math.round(CUP_BASE[sp.r] * (0.5 + 0.5 * Math.max(0, Math.min(1, (e[1] - sp.a) / (sp.b - sp.a))))); }
+  const cupSum = l => l.reduce((a, e) => a + cupPts(e), 0);
+  const cupRow = (s, m) => { const c = s.fish && s.fish.cup, r = c && typeof c === 'object' && c[m]; return r && Array.isArray(r.e) ? r : null; };
+  const cupScore = (s, m) => { const r = cupRow(s, m); return r ? cupSum(r.e) : 0; };
+  // Enters one landed fish. Returns the points it added to the score (0 when it was not good enough).
+  function cupEnter(s, e, now) {
+    const c = cupAt(now); if (!c.live) return 0;
+    const f = s.fish, all = f.cup = f.cup && typeof f.cup === 'object' && !Array.isArray(f.cup) ? f.cup : {}, r = cupRow(s, c.m) || (all[c.m] = { e: [] }), a = cupSum(r.e);
+    r.e = r.e.concat([e.slice(0, 3)]).sort((x, y) => cupPts(y) - cupPts(x)).slice(0, CUP_BEST);
+    for (const k of Object.keys(all).sort().slice(0, -CUP_KEEP)) delete all[k];
+    return cupSum(r.e) - a;
+  }
+  // What the townsfolk have landed by `now`: the same casts for every player, drawn from the month and the angler's name.
+  function cupFolk(m, now) {
+    const c = cupOf(m), t = Math.min(c.end, now || Date.now());
+    return CUP_FOLK.map(q => {
+      let h = 2166136261; for (const ch of m + q.n) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+      const r = () => { h = (h + 0x6D2B79F5) >>> 0; let x = Math.imul(h ^ h >>> 15, 1 | h); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+      const odds = fishOdds(q.l), pool = FISH_SHORE[Math.floor(r() * FISH_SHORE.length)].id; let e = [];
+      for (let i = 0; i < q.c * CUP_DAYS; i++) {
+        const at = c.start + (i + r()) / (q.c * CUP_DAYS) * (c.end - c.start); let x = r(), ri = 0; while (ri < 4 && (x -= odds[ri]) >= 0) ri++;
+        const list = FISH.filter(y => y.pool === pool && y.r === ri && !y.w), sp = list[Math.floor(r() * list.length)], z = Math.pow(1 - (r() + r() + r()) / 3, 1 + q.z), ok = r() < q.h - 0.05 * ri;
+        if (ok && at <= t) { const len = Math.round((sp.a + (sp.b - sp.a) * (1 - z)) * 10) / 10; e.push([sp.id, len, Math.round(FISH_SHAPE[sp.sh] * len * len * len * 1000) / 1000]); }
+      }
+      e = e.sort((a, b) => cupPts(b) - cupPts(a)).slice(0, CUP_BEST); return { name: q.n, npc: 1, v: cupSum(e), e };
+    });
+  }
+  // The table. srv: the server's { n, top: [{ name, cls, v, e }], v: [every score] } for this month, or null. Your own row
+  // always comes from your save. Returns { rows: best first, me: your place or 0, n: anglers in all }.
+  function cupTable(s, m, srv, now) {
+    const my = cupScore(s, m), name = s.hero && s.hero.name, top = (srv && srv.top) || [], mine = top.find(p => p.name === name) || (my && top.find(p => p.v === my && JSON.stringify(p.e) === JSON.stringify(cupRow(s, m).e))) || null, vs = ((srv && srv.v) || top.map(p => p.v)).slice();
+    if (mine) { const i = vs.indexOf(mine.v); if (i >= 0) vs.splice(i, 1); }
+    // Your score can be on the server without a row in its top ten (you came 11th or lower).
+    else if (my && srv && srv.v && srv.v.length > top.length) { const i = vs.lastIndexOf(my); if (i >= top.length) vs.splice(i, 1); }
+    const folk = cupFolk(m, now).slice(CUP_FOLK.length - Math.max(0, CUP_FIELD - vs.length - (my ? 1 : 0))).filter(p => p.v > 0);
+    const rows = top.filter(p => p !== mine).concat(folk, my ? [{ name, cls: s.hero.cls, v: my, e: cupRow(s, m).e, me: 1 }] : []).sort((a, b) => b.v - a.v || (b.me | 0) - (a.me | 0) || (a.npc | 0) - (b.npc | 0));
+    return { rows, me: my ? 1 + vs.filter(v => v > my).length + folk.filter(p => p.v > my).length : 0, n: vs.length + folk.length + (my ? 1 : 0) };
+  }
+  const cupPrize = (s, place, full) => { const p = place >= 1 && place <= 3 ? CUP_PRIZE[place - 1] : full ? CUP_PRIZE[3] : null; return p ? { pr: p.pr, sc: p.sc * fishLv(s) } : null; };
+  // Finished contests you entered and have not collected, oldest first.
+  const cupOwed = (s, now) => Object.keys((s.fish && s.fish.cup) || {}).sort().filter(m => { const r = cupRow(s, m); return r && r.e.length && !r.cl && cupFinal(m, now); });
+  function cupClaim(s, m, srv, now) {
+    const r = cupRow(s, m); if (!r || !r.e.length || r.cl) return { ok: false, why: 'Nothing to collect' }; if (!cupFinal(m, now)) return { ok: false, why: 'The judges are still counting' };
+    const t = cupTable(s, m, srv, now), p = cupPrize(s, t.me, r.e.length >= CUP_BEST), f = fishOf(s); r.cl = t.me;
+    if (t.me <= 3) { f.won = Array.isArray(f.won) ? f.won : [0, 0, 0]; f.won[t.me - 1] = (f.won[t.me - 1] | 0) + 1; }
+    if (p) { f.pr += p.pr; f.sc += p.sc; }
+    return { ok: true, place: t.me, n: t.n, prize: p };
   }
   // The idle line. Runs from tick, so time away is settled on the first tick back.
   function fishTick(s, now, rng, events) {
@@ -2400,7 +2551,7 @@
     if (now - f.at > FISH_AWAY * 1000) f.at = now - FISH_AWAY * 1000;
     for (;;) {
       if (f.bag.length >= fishBox(s).fish) { if (!f.full) { f.full = 1; events && events.push({ type: 'fishfull' }); } f.at = now; break; }
-      f.full = 0; const st = fishStats(s), ms = fishEvery(s, st) * 1000; if (now - f.at < ms) break;
+      f.full = 0; const st = fishStatsAt(s, f.at), ms = fishEvery(s, st) * 1000; if (now - f.at < ms) break;
       f.at += ms; fishBite(s, null, f.at, r, st, events); n++;
     }
     return n;
@@ -2414,7 +2565,7 @@
     if (f.bag.length >= fishBox(s).fish) return { ok: false, why: 'Your basket is full' };
     f.hand = f.hand && f.hand.d === d ? f.hand : { d, n: 0 }; f.hand.n++; f.cast = 1; return { ok: true };
   }
-  function fishReel(s, q, now, rng, events) { const f = fishOf(s); if (!f.cast) return null; f.cast = 0; return fishBite(s, q === 2 ? 2 : q === 1 ? 1 : 0, now || Date.now(), rng || Math.random, fishStats(s), events); }
+  function fishReel(s, q, now, rng, events) { const f = fishOf(s); if (!f.cast) return null; f.cast = 0; return fishBite(s, q === 2 ? 2 : q === 1 ? 1 : 0, now || Date.now(), rng || Math.random, fishStatsAt(s, now), events); }
   function setPool(s, id, now) { const p = by(FISH_POOLS, id); if (!p || poolWhy(s, p)) return false; const f = fishOf(s); if (f.pool !== id) { f.pool = id; f.at = now || Date.now(); } return true; }
   function setLure(s, id) { const f = fishOf(s); if (!by(FISH_LURES, id) || id !== 'bread' && !(f.lures[id] > 0)) return false; f.lure = id; return true; }
   // The tackle shop. k: 'pole', 'gear', 'box' or 'lure' (n at a time).
@@ -2459,10 +2610,51 @@
     f.bag = f.bag.filter(e => { if (!fishPick(e, sp)) return true; const c = cutFish(f, e); out.n++; out.pay += c.sc; out.fil += c.n; return false; });
     if (out.n) f.full = 0; return out;
   }
+  // ---------- Marlow's orders and the boats (v209, John, 1 Jan 2027: "daily and weekly requests for certain fish, which earn
+  // you a boat that reaches new water") ----------
+  // Three orders a UTC day and three a week (from Monday), written on first look from the pools the player can fish and kept in
+  // s.fish.ord = { d: { k: day, l: [order] }, w: { k: week, l: [order] } }. An order: t what it asks ('sp' a kind, 'r' that
+  // rarity or better, 'big' a Big one from a pool, 'p' anything from a pool, 'w' a wild fish), n how many, h handed in, sc its pay.
+  // Fish are handed over from the basket, a few at a time if need be. Each daily order is a stamp; a whole week is
+  // ORDER_WEEK stamps and ORDER_PEARLS. Stamps (s.fish.st) are never spent: FISH_BOATS come at a number of them.
+  const ORDER_PAY = 3, ORDER_WEEK = 5, ORDER_PEARLS = 1;
+  const FISH_BOATS = [{ n: 'Patched Rowboat', at: 15 }, { n: 'Lantern Skiff', at: 75 }, { n: 'The Long Patience', at: 180 }];
+  const fishStamps = s => Math.max(0, (s.fish && s.fish.st) | 0), boatOf = s => FISH_BOATS.filter(b => fishStamps(s) >= b.at).length;
+  const weekEnd = now => weekStart(weekNo(now || Date.now()) + 1);
+  function orderMake(s, week, seed) {
+    let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    const r = n => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return Math.floor((h >>> 8) / 16777216 * n); };
+    const open = FISH_POOLS.filter(p => !poolWhy(s, p)).sort((a, b) => a.lv - b.lv).slice(-3), pool = () => open[r(open.length)], pay = (p, ri, n) => Math.round(FISH_PAY[ri] * (1 + 0.25 * poolNo(p.id)) * n * ORDER_PAY);
+    const kind = ri => { const p = pool(), l = FISH.filter(x => x.pool === p.id && x.r === ri && !x.w); return [p, l[r(l.length)].id]; }, a = pool(), b = pool();
+    if (week) return [{ t: 'p', p: a.id, n: 12, sc: pay(a, 0, 12) }, { t: 'r', r: 2, n: 3, sc: pay(b, 2, 3) }, { t: 'w', n: 2, sc: pay(b, 1, 4) }].map(o => Object.assign(o, { h: 0 }));
+    const [p0, c] = kind(0), [p1, u] = kind(1), x = r(2);
+    return [{ t: 'sp', id: c, n: 3, sc: pay(p0, 0, 3) }, { t: 'sp', id: u, n: 1, sc: pay(p1, 1, 1) }, x ? { t: 'r', r: 2, n: 1, sc: pay(a, 2, 1) } : { t: 'big', p: a.id, n: 1, sc: pay(a, 1, 1) }].map(o => Object.assign(o, { h: 0 }));
+  }
+  const orderOk = o => o && typeof o === 'object' && o.n > 0 && o.h >= 0 && o.sc >= 0 && (o.t === 'sp' ? !!FISH_BY[o.id] : o.t === 'r' ? o.r >= 0 && o.r < 5 : o.t === 'w' || (o.t === 'big' || o.t === 'p') && !!by(FISH_POOLS, o.p));
+  function fishOrders(s, now) {
+    now = now || Date.now(); const f = fishOf(s), a = f.ord = f.ord && typeof f.ord === 'object' && !Array.isArray(f.ord) ? f.ord : {};
+    // Orders a day or two ahead are kept, so a clock that goes back can't bring filled orders round again.
+    const ok = (x, k, far) => x && typeof x.k === typeof k && x.k >= k && x.k <= far && Array.isArray(x.l) && x.l.length === 3 && x.l.every(orderOk), d = fishDay(now), w = weekNo(now);
+    if (!ok(a.d, d, fishDay(now + 1728e5))) a.d = { k: d, l: orderMake(s, false, d) }; if (!ok(a.w, w, w + 1)) a.w = { k: w, l: orderMake(s, true, 'w' + w) }; return a;
+  }
+  const orderFits = (o, e) => { const x = FISH_BY[e[0]]; return !!x && (o.t === 'sp' ? x.id === o.id : o.t === 'r' ? x.r >= o.r : o.t === 'w' ? !!x.w : x.pool === o.p && (o.t === 'p' || fishGrade(x, e[1]) >= 2)); };
+  // Is this kind named in an order that is still open? (Cleaning Commons as they land leaves those alone.)
+  // Only reads what is there: the idle line runs a little behind the clock and must never write yesterday's orders again.
+  const orderWants = (s, id) => { const d = s.fish && s.fish.ord && s.fish.ord.d; return !!d && Array.isArray(d.l) && d.l.some(o => orderOk(o) && o.t === 'sp' && o.h < o.n && o.id === id); };
+  // How many fish in the basket an order could take now.
+  const orderHave = (s, o) => Math.min(o.n - o.h, fishOf(s).bag.filter(e => orderFits(o, e)).length);
+  // Hands over what the basket has for order i ('d' today's, 'w' this week's), the least valuable fish first.
+  function orderGive(s, k, i, now) {
+    const f = fishOf(s), a = fishOrders(s, now)[k === 'w' ? 'w' : 'd'], o = a.l[i]; if (!o || o.h >= o.n) return { ok: false, why: 'Nothing to hand over' };
+    const l = f.bag.filter(e => orderFits(o, e)).sort((x, y) => fishPay(x) - fishPay(y)).slice(0, o.n - o.h); if (!l.length) return { ok: false, why: 'Nothing in your basket for this order' };
+    f.bag = f.bag.filter(e => !l.includes(e)); f.full = 0; o.h += l.length; const out = { ok: true, n: l.length, done: o.h >= o.n, sc: 0, st: 0, pr: 0, boat: null }, b0 = boatOf(s);
+    if (out.done) { out.sc = o.sc; s.stats.fishOrders = (s.stats.fishOrders || 0) + 1; if (k !== 'w') out.st = 1; else if (a.l.every(x => x.h >= x.n)) { out.st = ORDER_WEEK; out.pr = ORDER_PEARLS; } }
+    f.sc += out.sc; f.pr += out.pr; f.st = fishStamps(s) + out.st; if (boatOf(s) > b0) out.boat = FISH_BOATS[boatOf(s) - 1]; return out;
+  }
   // The fishmonger. Each day he asks for one kind from a pool you can fish and pays FISH_WISH times for it.
   function fishWish(s, now) {
     const d = fishDay(now), f = fishOf(s); if (f.wish && f.wish.d === d && FISH_BY[f.wish.id]) return FISH_BY[f.wish.id];
-    const l = FISH.filter(x => x.r < 3 && !poolWhy(s, by(FISH_POOLS, x.pool))).slice(-12); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) % 99991;
+    const l = FISH.filter(x => x.r < 3 && !x.w && !by(FISH_POOLS, x.pool).boat && !poolWhy(s, by(FISH_POOLS, x.pool))).slice(-12); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) % 99991;
     const x = l[h % l.length]; f.wish = { d, id: x.id }; return x;
   }
   const fishSecs = (s, e, now) => { const sp = FISH_BY[e[0]]; if (!sp) return 0; const x = Math.max(0, Math.min(1, (e[1] - sp.a) / (sp.b - sp.a))); return FISH_GOLD_S[sp.r] * (0.7 + 0.6 * x) * (x >= 0.85 ? 2 : 1) * (fishWish(s, now) === sp ? FISH_WISH : 1); };
@@ -5012,6 +5204,8 @@
   // on Deadly and Legendary jobs a hired NPC can fall and leave the company (gear stays in the bag). The Mercy Corps can
   // carry a fallen hire home for a day. Story and Legendary companions never fall. Successes earn ranks with perks.
   // Gold is kept to at most a few minutes of normal income (the server's save check allows 50x a player's own rate).
+  // Dust is three times what it was before v209, so two visits a day pay for about one relic raise a day.
+  const EXP_DUST = 1.8;
   const EXP_ROTATE = 4 * 3600e3, EXP_OFFERS = 4, EXP_RUNS = 3, EXP_TEAM = 3, EXP_FALL_MS = 24 * 3600e3;
   const EXP_SKILLS = {
     might: { name: 'Might', cls: ['tank', 'paladin'] }, mending: { name: 'Mending', cls: ['healer', 'paladin', 'bard'] },
@@ -5092,7 +5286,7 @@
     const d = expDiff(o), f = Math.max(1, o.f), sq = Math.sqrt(o.h), rk = 1 + Math.max(0, ...ids.map(id => expRank(s, id).rw));
     return {
       gold: foeGold(f, false) * goldBase(s) * npGold(s) * 8 * d.rw * sq * rk * (o.k === 'contract' ? 1.5 : 1),
-      dust: Math.round((10 + f * 1.2) * 0.6 * d.rw * sq * rk * npBonus(s)),
+      dust: Math.round((10 + f * 1.2) * EXP_DUST * d.rw * sq * rk * npBonus(s)),
       xp: 2 * d.rw * sq * rk,
       gear: Math.min(1, 0.25 + 0.1 * d.rw), rset: d.rw >= 4 ? 0.02 * d.rw : 0,
     };
@@ -5142,7 +5336,7 @@
       if (expDiff(run.o).rw >= 2.5 && (s.maxFloorEver || 0) > RIFT_FROM) { out.glass = 1 + (expDiff(run.o).rw >= 4 ? 1 : 0) + (expDiff(run.o).rw >= 7 ? 1 : 0); s.rglass = (s.rglass || 0) + out.glass; }
       if (expDiff(run.o).rw >= 2.5) { const eg = eggFind(s, 'exp', f, r, events, now); if (eg) out.egg = eg; }
       for (const id of team) x.wins[id] = (x.wins[id] || 0) + 1;
-      s.stats.expWon = (s.stats.expWon || 0) + 1; qEv(s, 'expwin');
+      s.stats.expWon = (s.stats.expWon || 0) + 1; evUse(s, 'expw', now); qEv(s, 'expwin');
       if (run.o.k === 'contract' || run.o.k === 'nexus') { const wk = Math.floor(now / 6048e5); x.ally = x.ally && x.ally.w === wk ? x.ally : { w: wk, n: 0 }; x.ally.n++; s.stats.allyJobs = (s.stats.allyJobs || 0) + 1; }
     } else {
       for (const id of team) if (!run.fell.includes(id)) x.rest[id] = now + Math.min(6, 1 + run.o.h / 4) * 3600e3;
@@ -6821,10 +7015,10 @@
     // v143 (John, 27 Nov 2026): a Hardcore hero has its own NP+ tier (GET /np?hc=1). The run's death and lost-gear counts
     // stay (the server refuses a Hardcore save whose counts go down); carried gear and the Lost Pack belong to the old
     // tier and go with it.
-    const ring = canUse(s, 'ring'), myth = npMythics(s);
+    const ring = canUse(s, 'ring'), myth = npMythics(s), ups = raiseHalf(s);
     const hc = s.hc ? Object.assign(hcNorm(s.hc), { carry: {}, pack: null, dyingLoad: null }) : null;
     for (const k of Object.keys(s)) delete s[k];
-    Object.assign(s, newState(), keep);
+    Object.assign(s, newState(), keep); s.relUp = ups;
     s.np = tier; s.npAt = at || Date.now();
     if (s.hw) s.hw = { r: s.hw.r || {} }; // building ranks stay; guards, damage and the raid clock start over
     s.npLog = (keep.npLog || []).concat([{ t: tier, at: s.npAt }]);
@@ -6882,6 +7076,7 @@
   };
   const TITLE_TIER = ['Bronze', 'Silver', 'Gold', 'Lantern'];
   const TITLE_CATS = [['deep', 'The descent'], ['fight', 'Fighting'], ['guard', 'Guardians and elites'], ['beast', 'Creatures'], ['crew', 'Companions'], ['hero', 'Your hero'], ['craft', 'Crafting'], ['purse', 'Gold and treasure'], ['ember', 'Embers and new starts'], ['tale', 'Story, home and events']];
+  const cupWins = (s, k) => ((s.fish && Array.isArray(s.fish.won) && s.fish.won) || []).slice(0, k).reduce((a, n) => a + (n | 0), 0);
   const TITLES = (() => {
     const st = k => s => (s.stats && s.stats[k]) || 0, len = o => Object.keys(o || {}).length, floor = s => s.maxFloorEver || 1, seen = id => s => (s.story && s.story.seen && s.story.seen[id] ? 1 : 0);
     const embersAll = s => (s.emberSpend || 0) + (s.emberSpent || 0), beasts = s => len(s.bx), forge = s => s.forge || {};
@@ -6951,14 +7146,15 @@
         ['r1', 'the Rekindled', 1, 'pdps', 'Rekindle once', st('rekindles'), 1], ['r2', 'Ashwalker', 2, 'pdps', 'Rekindle 10 times', st('rekindles'), 10],
         ['r3', 'Phoenix', 3, 'pheal', 'Rekindle 50 times', st('rekindles'), 50], ['r4', 'the Unending', 4, 'pheal', 'Rekindle 150 times', st('rekindles'), 150],
         ['em1', 'Emberkin', 1, 'php', 'Earn 100 Embers in total', embersAll, 100], ['em2', 'Emberlord', 2, 'xp', 'Earn 1,000 Embers in total', embersAll, 1000],
-        ['em3', 'Sun Beneath the Stone', 4, 'xp', 'Earn 10,000 Embers in total', embersAll, 1e4], ['np1', 'Twice-Born', 3, 'php', 'Start NP+1', s => s.np || 0, 1],
-        ['np5', 'Fivefold Flame', 4, 'pdps', 'Start NP+5', s => s.np || 0, 5], ['cry', 'Crystal Climber', 4, 'lamp', 'Reach crystal depth 25', s => (s.crystal && s.crystal.best) || 0, 25],
+        ['em3', 'Sun Beneath the Stone', 4, 'xp', 'Earn 10,000 Embers in total', embersAll, 1e4], ['np1', 'Twice-Born', 3, 'php', 'Start Riftfall 1', s => s.np || 0, 1],
+        ['np5', 'Fivefold Flame', 4, 'pdps', 'Start Riftfall 5', s => s.np || 0, 5], ['cry', 'Crystal Climber', 4, 'lamp', 'Reach crystal depth 25', s => (s.crystal && s.crystal.best) || 0, 25],
       ],
       tale: [
         ['a1', 'Hero of Act One', 2, 'php', 'Finish Act One', seen('act1'), 1], ['a2', 'Hero of Act Two', 3, 'boss', 'Finish Act Two', seen('act2'), 1],
         ['a4', 'Last Light', 4, 'pdps', 'Finish the story', s => (storyDone(s) ? 1 : 0), 1], ['lo', 'the Loremaster', 3, 'xp', 'Find 75 journal entries', s => LORE.reduce((n, l) => n + (s.lore && s.lore[l.id] ? 1 : 0), 0), 75],
         ['wk', 'the Steadfast', 2, 'away', 'Finish all three weekly goals 4 times', st('weeks'), 4], ['bo', 'Bounty Hunter', 2, 'gold', 'Finish 50 bounties', st('bounties'), 50],
         ['wa', 'Worldbreaker', 3, 'boss', 'Fight 25 world boss assaults', st('wbAssaults'), 25], ['ht', 'Nestkeeper', 1, 'loot', 'Hatch 5 eggs', st('hatched'), 5],
+        ['fc1', 'Cup Angler', 1, 'loot', 'Finish in the top three of Marlow\u2019s Cup', s => cupWins(s, 3), 1], ['fc2', 'Champion Angler', 3, 'loot', 'Win Marlow\u2019s Cup', s => cupWins(s, 1), 1],
         ['pl', 'Friend to All Beasts', 3, 'crit', 'Grow 15 different pets', s => petCollCount(s), 15], ['ho', 'Pride of the Hold', 3, 'away', 'Finish 5 Hold works', s => HOLD_BUILD.filter(x => s.hold && s.hold[x.id]).length + RENOS.concat(DECOS).filter(x => s.reno && s.reno[x.id]).length, 5],
       ],
       // Hidden: the codex shows only "???" until one is earned. tw = one-off moments noted by titleKill and the clock.
@@ -7988,7 +8184,7 @@
   Q({ id: 'elitepack', c: 'war', ev: 'kill', n: 1, w: 6, g: qAt(20), m: qKill(f => f.pack > 0 && f.elite), t: () => 'Beat an ambush led by an alliance elite' });
   Q({ id: 'oldguard', c: 'guard', ev: 'kill', n: 3, w: 5, g: qAt(41), m: (d, s) => qFoe(d) && d.foe.boss && d.f <= qBack(s), t: (q, s) => 'Go back and defeat ' + q.n + ' guardians ' + (s ? 'on floors 5–' + qBack(s) : '30 or more floors before your deepest') });
   Q({ id: 'guestwin', c: 'guild', ev: 'kill', n: 3, w: 5, g: qOn('guild'), m: qKill((f, s) => f.boss && s.party.some(id => id && isGuest(s, id))), t: q => 'Defeat ' + q.n + ' guardians with another player’s hero in your party', go: 'guild' });
-  Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, add: packN, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry NP+ marks' });
+  Q({ id: 'npmark', c: 'tricks', ev: 'kill', n: 10, w: 6, g: s => npTier(s) >= NP_MARK_TIER, add: packN, m: qKill(f => (f.mods || []).some(k => NP_MOD_KEYS.includes(k))), t: q => 'Defeat ' + q.n + ' foes that carry Riftfall marks' });
   Q({ id: 'ringtop', c: 'ring', ev: 'duel', n: 1, w: 5, g: qOn('ring'), m: d => d.top10, t: () => 'Fight a player from the top ten of the Ring standings', go: 'ring' });
   Q({ id: 'bagup', c: 'skill', ev: 'bag', n: 1, w: 5, g: s => (s.bagUps || 0) < BAG_UPS_MAX && (s.kindling || 0) >= bagUpCost(s), t: () => 'Spend Kindling to make your pack bigger' });
   Q({ id: 'dustspend', c: 'ench', ev: 'dustspend', n: 0, ds: 1, w: 5, g: qAt(10), add: d => d.n, t: q => 'Spend ' + fmtQ(q.n) + ' Dust moving enchants', go: 'ench' });
@@ -8190,14 +8386,14 @@
     { const c = heroCls(s), v = leadBonus(s); add('lead', LEAD_NAME, 'flame', v ? [st('pdps', v, null, 'From your ' + CLASSES[c].name + ' hero' + (v < LEAD[c] ? ', grows to +' + Math.round(LEAD[c] * 100) + '% at floor ' + LEAD_FULL : ''))] : []); }
     if (singing(s)) { const x = songOf(s); add('song', 'Bard’s song', 'star', [st(x.k, x.v, x.name, cap(x.what) + ' while your Bard stands')]); }
     const np = npTier(s);
-    add('np', 'New Playthrough', 'refresh', np ? ['pdps', 'php', 'gold'].map(k => st(k, NP_PER * np, null, 'NP+' + np)) : []);
+    add('np', 'Riftfall', 'refresh', np ? ['pdps', 'php', 'gold'].map(k => st(k, NP_PER * np, null, 'Riftfall ' + np)) : []);
     add('keeper', 'Lantern Keeper', 'lantern', keeperOn(s) ? ['pdps', 'pheal', 'gold', 'xp', 'loot'].map(k => st(k, KEEPER, null, 'While the Keeper is online')) : []);
     const pa = pathOf(s);
     add('path', pa ? pa.name : '', pa ? pa.icon : '', pa ? [st('gold', pa.gold || 0), { n: 'Embers from this run', k: 'ember', v: pa.ember || 0, u: '%' }, st('pheal', -(pa.heal || 0)), { n: 'Lantern time', k: 'lamp', v: -(pa.oil || 0), u: '%' },
       pa.rolls ? { n: 'Gear', t: pa.up } : null, pa.bossHp || pa.foeHp ? { n: 'Harder foes', t: pa.down } : null] : []);
     add('kindle', 'Kindling upgrades', 'flare', KINDLE_UPS.map(u => { const r = (s.kup || {})[u.id] || 0, f = KUP_FX[u.id]; return r && f ? { n: u.name, d: cap(f[1]) + ' · rank ' + r + '/' + u.max, k: u.id === 'edge' ? 'pdps' : u.id === 'purse' ? 'gold' : u.id, v: kup(s, u.id), u: f[0] } : null; }));
-    add('relics', 'Relics', 'relic', RELICS.map(r => { const n = (s.relics || {})[r.id] || 0, f = RELIC_FX[r.id]; if (!n || !f) return null; const v = f[2] ? Math.min(f[2], relicVal(s, r.id)) : relicVal(s, r.id);
-      return { n: r.name, d: cap(f[1]) + ' · level ' + n + (f[2] && relicVal(s, r.id) >= f[2] ? ' (max)' : ''), k: { locket: 'gold', crown: 'pdps', dice: 'crit', ward: 'php', censer: 'pheal', moth: 'chest' }[r.id] || r.id, v, u: f[0] }; }));
+    add('relics', 'Relics', 'relic', RELICS.map(r => { const n = relicLv(s, r.id), f = RELIC_FX[r.id]; if (!n || !f) return null; const v = f[2] ? Math.min(f[2], relicVal(s, r.id)) : relicVal(s, r.id);
+      return { n: r.name, d: cap(f[1]) + ' · level ' + n + (relicUps(s, r.id) ? ' (' + relicUps(s, r.id) + ' raised)' : '') + (f[2] && relicVal(s, r.id) >= f[2] ? ' (max)' : ''), k: { locket: 'gold', crown: 'pdps', dice: 'crit', ward: 'php', censer: 'pheal', moth: 'chest' }[r.id] || r.id, v, u: f[0] }; }));
     add('mastery', 'Region mastery', 'map', MASTERY.map(m => st(m.k, masteryVal(s, m.k))).concat([st('xp', masteryXp(s))]));
     const side = sideOf(s);
     if (side && SIDES[side]) add('banner', SIDES[side].name + ' banner', 'shield', ['dps', 'hp', 'gold', 'heal'].map(k => st(k, sidePerk(s, k) - 1)));
@@ -8241,7 +8437,9 @@
   }
   const api = {
     PET_AURA, petAura, petAuraOf, petAuraText, PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
+    FISH_SHORE, FISH_SKY, NIGHT_S, SKY_MS, SKY_DAY, SKY_NIGHT, fishSky, skyHas, fishStatsAt, ROUGH_NP, ROUGH, ROUGH_UP, roughWater, FISH_BOATS, ORDER_WEEK, ORDER_PEARLS, fishStamps, boatOf, weekEnd, fishOrders, orderFits, orderHave, orderWants, orderGive, poolNo,
     FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, PANTRIES, AUTOEAT_ITEM, AUTOEAT_COST, FISH_MEAL_MS, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
+    FISH_SHAPE, CUP_FROM, CUP_DAYS, CUP_BEST, CUP_FIELD, CUP_GRACE, CUP_BASE, CUP_PRIZE, CUP_FOLK, cupAt, cupOf, cupFinal, cupPts, cupRow, cupScore, cupFolk, cupTable, cupPrize, cupOwed, cupClaim,
     fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, HUNGER_NP, HUNGER, HUNGER_UP, hungerAt, hunger, pantry, pantryUp, autoEats, autoEat, nextDish, awayMeals, awayGold, mealV, servings, fishMeal, fishKinds, fishVal,
     PET_LV_GROWN, PET_LV_MAX, PET_LV_ATK, PET_LV_BONUS, PET_LV_S, petLv, petLvNext, petBonusK, PG_SLOTS, PG_RAR, PG_CH, PG_MAX, PG_FORGE, PG_PARTS, PG_FDUST, PG_SET, pgSet, pgSetName, pgSetText, PG_MYTHIC_FLOOR, pgRar, petGearOf, pgById, pgName, pgVal, pgText, pgFits, pgWearer, pgWorn, wearPetGear, pgBest, wearPetBest, takePetGear, pgDust, scrapPetGear, pgSpare, scrapPetSpare, pgUpDust, pgUpParts, upPetGear, pgForgeWhy, forgePetGear, addPetGear, petGearFind, petGearBoss, pgOdds, pgBossOdds,
     PET_CD, PET_ATK, petAtkNum, petAtkText, petFx, petTwist, petBase, petCdLeft, petAtkWhy, petAttack, petWants, GB_NP, GB_WARN, GB_BITE, beastLoss,
@@ -8252,6 +8450,7 @@
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, ASET_GUARD, ASET_PDPS, ASET_TRADE, rollAllySet, asetBonus, asetCounts, asetParty, asetSpares, asetOffers, asetTrade, RSET_SLOTS, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
     SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
+    RAISE_CAP, RAISE_OWN, RAISE_NO, RAISE_WINS, relicUps, relicLv, raiseCap, raiseCost, raisesToday, raiseWhy, raiseRelic, raiseHalf, EXP_DUST,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npMythics, npEarly, npFoeTier, canRejoin, rejoinStory,
     NPC_RAR, scale, npcWageAt, eqLv, HERO_T, ASCEND, heroRar, ascendNext, ascendWhy, ascend, NPC_ROTATE, NPC_SHORT_MS, NPC_SHORT_MAX, NPC_BENCH_MS, LEGENDS, LORE_LEGENDS, LORE_COUNT, UNIQ, UNIQ_IDS, UNIQ_QUESTS, UNIQ_GUILD, UNIQ_OFFER_MS, UNIQ_DRILL_SEC, CAGE_FLOOR, CAGE_BASE, CAGE_GROW, CAGE_MAX, CAGE_TIME, postOn, uniqArrive, uniqQuest, uniqDrill, uniqTick, cageChance, cageMult, thistleFoe, npcRar, npcRarOf, shortHire, hallState, npcCost, npcPrice, NPC_CASTER, NPC_CASTER_DUST, npcReq, npcHire, npcRelease, NPC_SIDE_FEE, NPC_SIDE_WAGE, npcKin, npcReroll, npcRerollCost, wagePerHour, wagesPerHour, wageRaw, wageScale, WAGE_TOTAL_CAP, sitOut, sittingOut, hiresBack, quarterFree, npcOfferWage, npcWageParts, NPC_FEE, WAGE_CAP, WAGE_RELIEF_MAST, WAGE_RELIEF_CHA, WAGE_RELIEF_MAX, wageRelief, wageOf, wageCapAt, npcIncomeMin, payWages, NPC_AWAY_WAGE,
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,

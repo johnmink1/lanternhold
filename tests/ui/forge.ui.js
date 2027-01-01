@@ -17,7 +17,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     const shot = async n => { if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/forge-' + n + '-' + size + '.png' }); };
     const fits = async n => { const o = await pg.evaluate(() => { const m = document.getElementById('modal'), bad = [...document.querySelectorAll(m.hidden ? '.fgrow' : '#modal .fgrow')].filter(e => e.offsetParent).filter(e => { const b = e.getBoundingClientRect(); return b.right > innerWidth + 1 || [...e.children].some((c, i, a) => i && c.getBoundingClientRect().left < a[i - 1].getBoundingClientRect().right - 1); }); return Math.max(0, document.documentElement.scrollWidth - innerWidth) + bad.length; }); T.ok(o === 0, `${size}: ${n} fits with nothing overlapping (${o})`); };
     // satchel slot
-    await ck('.tabs [data-tab=gear]'); T.ok(/Worn Pouch[\s\S]*12 of 50 parts/.test(await txt('#g-satchel')), `${size}: the gear page shows the satchel`); await pg.locator('#g-satchel').scrollIntoViewIfNeeded(); await fits('the gear page'); await shot('slot');
+    await ck('.tabs [data-tab=gear]'); T.ok(/Worn Pouch[\s\S]*12 of 50 parts/.test(await txt('#g-satchel')), `${size}: the gear page shows the satchel`); await S(() => document.querySelector('#g-satchel').scrollIntoView({ block: 'center' })); await fits('the gear page'); await shot('slot');
     await ck('#g-satchel'); T.ok(await pg.locator('#modal .fgrow').count() === 5, `${size}: all five satchels are listed`); await fits('the satchel list'); await shot('satchels');
     await ck('[data-stwear=runed]'); T.ok(await S(() => window.LHDebug.S.forge.on) === 'runed', `${size}: wearing the Runed Satchel`); await ck('#st-x');
     // the Forge

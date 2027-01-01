@@ -12,6 +12,24 @@ const tick = (s, now, r) => { const ev = []; L.raidTick(s, now, r || Math.random
 const lose = () => 0.99, win = () => 0;
 let U = 0; const dress = (s, id, rar) => { for (const sl of ['main', 'off', 'head', 'neck', 'chest', 'legs', 'feet', 'ring']) { const it = Object.assign(L.rollGear(s, 200, {}, () => 0.5), { uid: 'g' + (++U), rar, slot: sl, ilvl: L.npIlvl(s, 200), up: 0, t: s.np }); delete it.set; delete it.rset; s.bag.push(it); s.gear[id] = s.gear[id] || {}; s.gear[id][sl] = it.uid; } };
 
+{ // the Guide's "What is Gear Rating?" card says what counts: rarity in this order, item level, upgrades, and nothing else
+  const g = (o) => L.gearPct(Object.assign({ rar: 'common', ilvl: 0, up: 0 }, o)), near = (a, b) => Math.abs(a - b) < 1e-9;
+  const order = [g({}), g({ rar: 'fine' }), g({ rar: 'rare' }), g({ rar: 'set' }), g({ rar: 'set', rset: 0 }), g({ rar: 'epic' }), g({ rar: 'goblin' }), g({ rar: 'legend' }), g({ rar: 'mythic' })];
+  T.ok(order.every((v, i) => !i || v > order[i - 1]), 'rarities rank as the Guide lists them');
+  T.ok(near(g({ rar: 'set', aset: 'tide' }), order[4]) && near(g({ rar: 'fine', pw: 'x' }), order[5]) && near(g({ rar: 'mythic', wb: 0 }), order[8]), 'alliance, forged and world boss pieces rank as the Guide says');
+  T.ok(near(g({ ilvl: 10 }) / g({}), 1.3) && near(g({ up: 1 }) / g({}), 1.2), 'an item level adds 3%, an upgrade 20%');
+  const s = mk(3), id = comps[0]; dress(s, id, 'rare'); const a = L.gearRating(s, id);
+  for (const p in s.gear[id]) { const it = s.bag.find(x => x.uid === s.gear[id][p]); it.en = 'l9'; } s.levels[id] = 9000;
+  T.ok(a > 0 && L.gearRating(s, id) === a, 'enchants and power level change nothing');
+  const u = mk(3); delete u.hw; T.ok(near(L.raidOdds(u, []), 0.1), 'an empty wall holds 10% of the time');
+  u.np = 4; T.ok(near(L.raidOdds(u, []), 0.06), 'and 4% less a tier later');
+}
+{ // a broken Barracks sends nobody away, even with more companions than spots
+  const s = mk(3, { barracks: 1 }); s.hw = { r: { barracks: 3 }, gd: [], br: {}, at: T0 };
+  for (const m of L.MEMBERS) if (L.companions(s).length < L.rosterCap(s) && !m.player && !m.guest && !s.unlocked.includes(m.id)) { s.unlocked.push(m.id); s.levels[m.id] = 50; }
+  const n = L.companions(s).length; tick(s, T0, lose); for (let i = 1; i <= 20; i++) L.tick(s, 0.5, T0 + i * 500, Math.random, []);
+  T.ok(s.hw.br.barracks && n > L.rosterCap(s) && L.companions(s).length === n, 'a broken Barracks sends nobody away, even over the limit');
+}
 { // when it comes
   for (const np of [0, 1, 2]) { const s = mk(np); T.ok(!tick(s, T0).length && !tick(s, T0 + 9 * DAY).length && !L.raidOn(s), 'no raids at NP+' + np); }
   T.ok(!L.raidOn(mk(3, {})), 'no raids with no buildings');
