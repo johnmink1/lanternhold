@@ -1,4 +1,4 @@
-/* lh-build 202701010844 */
+/* lh-build 202701010848 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3620,7 +3620,11 @@ body.atench .stage .foe .toggles{display:none}body.atench .stage .foename{paddin
 /* Party: one line per hero */
 #tab-party:not([hidden]),#tab-camp:not([hidden]){display:flex;flex-direction:column}
 #tab-party>*,#tab-camp>*{flex:none}
-.ptop{display:flex;align-items:center;gap:8px;margin-bottom:10px}.ptop .btn{margin-left:auto}
+.ptop{display:flex;align-items:center;gap:8px;margin-bottom:10px}.ptop #pauto{margin-left:auto;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}#pauto i{font-style:normal}#pauto.locked{opacity:.7}
+#pauto.some .sw i{transform:translateX(5.5px);background:var(--accent)}
+@media (max-width:720px){.ptop{gap:6px}.ptop .btn{padding:7px 10px}#pauto span i,.partyseg button i{display:none}.partyseg button{white-space:nowrap}.partyseg button span{display:inline-block}.partyseg button span::first-letter{text-transform:uppercase}}
+@media (max-width:340px){.ptop .btn{padding:7px 7px}.partyseg button{padding:8px 7px}.partyseg em{display:none}}
+.partyseg i{font-style:normal}
 .partyseg button{padding:8px 12px;font-size:14px}.partyseg em{font-style:normal;opacity:.75;margin-left:3px}
 #ptools.on{background:var(--lit);color:#ffe3a6}
 #tab-party .buybar{order:5;margin:6px 0 0}#tab-party #campbar{order:6}

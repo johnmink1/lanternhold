@@ -45,6 +45,11 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - **Not tested on a real iPhone or Android phone yet.** Send a test alert from Settings on each after the AWS step.
 - Tests: `tests/alerts.test.js`, `tests/ui/alerts.ui.js`, `infra/test/push.test.js`.
 
+## v212 (not shipped yet): one Auto-train switch for the party (John, 1 Jan 2027)
+
+- `#pauto` beside Tools on the Party page sets `S.autoTrain` for every party member you own (`togglePartyAuto`). On only when all are on; half way when some are, and a tap then turns everyone on. Borrowed heroes are skipped, camp companions keep their own setting. Without Lanternholder it opens that page, like the Auto buttons. Spending rules are unchanged.
+- Test: `tests/ui/partyauto.ui.js`.
+
 ## v211 (shipped 1 Jan 2027): players can name their gear loadouts (Kyvia asked, John passed it on 1 Jan 2027)
 
 - Tap a saved loadout's name (Gear tab) to rename it: `nameLoadout` in core.js, `s.loadouts[i].n`, at most `LOADOUT_NAME_MAX` 20, tags stripped, empty goes back to "Set 1". Save over it keeps the name. Only the player sees it, so there is no word filter and no server step.
