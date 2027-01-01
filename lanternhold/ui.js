@@ -1,4 +1,4 @@
-/* lh-build 202701010317 */
+/* lh-build 202701010543 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1476,7 +1476,7 @@
       case 'newfloor': flog('fight', 'Reached a new depth: <b>floor ' + e.floor + '</b>'); break;
       case 'rset': flog('loot', 'Region set piece: <b class="r-set" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
       case 'goblinsack': flog('loot', '<b class="r-goblin" style="--ic:var(--rc)">The Loot Goblin dropped his Sack!</b>'); break;
-      case 'loot': flog('loot', (e.item.aset ? 'Alliance Legendary piece: ' : 'Found ') + '<b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
+      case 'loot': flog('loot', (e.item.aset ? 'Alliance set piece: ' : 'Found ') + '<b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b>'); break;
       case 'autoscrap': flog('loot', 'Auto-scrapped <b class="r-' + e.item.rar + '" style="--ic:var(--rc)">' + esc(L.gearName(e.item)) + '</b> for ' + (e.parts ? partNum(e.parts) + ' parts' : fmt(e.gold) + ' gold, ' + e.dust + ' Dust')); break;
       case 'recipe': flog('loot', 'Found a recipe: <b class="r-' + L.RECIPE_BY[e.id].rar + '" style="--ic:var(--rc)">' + esc(L.RECIPE_BY[e.id].name) + '</b>'); break;
       case 'satchel': flog('loot', 'Found a satchel: <b class="r-' + L.satchelById(e.id).rar + '" style="--ic:var(--rc)">' + esc(L.satchelById(e.id).name) + '</b>'); break;
@@ -1657,7 +1657,7 @@
         if (f.boss) { sfx.boss(); if (e.first && !(S.maxFloor % 10 === 0 && L.regionNeed(S, S.maxFloor + 1))) toast('crown', f.name + ' defeated', 'The way down is open.', ''); }
       } else if (e.type === 'loot') {
         const it = e.item;
-        if (it.aset && L.ALLY_SETS[it.aset]) { toast('gear-trinket', L.gearName(it), 'A piece of ' + L.ALLY_SETS[it.aset].name + ', your alliance’s Legendary set. Any class can wear it.', 'loot set'); sfx.relic(); }
+        if (it.aset && L.ALLY_SETS[it.aset]) { toast('gear-trinket', L.gearName(it), 'A piece of ' + L.ALLY_SETS[it.aset].name + ', your alliance’s set. Any class can wear it.', 'loot set'); sfx.relic(); }
         else if (it.rar !== 'common') { toast('gear-trinket', L.gearName(it), L.RARITY.find(r => r.id === it.rar).name + ' ' + L.SLOT_NAME[it.slot].toLowerCase() + ' for a ' + L.CLASSES[it.cls].name, 'loot ' + it.rar); sfx.relic(); }
         floatText(L.gearName(it), 'skill', FOE_X, 0.2);
       } else if (e.type === 'recipe') {
@@ -2905,7 +2905,7 @@
   // Everything a search can match: name, rarity, type, effect, enchants (name and what they do, Kyvia 2 Dec 2026), set and
   // job set names, who can use it and who wears it.
   const invText = it => { const w = L.wearer(S, it.uid), set = it.set && L.SETS.find(x => x.id === it.set), rs = it.rset != null && L.REGION_SETS[it.rset];
-    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.aset && L.ALLY_SETS[it.aset] && L.ALLY_SETS[it.aset].name + ' alliance set', it.jset && 'job set', it.aff && 'job bonus', it.wr && L.HAZ_BY[it.wr] && 'ward ' + L.HAZ_BY[it.wr].name,
+    return [L.gearName(it), (L.RARITY.find(r => r.id === it.rar) || {}).name, L.SLOT_NAME[it.slot], typeLine(it), itemEffect(it), L.enchList(it).map(x => 'enchant ' + L.ENCH[x.id].name + ' ' + L.enchText(x)).join(' '), set && set.name, rs && rs.name, it.aset && L.ALLY_SETS[it.aset] && L.ALLY_SETS[it.aset].name + ' alliance set', it.jset && 'job set', it.aff && 'job bonus', hsStat(it) && 'hero stat', it.wr && L.HAZ_BY[it.wr] && 'ward ' + L.HAZ_BY[it.wr].name,
       (L.usersOf(it) || L.HERO_CLASSES).map(c => L.CLASSES[c].name).join(' '), w ? 'worn ' + L.memberById(w).name : 'pack', it.lk && 'locked', it.up && '+' + it.up].filter(Boolean).join(' ').replace(/<[^>]*>/g, '').toLowerCase(); };
   const invMatch = (it, q) => !q || q.toLowerCase().split(/\s+/).filter(Boolean).every(w => invText(it).includes(w));
   const invKind = it => it.slot === 'main' ? 'weapon' : it.slot === 'off' ? 'off' : it.slot === 'ring' || it.slot === 'neck' ? 'jewel' : 'armor';
@@ -2979,10 +2979,26 @@
   const powCls = (it, rc) => { const u = L.usersOf(it); return rc.cls && (!u || u.some(c => c !== rc.cls)) ? '. Only works on a ' + L.CLASSES[rc.cls].name + '.' : ''; };
   function typeFx(it) { const rc = L.recipeOf(it); return typeTxt(it) + (rc ? '<p class="ityfx pwfx">' + icon('flare') + '<span><b>Power:</b> ' + esc(rc.fx + powCls(it, rc)) + '</span></p>' : '') + (wornFxText(it) ? '<p class="ityfx">' + icon('star') + '<span><b>While worn:</b> ' + esc(wornFxText(it)) + '</span></p>' : ''); }
   function typeTxt(it) { const t = L.ITYPES[L.tyOf(it)]; return t && t.txt ? '<p class="ityfx">' + icon('star') + '<span><b>' + t.name + ':</b> ' + t.txt + ' for the wearer' + (it.slot !== 'main' && it.slot !== 'off' ? ', per piece worn' : '') + '</span></p>' : ''; }
-  const bound = it => !!it.pw || !!it.wr || it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
+  // The Market and the mail keep hero stats only once their server code is updated (infra/deploy/v210/trade.sh). The Market
+  // answers hs: 1 from then on. Until it does, these pieces stay home, so nobody loses a stat in a trade.
+  let hsTrade = false, hsAsked = 0;
+  const hsHeld = it => !!it.hs && !hsTrade;
+  async function hsProbe() { if (hsTrade || !CL || !signedIn() || Date.now() - hsAsked < 6e5) return false; hsAsked = Date.now(); try { hsTrade = !!(await chatCall('GET', '/market?mine=1')).hs; } catch (e) {} return hsTrade; }
+  const bound = it => hsHeld(it) || !!it.pw || !!it.wr || it.rset != null || it.rar === 'goblin' || it.wb != null || !!it.aset || !!it.cu || L.riftBound(it);
+  // v210 a hero stat on a ring or trinket: what it gives your hero, or that it does nothing on `who`.
+  const hsStat = it => L.hsPts(it) ? L.STATS.find(x => x.id === it.hs) : null;
+  const hsShort = it => { const st = hsStat(it); return st ? '+' + L.hsPts(it) + ' ' + st.name : ''; };
+  function hsBlock(it, who) {
+    const st = hsStat(it); if (!st) return '';
+    const n = L.hsPts(it), k = (L.STAT_CLASS[L.heroCls(S)] || []).includes(st.id) ? L.STAT_AFFINITY : 1;
+    const txt = who && who.id !== 'you' ? 'Does nothing on ' + esc(who.name) + '. Only your own hero has stats.'
+      : Object.keys(st.fx).filter(x => x !== 'sig' && x !== 'chest').map(x => pctTxt(st.fx[x] * n * k) + ' ' + STAT_LBL[x]).join(', ') + '.' +
+        (who && L.wearer(S, it.uid) === 'you' && L.gearPtsOn(S, st.id) < L.gearPts(S, st.id) ? ' Counts from the next foe.' : '');
+    return '<div class="iaff ihs">' + icon('star') + '<span><b>' + hsShort(it) + ' for your hero</b><small>' + txt + '</small></span></div>';
+  }
   function itemEffect(it) {
     const st = L.itemStats(it);
-    return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (it.aff ? ', ' + affText(it) : '') + (wornFxText(it) ? ', ' + esc(wornFxText(it)) : '') + (L.recipeOf(it) ? ', ' + esc(L.recipeOf(it).fx) : '');
+    return st.map(([k, v], i) => '+' + Math.round(v * 100) + '% ' + k.toLowerCase()).join(', ') + (hsStat(it) ? ', ' + hsShort(it) + ' (hero)' : '') + (it.aff ? ', ' + affText(it) : '') + (wornFxText(it) ? ', ' + esc(wornFxText(it)) : '') + (L.recipeOf(it) ? ', ' + esc(L.recipeOf(it).fx) : '');
   }
   function itemChip(it, extra, cls) {
     const w = L.wearer(S, it.uid);
@@ -3162,18 +3178,19 @@
     const pips = '<div class="upips" title="Upgrade level ' + it.up + ' of ' + L.UP_MAX + '">' + Array.from({ length: L.UP_MAX }, (_, i) => '<i class="' + (i < it.up ? 'on' : '') + '"></i>').join('') + '<small class="upmax">' + (maxed ? 'Max +' + L.UP_MAX : '+' + it.up + ' of max +' + L.UP_MAX) + '</small></div>';
     const wearer = w ? L.memberById(w) : null;
     const tool = (id, ic, label, extra) => '<button class="itool' + (extra ? ' ' + extra : '') + '" id="' + id + '">' + icon(ic) + '<span>' + label + '</span></button>';
+    if (hsHeld(it)) hsProbe().then(ok => { const c = $('i-close'); if (ok && c && c.dataset.uid === uid && !$('modal').hidden) itemModal(uid); });
     modal('<div class="icard r-' + it.rar + '">' +
-      '<button class="iconbtn icx" id="i-close" aria-label="Close">&times;</button>' +
+      '<button class="iconbtn icx" data-uid="' + esc(uid) + '" id="i-close" aria-label="Close">&times;</button>' +
       '<div class="ihero"><div class="tile big r-' + it.rar + '"><img class="iimg" src="' + itemIco(it) + '" alt="">' + (it.up ? '<i class="upn">+' + it.up + '</i>' : '') + '</div>' +
       '<div class="ititle"><span class="irar">' + rar.name + ' ' + esc(typeLine(it).split(' · ')[0].toLowerCase()) + ' &middot; ' + L.SLOT_NAME[it.slot] + '</span><h2>' + esc(L.gearName(it)) + '</h2>' + pips + '<small>Requires power level <b class="' + (fits && !w && !L.canWear(S, gearWho, it) ? 'bad' : '') + '">' + L.reqLevel(it) + '</b> &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : (it.pw ? 'item level ' : 'found on floor ') + it.ilvl) + '</small></div></div>' +
       typeBlock(it, m) + '<div class="istats">' + stats + '</div>' + typeFx(it) +
       (fits && !w ? '<p class="icmp">' + (ci ? 'Compared with ' + esc(m.name) + '’s ' + reps.map(r => esc(L.gearName(r)) + (r.up ? ' +' + r.up : '')).join(' and ') + '.' : esc(m.name) + ' has an open ' + L.SLOT_NAME[it.slot].toLowerCase() + ' slot.') + (it.slot === 'robe' ? ' A robe covers the chest and legs.' : '') + '</p>' : '') +
-      enchBlock(it) + wardBlock(it) +
+      hsBlock(it, wearer || (fits ? m : null)) + enchBlock(it) + wardBlock(it) +
       (it.aff ? '<div class="iaff">' + icon('flame') + '<span><b>' + affText(it) + '</b><small>Counts while the wearer works the ' + jobName(it.aff.j) + ' job at the campfire.</small></span></div>' : '') +
       (it.jset ? (() => { const js = L.JOB_SETS[it.jset], n = wearer ? L.jobSetCount(S, w, it.jset) : 0; return '<div class="iset"><b>' + js.name + (wearer ? ' <em>' + n + '/3 worn</em>' : '') + '</b><small>A job set for the ' + jobName(it.jset) + '. It helps whoever wears it while they work that job at camp.</small><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% ' + jobName(it.jset) + ' output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% ' + jobName(it.jset) + ' output</small></div>'; })() : '') +
       (it.pw && L.recipeOf(it) ? (() => { const n = wearer ? L.forgeCount(S, w) : 0, [a, b] = fsetText(wearer ? wearer.cls : it.cls); return '<div class="iset"><b>' + L.FSET_NAME + (wearer ? ' <em>' + Math.min(3, n) + '/3 worn</em>' : '') + '</b><small><em>2 forged pieces</em> ' + a + '</small><small><em>3 forged pieces</em> ' + b + '</small><small>Any forged pieces count, each from a different recipe.</small></div>'; })() : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small><small class="lore">' + esc(set.lore) + '</small>' + setWhere('class') + '</div>' : '') +
-      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], n = wearer ? (L.asetCounts(S, w)[it.aset] || 0) : 0; return '<div class="iset rset"><b>' + esc(A.name) + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s Legendary set. Head, chest, legs and feet, for any class.</small><small><em>2 pieces</em> ' + allyTwoText(it.aset) + '</small><small><em>4 pieces</em> ' + allyFourText() + '</small><small><em>4 pieces</em> ' + allyBuffText() + '</small></div>'; })() : '') +
+      (it.aset && L.ALLY_SETS[it.aset] ? (() => { const A = L.ALLY_SETS[it.aset], n = wearer ? (L.asetCounts(S, w)[it.aset] || 0) : 0; return '<div class="iset rset"><b>' + esc(A.name) + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>The ' + esc(L.SIDES[it.aset].name) + '’s alliance set. Head, chest, legs and feet, for any class.</small><small><em>2 pieces</em> ' + allyTwoText(it.aset) + '</small><small><em>4 pieces</em> ' + allyFourText() + '</small><small><em>4 pieces</em> ' + allyBuffText() + '</small></div>'; })() : '') +
       (rs ? (() => { const n = wearer ? (L.rsetCounts(S, w)[it.rset] || 0) : 0; return '<div class="iset rset"><b>' + rs.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>A region set from ' + esc(regionName(it.rset)) + '. Head, chest, legs and feet, for any class. The bonuses multiply all of the wearer’s gear.</small><small><em>2 pieces</em> ' + rsetTwoText(it.rset) + '</small><small><em>4 pieces</em> ' + rsetFourText(it.rset) + '</small><small class="lore">' + esc(rs.lore) + '</small>' + setWhere('rset', it.rset) + '</div>'; })() : '') +
       (leg ? (() => { const n = wearer ? (L.wbCounts(S, w)[it.wb] || 0) : 0; return '<div class="iset legset"><b>' + leg.name + (wearer ? ' <em>' + n + '/4 worn</em>' : '') + '</b><small>World boss Mythic gear, above Legendary. Weapon, chest, ring and amulet. Bound to you. Upgrade it with ' + leg.word + ' shards, not gold.</small><small><em>2 pieces</em> ' + setTwoText(L.WB_TWO[leg.k], leg.k) + '</small><small><em>4 pieces</em> +' + Math.round(L.WB_FOUR * 100) + '% damage and health (healing for healers) for the wearer</small><small class="lore">' + esc(leg.lore) + '</small></div>'; })() : '') +
       (it.rar === 'goblin' ? '<div class="iset gobset"><b>The Loot Goblin’s Sack</b><small>Party buff: +' + pct100(L.GOBLIN_SACK_GOLD) + ' gold while worn. Roughly one Loot Goblin in ' + Math.round(1 / L.GOBLIN_SACK_CHANCE).toLocaleString('en-US') + ' drops it.</small><small class="lore">Still lumpy with whatever he stole last. Nobody has been brave enough to empty it.</small></div>' : '') +
@@ -3190,7 +3207,7 @@
       (it.aset ? tool('i-trade', 'refresh', 'Trade spares') : '') +
       (L.canBreak(S, it) ? tool('i-break', 'hammer', 'Break down: ' + partNum(L.partsOf(S, it)) + ' parts', L.partsRoom(S) > 0 ? '' : 'off') : '') +
       tool('i-sell', 'flame', it.cu ? 'Discard' : 'Salvage ' + fmt(L.salvageValue(it)), 'danger' + (it.lk ? ' off' : '')) + '</div>' +
-      (bound(it) ? '<p class="note ibound">' + icon('lock') + 'Bound to your Hold. It cannot be sold on the market or sent by mail.</p>' : '') +
+      (bound(it) ? '<p class="note ibound">' + icon('lock') + (hsHeld(it) ? 'Gear with a hero stat cannot be sold on the market or sent by mail yet.' : 'Bound to your Hold. It cannot be sold on the market or sent by mail.') + '</p>' : '') +
       (it.lk ? '<p class="note ilocked">' + icon('lock') + 'Locked. Mass scrap, a full pack and the Loot Goblin all leave it alone' + (w ? ', and Equip best keeps it in its slot' : '') + '. Unlock it to sell, send, salvage or swap it out.</p>' : '') + '</div>', md => {
         const locked = () => { toast('lock', 'This item is locked', 'Unlock it first to sell, send or salvage it.', 'warn'); };
         md.querySelector('#i-lk').onclick = () => { const on = L.toggleLock(S, uid); sfx.buy(); save(); updateGear(true); itemModal(uid); toast('lock', on ? 'Item locked' : 'Item unlocked', on ? L.gearName(it) + ' is safe from mass scrap, auto-sell and the Loot Goblin' + (w ? ', and Equip best leaves it in its slot.' : '.') : L.gearName(it) + ' can be scrapped and sold again.', ''); };
@@ -3210,7 +3227,7 @@
         const sv = md.querySelector('#i-sell');
         sv.onclick = () => {
           if (it.lk) return locked();
-          if (!sv.classList.contains('confirm') && (it.rar === 'epic' || it.rar === 'set' || it.pw || it.up || w)) { sv.classList.add('confirm'); sv.querySelector('span').textContent = 'Tap again to salvage'; return; }
+          if (!sv.classList.contains('confirm') && (it.rar === 'epic' || it.rar === 'set' || it.pw || it.hs || it.up || w)) { sv.classList.add('confirm'); sv.querySelector('span').textContent = 'Tap again to salvage'; return; }
           const was = craftItem(it), dv = L.dustValue(it), v = L.salvage(S, uid); sfx.coin(); closeModal(); updateGear(true); updateSeats(true); logScrap('Salvaged', [was], v, dv, true);
         };
         md.querySelector('#i-close').onclick = closeModal;
@@ -3341,7 +3358,7 @@
       pgHtml() +
       (sale.length || miner ? '<div class="ltitle">For sale</div><p class="ewhint">Prices follow your best daily income of the last week in this playthrough.</p>' + (miner ? fgRow(miner.rar, satchelArt('miner'), miner.name, '<em>' + rarName(miner.rar) + '</em> satchel, holds ' + miner.cap + '<span class="fgpw">' + miner.fx + '</span>', priced(L.satchelPrice(S, 'miner'), 'data-fgbag="miner"')) : '') +
         sale.map(rc => fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + (rc.rar === 'rare' ? ', today only' : '') + '<span class="fgpw">' + rc.fx + '</span>', priced(L.recipePrice(S, rc.id), 'data-fgbuy="' + rc.id + '"'))).join('') : '') +
-      (left.length ? '<div class="ltitle">Still to find <em>' + known.length + ' of ' + L.RECIPES.length + ' known</em></div>' + left.slice(0, fgAll ? 99 : 3).map(rc => fgRow(rc.rar, recipeArt(rc), 'Unknown recipe', '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span>' + recipeSrc(rc) + '</span>', partNum(L.FORGE_COST[rc.rar]) + ' parts', 'unk')).join('') + (left.length > 3 ? '<button class="btn ghost small fgmore" data-fg="all">' + (fgAll ? 'Show fewer' : 'Show all ' + left.length) + '</button>' : '') : '');
+      (left.length ? '<div class="ltitle">Still to find <em>' + known.length + ' of ' + L.RECIPES.length + ' known</em></div><p class="ewhint">Your hero’s Luck: ' + pctTxt(L.recipeLuck(S)) + ' chance to find Rare, Epic and Legendary recipes.</p>' + left.slice(0, fgAll ? 99 : 3).map(rc => fgRow(rc.rar, recipeArt(rc), 'Unknown recipe', '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span>' + recipeSrc(rc) + '</span>', partNum(L.FORGE_COST[rc.rar]) + ' parts', 'unk')).join('') + (left.length > 3 ? '<button class="btn ghost small fgmore" data-fg="all">' + (fgAll ? 'Show fewer' : 'Show all ' + left.length) + '</button>' : '') : '');
   }
   function forgeClick(d) {
     if (d.fgcls != null) { fgCls = d.fgcls; return paintEnchPanel(true); }
@@ -3975,7 +3992,7 @@
         h += sec('Journey', '<div class="pstats">' + ptile('Floor now', S.floor || 1) + ptile('Deepest floor', S.maxFloorEver || 1) + (L.npTier(S) ? ptile('Riftfall', L.npTier(S)) : '') + ptile('Rekindles', fmt(st.rekindles || 0)) +
           ptile('Monsters', fmt(st.kills || 0)) + ptile('Guardians', fmt(st.bossKills || 0)) + ptile('Chests', fmt(st.chests || 0)) + ptile('Gold earned', fmt(st.goldEarned || 0)) +
           ptile('Feats', featsGot() + ' / ' + featsShown().length) + ptile('Lore found', lore + ' / ' + L.LORE.length) + ptile('Time played', fmtTime(st.playTime || 0)) + '</div>', true);
-        h += sec('Attributes', '<div class="pstats attr">' + L.STATS.map(x => '<div title="' + esc(x.name) + '"><span>' + esc(x.name) + '</span><b>' + L.statScore(S, x.id) + '</b></div>').join('') + '</div>', false);
+        h += sec('Attributes', '<div class="pstats attr">' + L.STATS.map(x => '<div title="' + esc(x.name) + '"><span>' + esc(x.name) + '</span><b>' + (L.statScore(S, x.id) + L.gearPts(S, x.id)) + '</b></div>').join('') + '</div>', false);
       }
       if (!guest) {
         const gear = S.gear[id] || {};
@@ -4140,7 +4157,7 @@
       for (const it of S.bag) { const k = it.cls + it.slot; if (!top[k] || L.gearPct(it) > L.gearPct(top[k])) top[k] = it; }
       Object.values(top).forEach(it => best.add(it.uid));
     }
-    return S.bag.filter(it => o[it.rar] && !it.lk && !L.wearer(S, it.uid) && !best.has(it.uid) && !(o.keepUp && it.up > 0));
+    return S.bag.filter(it => o[it.rar] && !it.lk && !it.hs && !L.wearer(S, it.uid) && !best.has(it.uid) && !(o.keepUp && it.up > 0));
   }
   const scrapList = () => bulkList(scrapOpts);
   const shopScrap = () => scrapList().filter(it => sfPass(it, true));
@@ -7275,7 +7292,7 @@
   }
   setTimeout(loadWarWin, 3000); setInterval(loadWarWin, 9e5); setInterval(paintWin, 5000);
   // ---------- Character sheet: hero level, XP and stats ----------
-  const STAT_LBL = { pdps: 'party damage', crit: 'crit chance', dodge: 'dodge', php: 'party health', power: 'ability power', pheal: 'party healing', cd: 'faster abilities', gold: 'gold', loot: 'loot', chest: 'chest chance', sig: 'Sigil odds', spoils: 'ambush spoils' };
+  const STAT_LBL = { pdps: 'party damage', crit: 'crit chance', dodge: 'dodge', php: 'party health', power: 'ability power', pheal: 'party healing', cd: 'faster abilities', gold: 'gold', loot: 'loot', recipe: 'Forge recipe chance', chest: 'chest chance', sig: 'Sigil odds', spoils: 'ambush spoils', fish: 'rare fish luck' };
   const pctTxt = v => { const p = v * 100; return '+' + (p >= 1 ? Math.round(p * 10) / 10 : p >= 0.01 ? Math.round(p * 100) / 100 : Math.round(p * 10000) / 10000) + '%'; };
   const statMod = sc => { const m = Math.floor((sc - 10) / 2); return (m >= 0 ? '+' : '') + m; };
   // XP bar breakdown: every bonus to hero XP and the total rate (John, 2026-11-24).
@@ -7293,10 +7310,10 @@
     if (!cls) { box.innerHTML = ''; return; }
     const h = L.heroLevel(S), pts = L.heroPoints(S), pri = L.STAT_CLASS[cls] || [], c = L.CLASSES[cls];
     const row = st => {
-      const n = (S.attr || {})[st.id] || 0, sc = L.statScore(S, st.id), fav = pri.includes(st.id), mult = fav ? L.STAT_AFFINITY : 1;
+      const gp = L.gearPts(S, st.id), n = ((S.attr || {})[st.id] || 0) + gp, sc = L.statScore(S, st.id), fav = pri.includes(st.id), mult = fav ? L.STAT_AFFINITY : 1;
       const fx = Object.keys(st.fx).map(k => pctTxt(st.fx[k] * Math.max(n, 0) * mult) + ' ' + STAT_LBL[k]).join(', ');
-      return '<div class="cstat' + (fav ? ' fav' : '') + '"><div class="cscore"><b>' + sc + '</b><small>' + statMod(sc) + '</small></div>' +
-        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Favoured by your class, so it counts half again.' : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Favoured</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
+      return '<div class="cstat' + (fav ? ' fav' : '') + '"><div class="cscore"><b>' + (sc + gp) + '</b><small>' + statMod(sc + gp) + '</small></div>' +
+        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Favoured by your class, so it counts half again.' : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Favoured</span>' : '') + (gp ? ' <span class="cfav cgear">+' + gp + ' from gear</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
         '<div class="cbtns"><button class="btn small" data-stat="' + st.id + '"' + (pts > 0 && sc < L.STAT_MAX ? '' : ' disabled') + ' aria-label="Add a point to ' + st.name + '">+1</button>' +
         (pts >= 5 ? '<button class="btn small ghost" data-stat5="' + st.id + '"' + (sc + 5 <= L.STAT_MAX ? '' : ' disabled') + '>+5</button>' : '') + '</div></div>';
     };
@@ -9673,6 +9690,7 @@
         'Upgrade with gold, or turn what you do not need into gold, Dust or forge parts.']],
       ['Rarity and sets', 'i:crown', 'Rare and epic gear is a real find, and gets likelier deeper down.', [
         'Rarities, lowest first: <b>Common</b>, <b>Fine</b>, <b>Rare</b>, <b>Epic</b>, set pieces, <b>Legendary</b> and, above them all, <b>Mythic</b>, from world boss weekends or, for the Tidecaller set, from fishing.',
+        '<b>Legendary</b> hero gear comes only from the <b>Forge</b>. Each class has two Legendary recipes, and each one drops from a single guardian, between floors ' + Math.min(...L.RECIPES.filter(r => r.rar === 'legend').map(r => r.g)) + ' and ' + Math.max(...L.RECIPES.filter(r => r.rar === 'legend').map(r => r.g)) + '. The Forge lists which floor. Class, region and alliance sets are <b>Set</b> gear, not Legendary.',
         'From floor 15, guardians can drop <b>set pieces</b>. Two or three of a set add bonuses.',
         'A <b>Forager</b> at camp improves all drops.']],
       ['Keeping your pack tidy', 'i:bag', 'Your pack holds 40 items to start. Tidy up in the Gear tab keeps it clear.', [
@@ -9697,6 +9715,7 @@
         'Common to Epic gear breaks down into <b>parts</b>, at the Forge, from an item’s card, or with Mass scrap set to Forge parts. Rarer and deeper pieces give more. Set pieces and Legendary gear give none.', 'Guardian drops count too. A first clear gives full parts and a guardian you already beat gives a fifth. Gear bought, sent to you, found before the Forge opened, or found more than ' + L.FORGE_NEAR + ' floors above your deepest gives very little.',
         'Your <b>satchel</b> sets how many parts you can carry: 50 to start, up to 1,000. Buy the Miner’s Satchel at the Forge and find the rest on chests, elites and guardians. It has a slot on your hero’s Gear page.',
         'You need a <b>recipe</b> to forge. There are ' + L.RECIPES.length + ': Fine ones are always for sale, Rare ones come from chests, elites and guardians (one is for sale each day), Epic ones from guardians, and each Legendary one from a single guardian.',
+        'Recipes are rare, but every miss counts toward a certain find. Your hero’s <b>Luck</b> stat makes both come sooner: +' + L.STATS.find(x => x.id === 'lck').fx.recipe * 100 + '% a point, and half again for classes that favour Luck.',
         'Cost: ' + [['fine', 'Fine'], ['rare', 'Rare'], ['epic', 'Epic'], ['legend', 'Legendary']].map(([k, n]) => '<b>' + n + '</b> ' + L.FORGE_COST[k].toLocaleString('en-US') + ' parts and ' + L.FORGE_DUST[k].toLocaleString('en-US') + ' Dust').join(', ') + '.',
         'Upgrading a forged piece costs gold and parts. Each step takes more than the last, and all ten together take about as many parts as forging it did.',
         '<b>' + L.FSET_NAME + '</b> is the Forge’s own set. Wear forged pieces from <b>2</b> different recipes for +' + Math.round(L.FSET_TWO * 100) + '% damage, healing and health. With <b>3</b>, the wearer’s role gets ' + Math.round(L.FSET_THREE * 100) + '% more: damage for Rogues, Mages, Necromancers and Rangers, health for Tanks, healing for Healers, healing and health for Paladins, and damage and health for Bards. Three fit beside a full class set.',
@@ -9734,7 +9753,7 @@
         'Guardians past floor ' + L.RIFT_FROM + ' sometimes drop it (more often in the Eternal Crystal), and Hard or harder expeditions bring some home once you have reached Act Three.',
         'At the <b>Enchanter</b>, ' + L.RIFT_COST + ' Rift-glass and ' + L.RIFT_DUST + ' Dust raise a tier IX enchant to <b>tier X</b>. The <b>Rift-glass</b> tab there lists every tier IX enchant you own. Your wallet (tap your gold) shows how much you have.',
         'Items with a tier X enchant are bound to your Hold: they can’t go on the Market or in the Mail.']],
-      ['Alliance Legendary sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
+      ['Alliance sets', 'i:shield', 'From floor ' + L.ASET_FROM + ', guardians and Nexus expeditions can drop a piece of your own alliance’s four-piece set.', [
         '2 pieces: your alliance’s strength (Covenant health, Ascendancy damage, Tide gold, Mercy healing, Unsworn a little damage and health). 4 pieces: +' + Math.round(L.ASET_FOUR * 100) + '% damage and health, and healing on a Healer.',
         'Four pieces are also a <b>Party buff</b>: the party takes ' + Math.round(L.ASET_GUARD * 100) + '% less damage and deals ' + Math.round(L.ASET_PDPS * 100) + '% more. Only one full set counts, so give it to a Tank or Healer and keep your damage dealers in a damage set.',
         'Any class can wear them, and their stats match region set pieces of the same item level.',
@@ -9826,9 +9845,12 @@
     { id: 'grow', name: 'Getting stronger', icon: 'star', topics: [
       ['Your character', 'i:user', 'Your hero earns XP from every fight and gets a stat point each hero level.', [
         '<b>STR</b> damage. <b>DEX</b> crits and dodge. <b>CON</b> health. <b>INT</b> ability power.',
-        '<b>WIS</b> healing and faster abilities. <b>CHA</b> gold. <b>LCK</b> a little of everything.',
+        '<b>WIS</b> healing and faster abilities. <b>CHA</b> gold. <b>LCK</b> a little of everything, Forge recipes too.',
         'Your class <b>favours two stats</b>; points there count 50% more.',
-        'Spend points under Skills, Stats. A reset costs 50 Sigils.']],
+        'Spend points under Skills, Stats. A reset costs 50 Sigils.',
+        'Some Rare and Epic <b>rings and trinkets</b> add to a stat while your hero wears them: +' + L.HS_PTS.rare + ' on Rare, +' + L.HS_PTS.epic + ' on Epic, up to +' + L.HS_CAP + ' a stat, even past ' + L.STAT_MAX + '. On a companion the stat does nothing.',
+        'A stat from gear counts from the next foe after you put it on. It does not change merge risk or wages.',
+        'Equip best goes by damage and health, so lock a piece you wear for its stat. Mass scrap, auto-scrap and mass merge leave these pieces alone.']],
       ['Skill Web and Kindling', 'i:flare', 'Rekindling earns Kindling, spent on the Skill Web.', [
         'Open it under Skills, Skill tree. One web for every class. Your hero starts on its class’s spot and learns any node next to one it holds. Tap a far node and Learn path buys the cheapest way there.',
         'Each class’s ground has three branches that fork into two paths: small skills, notables, abilities (keys 6 to 9) and keystones. Keystones are big trade-offs and need an Ascended hero.',
@@ -10117,6 +10139,15 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [
+      'Some Rare and Epic rings and trinkets you find now add to a hero stat, like +4 Luck.',
+      'They only work on your own hero, up to +' + L.HS_CAP + ' a stat, and count from the next foe after you put them on.',
+      'Lock a ring you wear for its stat: Equip best goes by damage and health.',
+      'Your hero’s Luck stat now helps find Forge recipes.',
+      'Alliance sets are no longer called Legendary, and the Guide says where Legendary gear comes from.',
+      'The Luck row on the Stats page names rare fish luck properly.',
+      'On phones the next-step tip no longer covers the hazard room button.',
+    ] },
     { v: 209, date: 'January 2027', title: 'The town map, Marlow’s Cup and stronger relics', items: [
       'Town is now an inked map of the Hold seen from above. Tap a place to go there. What you build, and raid damage, shows on it.',
       'New Playthrough (NP+) is now called Riftfall: after the story the Rift breaks open again. NP+3 is now Riftfall 3, and only the name changed.',
@@ -10486,7 +10517,7 @@
       'The story ends differently for each alliance.',
       'Finish it to open the Eternal Crystal (Skills > Rekindle): endless floors, each tougher than the last, with its own leaderboard. Looks-only rewards.',
       'Expeditions (Guild tab, hero level 10): send resting companions out on jobs for gold, Dust, hero XP and gear.',
-      'From Act Two: rebuild the Hold into five buildings. From Act Three: Rift-glass for tier X enchants, weekly Warlords and alliance contracts. From Act Four: Nexus expeditions and alliance Legendary sets.',
+      'From Act Two: rebuild the Hold into five buildings. From Act Three: Rift-glass for tier X enchants, weekly Warlords and alliance contracts. From Act Four: Nexus expeditions and alliance sets.',
       'Festivals through the year, starting with the Longest Night on Dec 19.',
       'The world map shows one act at a time.',
     ] },
@@ -10706,7 +10737,7 @@
   // Items and gold live in each player's save, so the client moves them; the server keeps
   // listings, offers and letters so both sides see the same thing.
   const trade = { view: 'market', cls: null, mine: false, list: null, mail: null, msg: '', busy: false, slot: 'all', rar: 'all', sort: 'cheap' };
-  const tradeItem = it => L.normItem({ cls: it.cls, slot: it.slot, rar: it.rar, set: it.set || undefined, jset: it.jset || undefined, aff: it.aff || undefined, en: typeof it.en === 'string' ? it.en : '', ty: it.ty || undefined, t: it.t || undefined, ilvl: it.ilvl, up: it.up || 0 });
+  const tradeItem = it => L.normItem({ cls: it.cls, slot: it.slot, rar: it.rar, set: it.set || undefined, jset: it.jset || undefined, aff: it.aff || undefined, en: typeof it.en === 'string' ? it.en : '', ty: it.ty || undefined, hs: it.hs || undefined, t: it.t || undefined, ilvl: it.ilvl, up: it.up || 0 });
   const fromServer = it => Object.assign(tradeItem(it), { uid: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
   // Letters and listings from before the gold rescale are shown and paid in today's gold.
   const nowGold = (g, at) => at && at < L.ECON_AT ? Math.max(1, Math.round(L.regold(g, L.lvl(S, 'you')))) : g;
@@ -10741,7 +10772,7 @@
 
   async function loadMarket() {
     trade.list = null; trade.msg = 'Opening the stalls…'; paintTrade();
-    try { const r = await chatCall('GET', '/market?' + (trade.mine ? 'mine=1' : 'cls=' + trade.cls)); trade.list = (r.listings || []).filter(l => trade.mine || !(l.at < L.ECON_AT)).map(l => Object.assign(l, { price: nowGold(l.price, l.at) })); trade.me = r.me; trade.msg = ''; if (!trade.mine && trade.list.some(l => l.seller && l.seller !== r.me)) S.mktSeen = { np: L.npTier(S), hc: S.hc ? 1 : 0, at: Date.now() }; }
+    try { const r = await chatCall('GET', '/market?' + (trade.mine ? 'mine=1' : 'cls=' + trade.cls)); if (r.hs) hsTrade = true; trade.list = (r.listings || []).filter(l => trade.mine || !(l.at < L.ECON_AT)).map(l => Object.assign(l, { price: nowGold(l.price, l.at) })); trade.me = r.me; trade.msg = ''; if (!trade.mine && trade.list.some(l => l.seller && l.seller !== r.me)) S.mktSeen = { np: L.npTier(S), hc: S.hc ? 1 : 0, at: Date.now() }; }
     catch (e) { trade.msg = tradeErr(e); }
     paintTrade();
   }
@@ -10895,7 +10926,7 @@
       '<div class="ihero">' + tradeTile(it).replace('class="tile', 'class="tile big') + '<div class="ititle"><span class="irar">' + rar.name + ' ' + esc(typeLine(it).split(' · ')[0].toLowerCase()) + ' &middot; ' + L.SLOT_NAME[it.slot] + '</span><h2>' + tradeName(it) + '</h2><small>Requires power level <b class="' + (om && !L.canWear(S, owner, it) ? 'bad' : '') + '">' + L.reqLevel(it) + '</b> &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : (it.pw ? 'item level ' : 'found on floor ') + it.ilvl) + '</small></div></div>' +
       typeBlock(it, om) + '<div class="istats">' + stats + '</div>' + typeFx(it) +
       (om ? '<p class="icmp">' + (reps.length ? 'Compared with ' + esc(om.name) + '’s ' + reps.map(r => esc(L.gearName(r))).join(' and ') + '.' : esc(om.name) + ' has an open ' + L.SLOT_NAME[it.slot].toLowerCase() + ' slot.') + '</p>' : '<p class="icmp">You have no ' + L.CLASSES[it.cls].name.toLowerCase() + ' yet to wear this.</p>') +
-      (it.aff ? '<div class="iaff">' + icon('flame') + '<span><b>+' + Math.round(it.aff.v * (1 + 0.1 * it.up) * 100) + '% ' + (L.JOBS.find(j => j.id === it.aff.j) || {}).name + ' job</b><small>Counts while the wearer works that job at the campfire.</small></span></div>' : '') +
+      hsBlock(it, null) + (it.aff ? '<div class="iaff">' + icon('flame') + '<span><b>+' + Math.round(it.aff.v * (1 + 0.1 * it.up) * 100) + '% ' + (L.JOBS.find(j => j.id === it.aff.j) || {}).name + ' job</b><small>Counts while the wearer works that job at the campfire.</small></span></div>' : '') +
       (js ? '<div class="iset"><b>' + js.name + '</b><small><em>2 pieces</em> +' + Math.round(L.JOB_SET_TWO * 100) + '% job output</small><small><em>3 pieces</em> +' + Math.round(L.JOB_SET_THREE * 100) + '% job output</small></div>' : '') +
       (set ? '<div class="iset"><b>' + set.name + '</b><small><em>2 pieces</em> ' + set.two + '</small><small><em>3 pieces</em> ' + set.three + '</small></div>' : '') +
       '<div class="mkseller"><span>' + (mine ? 'Your listing' : 'Sold by <b>' + esc(l.name) + '</b>') + '</span><span class="price big">' + icon('coin') + fmt(l.price) + '</span></div>' +
@@ -11342,6 +11373,7 @@
       '<small>' + (cq ? 'Any class' : 'Requires power level <b>' + L.reqLevel(it) + '</b>') + ' &middot; ' + (it.t ? 'item level ' + it.ilvl + ' ' + npBadge(it.t) : (it.pw ? 'item level ' : 'found on floor ') + it.ilvl) + '</small></div></div>' +
       (cq ? '<div class="iset"><b>' + esc(cq.name) + '</b><small>' + esc(cq.fx) + '.</small><small>Bound to your Hold and locked. Yours through Riftfalls.</small></div>' : '<div class="istats">' + stats + '</div>') +
       (en.length ? '<div class="prench">' + en.map(x => '<span' + (x.t >= 10 ? ' class="rift"' : '') + '><b>' + enchName(x) + '</b> ' + L.enchText(x) + '</span>').join('') + '</div>' : '') +
+      (hsStat(it) ? '<p class="icmp">' + icon('star') + hsShort(it) + ' for your hero</p>' : '') +
       (it.aff ? '<p class="icmp">' + icon('flame') + affText(it) + ' at the campfire</p>' : '') +
       (set ? '<p class="icmp">' + esc(set.name) + ' set piece</p>' : rs ? '<p class="icmp">' + esc(rs.name) + ' (region set)</p>' : '') +
       (cq ? '' : '<p class="icmp prfor">' + (m ? compareTag(it, own) + ' for ' + esc(m.name) : 'No ' + L.CLASSES[it.cls].name + ' in your roster yet') + '</p>') + '</div>';

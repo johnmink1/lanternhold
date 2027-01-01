@@ -4,7 +4,7 @@
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');
 const T = suite('forge');
-const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa', 'tide'); s.hxp = 3e9; s.levels.you = 700; s.maxFloor = s.maxFloorEver = 121; s.floor = 120; s.gold = 4e13; s.dust = 5200;
+const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa', 'tide'); s.hxp = 3e9; s.attr = { lck: 45 }; s.levels.you = 700; s.maxFloor = s.maxFloorEver = 121; s.floor = 120; s.gold = 4e13; s.dust = 5200;
   const by = {}; L.MEMBERS.forEach(m => { if (!m.uniq && !by[m.cls]) by[m.cls] = m.id; }); ['tank', 'healer', 'rogue', 'necro'].forEach((c, i) => { if (!s.unlocked.includes(by[c])) s.unlocked.push(by[c]); s.levels[by[c]] = 700; L.seat(s, by[c], i + 1); });
   let q = 77; const R = () => { q ^= q << 13; q >>>= 0; q ^= q >>> 17; q ^= q << 5; q >>>= 0; return q / 4294967296; };
   for (let i = 0; i < 70; i++) s.bag.push(Object.assign(L.rollGear(s, 120, null, R), { fp: 1 })); for (const id of s.party) L.equipBest(s, id); s.bag = s.bag.filter((x, i) => L.wearer(s, x.uid) || i % 2);
@@ -20,6 +20,8 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     await ck('.tabs [data-tab=gear]'); T.ok(/Worn Pouch[\s\S]*12 of 50 parts/.test(await txt('#g-satchel')), `${size}: the gear page shows the satchel`); await S(() => document.querySelector('#g-satchel').scrollIntoView({ block: 'center' })); await fits('the gear page'); await shot('slot');
     await ck('#g-satchel'); T.ok(await pg.locator('#modal .fgrow').count() === 5, `${size}: all five satchels are listed`); await fits('the satchel list'); await shot('satchels');
     await ck('[data-stwear=runed]'); T.ok(await S(() => window.LHDebug.S.forge.on) === 'runed', `${size}: wearing the Runed Satchel`); await ck('#st-x');
+    // the hero's Luck stat says it helps recipes, with no broken labels
+    await ck('.tabs [data-tab=rekindle]'); { const lk = pg.locator('#charsheet .cstat', { hasText: 'Luck' }); const t = await lk.first().textContent(); T.ok(/22\.5% Forge recipe chance/.test(t) && !/undefined/.test(await pg.locator('#charsheet').textContent()), `${size}: the Luck row lists Forge recipes (${t})`); await lk.first().evaluate(e => e.scrollIntoView({ block: 'center' })); await shot('luck'); }
     // the Forge
     await ck('.tabs [data-town]', 500); await pg.locator('#townbox .tplace', { hasText: 'Armorer' }).click(); await w(500);
     { const c = pg.locator('button:visible', { hasText: /^Compact$/ }); if (await c.count()) { await c.first().click(); await w(300); } }
@@ -31,7 +33,7 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa
     const buys = await pg.locator('[data-fgbuy]').count(); await ck('[data-fgbuy=wick]'); T.ok(await S(() => !!window.LHDebug.S.forge.k.wick) && await pg.locator('[data-fgbuy]').count() === buys - 1, `${size}: a Fine recipe can be bought`);
     await S(() => { window.LHDebug.S.forge.p = 160; }); await ck('[data-fg=all]'); await S(() => { window.LHDebug.S.dust = 150; }); await ck('[data-fg=all]'); T.ok(await pg.locator('[data-fgmake=mage1]').isDisabled() && await pg.locator('.fgrow .short').count() > 0, `${size}: Forge is off without the Dust`); await S(() => { window.LHDebug.S.dust = 5200; }); await ck('[data-fg=all]'); await ck('[data-fgmake=mage1]', 500);
     T.ok(/Staff of Twin Embers/i.test(await txt('#modal h2')) && /Ember Storm burns 25% longer/.test(await txt('#modal .pwfx')), `${size}: the forged staff opens with its power`); T.ok(!(await pg.locator('#i-mkt').count()) && !(await pg.locator('#i-break').count()), `${size}: forged gear is bound`); await shot('item');
-    await ck('#i-close'); await fits('the long Forge list'); await shot('long'); T.ok(await S(() => window.LHDebug.S.dust) === 5000, `${size}: forging spent 200 Dust`); T.ok(await S(() => Math.round(window.LHDebug.S.forge.p)) === 10, `${size}: forging spent 150 parts`);
+    await ck('#i-close'); await fits('the long Forge list'); await shot('long'); T.ok(/Luck: \+22\.5% chance to find/.test(await pg.locator('#enchpanel').textContent()), `${size}: the Forge says what Luck gives`); await pg.locator('.ewhint', { hasText: 'hero’s Luck' }).first().evaluate(e => e.scrollIntoView({ block: 'center' })); await shot('lucknote'); T.ok(await S(() => window.LHDebug.S.dust) === 5000, `${size}: forging spent 200 Dust`); T.ok(await S(() => Math.round(window.LHDebug.S.forge.p)) === 10, `${size}: forging spent 150 parts`);
     // Mass scrap can pay in parts (Kyvia, 24 Dec 2026)
     await S(() => { const s = window.LHDebug.S, L = window.LHDebug.L; s.forge.p = 0; for (let i = 0; i < 12; i++) s.bag.push(Object.assign(L.rollGear(s, 120), { fp: 2 })); s.bag.push(Object.assign(L.rollGear(s, 120), { uid: 'keepset', rar: 'set', rset: 3 })); });
     await ck('.tabs [data-tab=gear]', 500); for (const re of [/^Pack/, /Tidy up/, /Bulk actions/, /^Mass scrap/]) { const b = pg.locator('button:visible', { hasText: re }).first(); await b.click(); await w(350); }

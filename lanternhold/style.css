@@ -1,4 +1,4 @@
-/* lh-build 202701010317 */
+/* lh-build 202701010543 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3817,6 +3817,8 @@ button.rgcard{cursor:pointer}.rgcard .ctag{font-size:10px;letter-spacing:.02em;p
 .roomglow[hidden]{display:none}
 .achips .roomchip{display:flex;align-items:center;gap:6px;border:1px solid var(--rc);background:#120d0d;color:#fff3e6;box-shadow:0 0 10px color-mix(in srgb,var(--rc) 45%,transparent)}
 .achips .roomchip[hidden]{display:none}.achips .roomchip>svg{color:var(--rc)}.achips .roomchip b{font-size:12.5px}
+/* on a narrow screen the room chip is wide enough to sit under the next-step tip: the tip moves to the second row */
+@media(max-width:700px){.achips .roomchip{order:-1}body:has(.roomchip:not([hidden])) .nextrow{top:51px}body:has(#roomchip:not([hidden])):has(#coldchip:not([hidden])) .nextrow{top:93px}}
 body.atench .roomglow{display:none}
 .rmrows{display:grid;gap:6px;margin:10px 0}
 .rmrow{display:flex;align-items:baseline;gap:8px;padding:7px 10px;border:1px solid var(--line2);border-radius:10px}

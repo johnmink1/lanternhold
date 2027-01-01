@@ -1,4 +1,4 @@
-/* lh-build 202701010317 */
+/* lh-build 202701010543 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -3064,7 +3064,7 @@
     { id: 'int', name: 'Intelligence', short: 'INT', desc: 'ability power and damage',    fx: { power: 0.01, pdps: 0.002 } },
     { id: 'wis', name: 'Wisdom',       short: 'WIS', desc: 'healing and ability cooldowns', fx: { pheal: 0.008, cd: 0.003 } },
     { id: 'cha', name: 'Charisma',     short: 'CHA', desc: 'gold from every fight and lower hire wages', fx: { gold: 0.008 } },
-    { id: 'lck', name: 'Luck',         short: 'LCK', desc: 'a little of everything: loot, chests, crits, gold, Sigils, ambush spoils and rare fish', fx: { loot: 0.005, chest: 0.0002, crit: 0.0005, gold: 0.003, sig: 0.000002, spoils: 0.01, fish: 0.003 } },
+    { id: 'lck', name: 'Luck',         short: 'LCK', desc: 'a little of everything: loot, Forge recipes, chests, crits, gold, Sigils, ambush spoils and rare fish', fx: { loot: 0.005, recipe: 0.005, chest: 0.0002, crit: 0.0005, gold: 0.003, sig: 0.000002, spoils: 0.01, fish: 0.003 } },
   ];
   const STAT_CLASS = { tank: ['str', 'con'], healer: ['wis', 'cha'], rogue: ['dex', 'lck'], mage: ['int', 'wis'], necro: ['int', 'con'], paladin: ['str', 'wis'], ranger: ['dex', 'str'], bard: ['cha', 'int'] };
   const STAT_BASE = 10, STAT_AFFINITY = 1.5, STAT_MAX = 99;
@@ -3705,7 +3705,7 @@
   function statVal(s, key) {
     const c = heroCls(s), pri = STAT_CLASS[c] || [];
     let t = 0;
-    for (const st of STATS) { const v = st.fx[key], n = (s.attr || {})[st.id]; if (v && n) t += v * n * (pri.includes(st.id) ? STAT_AFFINITY : 1); }
+    for (const st of STATS) { const v = st.fx[key], n = v ? ((s.attr || {})[st.id] || 0) + gearPtsOn(s, st.id) : 0; if (v && n) t += v * n * (pri.includes(st.id) ? STAT_AFFINITY : 1); }
     return t;
   }
   // Bestiary mastery (John, 24 Nov 2026): every BEAST_STEP kills of one kind of creature gives +1% damage and +1% hero
@@ -4083,6 +4083,7 @@
     else if (it.slot === 'trinket') it.slot = 'neck';
     if (it.wb != null && it.rar === 'legend') it.rar = 'mythic'; // v125: world boss gear is Mythic, above Legendary
     if (!it.ty || !ITYPES[it.ty]) it.ty = tyOf(Object.assign({}, it, { ty: null }));
+    if (it.hs && !hsFits(it)) delete it.hs;
     if (typeof it.en !== 'string') { if (it.uid) rollEnch(it, seeded(it.uid)); else it.en = ''; }
     else if (enchList(it).length > sockets(it) || !/^([a-m][0-9])*$/.test(it.en)) it.en = enchStr(enchList(it).slice(0, sockets(it)));
     return it;
@@ -4268,9 +4269,28 @@
     const it = { uid: Date.now().toString(36) + (uidSeq++), cls, slot, rar, ilvl: npIlvl(s, f), up: 0, t: npT(s) };
     if (slot === 'main') { const l = TY_MAIN[cls] || ['sword']; it.ty = r() < 0.5 ? l[0] : l[Math.floor(r() * l.length)]; }
     if (r() < (AFFIX_CHANCE[rar] || 0)) it.aff = { j: JOB_KEYS[Math.floor(r() * JOB_KEYS.length)], v: Math.round((0.1 + r() * 0.2) * (rar === 'epic' ? 1.5 : 1) * 100) / 100 };
-    return rollEnch(it, r);
+    return rollEnch(rollHs(it, r), r);
   }
   const JOB_KEYS = Object.keys(JOB_SETS);
+  // Hero stats on rings and trinkets (John, 1 Jan 2027: "if the hero is wearing that item then it gets + to that stat").
+  // it.hs = a STATS id on found Rare and Epic pieces. The points follow from the rarity, so nothing on the item can claim more.
+  const HS_PTS = { rare: 2, epic: 4 }, HS_CAP = 20, HS_CHANCE = 1 / 3, HS_ROLL = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'lck', 'lck'];
+  const hsFits = it => !!HS_PTS[it.rar] && (it.slot === 'ring' || it.slot === 'neck') && HS_ROLL.includes(it.hs) && !it.pw && !it.cu && !it.set && !it.jset && !it.gob && it.wb == null && it.rset == null && !it.aset;
+  const hsPts = it => it && it.hs && hsFits(it) ? HS_PTS[it.rar] : 0;
+  function rollHs(it, r) { delete it.hs; if (HS_PTS[it.rar] && (it.slot === 'ring' || it.slot === 'neck') && r() < HS_CHANCE) it.hs = HS_ROLL[Math.floor(r() * HS_ROLL.length)]; return it; }
+  // What the hero wears now: { stat: points }, at most HS_CAP a stat. Only your own hero has stats.
+  let hsMemo = { s: null, k: null, t: 0, v: {} };
+  function hsWorn(s) {
+    const g = s.gear && s.gear.you; if (!g || !s.bag) return {};
+    const now = Date.now(), k = Object.values(g).join(); if (hsMemo.s === s && hsMemo.k === k && now - hsMemo.t < 500) return hsMemo.v;
+    const v = {}; for (const p in g) { const it = itemOf(s, g[p]), n = hsPts(it); if (n) v[it.hs] = Math.min(HS_CAP, (v[it.hs] || 0) + n); }
+    hsMemo = { s, k, t: now, v }; return v;
+  }
+  const gearPts = (s, id) => hsWorn(s)[id] || 0;
+  // A Campfire Draught keeps a nearly dead guardian waiting while gear changes, so a piece only counts from the next foe:
+  // tick() notes what was worn when each foe appeared (foe.hs), and until it falls the lower of then and now counts.
+  const hsMark = s => { if (s.foe && !s.foe.hs) s.foe.hs = Object.assign({}, hsWorn(s)); };
+  const gearPtsOn = (s, id) => { const n = gearPts(s, id); return n && s.foe && s.foe.hs ? Math.min(n, s.foe.hs[id] || 0) : n; };
   function rollRegionSet(s, f, r) {
     const i = regionSetAt(f); if (i < 0) return null;
     const classes = Array.from(new Set(s.party.filter(Boolean).map(id => memberById(id).cls)));
@@ -4412,7 +4432,7 @@
     }
     if (asR) {
       const own = new Set(s.bag.filter(it => it.aset === side).map(it => it.slot)).size;
-      rows.push({ id: 'aset', rar: 'set', name: ALLY_SETS[side].name, note: 'Alliance Legendary set · 4 pieces' + (own ? ' · ' + own + ' found' : '') + ' · Nexus expeditions ' + Math.round(ASET_EXP * 100) + '%', src: [['Boss', (1 - rs.boss) * asR]] });
+      rows.push({ id: 'aset', rar: 'set', name: ALLY_SETS[side].name, note: 'Alliance set · 4 pieces' + (own ? ' · ' + own + ' found' : '') + ' · Nexus expeditions ' + Math.round(ASET_EXP * 100) + '%', src: [['Boss', (1 - rs.boss) * asR]] });
     }
     if (csB) rows.push({ id: 'cset', rar: 'set', name: 'Class set piece', note: 'For a class in your party', src: [['Boss', csB]] });
     if (jsB || jsC) rows.push({ id: 'jset', rar: 'set', name: 'Job set piece', note: 'Camp job gear', src: srcOf({ boss: noB * jsB, chest: (1 - rs.chest) * jsC }) });
@@ -4442,7 +4462,7 @@
   }
   function autoScrapBase(s, it) {
     const a = s.autoScrap;
-    return !!(a && a.r && a.r.includes(it.rar) && !it.wr && !it.set && !it.jset && it.rset == null && it.rar !== 'set' && it.rar !== 'goblin');
+    return !!(a && a.r && a.r.includes(it.rar) && !it.wr && !it.hs && !it.set && !it.jset && it.rset == null && it.rar !== 'set' && it.rar !== 'goblin');
   }
   // Pack items the current auto-scrap rules would take: unworn, unlocked, and not in any party member's best kit.
   function autoScrapPack(s) {
@@ -4661,7 +4681,7 @@
   // item level and the better camp-job affix. Every merge can fail and destroy BOTH pieces. The risk climbs with the
   // level you are merging up to; your hero's Luck and Intelligence points shave it down (by up to half).
   const mergeKey = it => [it.cls, it.slot, tyOf(it), it.rar, it.set || '', it.jset || '', it.rset != null ? it.rset : '', it.aset || '', it.pw || ''].join('|');
-  const mergeable = (a, b) => !!a && !!b && a !== b && a.wb == null && b.wb == null && mergeKey(a) === mergeKey(b) && (!a.wr || !b.wr || a.wr === b.wr) && Math.max(a.up, b.up) < UP_MAX;
+  const mergeable = (a, b) => !!a && !!b && a !== b && a.wb == null && b.wb == null && mergeKey(a) === mergeKey(b) && (!a.wr || !b.wr || a.wr === b.wr) && (!a.hs || !b.hs || a.hs === b.hs) && Math.max(a.up, b.up) < UP_MAX;
   function mergeRisk(s, a, b) {
     const to = Math.max(a.up, b.up) + 1, base = Math.min(0.9, 0.08 + 0.06 * (to - 1));
     const at = s.attr || {}, cut = Math.min(0.5, (at.lck || 0) * 0.006 + (at.int || 0) * 0.004);
@@ -4682,6 +4702,7 @@
     if (b.aff && (!a.aff || b.aff.v > a.aff.v)) a.aff = b.aff;
     a.en = enchStr(enchList(a).concat(enchList(b)).sort((x, y) => y.t - x.t).slice(0, sockets(a)));
     if (b.wr && !a.wr) a.wr = b.wr; // a ward carries over
+    if (b.hs && !a.hs) a.hs = b.hs; // and so does a hero stat
     drop(b); enchDirty();
     return { ok: true, risk: m.risk, item: a, xp };
   }
@@ -4689,7 +4710,7 @@
   // Only merges whose result is at most `cap` are planned. Each pair carries its own risk of losing both.
   function massMergePlan(s, cap) {
     const g = {};
-    for (const it of s.bag) if (!it.lk && !it.wr && !wornAt(s, it.uid) && it.up < UP_MAX) (g[mergeKey(it)] = g[mergeKey(it)] || []).push(it);
+    for (const it of s.bag) if (!it.lk && !it.wr && !it.hs && !wornAt(s, it.uid) && it.up < UP_MAX) (g[mergeKey(it)] = g[mergeKey(it)] || []).push(it);
     const out = [];
     for (const k in g) {
       const l = g[k].sort((a, b) => b.up - a.up || b.ilvl - a.ilvl);
@@ -4761,7 +4782,7 @@
     return v;
   }
 
-  // ---------- Alliance Legendary sets (roadmap Act IV, built v146) ----------
+  // ---------- Alliance sets (roadmap Act IV, built v146) ----------
   // One four-piece set per alliance. From floor ASET_FROM, guardians (and Nexus expeditions) can drop a piece of your
   // own alliance's set. 2 pieces: the alliance's own strength (health, damage, gold or healing; all three a little for
   // the Unsworn). 4 pieces: +60% damage and health (and healing on a Healer). Bound to the Hold, like region sets.
@@ -6745,7 +6766,7 @@
     return null;
   }
   function tick(s, dt, now, rng, events) {
-    s.stats.playTime += dt; s.clock = now;
+    s.stats.playTime += dt; s.clock = now; hsMark(s);
     if (s.daily && !s.daily.e && Array.isArray(s.daily.q)) questEmbers(s);
     if (s.shuf && (now >= s.shuf.until || !s.foe || !s.foe.shOn)) shufRestore(s, events); // the line snaps back
     nxTick(s, dt, now, events);
@@ -7438,7 +7459,7 @@
     if (rar === 'set') return rollGear(s, Math.max(15, f), { set: true }, r);
     const it = rollGear(s, f, null, r); it.rar = rar; delete it.aff;
     if (r() < (AFFIX_CHANCE[rar] || 0)) it.aff = { j: JOB_KEYS[Math.floor(r() * JOB_KEYS.length)], v: Math.round((0.1 + r() * 0.2) * (rar === 'epic' ? 1.5 : 1) * 100) / 100 };
-    return rollEnch(it, r);
+    return rollEnch(rollHs(it, r), r);
   }
   // Opens one crate: gear always, a Curio sometimes (one you don't own yet; caskets guarantee one every CURIO_PITY).
   function openCrate(s, id, rng) {
@@ -7602,13 +7623,14 @@
   const recipeOf = it => (it && it.pw && RECIPE_BY[it.pw]) || null;
   const forgeNew = () => ({ p: 0, on: 'worn', own: { worn: 1 }, k: {}, at: 0, mi: {}, made: 0 });
   const forgeOf = s => s.forge || (s.forge = forgeNew());
+  const miRound = n => Math.round(n * 1000) / 1000; // Luck makes a miss count for a little more than one
   function forgeNorm(o) {
     const f = forgeNew(); if (!o || typeof o !== 'object') return f;
     for (const x of SATCHELS) if (o.own && o.own[x.id]) f.own[x.id] = 1;
     for (const x of RECIPES) if (o.k && o.k[x.id]) f.k[x.id] = o.k[x.id];
     if (f.own[o.on]) f.on = o.on;
     f.p = Math.max(0, Math.min(satchelById(f.on).cap, +o.p || 0)); f.at = +o.at || 0; f.made = o.made | 0; f.g = o.g | 0;
-    for (const k in o.mi || {}) if (o.mi[k] > 0) f.mi[k] = o.mi[k] | 0;
+    for (const k in o.mi || {}) if (o.mi[k] > 0) f.mi[k] = miRound(+o.mi[k]);
     if (o.shop && RECIPE_BY[o.shop.id]) f.shop = { d: String(o.shop.d), id: o.shop.id };
     return f;
   }
@@ -7669,7 +7691,7 @@
   // Spare pieces of the ticked rarities, best parts first, leaving out anything a party member would rather wear.
   function breakList(s, rars) {
     const keep = new Set(); for (const id of s.party) if (id && !isGuest(s, id)) { const k = bestKit(s, id); for (const p in k) keep.add(k[p].uid); }
-    return s.bag.filter(it => rars.includes(it.rar) && !it.up && canBreak(s, it) && !keep.has(it.uid)).sort((a, b) => partsOf(s, b) - partsOf(s, a));
+    return s.bag.filter(it => rars.includes(it.rar) && !it.up && !it.hs && canBreak(s, it) && !keep.has(it.uid)).sort((a, b) => partsOf(s, b) - partsOf(s, a));
   }
   // Breaks down until the satchel is full; what is left stays in the pack.
   const breakMany = (s, rars, rng) => breakEach(s, breakList(s, rars), rng);
@@ -7713,6 +7735,9 @@
   // Finds. At most one roll a minute, on a chest, elite or guardian, so a fast party farming an easy guardian finds no more
   // than a slow one in the deep. odds = one in this many rolls; twice as many misses in a row makes it certain.
   const FORGE_ROLL = 60e3, RECIPE_ODDS = { rare: 180, epic: 1200, legend: 6000 }, FORGE_FROM = 10;
+  // The hero's own Luck stat helps recipes (John, 1 Jan 2027), and nothing else does: no pets, tonics or gear-find bonuses.
+  // It raises the chance and how much each miss counts toward the certain find, so a reset into Luck can't cash in old misses.
+  const recipeLuck = s => s.party.includes('you') ? Math.max(0, statVal(s, 'recipe')) : 0;
   function forgeHunt(s, foe, floor) {
     const f = forgeOf(s), cls = new Set(s.party.filter(x => x && !isGuest(s, x)).map(x => memberById(x).cls)), out = [];
     for (const rar of ['legend', 'epic', 'rare']) {
@@ -7727,7 +7752,8 @@
     if (!s.hero || foe.world || foe.goblin || !(foe.boss || foe.chest || foe.elite) || s.floor < FORGE_FROM) return;
     const f = forgeOf(s), r = rng || Math.random; if (now - f.at < FORGE_ROLL && now >= f.at) return; f.at = now;
     for (const h of forgeHunt(s, foe, s.floor)) {
-      f.mi[h.key] = (f.mi[h.key] || 0) + 1; if (r() >= 1 / h.odds && f.mi[h.key] < h.odds * 2) continue;
+      const n = h.satchel ? 1 : 1 + recipeLuck(s);
+      f.mi[h.key] = miRound((f.mi[h.key] || 0) + n); if (r() >= n / h.odds && f.mi[h.key] < h.odds * 2) continue;
       f.mi[h.key] = 0;
       if (h.satchel) { f.own[h.satchel.id] = 1; events && events.push({ type: 'satchel', id: h.satchel.id }); }
       else { const rc = h.recipes[Math.floor(r() * h.recipes.length)]; f.k[rc.id] = now; events && events.push({ type: 'recipe', id: rc.id }); }
@@ -8355,7 +8381,7 @@
   // boosts you have unlocked"). Display only: it reads the same numbers the game uses and changes nothing.
   // Returns [{ id, name, rows: [text] }] in a fixed order, leaving out sources that give nothing yet.
   const PERK_KEY = { pdps: 'party damage', dps: 'damage for your hero', php: 'party health', hp: 'health for your hero', pheal: 'party healing', heal: 'healing',
-    gold: 'gold', loot: 'gear finds', crit: 'critical chance', dodge: 'dodge', power: 'ability power', cd: 'faster abilities', dur: 'longer abilities',
+    gold: 'gold', loot: 'gear finds', recipe: 'Forge recipe finds', crit: 'critical chance', dodge: 'dodge', power: 'ability power', cd: 'faster abilities', dur: 'longer abilities',
     xp: 'hero XP', chest: 'chest chance', guard: 'less damage taken', lantern: 'lantern time', regen: 'health regen', hregen: 'party health regen a second', leech: 'life steal', block: 'block',
     def: 'less damage taken', pierce: 'piercing', sig: 'Sigil odds', spoils: 'ambush spoils', abil: 'ability strength', revive: 'more heroes raised', minion: 'more skeletons' };
   const RELIC_FX = { locket: ['%', 'gold'], crown: ['%', 'party damage'], whet: ['%', 'strike damage'], hourglass: ['%', 'ability duration'], lamp: ['s', 'lantern time'],
@@ -8448,7 +8474,7 @@
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, ASET_GUARD, ASET_PDPS, ASET_TRADE, rollAllySet, asetBonus, asetCounts, asetParty, asetSpares, asetOffers, asetTrade, RSET_SLOTS, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, powVal, powParty,
+    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, recipeLuck, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     RAISE_CAP, RAISE_OWN, RAISE_NO, RAISE_WINS, relicUps, relicLv, raiseCap, raiseCost, raisesToday, raiseWhy, raiseRelic, raiseHalf, EXP_DUST,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npMythics, npEarly, npFoeTier, canRejoin, rejoinStory,
@@ -8456,7 +8482,7 @@
     UNLOCKS, JOB_SLOT_LV, REGIONS, TRIAL_ELITES, trialOf, ROSTER_BASE, ROSTER_LV, ROSTER_BUY_MAX, ROSTER_COST, ROSTER_ITEMS, MASTERY, MASTERY_ELITES, MASTERY_PER, MASTERY_XP, MASTERY_FULL_XP, masteryXp, heroLv, unlockOf, canUse, nextUnlock, newUnlocks, jobSlots, regionNo, regionNeed, companions, rosterCap, fireCap, PARTY_SEATS, dismissCompanion, acceptRecruit, STORY_RAR, isStoryComp, storyRelease, declineRecruit, masteryStars, masteryVal, paceMigrate,
     reqLevel, wearLv, canWear, JOBS, jobValue, jobFree, campBonus, jobOf, assignJob, jobText,
     CAMP_FLOOR, atCamp, atMainCamp, regionTop, campLeft, SHOP, shopPrice, buyShop, useDraught, useOil, TONICS, TONIC_CAP, ITEM_SIGILS, TRAIT_FX, CAMP_TRAITS, traitsOf, traitState, traitVal, traitText, campTrait, tonicById, tonicLeft, tonicVal, drinkTonic,
-    STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
+    HS_PTS, HS_CAP, HS_CHANCE, hsPts, hsWorn, gearPts, gearPtsOn, STATS, STAT_CLASS, STAT_BASE, STAT_AFFINITY, STAT_MAX, RESPEC_COST, statSpent, xpNeed, heroLevel, pointsFor, heroPoints, statScore, addStat, resetStats, statVal, PACK_CHANCE, PACK_GOLD,
     VERSION, CLASSES, CLASS_ORDER, HERO_CLASSES, PAID_CLASS, freeClassChange, OATH_HEAL, OATH_SHIELD, VOLLEY_SEC, VOLLEY_MARK, SWELL, SWELL_HEAL, SONGS, HIRE_CLASSES, TRAIN_K, songOf, singing, singerOf, HIRE_SONG, songK, songVal, songNow, swellK, setSong, songText, markK, MEMBERS, SIDES, FORMATION, POS_NAME, moveMember, autoFormation, formationNotes, healReach, betterFor, equipBest, slotLocked, lockedSlots, SIDE_ORDER, sideOf, BIOMES, FOES, RELICS, FEATS, STORY, FOES_PER_FLOOR, BOSS_EVERY, REKINDLE_FLOOR, MILESTONES, PARTY_SIZE, REVIVE_TIME,
     CREATURES, ROSTERS, FAMILY, LORE_AT, REVEAL, SPECIAL_CHANCE, SPECIAL_FLOOR, RAR_W, RAR_NAME, SIZE_X, ROSTER_HOME, creatureById, creatureHue, creatureRegions, creatureOdds, pickCreature, famsIn, newState, migrate, isBossFloor, biomeOf, depthCycle, foeHp, foeGold, foeDps, GOLD_SOFT_FLOOR, GOLD_SOFT_RATE, GOLD_RATE, memberById, GUEST_CAP, FRIEND_PER, FRIEND_MAX, guestK, buildCard, refreshGuest, cleanCard, GUEST_REFRESH, GUEST_DROP_HOLD, friendMult, trainCost, trainDust, NP_TRAIN, NP_TDUST, NP_TDUST_TIER, NP_TDUST_LV, maxAffordable, memberDps, totalDps, maxHpOf, healPerSec, steadyHeal, steadyClick,
     FEAT_PER, DEEP, DEEP_BY_CLS, DEEP_TREES, DEEP_COST, SKILL_FULL, WEB, WEB_LIST, WEB_EDGES, WEB_ADJ, WEB_OUT, WEB_START, WEB_ANG, webOwned, webPath, webPathCost, learnPath, webMigrate, legacySkill, SPEC_SLOTS, specSlots, specsLearned, toggleSpec, skTotals,

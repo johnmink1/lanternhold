@@ -89,6 +89,18 @@ const add = (s, o) => { const it = Object.assign({ uid: 'x' + s.bag.length + Mat
   f.mi = { rare: 359 }; const ev = []; L.forgeFind(s, boss, no, ev, now + 2e6); T.ok(ev.some(e => e.type === 'recipe'), 'the 360th miss in a row finds a Rare recipe');
   const q = mk({ floor: 60 }), r = rng(4); let n = 0; for (let i = 0; i < 6000; i++) { const e = []; L.forgeFind(q, { chest: 1 }, r, e, 1e12 + i * 60e3); n += e.filter(x => x.type === 'recipe').length; } T.ok(n === 10 && L.forgeHunt(q, { chest: 1 }, 60).length === 0, `a party finds its own ten Rare recipes, then no more (${n})`);
 }
+{ // the hero's own Luck stat helps recipes only, in chance and in what a miss counts for (John, 1 Jan 2027)
+  const no = () => 0.999, boss = { boss: true }, go = (o, lck, rnd) => { const s = mk(); s.floor = 120; s.attr = { lck }; if (o) o(s); L.forgeFind(s, boss, rnd || no, [], 1e12); return s; };
+  const near = (a, b) => Math.abs(a - b) < 1e-3, mi = s => s.forge.mi;
+  T.ok(mi(go(null, 0)).legend === 1 && near(mi(go(null, 40)).legend, 1.2), '40 points of Luck make a miss count 20% more');
+  const rg = party('rogue', [COMP.tank]); rg.attr = { lck: 40 }; T.ok(near(L.recipeLuck(rg), 0.3), 'a Rogue favours Luck, so it counts half again');
+  const edge = () => 1.1 / 6000; T.ok(!go(null, 0, edge).forge.k.mage3 && go(null, 40, edge).forge.k.mage3, 'Luck raises the chance itself');
+  const sat = L.SATCHELS.find(b => b.odds && b.boss1) || L.SATCHELS.find(b => b.odds); T.ok(mi(go(null, 40))[sat.id] === 1, 'satchels are not recipes: Luck leaves them alone');
+  T.ok(near(mi(go(s => { s.items = Object.assign(s.items || {}, { t_loot: 1 }); s.tonics = { t_loot: 9e15 }; s.reno = { garden: 1 }; }, 0)).legend, 1), 'tonics and gear-find bonuses do not count');
+  const late = go(s => { L.forgeOf(s).mi = { legend: 11000 }; }, 89); T.ok(!late.forge.k.mage3, 'moving points into Luck does not cash in old misses');
+  const f = L.forgeNorm(JSON.parse(JSON.stringify(go(null, 45).forge))); T.ok(near(f.mi.legend, 1.225), 'part misses survive a save');
+  rg.party[rg.party.indexOf('you')] = null; T.ok(L.recipeLuck(rg) === 0, 'like every stat, Luck works while the hero is in the party');
+}
 { // v181 Forgebound (John, 25 Dec 2026): 2 forged pieces help everything, 3 help the role; Fine and Rare carry Epic stats
   const near2 = (a, b) => Math.abs(a / b - 1) < 1e-9, wear = (s, id, l) => l.forEach(([pw, slot, rar], i) => { const u = 'fs' + id + slot; s.bag.push({ uid: u, cls: L.memberById(id).cls, slot, rar, pw, ilvl: 50, up: 0, t: 0, en: '' }); (s.gear[id] = s.gear[id] || {})[slot === 'ring' ? 'ring' + (i + 1) : slot] = u; });
   const A = [['wick', 'ring', 'fine'], ['hood', 'head', 'fine'], ['miser', 'neck', 'fine']];
