@@ -6,6 +6,7 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+<<<<<<< HEAD
 ## Next release (not shipped yet): the end of Season 1, dates and wording (John, 1 Jan 2027: "finish everything else you need for season 1, and the end of it")
 
 - The countdown used to reach zero at 05:00 UTC on Jan 24, hours before that day's finale (StarCraft championship, noon to 5 PM Eastern, triple points). `SEASON.surge` is now 05:00 UTC on Jan 25, the end of Sunday in Eastern time.
@@ -36,6 +37,15 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - **Not tested on a real iPhone or Android phone yet.** Send a test alert from Settings on each after the AWS step.
 - Tests: `tests/alerts.test.js`, `tests/ui/alerts.ui.js`, `infra/test/push.test.js`.
 
+||||||| 5a87b51
+=======
+## v211 (not shipped yet): players can name their gear loadouts (Kyvia asked, John passed it on 1 Jan 2027)
+
+- Tap a saved loadout's name (Gear tab) to rename it: `nameLoadout` in core.js, `s.loadouts[i].n`, at most `LOADOUT_NAME_MAX` 20, tags stripped, empty goes back to "Set 1". Save over it keeps the name. Only the player sees it, so there is no word filter and no server step.
+- Loadouts, names included, still end with a Riftfall, like the gear in them.
+- Test: `tests/ui/loadout.ui.js`.
+
+>>>>>>> origin/claude/project-thread-smdk9b
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
