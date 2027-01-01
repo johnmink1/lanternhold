@@ -6,6 +6,14 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v211 (not shipped yet): the bundle, and its ONE AWS paste
+
+- In it: #269 season end, #270 stat gear mass scrap, #271 install and alerts, #272 loadout names, #273 share card, #274 Siege, #277 welcome back, #278 Daily Delve. Each has its own section below. Not in it: #275 the open Market.
+- **AWS**: `infra/deploy/v211/all.sh`, run by John in CloudShell before the game ships and by January 14, 2027 (it also brings save, hof and heroes up to v209, which Marlow's Cup needs on the 15th). It runs the season1, delve and alerts scripts, so don't run those or `siege.sh` apart. Changed any of the three? Run its build.py, push, then `COMMIT=<pushed commit> python3 infra/deploy/v211/build_all.py`. Keep branch `claude/project-thread-asvai4`: the paste downloads from it.
+- When the game opens, windows come one at a time: welcome back, then What's new, then a Season 1 reward. A new window that opens by itself must wait for `awayPage`, `awayCap` and `notesShown` too (see `seasonGift`).
+- Added while bundling: the Siege has its own phone alert (and replaces the world boss alert that weekend, they start together); the Siege and the Delve are on the welcome back page (`AWAY_ORDER`: a new `todoRows` key shows there only if it is in that list); the strips above the town map are tighter on phones.
+- Test: `tests/ui/together.ui.js`, the busiest day there could be, on computer and phone.
+
 ## Next release (not shipped yet): the end of Season 1, dates and wording (John, 1 Jan 2027: "finish everything else you need for season 1, and the end of it")
 
 - The countdown used to reach zero at 05:00 UTC on Jan 24, hours before that day's finale (StarCraft championship, noon to 5 PM Eastern, triple points). `SEASON.surge` is now 05:00 UTC on Jan 25, the end of Sunday in Eastern time.
@@ -14,7 +22,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - born2game-bot has no Season 2 yet (week stops at 12, season number fixed at 1), so live territories stay on Season 1's final map until it is set up (Feb 1 to Apr 25, 2027).
 - Test: `tests/ui/seasonend.ui.js`.
 
-### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). NEEDS `infra/deploy/season1/server.sh` RUN BY JAN 20
+### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). Server step: in `v211/all.sh`, by Jan 20
 
 - No wipe, ever: heroes carry on, only the race restarts. Codex > Leaderboard > Season shows it. Dates and rules live in `infra/lambda/seasons.js`.
 - Season 1 locks at 05:00 UTC on Jan 25. No scheduled job: the first save after that copies the hero's last earlier record (`hf`) to `s1` on the public hero row. That is why the server must be live before then.
