@@ -1,4 +1,4 @@
-/* lh-build 202701010809 */
+/* lh-build 202701010813 */
 /* Start-up code that must run before the page draws. Kept out of index.html because Discord's Activity frame
    forbids inline scripts (its CSP allows only 'self' and its own nonce), which silently turned off every inline
    script there, including the one that loads discord/boot.js. */
@@ -43,8 +43,10 @@ var M=[[/reddit\.com$|redd\.it$/,"reddit"],[/itch\.io$|itch\.zone$|hwcdn\.net$/,
 for(var i=0;i<M.length&&!r;i++)if(M[i][0].test(h))r=M[i][1];
 if(!r)r=("web-"+h.replace(/[^a-z0-9]+/g,"-")).slice(0,24).replace(/-+$/,"")}
 ls.setItem("lh_ref",r.toLowerCase())})()}catch(e){}
-/* Inside Discord (Activity frame), or localhost with ?discord=mock: load the Discord SDK and the Activity glue (discord/boot.js). */
-(function(){var v=((document.currentScript&&document.currentScript.src||'').match(/[?&]v=(\w+)/)||[])[1]||Date.now();
-if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v='+v+'"><\/script><script src="discord/boot.js?v='+v+'"><\/script>');
-/* Google Fonts on the website only: Discord's frame blocks outside hosts, and discord/boot.js serves the fonts there. */
-else document.write('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">');})();
+/* Where the game thinks it runs, shown small on the sign-in form when the page is inside a frame (Discord support, 1 Jan 2027). */
+window.LH_WHERE={host:location.hostname,framed:(function(){try{return window.top!==window}catch(e){return true}})(),fid:/[?&]frame_id=/.test(location.search),loader:0};
+/* Discord: discord/sdk.js and discord/boot.js are plain tags in index.html now (Discord's frame did not run scripts
+   written in with document.write, 1 Jan 2027). Google Fonts on the website only: Discord's frame blocks outside hosts,
+   and discord/boot.js serves the fonts there. */
+window.LH_WHERE.loader=/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search))?1:0;
+if(!window.LH_WHERE.loader)document.write('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">');
