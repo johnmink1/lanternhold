@@ -7,6 +7,8 @@ const mk = np => `L => { const s = L.newState(); L.startGame(s, 'multi', 'mage',
   s.bag.push(L.normItem({ uid: 'a1', cls: 'mage', slot: 'ring', rar: 'epic', ilvl: 90, up: 0, en: '', t: ${np} || undefined })); return s; }`;
 const jwt = 'x.' + Buffer.from(JSON.stringify({ sub: 'u', email: 'a@b.c', 'cognito:groups': ['admins'] })).toString('base64url') + '.x';
 const ls = { 'lanternhold.session.v1': { id: jwt, exp: Date.now() + 36e5, refresh: 'r', email: 'a@b.c' } };
+// The Market shows 'Opening the stalls' while it loads, and can load twice after a tab change: read it until it has what is checked, 6 s at most.
+const until = async (get, good) => { let v; for (const t = Date.now(); Date.now() - t < 6000;) { v = await get(); if (good(v)) break; await new Promise(k => setTimeout(k, 100)); } return v; };
 const item = (ilvl, t, o) => Object.assign({ cls: 'mage', slot: 'ring', rar: 'epic', ilvl, up: 0, t }, o);
 (async () => {
   const { srv, url } = await serve(), br = await chromium.launch();
@@ -26,17 +28,18 @@ const item = (ilvl, t, o) => Object.assign({ cls: 'mage', slot: 'ring', rar: 'ep
       return ok({ me: 'me', hs: 1, open, listings: [l('b1', 1, 50, item(400, 3), { tier: 3 }), l('b2', 2, 900, item(100, 3), { tier: 3 }), l('b3', 3, 700, item(80, np || undefined))] }); };
     const { pg, errs } = await boot(br, url, size, mk(np), { ls, api }); await pg.waitForTimeout(1200); await clear(pg); pg.setDefaultTimeout(6000);
     await pg.evaluate(() => document.querySelector('[data-tab=market]').click()); await pg.waitForSelector('.mkcard');
-    const v = await pg.evaluate(() => ({ c: [...document.querySelectorAll('.mkcard')].map(x => x.textContent), note: document.querySelector('.mknote').textContent, wide: document.documentElement.scrollWidth > innerWidth + 1, clip: [...document.querySelectorAll('.mkcard *')].some(x => x.scrollWidth > x.clientWidth + 2 && getComputedStyle(x).display !== 'inline') }));
+    const v = await until(() => pg.evaluate(() => ({ c: [...document.querySelectorAll('.mkcard')].map(x => x.textContent), note: (document.querySelector('.mknote') || {}).textContent, wide: document.documentElement.scrollWidth > innerWidth + 1, clip: [...document.querySelectorAll('.mkcard *')].some(x => x.scrollWidth > x.clientWidth + 2 && getComputedStyle(x).display !== 'inline') })), x => x.c.length === 3);
     T.ok(/all=1/.test(calls.find(c => /cls=/.test(c[0]))[0]), k + ': asks for every tier');
     T.ok(/Can’t wear yet/.test(v.c[2]) && !/Can’t wear/.test(v.c[0] + v.c[1]), k + ': gear nobody here can wear is marked and comes last'); T.ok(/Riftfall 3 seller/.test(v.c[1]) && !/seller/.test(v.c[0]), k + ': the other tier is named');
     T.ok(/from Riftfall 2 and up/.test(v.note) === !!np && !v.wide && !v.clip, k + ': the note and the fit ' + JSON.stringify([v.wide, v.clip]));
     if (SH) await pg.screenshot({ path: SH + '/browse-' + np + '-' + size + '.png' });
-    await pg.click('[data-tview=b2]'); await pg.waitForSelector('#l-buy'); if (SH) await pg.screenshot({ path: SH + '/listing-' + np + '-' + size + '.png' }); await pg.click('#l-buy'); await pg.waitForTimeout(300);
+    await pg.click('[data-tview=b2]'); await pg.waitForSelector('#l-buy'); if (SH) await pg.screenshot({ path: SH + '/listing-' + np + '-' + size + '.png' }); // a late list load can redraw the listing under the click, so open and buy again until the call goes out
+    await until(async () => { const seen = () => calls.some(c => c[0] === '/market/buy'); if (seen()) return true; await pg.evaluate(() => { const b = document.getElementById('l-buy') || document.querySelector('[data-tview=b2]'); if (b) b.click(); }); await new Promise(k => setTimeout(k, 250)); return seen(); }, x => x); await pg.waitForTimeout(300);
     T.ok((calls.find(c => c[0] === '/market/buy') || [0, {}])[1].t === 3, k + ': the buy names the tier');
     await clear(pg); await pg.evaluate(() => { const b = document.querySelector('[data-tc=mine]'); b.click(); }); await pg.waitForTimeout(400);
-    const m = await pg.evaluate(() => ({ cap: (document.getElementById('t-cap') || {}).textContent || '', c: [...document.querySelectorAll('.mkcard')].map(x => x.textContent) }));
+    const m = await until(() => pg.evaluate(() => ({ cap: (document.getElementById('t-cap') || {}).textContent || '', c: [...document.querySelectorAll('.mkcard')].map(x => x.textContent) })), x => !np || (x.cap && x.c.length === 2));
     T.ok(np ? /1[.,]50?0?.*more gold today/.test(m.cap) && !/your tier only/.test(m.c[0]) && /your tier only/.test(m.c[1]) : !m.cap, k + ': My listings: ' + m.cap); if (SH) await pg.screenshot({ path: SH + '/mine-' + np + '-' + size + '.png' });
-    for (const vw of ['shards', 'sigils']) { await pg.evaluate(x => document.querySelector('#mktseg [data-mv=' + x + ']').click(), vw); await pg.waitForSelector('.capnote'); const t = await pg.evaluate(() => ({ t: document.getElementById('tradebox').textContent, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
+    for (const vw of ['shards', 'sigils']) { await pg.evaluate(x => document.querySelector('#mktseg [data-mv=' + x + ']').click(), vw); await pg.waitForSelector('.capnote'); const t = await until(() => pg.evaluate(() => ({ t: document.getElementById('tradebox').textContent, wide: document.documentElement.scrollWidth > innerWidth + 1 })), x => /your tier only/.test(x.t));
       T.ok(/can pay you 1[.,]50?0?.*more gold today/.test(t.t) && /(2 more are|1 more is) only open to the seller/.test(t.t) && /your tier only/.test(t.t) && !t.wide, k + ': ' + vw + ' say what the cap allows'); if (SH) await (await pg.$('#tradebox')).screenshot({ path: SH + '/' + vw + '-' + np + '-' + size + '.png' }); }
     await pg.evaluate(() => { document.querySelector('[data-tab=gear]').click(); const d = document.createElement('div'); d.dataset.item = 'a1'; document.getElementById('tab-gear').appendChild(d); d.click(); d.remove(); document.getElementById('i-mkt').click(); }); await pg.waitForTimeout(500);
     const say = () => pg.evaluate(() => { const e = document.getElementById('t-reach'); return e.hidden ? '' : e.textContent; }), set = x => pg.fill('#t-price', String(x));
