@@ -73,7 +73,6 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Known limit: a player could write a program to look for good moves. Nothing stops that, which is why place pays nothing extra.
 - Tests: `tests/delve.test.js`, `infra/test/delve.test.js`, `tests/ui/delve.ui.js` (the last one plays the game against the real server code).
 
-## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 ## v211 (not shipped yet): Siege of the Hold (John: "Build it, monthly", 1 Jan 2027)
 
 - **When**: the last full Friday to Sunday (UTC) of each month, first 29 Jan 2027, beside the world boss. `sgWin` in core.js and `win` in `infra/lambda/siege.js` hold the same calendar; the test compares them.

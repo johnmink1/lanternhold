@@ -10517,21 +10517,20 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 211, date: 'January 2027', title: 'Siege of the Hold', items: [
-      'New every month: the Siege of the Hold. Three warbands storm the town from January 29 to 31, then on the last full weekend of each month.',
-      'Pick a gate and hold it for two minutes, up to three times a wave. Raiders match your own party, so every player can help.',
+    { v: 211, date: 'January 2027', title: 'The Daily Delve, the Siege and the end of Season 1', items: [
+      'New in Town from hero level ' + L.unlockOf('delve').lv + ': the Daily Delve. One short run a day with a borrowed hero, the same for every player.',
+      'Every room pays gold and Dust, the best scores are on the day’s board, and there are three new titles.',
+      'New every month: the Siege of the Hold, first on January 29 to 31. Pick a gate and hold it for two minutes, up to three times a wave.',
       'If two of the three gates stand after six waves, every defender gets Sigils and gold.',
-      'Fight in all six waves for the title Gatekeeper.',
-    ] },
-    { v: 211, date: 'January 2027', title: 'Share your hero', items: [
+      'New Season board in Codex, Leaderboard. Season 1 locks at the end of January 24: winners get a title and a frame, and everyone who beat floor 10 gets an emblem.',
+      'Nothing is wiped. Season 2 runs February 1 to April 25, and its boards start from zero.',
+      'Welcome back is now one page: what you earned while away, what is ready and the best next step.',
       'Share my hero: a picture of your hero, pet and best gear to save, copy or post. Tap your portrait to find it.',
-    ] },
-    { v: 211, date: 'January 2027', title: 'The Daily Delve', items: [
-      'New in Town from hero level ' + L.unlockOf('delve').lv + ': the Daily Delve, one short run a day with a borrowed hero.',
-      'Everyone gets the same hero, rooms, twist and finds, so your own hero level and gear don’t matter.',
-      'You take turns and can see what the foe will do next. Guard, use your skills and pick a find after each room.',
-      'Every room pays gold and Dust. The day’s best scores are on the board, and there are three new titles.',
-      'Practice on yesterday’s Delve as often as you like.',
+      'Put Lanternhold on your home screen: Menu, Get the app.',
+      'Turn on alerts in Settings to hear when an expedition is back, an egg is ready or an event begins.',
+      'Tap a saved loadout’s name in the Gear tab to rename it.',
+      'Mass scrap, auto-scrap and the Forge can now take gear with a hero stat. Tick it to turn it on.',
+      'The Notice Board now lists expeditions that are back.',
     ] },
     { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [
       'Some Rare and Epic rings and trinkets you find now add to a hero stat, like +4 Luck.',
