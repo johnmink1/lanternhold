@@ -1,4 +1,4 @@
-/* lh-build 202701010543 */
+/* lh-build 202701010657 */
 /* v207 the parchment page (John, 31 Dec 2026: "I like the parchment"). Panels and windows are an explorer's map in a wooden
    frame on a dungeon wall. The text and row colors come from paper.css, which paper.py makes from style.css; this file says
    where the parchment is (color-scheme:light), what stays dark on it (color-scheme:dark), and draws the wood, wall and lantern. */
@@ -14,7 +14,7 @@ body{background:radial-gradient(ellipse 60% 55% at 50% 0,rgba(255,170,70,.3),tra
 .modal .sheet{background-attachment:scroll,scroll}
 
 /* dark on parchment: buttons, item tiles, pictures, scenes */
-:is(.panel,.foe,#abilities,.sheet,#menubox) :is(.btn.ghost,.iconbtn,.seg,.subseg,.toggles .auto,.skill,.tmap,.tile,.fpond,.bar,.whoscene,.wmap,.mapscroll,.mapstage),#menubox :is(.account,.support,.sigils,.warstrip,.onlinect),.sheet.todoboard{color-scheme:dark;color:var(--text)}
+:is(.panel,.foe,#abilities,.sheet,#menubox) :is(.btn.ghost,.iconbtn,.seg,.subseg,.toggles .auto,.skill,.tmap,.tile,.fpond,.bar,.whoscene,.dva,.dvbar,.wmap,.mapscroll,.mapstage),#menubox :is(.account,.support,.sigils,.warstrip,.onlinect),.sheet.todoboard{color-scheme:dark;color:var(--text)}
 
 /* old light text that sat on brass, and counts on a picked tab */
 .shophead .leave{color:#2a1604}.tabs em{color:inherit}#menubox #notedot,#chatdock .dk{background:#c8402c}.seg button.on em,.subseg button.on em{color:inherit}

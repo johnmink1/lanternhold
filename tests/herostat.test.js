@@ -31,6 +31,13 @@ const add = (s, o) => { const it = L.normItem(Object.assign({ uid: 'h' + n++, cl
 { // merging, and bulk tools
   const s = mk(), a = add(s, { hs: 'lck' }), b = add(s), c = add(s, { hs: 'str' }); T.ok(!L.mergeable(a, c), 'two different stats do not merge'); const q = L.mergeItems(s, b.uid, a.uid, () => 0.999, []); T.ok(q.ok && q.item.hs === 'lck' && L.hsPts(q.item) === 4, 'merging keeps the stat and never raises it');
   const t = mk(); for (let i = 0; i < 4; i++) add(t, { hs: 'lck' }); T.ok(!L.massMergePlan(t, 10).length && !L.breakList(t, ['rare', 'epic']).length, 'mass merge and mass break-down leave them alone'); }
+{ // the player can let bulk tools take them (Kyvia, 1 Jan 2027); worn, locked and loadout pieces still stay
+  const s = mk(), mkr = o => add(s, Object.assign({ rar: 'rare', ilvl: 5, hs: 'lck' }, o)), spare = mkr(), lock = mkr({ lk: 1 }), lo = mkr(), worn = mkr(); lock.lk = true;
+  L.equip(s, 'you', lo.uid); L.saveLoadout(s, 0, 'A'); L.equip(s, 'you', worn.uid); for (const p in s.gear.you) if (s.gear.you[p] === lo.uid) delete s.gear.you[p];
+  s.autoScrap = { on: true, r: ['rare'], up: true }; T.ok(!L.autoScrapPack(s).length && !L.autoScrapHit(s, spare), 'auto-scrap leaves stat pieces alone by default');
+  s.autoScrap.hs = true; T.ok(L.autoScrapPack(s).map(x => x.uid).join() === spare.uid && L.autoScrapHit(s, spare), 'ticked, auto-scrap takes only the spare one');
+  s.party = [null]; T.ok(!L.breakList(s, ['rare']).length && L.breakList(s, ['rare'], true).map(x => x.uid).join() === spare.uid, 'the Forge takes only the spare one, when asked');
+  T.ok(L.migrate(JSON.parse(JSON.stringify(s))).autoScrap.hs === true, 'the choice is kept in the save'); }
 { // only found Rare and Epic rings and trinkets may carry one; anything else loses it on load
   for (const o of [{ rar: 'common' }, { rar: 'legend' }, { rar: 'mythic' }, { slot: 'head' }, { hs: 'xxx' }, { pw: 'mage4' }, { cu: 'hat' }]) { const s = mk(), it = add(s, Object.assign({ hs: 'lck' }, o)); T.ok(!it.hs && L.hsPts(it) === 0, 'no stat on ' + JSON.stringify(o)); } }
 { // drops: one in three, Luck twice as often

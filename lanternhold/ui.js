@@ -1,4 +1,4 @@
-/* lh-build 202701010543 */
+/* lh-build 202701010657 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -1509,7 +1509,9 @@
   try { if (localStorage.getItem('lh_flog') && $('flogbox')) $('flogbox').open = true; } catch (e) {}
   function handleEvents() {
     let kills = 0, gold = 0;
+    const held = awayCap || (awayPage && awayPage.cap), hold = held && held.hold ? held : null; // the welcome back page tells these
     for (const e of events) {
+      if (hold && awayEv(e)) { hold.ev.push(e); continue; }
       toastKind = EV_KIND[e.type] || null;
       logEv(e);
       if (e.type === 'hit' && e.lock) {
@@ -1820,7 +1822,7 @@
   const EV_KIND = { loot: 'loot', rset: 'loot', goblinsack: 'loot', sigil: 'daily', relic: 'daily', daycap: 'daily', egg: 'daily', eggfull: 'daily', petgrow: 'daily', petlv: 'daily', pgear: 'daily', fish: 'daily', fishgear: 'daily', fishpool: 'daily', fishfull: 'daily', fishlv: 'progress', recipe: 'recipe', satchel: 'recipe', kill: 'progress', trial: 'progress', regionlock: 'progress', mastery: 'progress', beast: 'progress', lore: 'progress', sealed: 'progress',
     herolevel: 'level', lock: 'combat', nexus: 'combat', nexusleave: 'combat', ambush: 'combat', cc: 'combat', oom: 'combat', special: 'combat', shuffle: 'combat', shieldup: 'combat', pack: 'combat', wipe: 'combat', bossfail: 'combat', retry: 'combat',
     goblinflee: 'events', goblinkill: 'events', mercy: 'events', rescued: 'events', aided: 'events', mercyleft: 'events', npcleft: 'hires', npcout: 'hires', npcback: 'hires' };
-  let toastKind = null;
+  let toastKind = null, toastTo = null;
   // v180 (Kyvia, Discord 24 Dec 2026): the one loot switch became three. Loot off before the split also keeps relics, eggs
   // and Sigils off; recipes and satchels never had a switch, so they start on.
   const toastOff = k => {
@@ -1829,6 +1831,7 @@
     return !!(st.toastOff && st.toastOff[k]);
   };
   function toast(ic, title, sub, cls, det) {
+    if (toastTo) { toastTo.push({ ic, title, sub, cls }); noteLog(ic, title, sub, cls, det); return; } // the welcome back page shows it
     // New heroes: journal pages go straight to the bell while the tutorial runs, so they don't pile up over the lesson.
     if (toastOff(toastKind) || (S && S.tut && !S.tut.done && title === 'New journal entry')) { noteLog(ic, title, sub, cls, det); return; }
     const t = document.createElement('div');
@@ -2571,7 +2574,7 @@
     x += '<p>Send companions who rest at the Campfire out on jobs. They earn gold, hero XP, Dust and gear while your party fights. New jobs every 4 hours.</p>' +
       '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers, paladins and bards), Stealth (rogues and rangers), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.' + helpQ('gear', 'What is Gear Rating?') + '</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>From Act Three the board also posts an <b>alliance contract</b> (pays half again), and from Act Four a <b>Nexus</b> run, the hardest job there is. Both count for your alliance.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
       '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.expRuns(S) + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span>' + (e.ally && e.ally.w === Math.floor(Date.now() / 6048e5) ? '<span>For your alliance this week <b>' + e.ally.n + '</b></span>' : '') + '</div>';
-    if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>';
+    if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>' + alAsk();
     if (e.fallen.length) x += '<h4 class="npcbh">Fallen</h4><div class="explist">' + e.fallen.map(f => { const m = f.hire && f.hire.m; return '<div class="expc"><div class="exph"><b>' + esc(m ? m.name : f.id) + '</b><span class="muted">' + fmtTime((f.until - Date.now()) / 1000) + ' left</span></div><p>The Mercy Corps can still carry them home, at power level ' + fmt(f.lv) + '.</p><button class="btn small" data-exprescue="' + f.id + '">Send the Mercy Corps · ' + fmt(f.cost.gold) + ' gold, ' + fmt(f.cost.dust) + ' Dust</button></div>'; }).join('') + '</div>';
     x += '<h4 class="npcbh">Jobs posted</h4>' + (e.offers.length ? '<div class="explist">' + e.offers.map(expOfferCard).join('') + '</div>' : '<p class="note">Every job on the board is taken. New ones go up in ' + fmtTime(next) + '.</p>');
     return x + '</div>';
@@ -2625,6 +2628,7 @@
   }, 15000);
   function npcClick(t) {
     if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (a keepsake, no damage bonus).' + (r.stars ? ' +' + r.stars + ' season stars.' : '') + (r.egg ? ' And a ' + L.petKind(r.egg.k).egg + ' for the Hatchery!' : r.waits ? ' Your ' + r.waits.egg + ' comes once ' + (L.hatchOpen(S) ? 'your egg basket has room.' : 'the Hatchery opens at hero level ' + L.PET_HLV + '.') : ''), 'feat'); paintBoard(); updatePanel(true); } return true; }
+    if (t.dataset.alask != null) { alAskGo(); return true; }
     if (t.dataset.expgo) { expPick(t.dataset.expgo); return true; }
     if (t.dataset.expsame) { const o = L.expState(S).offers.find(y => y.id === t.dataset.expsame); if (o && sameP(o)) expSent(o, S.exp.last.slice()); return true; }
     if (t.dataset.expclaim != null) { expClaimUi(+t.dataset.expclaim); return true; }
@@ -3020,19 +3024,30 @@
   const gearOwners = () => { const inCamp = mainCamp(); return S.unlocked.filter(id => { const m = L.memberById(id); return m && !m.guest && (inCamp || S.party.includes(id)); }); };
   let whoRestOpen = false;
   // v138 loadouts row: Wear / Save per set. Sets past the first need Lanternholder (they stay saved if it lapses).
+  const LO_PEN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5l.7-3.2 7.6-7.6a1.2 1.2 0 0 1 1.7 0l.8.8a1.2 1.2 0 0 1 0 1.7l-7.6 7.6z M9.6 3.9l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  // Tap a saved loadout's name to rename it. Only this player sees it.
+  function renameLoadout(i) {
+    const lo = (S.loadouts || [])[i]; if (!lo) return;
+    modal('<div class="center"><h2>Name this loadout</h2><div class="namerow"><input id="lo-name" aria-label="Loadout name" maxlength="' + L.LOADOUT_NAME_MAX + '" value="' + esc(lo.n) + '" placeholder="Set ' + (i + 1) + '" autocomplete="off"></div><p class="note small">Up to ' + L.LOADOUT_NAME_MAX + ' letters. Only you see it.</p><div class="row lo-row"><button type="button" class="btn" id="lo-ok">Save name</button><button type="button" class="btn ghost" id="lo-no">Cancel</button></div></div>', () => {
+      const inp = $('lo-name'), go = () => { if (!L.nameLoadout(S, i, inp.value)) return; save(); closeModal(); updateGear(true); };
+      inp.focus(); inp.select(); $('lo-ok').onclick = go; $('lo-no').onclick = closeModal;
+      inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } };
+    });
+  }
   function paintLoadouts() {
     const el = $('loadouts'); if (!el) return;
     const have = L.loadoutSlots(S), los = S.loadouts || [];
     el.innerHTML = '<span class="lo-h">Loadouts</span>' + Array.from({ length: L.LOADOUT_PASS }, (_, i) => {
       const lo = los[i], open = i < have;
-      if (!open) return '<button class="lo lo-lock" data-lolock="' + i + '" data-tip="More loadouts come with Lanternholder.">' + icon('lock') + '<b>Set ' + (i + 1) + '</b></button>';
-      return '<span class="lo' + (lo ? ' has' : '') + '"><b>' + esc(lo ? lo.n : 'Set ' + (i + 1)) + '</b>' + (lo ? '<button class="btn small" data-lowear="' + i + '">Wear</button>' : '') + '<button class="btn small ghost" data-losave="' + i + '" data-tip="Remember what everyone wears now">Save</button></span>';
+      if (!open) return '<button class="lo lo-lock" data-lolock="' + i + '" data-tip="More loadouts come with Lanternholder.">' + icon('lock') + '<b>' + esc(lo ? lo.n : 'Set ' + (i + 1)) + '</b></button>';
+      return '<span class="lo' + (lo ? ' has' : '') + '">' + (lo ? '<button type="button" class="lo-n" data-loname="' + i + '" data-tip="Rename this loadout" aria-label="Rename ' + esc(lo.n) + '"><b>' + esc(lo.n) + '</b>' + LO_PEN + '</button>' : '<b>Set ' + (i + 1) + '</b>') + (lo ? '<button class="btn small" data-lowear="' + i + '">Wear</button>' : '') + '<button class="btn small ghost" data-losave="' + i + '" data-tip="Remember what everyone wears now">Save</button></span>';
     }).join('');
   }
   document.addEventListener('click', e => {
-    const w = e.target.closest('[data-lowear]'), sv = e.target.closest('[data-losave]'), lk = e.target.closest('[data-lolock]');
+    const w = e.target.closest('[data-lowear]'), sv = e.target.closest('[data-losave]'), lk = e.target.closest('[data-lolock]'), nm = e.target.closest('[data-loname]');
+    if (nm) { renameLoadout(+nm.dataset.loname); return; }
     if (lk) { shopTrack('nudge', 'loadout'); openPass(); return; }
-    if (sv) { const i = +sv.dataset.losave; if (L.saveLoadout(S, i, (S.loadouts && S.loadouts[i] && S.loadouts[i].n) || 'Set ' + (i + 1))) { save(); sfx.buy(); toast('bag', 'Loadout saved', 'Set ' + (i + 1) + ' remembers what everyone wears right now.', ''); updateGear(true); } return; }
+    if (sv) { const i = +sv.dataset.losave, had = (S.loadouts || [])[i]; if (L.saveLoadout(S, i, had && had.n)) { save(); sfx.buy(); toast('bag', 'Loadout saved', S.loadouts[i].n + ' remembers what everyone wears right now.' + (had ? '' : ' Tap its name to rename it.'), ''); updateGear(true); } return; }
     if (w) { if (!campGate()) return; const n = L.wearLoadout(S, +w.dataset.lowear); if (n < 0) return; save(); sfx.buy(); toast('bag', n ? 'Loadout on' : 'Already wearing it', n ? n + ' item' + (n === 1 ? '' : 's') + ' changed. Gear that was sold or scrapped is skipped.' : 'Everyone already wears this set.', ''); updateGear(true); updateSeats(true); updatePanel(true); }
   });
   // Why an empty slot stays empty (John, 30 Nov 2026: "i cant seem to equip npc's in camp"). Gear needs the wearer's
@@ -3344,9 +3359,9 @@
   const satchelBar = right => { const b = L.satchelOf(S), p = L.forgeOf(S).p; return '<div class="fgrow satchel r-' + b.rar + '"><span class="fgart">' + satchelArt(b.id) + '</span><span class="fgtx"><b>' + b.name + '</b><small>' + partNum(Math.floor(p)) + ' of ' + partNum(b.cap) + ' parts</small><i class="fgbar"><i style="width:' + Math.min(100, p / b.cap * 100) + '%"></i></i></span><span class="fgrt">' + right + '</span></div>'; };
   const recipeWho = rc => rc.cls ? L.CLASSES[rc.cls].name + ' ' + L.SLOT_NAME[rc.slot].toLowerCase() : L.SLOT_NAME[rc.slot] + (rc.slot === 'head' ? ', any class' : '');
   const recipeSrc = rc => rc.g ? 'Only from the guardian on floor ' + rc.g : rc.rar === 'epic' ? 'Guardians' : rc.rar === 'rare' ? 'Chests, elites and guardians' : 'Sold here';
-  let fgRar = { common: 1, fine: 1 }, fgAll = false, fgCls = '';
+  let fgRar = { common: 1, fine: 1 }, fgHs = false, fgAll = false, fgCls = '';
   function forgeHtml() {
-    const f = L.forgeOf(S), rars = Object.keys(fgRar).filter(k => fgRar[k]), l = L.breakList(S, rars), room = L.partsRoom(S), sum = l.reduce((a, it) => a + L.partsOf(S, it), 0), sale = L.recipeShop(S, Date.now());
+    const f = L.forgeOf(S), rars = Object.keys(fgRar).filter(k => fgRar[k]), l = L.breakList(S, rars, fgHs), room = L.partsRoom(S), sum = l.reduce((a, it) => a + L.partsOf(S, it), 0), sale = L.recipeShop(S, Date.now());
     // Kyvia, Discord 25 Dec 2026: many recipes were a long list. Pick a class; what you can forge now comes first.
     const known = L.RECIPES.filter(x => f.k[x.id]).sort((a, b) => !!L.forgeWhy(S, a.id) - !!L.forgeWhy(S, b.id) || L.FORGE_COST[a.rar] - L.FORGE_COST[b.rar]), kc = L.HERO_CLASSES.filter(c => known.some(x => x.cls === c)), pick = kc.includes(fgCls) ? fgCls : '', show = known.filter(x => !pick || !x.cls || x.cls === pick), left = L.RECIPES.filter(x => !f.k[x.id] && !sale.includes(x));
     const cls = new Set(S.party.filter(Boolean).map(id => L.memberById(id).cls)); left.sort((a, b) => cls.has(b.cls) - cls.has(a.cls));
@@ -3356,7 +3371,7 @@
       return '<div class="ltitle">Pet gear <em>any pet can wear it</em></div>' + l.map(([rc, w]) => fgRow(rc.r, pgArt({ s: rc.s, fg: 1 }), rc.name, '<em>' + rarName(rc.r) + '</em> ' + rc.s + '<span class="fgpw">' + L.pgText({ s: rc.s, r: rc.r, fg: 1, up: 0 }) + '</span>', '<b>' + partNum(L.PG_PARTS[rc.r]) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.PG_FDUST[rc.r]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'lv' ? '<small>Needs a pet at pet level ' + L.pgRar(rc.r).lv + '</small>' : '<button class="btn small" data-fgpet="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready')).join('') +
         '<p class="ewhint">Longroad set, 2 pieces: ' + L.pgSetText('', true)[0] + '. 3 pieces: ' + L.pgSetText('', true)[1] + '.</p>'; };
     return satchelBar('<button class="btn ghost small" data-fg="satchels">Satchels</button>') +
-      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="--ic:var(--rc)">' + rarName(k) + '</b></button>').join('') + '</div>' +
+      '<div class="fgbreak"><div class="fgchips">' + Object.keys(L.FORGE_PARTS).map(k => '<button class="ewchip r-' + k + (fgRar[k] ? ' sel' : '') + '" data-fgrar="' + k + '" aria-pressed="' + !!fgRar[k] + '"><b style="--ic:var(--rc)">' + rarName(k) + '</b></button>').join('') + '<button class="ewchip' + (fgHs ? ' sel' : '') + '" data-fg="hs" aria-pressed="' + fgHs + '"><b>With hero stats</b></button></div>' +
       '<button class="btn small" data-fg="break"' + (l.length && room > 0 ? '' : ' disabled') + '>' + (room <= 0 ? 'Satchel is full' : l.length ? 'Break down ' + l.length + ' for ' + partNum(Math.min(sum, room)) + ' parts' : 'No spare gear') + '</button></div>' +
       '<p class="ewhint">Common to Epic gear gives parts, guardian drops included. Worn, locked, upgraded and set pieces are left alone, and so is anything your party could use. New finds give far more than gear from before the Forge opened.</p>' +
       '<div class="ltitle">Recipes you know</div>' + (known.length > 5 && kc.length > 1 ? '<div class="fgchips fgcls" role="group" aria-label="Show recipes for">' + [['', 'All']].concat(kc.map(c => [c, L.CLASSES[c].name])).map(([c, n]) => '<button class="ewchip' + (pick === c ? ' sel' : '') + '" data-fgcls="' + c + '" aria-pressed="' + (pick === c) + '"><b>' + n + '</b></button>').join('') + '</div>' : '') + (known.length ? show.map(rc => { const w = L.forgeWhy(S, rc.id), c = L.FORGE_COST[rc.rar]; return fgRow(rc.rar, recipeArt(rc), rc.name, '<em>' + rarName(rc.rar) + '</em> ' + recipeWho(rc) + '<span class="fgpw">' + rc.fx + '</span>', '<b>' + partNum(c) + ' parts</b><small' + (w === 'dust' ? ' class="short"' : '') + '>' + partNum(L.FORGE_DUST[rc.rar]) + ' Dust</small>' + (w === 'satchel' ? '<small>Needs a bigger satchel</small>' : w === 'pack' ? '<small>Your pack is full</small>' : '<button class="btn small" data-fgmake="' + rc.id + '"' + (w ? ' disabled' : '') + '>Forge</button>'), w ? '' : 'ready'); }).join('') : '<p class="ewempty">None yet. Buy one below, or find them on chests, elites and guardians from floor 10.</p>') +
@@ -3369,10 +3384,11 @@
   function forgeClick(d) {
     if (d.fgcls != null) { fgCls = d.fgcls; return paintEnchPanel(true); }
     if (d.fgrar) { fgRar[d.fgrar] = !fgRar[d.fgrar]; AW.done = null; return paintEnchPanel(true); }
+    if (d.fg === 'hs') { fgHs = !fgHs; AW.done = null; return paintEnchPanel(true); }
     if (d.fg === 'all') { fgAll = !fgAll; return paintEnchPanel(true); }
     if (d.fg === 'satchels') return openSatchels();
     const after = done => { AW.done = done; save(); updateGear(true); updateSeats(true); sfx.relic(); shopBurst(); paintEnchPanel(true); };
-    if (d.fg === 'break') { const r = L.breakMany(S, Object.keys(fgRar).filter(k => fgRar[k])); if (!r.n) return; craftLog('hammer', 'Broken down at the Forge', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' of gear.', [partNum(r.got) + ' parts'], []); return after('Broke down ' + r.n + (r.n === 1 ? ' piece' : ' pieces') + ' for ' + partNum(r.got) + ' parts.'); }
+    if (d.fg === 'break') { const r = L.breakMany(S, Object.keys(fgRar).filter(k => fgRar[k]), undefined, fgHs); if (!r.n) return; craftLog('hammer', 'Broken down at the Forge', r.n + (r.n === 1 ? ' piece' : ' pieces') + ' of gear.', [partNum(r.got) + ' parts'], []); return after('Broke down ' + r.n + (r.n === 1 ? ' piece' : ' pieces') + ' for ' + partNum(r.got) + ' parts.'); }
     if (d.fgpet) { const g = L.forgePetGear(S, d.fgpet); if (!g) return; const by = L.pgWearer(S, g.id); craftLog('hammer', 'Forged at the Armorer', L.pgName(g) + ' was forged.', [L.pgName(g), L.pgText(g)], [partNum(L.PG_PARTS[g.r]) + ' parts', partNum(L.PG_FDUST[g.r]) + ' Dust'], 'feat'); return after(esc(L.pgName(g)) + (by ? ' is on ' + esc(by.name) + '.' : ' is at the Hatchery.')); }
     if (d.fgmake) { const it = L.forgeItem(S, d.fgmake); if (!it) return; craftLog('hammer', 'Forged at the Armorer', L.gearName(it) + ' was forged.', [L.gearName(it), L.recipeOf(it).fx], [partNum(L.FORGE_COST[it.rar]) + ' parts', partNum(L.FORGE_DUST[it.rar]) + ' Dust'], 'feat'); after(esc(L.gearName(it)) + ' is in your pack, locked so nothing scraps it.'); return itemModal(it.uid); }
     if (d.fgbuy) { const c = L.recipePrice(S, d.fgbuy); if (!L.buyRecipe(S, d.fgbuy, Date.now())) return; const rc = L.RECIPE_BY[d.fgbuy]; craftLog('book', 'Recipe bought', rc.name, [rc.name], [craftCost(c, 'gold')]); return after('You learned ' + esc(rc.name) + '.'); }
@@ -3458,6 +3474,7 @@
         '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
+        '<label class="chk"><input type="checkbox" data-ewopt="hs"' + (scrapOpts.hs ? ' checked' : '') + '><span><b>Include gear with a hero stat</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece becomes' : 'pieces become') + ' <b>' + fmt(g) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
         '<button class="btn danger" data-awgo="smelt"' + (list.length ? '' : ' disabled') + '>Melt ' + list.length + '</button></div>';
     }
@@ -3572,6 +3589,7 @@
         '<div class="ewrar">' + L.RARITY.map(r => '<button class="ewchip r-' + r.id + (scrapOpts[r.id] ? ' sel' : '') + '" data-ewrar="' + r.id + '"><b style="--ic:var(--rc)">' + r.name + '</b><small>' + S.bag.filter(x => x.rar === r.id && enchSpare(x)).length + ' spare</small></button>').join('') + '</div>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepBest"' + (scrapOpts.keepBest ? ' checked' : '') + '><span><b>Keep the best spare of each kind</b></span></label>' +
         '<label class="chk"><input type="checkbox" data-ewopt="keepUp"' + (scrapOpts.keepUp ? ' checked' : '') + '><span><b>Keep upgraded pieces</b></span></label>' +
+        '<label class="chk"><input type="checkbox" data-ewopt="hs"' + (scrapOpts.hs ? ' checked' : '') + '><span><b>Include gear with a hero stat</b></span></label>' +
         '<div class="ewsum">' + (list.length ? '<p><b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' become <b>' + fmt(dd) + ' Dust</b> and <b>' + fmt(gold) + ' gold</b>.</p>' : (scrapList().length ? '<p>Nothing matches these filters. Try All or Anyone.</p>' : '<p>Nothing matches. Tick more rarities above.</p>')) +
         '<button class="btn danger" data-ewgo="scrap"' + (list.length ? '' : ' disabled') + '>Scrap ' + list.length + '</button></div>';
       return '<div class="ephead"><b>' + title + '</b>' + dust + '</div>' + tabs + done + body;
@@ -3947,7 +3965,7 @@
     profTab = tabs ? (tab || profTab) : 'me'; if (profTab === 'pub' && !pubOk) profTab = 'me';
     const c = L.CLASSES[m.cls], now = Date.now(), side = SIDE_OF_MEMBER(id), sd = side && L.SIDES[side];
     const guest = L.isGuest(S, id), lv = L.lvl(S, id) || 1, inParty = S.party.includes(id), g0 = guest && (S.guests || []).find(x => x.id === id);
-    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small' + (me && L.titleOn(S) ? ' class="tt-' + L.titleOn(S).t + '"' : '') + '>' + esc(guest ? 'Another player’s hero' : me && L.titleOn(S) ? L.titleOn(S).name : m.title) + '</small>' + (me ? '<button class="linkbtn pttl" data-ptitles>' + (L.titleOn(S) ? 'Change title' : 'Titles') + '</button>' : '') + '<div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div></div></div>';
+    const head = '<div class="profhead"><div class="profspr c-' + m.cls + '"></div><div class="phid"><h2>' + esc(m.name) + '</h2><small' + (me && L.titleOn(S) ? ' class="tt-' + L.titleOn(S).t + '"' : '') + '>' + esc(guest ? 'Another player’s hero' : me && L.titleOn(S) ? L.titleOn(S).name : m.title) + '</small>' + (me ? '<button class="linkbtn pttl" data-ptitles>' + (L.titleOn(S) ? 'Change title' : 'Titles') + '</button>' : '') + '<div class="tags">' + classTag(m.cls) + (sd ? '<span class="sidetag" style="--side:' + sd.color + '">' + sd.name + '</span>' : '') + (me ? tierTags(L.npTier(S), HCS) : '') + (guest ? '<span class="you guest">Player</span>' : '') + '</div>' + (me && !DC ? '<button class="btn small ghost pshare" data-pshare>' + icon('share') + 'Share my hero</button>' : '') + '</div></div>';
     const seg = tabs ? '<div class="seg ptabs" role="tablist"><button data-ptab="me" class="' + (profTab === 'me' ? 'on' : '') + '" role="tab">My hero</button><button data-ptab="perks" class="' + (profTab === 'perks' ? 'on' : '') + '" role="tab">Perks</button>' + (pubOk ? '<button data-ptab="pub" class="' + (profTab === 'pub' ? 'on' : '') + '" role="tab">Public profile</button>' : '') + '</div>' : '';
     // v165 (Kyvia, Discord 5 Dec 2026): Legendary companions showed "Power 70%" though they grow far stronger per level
     // than story companions; the tile now says Legendary, like the stats list below.
@@ -4040,6 +4058,7 @@
       md.querySelector('.prof').addEventListener('click', e => {
         const t = e.target;
         if (t.closest('[data-ptitles]')) { openTitles(); return; }
+        if (t.closest('[data-pshare]')) { shareHero(); return; }
         const pt = t.closest('[data-ptab]'); if (pt) { profTab = pt.dataset.ptab; paint(); return; }
         const pv = t.closest('[data-pv]');
         if (pv && prof) {
@@ -4062,6 +4081,48 @@
       });
 
       if (me && CL && signedIn() && !prof) Promise.all([loadProfile(), loadWar()]).then(() => { if ($('modalbody') === md && md.querySelector('#p-body') === body && profTab === 'pub') paint(); });
+    });
+  }
+
+  // ---------- share my hero (John, 1 Jan 2027): a picture to post anywhere, drawn by herocard.js ----------
+  // The link carries ?ref=herocard, so Admin > "Where players came from" counts the heroes it brings. Sharing earns nothing
+  // in the game, on purpose: most sites ban rewards for posting. Not offered inside Discord's frame, which blocks downloads.
+  const SHARE_URL = 'https://lanternhold.born2gamellc.com/?ref=herocard';
+  function heroCard() {
+    const o = myPublic(), ps = o.ps, c = L.CLASSES[o.cls], g = S.gear.you || {}, r = ps.r, n = v => fmt(+v || 0), t = L.titleOn(S), sp = ps.pt && petSpr(ps.pt[0]);
+    const best = ps.g ? L.openPos(S, 'you').filter(p => !(p === 'legs' && L.robeOn(S, 'you'))).map(p => g[p] && L.itemOf(S, g[p])).filter(Boolean).sort((a, b) => L.gearPct(b) - L.gearPct(a)).slice(0, 3) : [];
+    const stats = [['Power level', n(o.level)]]; if (o.floor) stats.push(['Deepest floor', n(o.floor)]); if (ps.s) stats.push(['Damage', n(ps.s.d) + '/s']);
+    return { name: o.name, title: t ? t.name : ttName(o.pf.t), cls: o.cls, hue: lookHue(L.memberById('you')), clsName: c.name, clsColor: c.color,
+      tags: (HCS ? ['Hardcore'] : []).concat(o.np ? ['Riftfall ' + o.np] : []), pet: sp ? { art: sp[0], hue: sp[1], size: PET_SIZE[ps.pt[2]] } : null,
+      banner: o.wd && BANNERS[o.wd.b] ? bannerSVG(o.wd.b) : '', stats, head: best.length ? 'Best gear' : 'Records',
+      rows: best.length ? best.map(it => ({ img: itemIco(it), name: L.gearName(it), note: it.up ? '+' + it.up : '', rar: it.rar }))
+        : r ? [['Monsters beaten', r.k], ['Guardians beaten', r.b], ['Feats', r.f]].map(([k, v]) => ({ name: k, note: n(v) })) : [] };
+  }
+  function shareHero() {
+    const name = S.hero.name, say = 'Meet ' + name + ', my ' + L.CLASSES[S.hero.cls].name + ' in Lanternhold, a free idle dungeon crawler. ' + SHARE_URL;
+    const file = (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero') + '-lanternhold.png';
+    modal('<h2>Share my hero</h2><div class="hcardbox"><span class="note" role="status">Drawing your hero…</span></div><div class="hcardacts"></div>' +
+      '<p class="note">' + (signedIn() ? 'Leaves out whatever your public profile hides.' : 'Your picture stays on this device until you post it.') + '</p><div class="row"><button class="btn ghost" id="hs-back">Back</button></div>', async md => {
+      md.classList.add('hcardsheet'); md.querySelector('#hs-back').onclick = () => profileModal('you');
+      const box = md.querySelector('.hcardbox'), acts = md.querySelector('.hcardacts'); let blob = null;
+      try {
+        if (CL && signedIn() && !prof && !(await loadProfile())) throw new Error('profile'); // never guess what the player hides
+        const cv = await window.LHCard.draw(heroCard()); blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); cv.width = cv.height = 0;
+      } catch (e) { blob = null; }
+      if (!box.isConnected) return;
+      if (!blob) { box.innerHTML = '<span class="note">The picture could not be drawn.</span>'; acts.innerHTML = '<button class="btn" id="hs-again">Try again</button>'; acts.firstChild.onclick = shareHero; return; }
+      const url = URL.createObjectURL(blob), f = new File([blob], file, { type: 'image/png' });
+      box.innerHTML = '<img src="' + url + '" width="1200" height="630" alt="' + esc(name) + '’s hero card">';
+      const gone = setInterval(() => { if (box.isConnected && !$('modal').hidden) return; clearInterval(gone); URL.revokeObjectURL(url); }, 3000);
+      // Share opens the phone's own list of apps; a computer gets Copy picture there instead.
+      let can = false; try { can = matchMedia('(pointer:coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (e) {}
+      const copy = !can && !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+      acts.innerHTML = (can ? '<button class="btn" id="hs-share">' + icon('share') + 'Share</button>' : copy ? '<button class="btn" id="hs-copy">Copy picture</button>' : '') +
+        '<a class="btn' + (can || copy ? ' ghost' : '') + '" id="hs-save" href="' + url + '" download="' + file + '">Save picture</a><button class="btn ghost" id="hs-link">Copy link</button>';
+      const done = (b, t) => { const was = b.innerHTML; b.textContent = t; setTimeout(() => { if (b.isConnected) b.innerHTML = was; }, 1800); };
+      if (can) acts.querySelector('#hs-share').onclick = () => navigator.share({ files: [f], text: say }).catch(e => { if (e && e.name !== 'AbortError') toast('lock', 'Could not open sharing', 'Save the picture and post it from your photos.', 'warn'); });
+      if (copy) acts.querySelector('#hs-copy').onclick = e => { const b = e.currentTarget; navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => done(b, 'Copied')).catch(() => toast('lock', 'Could not copy', 'Use Save picture instead.', 'warn')); };
+      acts.querySelector('#hs-link').onclick = e => { const b = e.currentTarget; Promise.resolve().then(() => navigator.clipboard.writeText(SHARE_URL)).then(() => done(b, 'Copied')).catch(() => toast('lock', 'Could not copy', 'The link is ' + SHARE_URL, 'warn')); };
     });
   }
 
@@ -4151,7 +4212,7 @@
 
 
   // ---------- mass scrap ----------
-  const scrapOpts = { common: true, fine: true, rare: false, epic: false, set: false, keepBest: true, keepUp: true };
+  const scrapOpts = { common: true, fine: true, rare: false, epic: false, set: false, keepBest: true, keepUp: true, hs: false };
   // scrap ticks are a per-device choice, kept across reloads and the Normal/Hardcore swap
   try { const o = JSON.parse(localStorage.getItem('lh_scrap') || 'null'); if (o) for (const k in o) if (typeof o[k] === 'boolean' && /^[a-zA-Z]{1,12}$/.test(k)) scrapOpts[k] = o[k]; } catch (e) {}
   const keepScrap = () => { try { localStorage.setItem('lh_scrap', JSON.stringify(scrapOpts)); } catch (e) {} };
@@ -4163,8 +4224,9 @@
       for (const it of S.bag) { const k = it.cls + it.slot; if (!top[k] || L.gearPct(it) > L.gearPct(top[k])) top[k] = it; }
       Object.values(top).forEach(it => best.add(it.uid));
     }
-    return S.bag.filter(it => o[it.rar] && !it.lk && !it.hs && !L.wearer(S, it.uid) && !best.has(it.uid) && !(o.keepUp && it.up > 0));
+    return S.bag.filter(it => o[it.rar] && !it.lk && L.hsBulk(S, it, o.hs) && !L.wearer(S, it.uid) && !best.has(it.uid) && !(o.keepUp && it.up > 0));
   }
+  const hsSpares = () => S.bag.filter(it => it.hs && !it.lk && !L.wearer(S, it.uid) && L.hsBulk(S, it, true)).length;
   const scrapList = () => bulkList(scrapOpts);
   const shopScrap = () => scrapList().filter(it => sfPass(it, true));
   const shopMass = () => L.massMergePlan(S, mmCap).filter(p => sfPass(p.a));
@@ -4178,6 +4240,7 @@
         '<div class="scrapgrid">' + L.RARITY.filter(r => !pt || L.FORGE_PARTS[r.id]).map(r => chk(r.id, '<span class="r-' + r.id + '" style="--ic:var(--rc)">' + r.name + '</span>', S.bag.filter(x => x.rar === r.id && !L.wearer(S, x.uid)).length + ' unworn')).join('') + '</div>' +
         chk('keepBest', 'Keep the best of each kind', 'Saves your strongest spare piece for every class and slot.') +
         chk('keepUp', 'Keep upgraded pieces', 'Anything you have spent gold upgrading stays.') +
+        chk('hs', 'Include gear with a hero stat', hsSpares() + ' spare in your pack. Any saved in a loadout stay.') +
         '<p class="scrapsum">' + (pt ? (room <= 0 ? 'Your satchel is full. Forge something, or wear a bigger one.' : list.length ? 'Breaks down <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for up to <b>' + partNum(Math.min(psum, room)) + ' parts</b>. You have room for ' + partNum(Math.floor(room)) + '. Gear found before the Forge opened gives very little.' : 'Nothing here gives parts. Tick more rarities above.') : list.length ? 'Scraps <b>' + list.length + '</b> ' + (list.length === 1 ? 'piece' : 'pieces') + ' for <b>' + fmt(gold) + ' gold</b> and <b>' + fmt(list.reduce((a, it) => a + L.dustValue(it), 0)) + ' Dust</b>.' : 'Nothing matches. Tick more rarities above.') + '</p>' +
         '<div class="row"><button class="btn danger" id="s-go"' + (list.length && !(pt && room <= 0) ? '' : ' disabled') + '>' + (pt ? 'Break down ' : 'Scrap ') + list.length + '</button><button class="btn ghost" id="s-x">Cancel</button></div>', md => {
           md.querySelectorAll('[data-opt]').forEach(c => c.onchange = () => { scrapOpts[c.dataset.opt] = c.checked; keepScrap(); draw(); });
@@ -4245,6 +4308,7 @@
         '<label class="asmaster"><span class="sw' + (a.on ? ' on' : '') + '"><i></i></span><input type="checkbox" id="as-on"' + (a.on ? ' checked' : '') + '><b>Auto-scrap is ' + (a.on ? 'on' : 'off') + '</b></label>' +
         '<div class="asgrid' + (a.on ? '' : ' off') + '">' + rows + '</div>' +
         '<label class="chk"><input type="checkbox" id="as-up"' + (a.up ? ' checked' : '') + '><span><b>Scrap upgrades too</b><small>Off by default, so a drop that beats what a companion wears is always kept.</small></span></label>' +
+        '<label class="chk"><input type="checkbox" id="as-hs"' + (a.hs ? ' checked' : '') + '><span><b>Include gear with a hero stat</b><small>Rings and trinkets like +4 Luck are kept unless you tick this.</small></span></label>' +
         '<label class="chk"><input type="checkbox" id="as-pt"' + (a.pt ? ' checked' : '') + '><span><b>Break down for forge parts</b><small>Common to Epic drops become parts instead of gold and Dust until your satchel is full.</small></span></label>' +
         (() => { const l = a.on ? L.autoScrapPack(S) : [], g = l.reduce((t, it) => t + L.salvageValue(it), 0), d = l.reduce((t, it) => t + L.dustValue(it), 0);
           return '<div class="aspack' + (l.length ? ' on' : '') + '"><div><b>' + (l.length ? l.length + (l.length === 1 ? ' piece' : ' pieces') + ' already in your pack match' + (l.length === 1 ? 'es' : '') : 'Nothing in your pack matches') + '</b><small>' + (l.length ? 'Auto-scrap only catches new drops. Scrap these now for ' + fmt(g) + ' gold and ' + fmt(d) + ' Dust.' : a.on ? 'Your pack is already clear of these rarities.' : 'Turn auto-scrap on to clear matching pieces you already carry.') + '</small></div>' +
@@ -4258,6 +4322,7 @@
           };
           md.querySelector('#as-on').onchange = e => { a.on = e.target.checked; save(); paintPackCap(); draw(); };
           md.querySelector('#as-pt').onchange = e => { a.pt = e.target.checked; save(); };
+          md.querySelector('#as-hs').onchange = e => { a.hs = e.target.checked; save(); draw(); };
           md.querySelector('#as-up').onchange = e => { a.up = e.target.checked; save(); };
           md.querySelectorAll('[data-r]').forEach(c => c.onchange = () => {
             a.r = L.RARITY.map(r => r.id).filter(id => id === c.dataset.r ? c.checked : a.r.includes(id));
@@ -5167,7 +5232,7 @@
     show();
   }
   function checkStory() {
-    if (sceneOpen || recruitOpen || !$('modal').hidden || !S.hero) return;
+    if (sceneOpen || recruitOpen || awayPage || !$('modal').hidden || !S.hero) return;
     if (S.pendingJoin) { openRecruit(); return; }
     // v138: a brand-new hero gets to tap the first monster before the opening story cards (5 taps or 25 s).
     if (!Object.keys((S.story && S.story.seen) || {}).length && (S.stats.clicks || 0) < 5 && (S.stats.playTime || 0) < 25) return;
@@ -5716,7 +5781,7 @@
     mail: () => { switchTab('market'); const b = document.querySelector('#mktseg [data-mv="mail"]'); if (b) b.click(); },
     rekindle: () => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle [data-v="rekindle"]'); if (b) b.click(); },
     tree: () => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle [data-v="tree"]'); if (b) b.click(); },
-    boss: () => openBoss(), chat: () => openChat(true), layout: () => openLayout(), hero: () => profileModal('you'),
+    boss: () => openBoss(), delve: () => DVU && DVU.open(), chat: () => openChat(true), layout: () => openLayout(), hero: () => profileModal('you'),
     journal: () => { switchTab('codex'); const b = document.querySelector('#codexseg [data-cx="journal"]'); if (b) b.click(); },
     board: () => { switchTab('codex'); const b = document.querySelector('#codexseg [data-cx="board"]'); if (b) b.click(); },
   };
@@ -5732,6 +5797,7 @@
     rekindle: { n: 'Rekindle', i: 'lantern', d: 'Embers you would gain by rekindling now.', v: () => { const ok = L.canUse(S, 'rekindle'), e = L.embersFor(S); return '<b class="dbig">+' + fmt(e) + ' <small>Embers</small></b><p>' + (ok ? (e > 0 ? 'Ready when you are' : 'Go deeper to earn Embers') : 'Opens at hero level ' + L.unlockOf('rekindle').lv) + '</p>' + (S.np ? '<p class="dsub">Riftfall ' + S.np + '</p>' : ''); }, a: () => dF('rekindle', 'Rekindle') },
     places: { n: 'Around the Hold', i: 'lamp', d: 'Quick trips to the shops, the Hold, Hold works, the damage test and camp.', w: 1, v: () => '', a: () => dC('ench', 'Enchanter') + dC('arm', 'Armorer') + dC('store', 'Store') + dC('hold', 'The Hold') + dC('works', 'Hold works') + dC('train', 'Damage test') + dC('go', 'Return to camp') },
     camp: { n: 'Camp', i: 'flame', d: 'Companions resting by the fire and their jobs.', v: () => { const n = (S.unlocked || []).filter(id => id !== 'you' && !S.party.includes(id)).length; return '<b class="dbig">' + n + ' <small>at camp</small></b><p>Companions out of the party work camp jobs</p>'; }, a: () => dLock('camp') || dT('camp', 'Camp') },
+    delve: { n: 'Daily Delve', i: 'lantern', d: 'Today\u2019s run, your score and your place.', v: () => '<p>' + (delveOn() ? esc(DVU.brief().s) : '') + '</p>', a: () => dLock('delve') || dF('delve', 'Daily Delve') },
     boss: { n: 'World boss', i: 'skull', d: 'The weekend world boss and the Golden Loot Goblin.', v: () => { const b = $('wbbar'), g = $('gobbar'); const t = [b, g].filter(x => x && !x.hidden).map(x => esc(x.textContent.trim())).join(' · '); return t ? '<p>' + t + '</p>' : '<p class="dsub">No world boss right now. It comes on weekends.</p>'; }, a: () => dLock('boss') || dF('boss', 'World boss') },
     ring: { n: 'Ember Ring', i: 'duel', d: 'Team battles, duels, NPC teams and the Gauntlet.', v: () => '<p>Outfit a team and fight</p>', a: () => dLock('ring') || dT('ring', 'Go to the Ring') },
     market: { n: 'Market and mail', i: 'coin', d: 'Player market and your mailbox.', v: () => { const m = dTxt('mailn'); return '<p>' + (m ? '<span class="dgood">' + esc(m) + ' in your mailbox</span>' : 'Mailbox is empty') + '</p>'; }, a: () => dLock('buy') || dT('market', 'Market') + dF('mail', 'Mailbox') },
@@ -5796,6 +5862,7 @@
       LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) || (k === 'stage' && LOOK.stage && LOOK.noStage) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
+      alHtml() +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
       '<label class="setrow setnotif"><span>Auto-claim (Lanternholder)<small>Finished bounties and daily quests claim themselves while Lanternholder is on</small></span><input type="checkbox" id="s-aclaim"' + (S.settings.autoClaim === false ? '' : ' checked') + '></label>' +
       (CL ? '<label class="setrow setnotif"><span>Lanternholder tips<small>A short note when a limit Lanternholder lifts gets in your way, at most once a day</small></span><input type="checkbox" id="s-nudge"' + (S.nudgeOff ? '' : ' checked') + '></label>' : '') +
@@ -5811,7 +5878,7 @@
       '<p class="credits">Lanternhold &middot; A Grand War game by Born 2 Game, LLC. &copy; 2026 Born 2 Game, LLC. Made with care, no ads, no tracking.</p>' +
       '<p class="setver">' + esc(($('ver') && $('ver').textContent) || '') + '</p>' +
       '<div class="row" data-nofold><button class="btn" id="s-close">Done</button></div>', m => {
-        foldHeads(m, 'h3.sethead', 's:');
+        foldHeads(m, 'h3.sethead', 's:'); alBind(m);
         m.querySelector('#s-sound').onchange = e => { S.settings.sound = e.target.checked; };
         m.querySelectorAll('[data-look]').forEach(i => i.onchange = () => { const k = i.dataset.look; LOOK[k] = i.checked; LOOK.retry(); later.length = 0; foeAnim.dying.length = 0; try { localStorage.setItem('lh_look_' + k, i.checked ? 'on' : 'off'); } catch (x) {} });
         const dk = m.querySelector('#s-dark'); if (dk) dk.onchange = e => { document.documentElement.classList.toggle('dark', e.target.checked); try { localStorage.setItem('lh_dark', e.target.checked ? 'on' : 'off'); } catch (x) {} };
@@ -5896,6 +5963,7 @@
   const passLink = '<button class="linkbtn" data-openpass>Lanternholder</button>';
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-openpass]'); if (b) { e.preventDefault(); shopTrack('nudge', b.dataset.openpass || 'link'); openPass(); } });
   // ---------- offline ----------
+  var awayCap = null, awayPage = null; // see awayShow
   // v140 (John 27 Nov): time away is measured with the server's clock for signed-in players, so moving the device
   // clock forward no longer pays an offline window. Away time waits in S.awayQ until the next cloud save; the reply's
   // server time (`updated`) minus the last one, less the time the game actually ran in between (playTime), is the most
@@ -5917,16 +5985,70 @@
     if (away >= 60) actPush([Date.now(), 'away', Math.round(away), Math.round(g)]);
     const wagesBefore = S.wagesPaid || 0, wev = [];
     L.payWages(S, sec, Date.now(), wev, true);
-    const drilled = L.uniqDrill(S, sec);
-    if (drilled) setTimeout(() => toast('shield', 'Marshal Greaves drilled the camp', drilled + ' power level' + (drilled === 1 ? '' : 's') + ' for idle companions while you were away.', 'feat'), 1200);
-    const wpaid = (S.wagesPaid || 0) - wagesBefore;
-    if (wev.length) setTimeout(() => { toastKind = 'hires'; for (const e of wev) e.type === 'npcout' ? toast('user', esc(e.name || 'A hire') + ' is sitting out unpaid', 'While you were away your gold ran out. They come back on their own once you can pay again.', 'warn') : e.type === 'npcback' ? toast('user', esc(e.name || 'A hire') + ' is back', 'Wages are paid again.', 'feat') : toast('user', esc(e.name || 'A hire') + (e.why === 'short' ? '’s contract ended' : ' walked off unpaid'), 'While you were away. Their gear is back in your bag.' + (e.why === 'short' ? '' : ' They wait on the Guild Hall bench for 3 days.'), 'warn'); toastKind = null; updateSeats(true); paintBoard(); }, 1500);
-    // The away clock ran out: say what Lanternholder's +4 hours would have brought home (only if it would have helped).
-    const more = away > win && !L.passOn(S) ? Math.min(L.PASS_OFFLINE, L.OFFLINE_MAX - win, away - win) : 0;
-    const passMore = fromLoad && more >= 600 && g > 0 && nudgeOk('away') ? '<p class="passnudge">' + icon('star') + '<span>' + passLink.replace('data-openpass', 'data-openpass="away"') + ' keeps your party going ' + fmtTime(more) + ' longer: about <b>' + fmt(L.offlineEarnPerSec(S) * more) + ' gold</b> more this time.</span></p>' : '';
-    if (fromLoad && sec >= 60 && g > 0) {
-      modal('<div class="center"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><h2>Welcome back</h2><p>Your party kept delving for ' + fmtTime(sec) + ' while you were away and brought home</p><div class="big">' + fmt(g) + ' gold</div><p class="muted">Away from the game your party earns a quarter of its usual gold.' + (wpaid >= 1 ? ' Your hires were paid ' + fmt(wpaid) + ' gold in wages.' : '') + (away > win ? ' They stopped after ' + fmtTime(win) + ' and waited for you at the stair.' + (win < L.OFFLINE_MAX ? ' Night Watch in the Skills tab keeps them going longer, up to 3 days.' : '') : '') + '</p>' + passMore + '<div class="row" style="justify-content:center"><button class="btn" id="m-ok">Collect</button></div></div>', m => { m.querySelector('#m-ok').onclick = () => { sfx.coin(); closeModal(); }; });
+    const drilled = L.uniqDrill(S, sec), wpaid = (S.wagesPaid || 0) - wagesBefore;
+    const drillNews = () => { if (drilled) toast('shield', 'Marshal Greaves drilled the camp', drilled + ' power level' + (drilled === 1 ? '' : 's') + ' for idle companions while you were away.', 'feat'); };
+    const wageNews = () => { if (!wev.length) return; toastKind = 'hires'; for (const e of wev) e.type === 'npcout' ? toast('user', esc(e.name || 'A hire') + ' is sitting out unpaid', 'While you were away your gold ran out. They come back on their own once you can pay again.', 'warn') : e.type === 'npcback' ? toast('user', esc(e.name || 'A hire') + ' is back', 'Wages are paid again.', 'feat') : toast('user', esc(e.name || 'A hire') + (e.why === 'short' ? '’s contract ended' : ' walked off unpaid'), 'While you were away. Their gear is back in your bag.' + (e.why === 'short' ? '' : ' They wait on the Guild Hall bench for 3 days.'), 'warn'); toastKind = null; updateSeats(true); paintBoard(); };
+    const cap = awayCap; awayCap = null;
+    if (cap && sec >= AWAY_LOAD && (g > 0 || cap.ev.length || cap.fish)) { awayPage = { cap, sec, away, win, g, wpaid, news: () => { wageNews(); drillNews(); } }; awayShow(); return; }
+    if (cap) awayRelease(cap);
+    if (drilled) setTimeout(drillNews, 1200);
+    if (wev.length) setTimeout(wageNews, 1500);
+    if (fromLoad && sec >= 60 && g > 0) toast('lantern', 'Welcome back', '+' + fmt(g) + ' gold from ' + fmtTime(sec) + ' away.', '');
+  }
+  // The welcome back page (John, 1 Jan 2027): what the time away brought, what is ready and the best next step, on one
+  // page in place of a gold window and a row of pop-ups. It opens after AWAY_LOAD seconds away when the game loads, or
+  // AWAY_WAKE when a sleeping phone or computer wakes with the game still open. awayCap holds the raid and fishing news
+  // of the first tick back until the time away is settled (signed in, that takes one cloud save); if that is slow, the
+  // news goes out as normal pop-ups. Everything was paid already when the page opens, so closing it loses nothing.
+  const AWAY_LOAD = 300, AWAY_WAKE = 1800, AWAY_HOLD = 8000, AWAY_ROWS = 3;
+  function awayStart(sec, min) {
+    if (!S.hero || !(sec >= min) || awayPage) return;
+    const c = awayCap = { ev: [], hold: true, f0: S.stats.fish || 0, fish: null };
+    setTimeout(() => awayRelease(c), AWAY_HOLD);
+  }
+  function awayRelease(c) { if (!c.hold) return; c.hold = false; events.push(...c.ev.splice(0)); }
+  const awayEv = e => e.type === 'raid' || e.type === 'mended' || isFishEv(e);
+  // Most useful first: things that run out or are broken, then rewards, then ways to get stronger.
+  const AWAY_ORDER = ['siege', 'goblin', 'raid', 'exp', 'cupwon', 'eggs', 'quests', 'delve', 'stats', 'gear', 'held', 'kindling', 'forge', 'boss', 'forder', 'fish', 'mail', 'fest', 'cup', 'xmas'];
+  function awayRows() {
+    let all = []; try { all = todoRows(true); } catch (e) {}
+    const at = x => AWAY_ORDER.indexOf(x.k), rows = all.filter(x => at(x) >= 0 && !x.m && (x.n || x.k === 'gear' || (x.k === 'siege' && sgState().live && !sgState().fresh && !sg.none))).sort((a, b) => at(a) - at(b));
+    if (!rows.length) { // nothing waits: say what to do anyway
+      const e = L.canUse(S, 'exp') && S.mode === 'multi' ? L.expState(S) : null, n = nextStep();
+      if (n) rows.push({ t: n.t, s: 'Your party gets stronger', b: 'Go', go: n.go });
+      else if (e && e.offers.length && e.runs.length < L.expRuns(S) && S.unlocked.some(id => id !== 'you' && !S.party.includes(id) && !L.jobOf(S, id) && L.expFree(S, id))) rows.push({ t: 'Send an expedition', s: 'Companions are idle at the Campfire', b: 'Send', go: () => { guildV = 'exp'; switchTab('guild'); } });
+      else if (all.length) rows.push(all[all.length - 1]); // the chapter goal
     }
+    return rows;
+  }
+  function awayShow() {
+    const A = awayPage; if (!A) return;
+    // wait for the first tick back (it brings the fish and raids) and for any window the player has open
+    if (A.cap.fish == null || sceneOpen || recruitOpen || !$('modal').hidden) { setTimeout(awayShow, 200); return; }
+    const full = A.cap.ev.some(e => e.type === 'fishfull') || fishFull(), heard = toastTo = []; try { A.news(); for (const e of A.cap.ev.splice(0)) isFishEv(e) ? fishEvents([e], false) : raidToast(e); } finally { toastTo = null; toastKind = null; }
+    A.cap.hold = false; awayPage = null;
+    for (const r of (S.exp && S.exp.runs) || []) if (r.end <= Date.now()) expTold.add(r.at);
+    const more = A.away > A.win && !L.passOn(S) ? Math.min(L.PASS_OFFLINE, L.OFFLINE_MAX - A.win, A.away - A.win) : 0;
+    const passMore = more >= 600 && A.g > 0 && nudgeOk('away') ? '<p class="passnudge">' + icon('star') + '<span>' + passLink.replace('data-openpass', 'data-openpass="away"') + ' keeps your party going ' + fmtTime(more) + ' longer: about <b>' + fmt(L.offlineEarnPerSec(S) * more) + ' gold</b> more this time.</span></p>' : '';
+    const rows = awayRows(), top = rows[0], rest = rows.slice(1, 1 + AWAY_ROWS), left = rows.length - 1 - rest.length;
+    // a broken building already has its own row, and a full basket is said beside the catch
+    const news = heard.filter(x => !(x.title === 'A warband broke through' && rows.some(q => q.k === 'raid')) && x.title !== 'Your fish basket is full');
+    const row = (x, i) => '<div class="notice" data-wb="' + i + '"><div><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></div><button class="btn small' + (i ? ' ghost' : '') + '">' + esc(x.b) + '</button></div>';
+    modal('<div class="maphead"><div><h2>Welcome back</h2><small>You were away for ' + fmtTime(A.away) + '.</small></div><button class="iconbtn" id="wb-x" aria-label="Close">&times;</button></div>' +
+      '<div class="wbgot"><svg class="lantern-hero" viewBox="0 0 32 32"><use href="#i-lantern"/></svg><div><div class="big">+' + fmt(A.g) + ' gold</div><ul>' +
+      (A.cap.fish ? '<li>' + icon('fish') + fmt(A.cap.fish) + ' fish caught' + (full ? ', basket full' : '') + '</li>' : '') + (A.wpaid >= 1 ? '<li>' + icon('coin') + fmt(A.wpaid) + ' gold paid in wages</li>' : '') + '</ul></div></div>' +
+      (A.away > A.win + 60 ? '<p class="note">Your party stopped after ' + fmtTime(A.win) + ' and waited at the stair.' + (A.win < L.OFFLINE_MAX ? ' Night Watch in the Skills tab keeps them going longer.' : '') + '</p>' : '') + passMore +
+      (top ? '<div class="ltitle">Best next step</div>' + row(top, 0) : '') +
+      (rest.length ? '<div class="ltitle">Also ready</div>' + rest.map((x, i) => row(x, i + 1)).join('') + (left > 0 ? '<button class="linkbtn wbmore" id="wb-all">' + left + ' more on the Notice Board</button>' : '') : '') +
+      (news.length ? '<div class="ltitle">While you were away</div><ul class="wbnews">' + news.slice(0, 5).map(x => '<li class="' + (x.cls === 'warn' ? 'warn' : '') + '">' + icon(x.ic) + '<div><b>' + esc(x.title) + '</b><small>' + esc(x.sub || '') + '</small></div></li>').join('') + '</ul>' + (news.length > 5 ? '<p class="note">' + (news.length - 5) + ' more in Notifications.</p>' : '') : '') +
+      '<div class="row wbend"><button class="btn" id="m-ok">Collect</button></div>', m => {
+        m.classList.add('wbpage');
+        const shut = () => { sfx.coin(); closeModal(); };
+        m.querySelector('#m-ok').onclick = m.querySelector('#wb-x').onclick = shut;
+        const all = m.querySelector('#wb-all'); if (all) all.onclick = () => { closeModal(); openTodo(); };
+        m.querySelectorAll('[data-wb]').forEach(b => b.onclick = () => { shut(); rows[+b.dataset.wb].go(); });
+      });
+    $('modalbody').scrollTop = 0;
   }
 
   // ---------- main loop ----------
@@ -5937,9 +6059,10 @@
     if (cloudWait) { lastLogic = now; return; } // v145: the account save may replace this copy, so nothing runs on it yet
     let dt = (now - lastLogic) / 1000; lastLogic = now;
     if (S.hero) {
-      if (dt > 5) { if (clockSafe()) { S.awayQ = (S.awayQ || 0) + dt; if (dt > 60) pushCloud(true); } else grantOffline(dt, false); }
+      if (dt > 5) { awayStart(dt, AWAY_WAKE); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + dt; if (dt > 60) pushCloud(true); } else grantOffline(dt, false); }
       else if (dt > 0) L.tick(S, dt, now, null, events);
     }
+    { const c = awayCap || (awayPage && awayPage.cap); if (c && c.fish == null && dt > 0 && dt <= 5) c.fish = (S.stats.fish || 0) - c.f0; } // the first tick back lands the away catch
     handleEvents();
     updateStage();
     checkStory();
@@ -6346,6 +6469,7 @@
         m.querySelector('#a-sync').onclick = () => pushCloud(false);
         m.querySelector('#a-out').onclick = async () => {
           await pushCloud(true);
+          if (AL.sub) await alOff(); // alerts belong to the hero who signed out
           try { await cognito('RevokeToken', { Token: sess.refresh }); } catch (e) {}
           sess = null; storeSess(); try { localStorage.removeItem('lh_wix'); localStorage.removeItem('lh_bal'); } catch (e) {} paintAccount(); closeModal(); toast('user', 'Signed out', 'Your progress stays on this device too.', '');
         };
@@ -6467,7 +6591,7 @@
     try { await dcPost('/discord/link', { token: t }, await idToken()); toast('user', 'Discord linked', 'From now on, opening Lanternhold in Discord signs you in to this hero.', 'feat'); }
     catch (e) { toast('lock', 'Discord not linked', e.code === 'taken' ? 'That Discord account already belongs to another hero.' : 'You are signed in, but linking did not work. It will try again next time.', 'warn'); }
   }
-  async function eraseCloud() { if (CL && signedIn()) { try { await api('DELETE'); } catch (e) {} } }
+  async function eraseCloud() { if (CL && signedIn()) { if (AL.key) await alOff(true); try { await api('DELETE'); } catch (e) {} } }
   if (CL) {
     $('btn-account').hidden = false; paintAccount();
     $('btn-account').addEventListener('click', openAccount);
@@ -6483,6 +6607,158 @@
     // v153: going to the background or closing sends with keepalive; pagehide covers browsers that close without hiding first
     document.addEventListener('visibilitychange', () => { if (document.hidden && signedIn()) { lastHide = Date.now(); pushCloud(true, false, true); } else if (!document.hidden) peekCloud(); });
     window.addEventListener('pagehide', () => { if (signedIn() && Date.now() - lastHide > 2000) pushCloud(true, false, true); });
+  }
+
+  // ---------- phone app and alerts (John, 1 Jan 2027: "I like 1 to 5", idea 4) ----------
+  // Install: manifest.webmanifest and the icons in app/. Nothing else is needed, and no service worker is involved.
+  // Alerts: off until the player turns them on. sw.js only shows alerts (no fetch handler and no cache, so it can never serve
+  // an old build). The game knows when its own timers end and hands the server that list (POST /push, infra/lambda/push.js);
+  // the server pushes each one when it is due. S.settings.al = { on, exp: 0, egg: 0, away: 0, ev: 0 (0 = that kind is off), night: 0 (0 = also at night) }.
+  // `on` travels with the save, so a computer keeps the list right for the phone that has alerts on.
+  const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), DROID = /Android/.test(UA);
+  const FRAMED = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+  const inApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let bip = null; // the browser's own "install" prompt, when it offers one (Chrome, Edge, Samsung)
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; });
+  window.addEventListener('appinstalled', () => { bip = null; actPush([Date.now(), 'app', 'Added the game to the home screen']); });
+  const canInstall = () => !DC && !FRAMED && !inApp() && !!(bip || IOS || DROID);
+  if (inApp()) try { if (!localStorage.getItem('lh_app')) { localStorage.setItem('lh_app', '1'); actPush([Date.now(), 'app', 'Opened from the home screen icon']); } } catch (e) {}
+  function openInstall() {
+    const step = l => '<ol class="steps">' + l.map(x => '<li>' + x + '</li>').join('') + '</ol>';
+    // An iPhone gives a home screen app its own empty storage, so a guest's hero would seem to be gone.
+    const guest = IOS && CL && !signedIn();
+    modal('<h2>Add to ' + (IOS || DROID ? 'your home screen' : 'this computer') + '</h2><p>Lanternhold gets its own icon and opens without the browser bars. It is the same game and updates itself the same way.</p>' +
+      (guest ? '<p class="warn">Sign in first. On iPhone and iPad the home screen app starts empty, and your account is what brings your hero along.</p>' : '') +
+      (bip ? '' : IOS ? step(['Tap <b>Share</b> in your browser. In newer Safari it is behind the <b>…</b> button.', 'Choose <b>Add to Home Screen</b>, and leave <b>Open as Web App</b> on if you see it.', 'Tap <b>Add</b>, open Lanternhold from the new icon and sign in once more.'])
+        : step(['Open your browser’s menu, usually <b>⋮</b> at the top right.', 'Choose <b>Add to Home screen</b> or <b>Install app</b>.', 'Open Lanternhold from the new icon.'])) +
+      '<div class="row">' + (bip ? '<button class="btn" id="ins-go">Add Lanternhold</button>' : '') + (guest ? '<button class="btn" id="ins-in">Sign in</button>' : '') + '<button class="btn ghost" id="ins-x">' + (bip || guest ? 'Not now' : 'Done') + '</button></div>', m => {
+        m.querySelector('#ins-x').onclick = closeModal;
+        const si = m.querySelector('#ins-in'); if (si) si.onclick = () => { closeModal(); openAccount(); };
+        const go = m.querySelector('#ins-go'); if (go) go.onclick = async () => { const p = bip; bip = null; closeModal(); try { await p.prompt(); } catch (e) {} };
+      });
+  }
+  const AL_KINDS = [['exp', 'Expeditions', 'A team is back at the Guild Hall'], ['egg', 'Eggs', 'An egg in a nest is ready to hatch'], ['away', 'Time away', 'Your party has earned all it can without you'], ['ev', 'Events', 'The world boss, the Siege, Marlow’s Cup and festivals begin']];
+  const AL_MAX = 12, AL_NIGHT = 22, AL_MORN = 8, AL_AHEAD = 7.5 * 864e5;
+  const AL = { key: '', sub: null, last: null, lastAway: 0, busy: false };
+  const alSet = () => (S.settings && S.settings.al) || {};
+  const alHas = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const alHere = () => !!(alSet().on && AL.sub); // on for this save, and this device gets them
+  const alOffer = () => !!(AL.key && !DC && !FRAMED && signedIn() && !alHere() && (alHas() ? Notification.permission !== 'denied' : IOS && !inApp()));
+  // Night: an alert due between 10 PM and 8 AM, this device's time, waits for 8 AM.
+  function alDay(t) { if (alSet().night === 0) return t; const d = new Date(t), h = d.getHours(); if (h >= AL_MORN && h < AL_NIGHT) return t; if (h >= AL_NIGHT) d.setDate(d.getDate() + 1); d.setHours(AL_MORN, 0, 0, 0); return d.getTime(); }
+  // Everything coming up, as [kind, when, count]. Ends of the same kind within 15 minutes become one alert at the later time.
+  function alPlan(now) {
+    const c = alSet(), l = [], add = (k, t) => { if (t > now) l.push([k, alDay(t), 1]); }; if (!c.on || !S.hero) return l;
+    if (c.exp !== 0) ((S.exp && S.exp.runs) || []).forEach(r => add('exp', r.end));
+    if (c.egg !== 0) ((S.pets && S.pets.nest) || []).forEach(e => add('egg', e.done));
+    if (c.away !== 0) add('away', now + L.offlineWindow(S) * 1000);
+    if (c.ev !== 0) {
+      const g = L.canUse(S, 'siege') ? L.sgWin(now) : 0, sg = g && (g.start > now ? g.start : g.next); add('siege', sg);
+      if (L.canUse(S, 'boss')) { const w = L.wbWindow(now), t = w.start > now ? w.start : w.start + 7 * 864e5; if (t !== sg) add('boss', t); } // a Siege weekend has a world boss too: one alert is enough
+      if (L.fishOpen(S)) { const q = L.cupAt(now); add('cup', q.start); }
+      const f = L.FESTIVALS.find(x => x.from > now); if (f) add('fest', f.from);
+    }
+    l.sort((a, b) => a[1] - b[1]); const out = [];
+    for (const x of l) { const p = out.find(y => y[0] === x[0] && x[1] - y[1] <= 15 * 60e3); if (p) { p[1] = x[1]; p[2]++; } else if (x[1] - now < AL_AHEAD) out.push(x); }
+    return out.sort((a, b) => a[1] - b[1]).slice(0, AL_MAX);
+  }
+  // Times go out as "ms from now", so a phone whose clock is off still gets its alerts on time.
+  const alOut = (l, now) => l.map(x => [x[0], x[1] - now, x[2]]);
+  async function alSend(leave) {
+    if (!AL.key || !alSet().on || !signedIn() || dormant || !cloudReady || AL.busy) return;
+    const now = Date.now(), l = alPlan(now), sig = x => x[0] + Math.round(x[1] / 6e4) + 'x' + x[2], away = (l.find(x => x[0] === 'away') || [0, 0])[1], was = AL.last;
+    const mine = l.filter(x => x[0] !== 'away').map(sig), gone = (was || []).filter(x => !mine.includes(sig(x)));
+    const same = was && !gone.length && mine.length === was.length;
+    // In the background an alert that just came due is the server's to send: don't take it off the list before it goes out.
+    const due = was && document.hidden && gone.length && gone.every(x => x[1] <= now) && mine.every(k => was.some(x => sig(x) === k));
+    if ((same || due) && Math.abs(away - AL.lastAway) < (leave ? 5 : 30) * 60e3) return;
+    AL.busy = true;
+    try { const r = await api('POST', { act: 'plan', at: alOut(l, now) }, '/push', leave); AL.last = l.filter(x => x[0] !== 'away'); AL.lastAway = away; if (r && r.devs === 0) { S.settings.al = Object.assign({}, alSet(), { on: 0 }); save(); } } catch (e) {}
+    AL.busy = false;
+  }
+  const unB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  async function alJoin() {
+    const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }); await navigator.serviceWorker.ready;
+    let s = await reg.pushManager.getSubscription(); const k = unB64(AL.key);
+    if (s && s.options && s.options.applicationServerKey && String(new Uint8Array(s.options.applicationServerKey)) !== String(k)) { await s.unsubscribe(); s = null; }
+    if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+    const now = Date.now(), l = alPlan(now), r = await api('POST', { act: 'on', sub: s.toJSON(), at: alOut(l, now) }, '/push'); if (!r) throw new Error('no server');
+    AL.sub = s; AL.last = l.filter(x => x[0] !== 'away'); AL.lastAway = (l.find(x => x[0] === 'away') || [0, 0])[1];
+    try { localStorage.setItem('lh_push', String(now)); } catch (e) {}
+  }
+  async function alOn() {
+    // The question has to come straight from the tap, before anything else is waited for (iPhone refuses it otherwise).
+    const p = await Notification.requestPermission(); if (p !== 'granted') return false;
+    const was = S.settings.al; S.settings.al = Object.assign({}, was, { on: 1 });
+    try { await alJoin(); save(); pushCloud(true); return true; } catch (e) { S.settings.al = was; throw e; }
+  }
+  async function alOff(all) {
+    const s = AL.sub; AL.sub = null; AL.last = null; try { localStorage.removeItem('lh_push'); } catch (e) {}
+    let r = null; try { if (signedIn() && (s || all)) r = await api('POST', all ? { act: 'clear' } : { act: 'off', ep: s.endpoint }, '/push'); } catch (e) {}
+    try { if (s) await s.unsubscribe(); } catch (e) {}
+    return r ? r.devs : 0;
+  }
+  // Settings > Phone app and alerts.
+  function alHtml() {
+    if (DC || FRAMED) return '';
+    const c = alSet(), on = alHere(), ins = canInstall() ? '<div class="row"><button class="btn ghost" id="al-ins">' + (IOS || DROID ? 'Add to home screen' : 'Install on this computer') + '</button></div>' : '';
+    let a = '';
+    if (!CL || !AL.key && signedIn()) a = '';
+    else if (!signedIn()) a = '<p class="setnote">Sign in to get alerts, such as when an expedition is back.</p>';
+    else if (!alHas()) a = IOS && !inApp() ? '<p class="setnote">On iPhone and iPad, alerts work in the home screen app. Add it first, then turn them on there.</p>' : '<p class="setnote">This browser can’t show alerts.</p>';
+    else if (Notification.permission === 'denied') a = '<p class="setnote">Your browser is blocking alerts from Lanternhold. Allow notifications for this site in its settings, then come back.</p>';
+    else a = '<label class="setrow setnotif"><span>Alerts on this device<small>A note from your phone or computer while the game is closed</small></span><input type="checkbox" id="al-on"' + (on ? ' checked' : '') + '></label>' +
+      (on ? AL_KINDS.map(([k, n, d]) => '<label class="setrow setnotif alsub"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-al="' + k + '"' + (c[k] === 0 ? '' : ' checked') + '></label>').join('') +
+        '<label class="setrow setnotif alsub"><span>Quiet at night<small>Anything from 10 PM to 8 AM waits for the morning</small></span><input type="checkbox" data-al="night"' + (c.night === 0 ? '' : ' checked') + '></label>' +
+        '<div class="row"><button class="btn ghost" id="al-test">Send a test alert</button></div>' : '');
+    return a || ins ? '<h3 class="sethead">' + (a ? 'Phone app and alerts' : 'Phone app') + '</h3><div id="al-box">' + a + ins + '</div>' : '';
+  }
+  function alBind(m) {
+    const box = m.querySelector('#al-box'); if (!box) return;
+    const redo = () => { const d = document.createElement('div'); d.innerHTML = alHtml(); const n = d.querySelector('#al-box'); if (n && box.isConnected) { box.replaceWith(n); alBind(m); } };
+    const ins = box.querySelector('#al-ins'); if (ins) ins.onclick = openInstall;
+    const o = box.querySelector('#al-on'); if (o) o.onchange = async () => {
+      o.disabled = true;
+      if (o.checked) { let ok = false; try { ok = await alOn(); } catch (e) { toast('lock', 'Could not turn on alerts', 'Try again in a moment.', 'warn'); } if (ok) toast('star', 'Alerts are on', 'Send a test to see one.', 'feat'); }
+      else { const left = await alOff(); if (!left) { S.settings.al = Object.assign({}, alSet(), { on: 0 }); save(); } }
+      redo();
+    };
+    box.querySelectorAll('[data-al]').forEach(i => i.onchange = () => { S.settings.al = Object.assign({}, alSet(), { [i.dataset.al]: i.checked ? 1 : 0 }); save(); AL.last = null; alSend(); });
+    const t = box.querySelector('#al-test'); if (t) t.onclick = async () => {
+      t.disabled = true; let ok = false; try { const r = AL.sub && await api('POST', { act: 'test', ep: AL.sub.endpoint }, '/push'); ok = !!(r && r.ok); } catch (e) {}
+      if (!ok) toast('lock', 'No test alert this time', 'Wait half a minute and try again, or turn alerts off and on.', 'warn'); setTimeout(() => { t.disabled = false; }, 20000);
+    };
+  }
+  // The Expedition Board asks once the first team is out: that is when an alert is worth having.
+  const alAsk = () => alOffer() ? '<button class="linkbtn alask" data-alask>Alert me when they are back</button>' : '';
+  async function alAskGo() {
+    if (!alHas()) { openInstall(); return; }
+    try { if (await alOn()) { toast('star', 'Alerts are on', 'Pick which ones in Settings, Phone app and alerts.', 'feat'); paintBoard(); } } catch (e) { toast('lock', 'Could not turn on alerts', 'Try again in a moment.', 'warn'); }
+  }
+  // Tapping an alert opens the right place, once the save is in and nothing else is on screen.
+  function alGo(k) {
+    const go = { exp: () => { switchTab('guild'); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 200); }, egg: () => openHatchery(), boss: () => openBoss(), siege: () => openSiege(), cup: () => openFishing('cup'), fest: () => switchTab('guild') }[k];
+    if (!go) return; let n = 0;
+    const t = setInterval(() => { if (++n > 120 || dormant) { clearInterval(t); return; } if (!S.hero || document.hidden || !$('modal').hidden || (CL && signedIn() && !cloudReady)) return; clearInterval(t); go(); }, 500);
+  }
+  if (CL && !DC && !FRAMED) {
+    try { const q = new URLSearchParams(location.search), k = q.get('go'); if (k != null) { q.delete('go'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); alGo(k); } } catch (e) {}
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.lhgo != null) alGo(e.data.lhgo); });
+    const clean = async () => { try { const g = await navigator.serviceWorker.getRegistration('/'); if (g && g.getNotifications) (await g.getNotifications()).forEach(n => n.close()); } catch (e) {} };
+    const start = async () => {
+      if (!signedIn() || AL.key || dormant) return;
+      let r = null; try { r = await api('GET', null, '/push'); } catch (e) {} if (!r || !r.key) return; AL.key = r.key;
+      if (!alHas() || Notification.permission !== 'granted') return;
+      try {
+        const at = +localStorage.getItem('lh_push') || 0; if (!at) return;
+        const g = await navigator.serviceWorker.getRegistration('/'); AL.sub = g ? await g.pushManager.getSubscription() : null;
+        // Once a day the device says it is still here (the server forgets one after 90 days); also after the browser changed its address.
+        if (alSet().on && (!AL.sub || Date.now() - at > 864e5)) await alJoin();
+      } catch (e) {}
+    };
+    setTimeout(start, 6000); setInterval(() => { if (!AL.key && signedIn() && !document.hidden) start(); }, 300000);
+    setInterval(alSend, 15000, false);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) alSend(true); else clean(); }); clean();
   }
 
   // ---------- support link ----------
@@ -6551,7 +6827,7 @@
   function seasonGift() {
     if (S.s1Gift || !prof || !prof.own || !S.hero) return;
     const got = ['t', 'f', 'e'].filter(k => prof.own.includes(k + '.first1')); if (!got.length) return;
-    if (!$('modal').hidden || sceneOpen || tutBusy()) { setTimeout(seasonGift, 5000); return; }
+    if (!$('modal').hidden || sceneOpen || tutBusy() || awayPage || (awayCap && awayCap.hold) || (S.notesShown || 0) < NOTES_V) { setTimeout(seasonGift, 5000); return; } // after the welcome back page and the patch notes
     S.s1Gift = Date.now(); save();
     const top = got.includes('t'), fr = got.includes('f');
     modal('<div class="center dawnwin s1win"><div class="dawnsun">' + emblem('first1') + '</div><small>Season 1 is over</small><h2>' + (top ? 'You won a Season 1 board' : fr ? 'You placed in Season 1' : 'You were there for Season 1') + '</h2><p>' +
@@ -7340,9 +7616,9 @@
     const h = L.heroLevel(S), pts = L.heroPoints(S), pri = L.STAT_CLASS[cls] || [], c = L.CLASSES[cls];
     const row = st => {
       const gp = L.gearPts(S, st.id), n = ((S.attr || {})[st.id] || 0) + gp, sc = L.statScore(S, st.id), fav = pri.includes(st.id), mult = fav ? L.STAT_AFFINITY : 1;
-      const fx = Object.keys(st.fx).map(k => pctTxt(st.fx[k] * Math.max(n, 0) * mult) + ' ' + STAT_LBL[k]).join(', ');
+      const fxl = Object.keys(st.fx).map(k => pctTxt(st.fx[k] * Math.max(n, 0) * mult) + ' ' + STAT_LBL[k]), fx = fxl.join(', ');
       return '<div class="cstat' + (fav ? ' fav' : '') + '"><div class="cscore"><b>' + (sc + gp) + '</b><small>' + statMod(sc + gp) + '</small></div>' +
-        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Favoured by your class, so it counts half again.' : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Favoured</span>' : '') + (gp ? ' <span class="cfav cgear">+' + gp + ' from gear</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
+        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Favoured by your class, so it counts half again.' : '') + (n ? '\nYour bonuses:\n' + fxl.join('\n') : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Favoured</span>' : '') + (gp ? ' <span class="cfav cgear">+' + gp + ' from gear</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
         '<div class="cbtns"><button class="btn small" data-stat="' + st.id + '"' + (pts > 0 && sc < L.STAT_MAX ? '' : ' disabled') + ' aria-label="Add a point to ' + st.name + '">+1</button>' +
         (pts >= 5 ? '<button class="btn small ghost" data-stat5="' + st.id + '"' + (sc + 5 <= L.STAT_MAX ? '' : ' disabled') + '>+5</button>' : '') + '</div></div>';
     };
@@ -7499,7 +7775,7 @@
   }
   // Where players came from: the first ?ref= tag (or referring site) each signed-in hero arrived with (server field rf).
   // "-" means the hero signed up before tracking, or came straight to the game. Needs the v120 admin Lambda.
-  const REF_NAME = { '-': 'Direct or before tracking', reddit: 'Reddit', itch: 'itch.io', newgrounds: 'Newgrounds', gamejolt: 'Game Jolt', crazygames: 'CrazyGames', facebook: 'Facebook', instagram: 'Instagram', discord: 'Discord', google: 'Google', website: 'Store website', war: 'Grand War site', store: 'In-store QR sign', email: 'Customer email', linktree: 'Linktree', story: 'Instagram/Facebook Story', x: 'X (Twitter)', tiktok: 'TikTok', youtube: 'YouTube' };
+  const REF_NAME = { '-': 'Direct or before tracking', reddit: 'Reddit', itch: 'itch.io', newgrounds: 'Newgrounds', gamejolt: 'Game Jolt', crazygames: 'CrazyGames', facebook: 'Facebook', instagram: 'Instagram', discord: 'Discord', google: 'Google', website: 'Store website', war: 'Grand War site', herocard: 'Shared hero card', store: 'In-store QR sign', email: 'Customer email', linktree: 'Linktree', story: 'Instagram/Facebook Story', x: 'X (Twitter)', tiktok: 'TikTok', youtube: 'YouTube' };
   function refTally(players) {
     if (!players.some(p => 'ref' in p)) return '';
     const wk = Date.now() - 7 * 864e5, t = {};
@@ -9420,7 +9696,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'herocard.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'delve.js', 'delveui.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -9578,7 +9854,7 @@
     { id: 'next', tag: 'Coming next', name: 'What’s on the way', when: 'Season 2 runs to Apr 25, 2027', st: 'now', pic: 'i:map',
       story: 'All four acts are open. Here is what is still coming to the Hold. Tap any line to open it.',
       items: [
-['lantern', 'Season 2: The Expansion', 'Feb 1 to Apr 25, 2027', ['The ice melts and the Deep floods. Three flooded rooms a day: win waves, then climb out or push your luck.', 'Earn stars by playing and collect 20 rewards. Nothing is sold, and nothing is wiped.', 'The alliance that won Season 1 flies Victor’s Banner all season.']],
+        ['lantern', 'Season 2: The Expansion', 'Feb 1 to Apr 25, 2027', ['The ice melts and the Deep floods. Three flooded rooms a day: win waves, then climb out or push your luck.', 'Earn stars by playing and collect 20 rewards. Nothing is sold, and nothing is wiped.', 'The alliance that won Season 1 flies Victor’s Banner all season.']],
         ['lantern', 'Siege of the Hold', 'Jan 29 to 31, 2027, then monthly', ['Three warbands storm the Hold and every player can defend a gate.', 'If two gates stand, every defender shares the rewards. The Guide has the rules, under Events.']],
         ['users', 'Company expeditions and traits', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
         ['star', 'Seasonal festivals', 'March, June and October', ['The Thaw in spring, the Midsummer Ember Games and the Harvest of the Bone Orchard.']],
@@ -9623,6 +9899,7 @@
       ['While you are away', 'i:refresh', 'The game keeps earning when you close it.', [
         'You earn <b>a quarter</b> of your usual gold for up to <b>8 hours</b>. Nothing is lost while you are gone.',
         '<b>Night Watch</b> (Skills, Skill tree) stretches that up to 3 days.',
+        'After 5 minutes away, <b>Welcome back</b> shows what you earned, what is ready and the best next step. Everything on it is already yours, so closing it loses nothing.',
         '<b>Lanternholder</b> adds 4 more hours.']],
       ['Controls', 'i:help', 'Everything works with taps; keys are shortcuts.', [
         '<b>Tap, Space or Enter</b>: strike',
@@ -9637,6 +9914,8 @@
         '<b>Music</b> opens the player: eight original tracks, skip, shuffle, volume and mute.',
         '<b>Notifications</b> keeps your last 120 pop-ups, sorted into tabs, to read again.',
         'The <b>Why we fight</b> opening plays on your first visit. Replay it any time from Settings.',
+        '<b>Home screen</b>: <b>Get the app</b> in the Menu gives the game its own icon and hides the browser bars. On iPhone and iPad sign in first, because the home screen app starts empty.',
+        '<b>Alerts</b>: Settings, <b>Phone app and alerts</b>, can tell you when an expedition is back, an egg is ready, your party has earned all it can while you are away, or an event begins. They start switched off, you need to be signed in, and they stay quiet at night. On iPhone and iPad they work in the home screen app.',
         'Lanternhold is free. Once the game’s costs are covered, the proceeds go to the Mercy Corps giving: children’s hospitals, food pantries and local schools.']],
       ['Hardcore mode', 'i:flame', 'A second save for players who are ready to lose companions and gear. Pick it from Switch save in the Menu or Settings.', [
         'Hardcore is its own run with its own hero. Heroes, gold and gear never move between your Normal and Hardcore saves, and you need to be signed in.',
@@ -9841,6 +10120,7 @@
         'Each job has a 3-piece job set from floor 20 once your hero reaches hero level ' + L.unlockOf('jset').lv + ': <b>2 pieces +40%</b>, <b>3 pieces +100%</b>.']],
       ['Gear loadouts', 'i:gear-armor', 'Save what your whole party wears and put it back on in one tap.', [
         'The <b>Loadouts</b> row is in the Gear tab, Equipped view. <b>Save</b> remembers what everyone wears now; <b>Wear</b> puts it all back on, at camp like any gear change.',
+        'Tap a saved loadout’s name to call it what you like, such as Boss set.',
         'Everyone gets ' + L.LOADOUT_FREE + ' loadout. Lanternholder gets ' + L.LOADOUT_PASS + '.']],
       ['Locking items', 'i:lock', 'Tap an item in your pack and choose Lock to protect it.', [
         'Locked items show a small padlock and are skipped by <b>Mass scrap</b>, auto-selling when your pack is full, and the <b>Loot Goblin</b>.',
@@ -9947,7 +10227,7 @@
         'Spend points under Skills, Stats. A reset costs 50 Sigils.',
         'Some Rare and Epic <b>rings and trinkets</b> add to a stat while your hero wears them: +' + L.HS_PTS.rare + ' on Rare, +' + L.HS_PTS.epic + ' on Epic, up to +' + L.HS_CAP + ' a stat, even past ' + L.STAT_MAX + '. On a companion the stat does nothing.',
         'A stat from gear counts from the next foe after you put it on. It does not change merge risk or wages.',
-        'Equip best goes by damage and health, so lock a piece you wear for its stat. Mass scrap, auto-scrap and mass merge leave these pieces alone.']],
+        'Equip best goes by damage and health, so lock a piece you wear for its stat. Mass scrap, auto-scrap and the Forge leave these pieces alone unless you tick them, and mass merge always does.']],
       ['Skill Web and Kindling', 'i:flare', 'Rekindling earns Kindling, spent on the Skill Web.', [
         'Open it under Skills, Skill tree. One web for every class. Your hero starts on its class’s spot and learns any node next to one it holds. Tap a far node and Learn path buys the cheapest way there.',
         'Each class’s ground has three branches that fork into two paths: small skills, notables, abilities (keys 6 to 9) and keystones. Keystones are big trade-offs and need an Ascended hero.',
@@ -10001,6 +10281,16 @@
         'The <b>Map of the Deep</b> shows every region and lets you travel to floors you have reached. Each region’s dossier lists its <b>possible loot</b> with your real odds per kill, after your drop bonuses.']],
     ] },
     { id: 'events', name: 'Events', icon: 'flare', topics: [
+      ['The Daily Delve', 'i:lantern', 'One short run a day with a borrowed hero, the same for every player. Your own hero level and gear don’t count.', [
+        'Opens at hero level ' + L.unlockOf('delve').lv + '. Find it at the top of Town or in To do. A new Delve opens every day at midnight UTC.',
+        'Everyone gets the same hero, the same eight rooms, the same twist and the same finds. The hero changes class every day.',
+        'You take turns with the foe and can see what it will do next. <b>Strike</b>, <b>Guard</b> to block a heavy blow and rest your skills faster, or use one of three skills.',
+        'Wounds stay with you. After each room you heal a little and take one of three finds. The fourth room holds an elite and the eighth a guardian.',
+        'There is no luck in it: the same moves always end the same way, and every Delve can be cleared.',
+        '<b>Score</b>: 100 points a room, and part of that for the foe that beat you. Clearing all eight adds up to 200 for health left and 2 for every turn under 90.',
+        'It counts once a day, also if you have a Hardcore hero. You can stop and carry on later the same day. Yesterday’s Delve is open for practice.',
+        '<b>Rewards</b>: each room pays ' + L.DELVE_MIN + ' minutes of your own income in gold, and some Dust. All eight pay ' + (8 * L.DELVE_MIN + L.DELVE_ALL) + ' minutes. Your place on the board earns titles, not power.',
+        'Townsfolk fill the board up to eight. They play by the same rules and make room as real players join.']],
       ['World boss weekends', 's:colossus', 'One giant Rift boss every weekend that all signed-in players fight together.', [
         'Opens at hero level ' + L.unlockOf('boss').lv + '. Runs Friday to Sunday (UTC). Tap the purple bar on the stage to join a <b>two-minute assault</b>, once every 15 minutes.',
         'Your damage is real, so a stronger party chips off more. Every assault hurts the shared health bar, but only your <b>best ' + L.WB_BEST + '</b> count toward your rank, Sigils and Mythic roll.',
@@ -10116,6 +10406,7 @@
       ['Your profile', 'i:user', 'Your hero sheet, and the card other players see.', [
         'Tap your portrait. <b>My hero</b> shows power level, steady damage, health and deepest floor up top, with sections you can fold open.',
         '<b>Public profile</b> lets you choose what other players see, with a live preview. Name, class, power level and looks always show.',
+        '<b>Share my hero</b> makes a picture of your hero, pet and best gear to save or post, with a link to the game. It leaves out whatever your public profile hides.',
         '<b>Customize profile</b>: frame, title, color, banner, emblems and a bio.']],
       ['Chat', 'i:chat', 'Global, Trade, Party and Banner channels.', [
         'Press <b>Chat</b> to open the window, and the dash to tuck it away again. A bubble on the button counts unread messages.',
@@ -10270,11 +10561,20 @@
       'The Thaw is fair for everyone now: waves won in flooded rooms count as eels, and finishing it gives a Thaw egg.',
       'Christmas wear can still be put on after the event, in Hardcore too. Find it on the Gear tab, under Extra wear.',
     ] },
-    { v: 211, date: 'January 2027', title: 'Siege of the Hold', items: [
-      'New every month: the Siege of the Hold. Three warbands storm the town from January 29 to 31, then on the last full weekend of each month.',
-      'Pick a gate and hold it for two minutes, up to three times a wave. Raiders match your own party, so every player can help.',
+    { v: 211, date: 'January 2027', title: 'The Daily Delve, the Siege and the end of Season 1', items: [
+      'New in Town from hero level ' + L.unlockOf('delve').lv + ': the Daily Delve. One short run a day with a borrowed hero, the same for every player.',
+      'Every room pays gold and Dust, the best scores are on the day’s board, and there are three new titles.',
+      'New every month: the Siege of the Hold, first on January 29 to 31. Pick a gate and hold it for two minutes, up to three times a wave.',
       'If two of the three gates stand after six waves, every defender gets Sigils and gold.',
-      'Fight in all six waves for the title Gatekeeper.',
+      'New Season board in Codex, Leaderboard. Season 1 locks at the end of January 24: winners get a title and a frame, and everyone who beat floor 10 gets an emblem.',
+      'Nothing is wiped. Season 2 runs February 1 to April 25, and its boards start from zero.',
+      'Welcome back is now one page: what you earned while away, what is ready and the best next step.',
+      'Share my hero: a picture of your hero, pet and best gear to save, copy or post. Tap your portrait to find it.',
+      'Put Lanternhold on your home screen: Menu, Get the app.',
+      'Turn on alerts in Settings to hear when an expedition is back, an egg is ready or an event begins.',
+      'Tap a saved loadout’s name in the Gear tab to rename it.',
+      'Mass scrap, auto-scrap and the Forge can now take gear with a hero stat. Tick it to turn it on.',
+      'The Notice Board now lists expeditions that are back.',
     ] },
     { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [
       'Some Rare and Epic rings and trinkets you find now add to a hero stat, like +4 Luck.',
@@ -12698,7 +12998,7 @@
   if (!S.hero && HCS && CL && signedIn()) hcLoading();
   else if (!S.hero) setup(S.migratedFromV1 ? 'Lanternhold has grown. You now lead a party of five, the story has begun, and monsters fight back. Your Embers and relics carried over.' : '');
   else {
-    bootAway = () => { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); };
+    bootAway = () => { const away = Math.max(0, (Date.now() - (LOADED_SEEN || Date.now())) / 1000); awayStart(away, AWAY_LOAD); if (clockSafe()) { S.awayQ = (S.awayQ || 0) + away; S.awayLoad = 1; } else grantOffline(away, true); };
     // v145: signed in, the account save is checked before this copy plays (not right after a load from the account)
     let fresh = false; try { fresh = sessionStorage.getItem('lh_fresh') === '1'; sessionStorage.removeItem('lh_fresh'); } catch (e) {}
     if (CL && !DC && signedIn() && !fresh) cloudWaitOn(); else cloudWaitOff(true);
@@ -12724,6 +13024,7 @@
   { const main = $('mb-main'), more = $('mb-more'), mv = (id, to) => { const e = $(id); if (!e) return; const l = { 'btn-notes': 'Notifications', 'btn-guide': 'Guide', 'btn-settings': 'Settings', 'btn-music': 'Music', 'btn-full': 'Full screen', 'btn-discord': 'Discord' }[id]; if (l) e.dataset.l = l; to.appendChild(e); };
     main.appendChild(menuRow('mb-chat', 'chat', 'Chat', () => $('btn-chat').click()));
     ['btn-notes', 'btn-guide', 'btn-settings', 'btn-music', 'btn-full'].forEach(id => mv(id, main));
+    main.appendChild(menuRow('mb-app', 'lamp', 'Get the app', openInstall));
     if (CL) more.appendChild(menuRow('mb-slots', 'flame', 'Switch save', () => openSlots()));
     ['online', 'sigils', 'btn-discord', 'support', 'warstrip'].forEach(id => mv(id, more));
     mv('ver', $('mb-foot'));
@@ -12737,9 +13038,14 @@
   function paintMenuDot() {
     const n = $('notedot'), c = $('chatdot'), chatHid = !$('btn-chat') || $('btn-chat').hidden;
     const cn = c && !c.hidden && phone() ? 1 : 0, nn = n && !n.hidden ? 1 : 0;
-    $('menudot').hidden = !(cn || nn); $('mb-chat').hidden = !phone() || chatHid; $('mb-chat').classList.toggle('hasnew', !!cn);
+    $('menudot').hidden = !(cn || nn); $('mb-chat').hidden = !phone() || chatHid; $('mb-app').hidden = !canInstall(); $('mb-chat').classList.toggle('hasnew', !!cn);
   }
   setInterval(paintMenuDot, 1000); paintMenuDot();
+
+  // The Daily Delve (v211): rules in delve.js, its window in delveui.js.
+  const DVU = window.LHDelveUI ? LHDelveUI({ get S() { return S; }, L, SP, RIG, BEAST, rigUp, icon, esc, fmt, toast, flog, modal, closeModal, save, sfx, classTag, whoLink, helpQ, call: chatCall, signedIn: () => !!CL && signedIn(), canSign: !!CL, HCS, calm: () => !LOOK.motion }) : null;
+  const delveOn = () => !!DVU && !!S.hero && L.canUse(S, 'delve');
+  if (DVU) setInterval(() => { try { DVU.tick(); } catch (e) { console.error(e); } }, 5000);
 
   // The Notice Board. Each row: group, title, line, button, what it does, and whether it counts on the To do badge.
   function todoRows(full) {
@@ -12750,6 +13056,7 @@
       add(0, 'Christmas Road', dot ? 'Something is waiting for you' : on ? 'You are on the road: ' + t : t === 'Christmas Road' ? 'Open through ' + xmDate(L.XMAS.to) : t, on ? 'See' : 'Go', () => openXmas(), dot, 'xmas'); }
     if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = L.safeOn(S) ? null : chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
     if (typeof seaNews === 'function') for (const c of seaNews()) add(c.ready ? 1 : 0, c.t, c.s, c.b, c.go, c.n, c.k);
+    if (delveOn()) { const b = DVU.brief(); add(0, 'Daily Delve', b.s, b.done ? 'See' : b.half ? 'Carry on' : 'Play', DVU.open, !b.done, 'delve'); }
     if (typeof sgNews === 'function') { const c = sgNews(); if (c) add(c.ready ? 1 : 0, c.t, c.s, c.b, openSiege, c.n, 'siege'); }
     { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
     if (L.canUse(S, 'guild')) { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
@@ -12761,13 +13068,14 @@
     if (heldAt()) add(1, 'Holding above floor ' + heldAt(), 'It beat your party ' + L.WIPE_HOLD + ' times. Train or change gear, then go down again.', 'Go down', goAgain, 1, 'held');
     if (hp > 0) add(1, hp + ' stat point' + (hp === 1 ? '' : 's'), 'Make your hero stronger', 'Spend', () => view('stats'), 1, 'stats');
     if (kd > 0) add(1, fmt(kd) + ' Kindling', 'Grow your Skill Web', 'Spend', () => view('tree'), 1, 'kindling');
+    { const x = S.exp && S.exp.runs ? S.exp.runs.filter(q => q.end <= now).length : 0; if (x) add(1, x === 1 ? 'An expedition is back' : x + ' expeditions are back', 'See how it went and collect', 'See', () => { guildV = 'exp'; switchTab('guild'); }, 1, 'exp'); }
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
     { const x = L.HOLD_BUILD.find(q => L.holdBroken(S, q.id)); if (x) add(1, x.name + ' is broken', 'A warband got in. Its perks are off until it is repaired', 'Repair', openWorks, 1, 'raid'); else if (full && L.raidOn(S) && L.guardsOf(S).length < L.RAID_GUARDS) add(1, 'Room on the wall', L.guardsOf(S).length + ' of ' + L.RAID_GUARDS + ' guards for the next raid', 'Guard', openGuards); }
     if (L.fishOpen(S) && S.fish) { const n = Date.now(); if (L.cupOwed(S, n).length) add(1, 'Marlow’s Cup is over', 'See your place and collect', 'Collect', () => openFishing('cup'), 1, 'cupwon'); }
     if (L.fishOpen(S) && S.fish) { const x = orderLeft(); if (x.ready) add(1, 'Marlow’s orders', x.ready === 1 ? 'You have fish for one of them' : 'You have fish for ' + x.ready + ' of them', 'Hand over', () => openFishing('bag'), 1, 'forder'); }
     if (fishFull()) add(1, 'Your fish basket is full', 'The line waits until you make room', 'Fish', () => openFishing('bag'), 1, 'fish');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
-    if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }); }
+    if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }, 0, 'gear'); }
     if (S.enchAt == null || !S.enchAt) { const rc = L.RECIPES.find(x => !L.forgeWhy(S, x.id) && !S.bag.some(it => it.pw === x.id)); if (rc) add(1, 'Ready to forge', rc.name + ', at the Armorer', 'Forge', () => { visitEnch('arm'); awReset('fg'); paintEnchPanel(true); }, 1, 'forge'); }
     if (full && titleN() && !L.titleOn(S)) add(1, 'Wear a title', 'You have earned ' + titleN() + '. The one you wear gives a small bonus.', 'Pick', openTitles);
     const rd = questsReady(), q = L.questState(S);
@@ -12835,7 +13143,7 @@
     const box = $('townbox'); if (!box || tab !== 'town' || !window.LHTown) return;
     const hs = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
     const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '', tall = box.clientWidth < 440, night = townNight(), cup = L.fishOpen(S) && S.fish && (L.cupAt(Date.now()).live || L.cupOwed(S, Date.now()).length) ? 'Cup' : 0;
-    const raid = sgBar() + seaBar() + raidBars(), marks = sgMarks(tall), key = JSON.stringify([hs, raid, marks, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const raid = sgBar() + seaBar() + (DVU ? DVU.strip() : '') + raidBars(), marks = sgMarks(tall), key = JSON.stringify([hs, raid, marks, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
     // what each spot on the map is: [data-hold id, name, what it does, badge, sign button]
     const at = { map: ['map', 'Map', 'Floors you have reached'] }, SUB = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
@@ -12856,6 +13164,7 @@
   }
   setInterval(() => paintTownPage(false), 1500);
   $('tab-town').addEventListener('click', e => {
+    if (e.target.closest('[data-delve]')) { DVU.open(); return; }
     const s = e.target.closest('[data-tsign]'); if (s) { document.querySelector('.tabs [data-tab="' + s.dataset.tsign + '"]').click(); return; }
     const f = e.target.closest('[data-fix]'); if (f) { repairUi(f.dataset.fix); return; } if (e.target.closest('[data-guards]')) { openGuards(); return; } if (e.target.closest('[data-siege]')) { openSiege(); return; } { const q = e.target.closest('[data-season]'); if (q) { openSeason(q.dataset.season); return; } }
     const b = e.target.closest('[data-hold]'); if (b) holdGo(b.dataset.hold);

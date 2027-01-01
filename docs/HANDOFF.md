@@ -6,6 +6,17 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+<<<<<<< HEAD
+=======
+## v211 (not shipped yet): the bundle, and its ONE AWS paste
+
+- In it: #269 season end, #270 stat gear mass scrap, #271 install and alerts, #272 loadout names, #273 share card, #274 Siege, #277 welcome back, #278 Daily Delve. Each has its own section below. Not in it: #275 the open Market.
+- **AWS**: `infra/deploy/v211/all.sh`, run by John in CloudShell before the game ships and by January 14, 2027 (it also brings save, hof and heroes up to v209, which Marlow's Cup needs on the 15th). It runs the season1, delve and alerts scripts, so don't run those or `siege.sh` apart. Changed any of the three? Run its build.py, push, then `COMMIT=<pushed commit> python3 infra/deploy/v211/build_all.py`. Keep branch `claude/project-thread-asvai4`: the paste downloads from it.
+- When the game opens, windows come one at a time: welcome back, then What's new, then a Season 1 reward. A new window that opens by itself must wait for `awayPage`, `awayCap` and `notesShown` too (see `seasonGift`).
+- Added while bundling: the Siege has its own phone alert (and replaces the world boss alert that weekend, they start together); the Siege and the Delve are on the welcome back page (`AWAY_ORDER`: a new `todoRows` key shows there only if it is in that list); the strips above the town map are tighter on phones.
+- Test: `tests/ui/together.ui.js`, the busiest day there could be, on computer and phone.
+
+>>>>>>> origin/claude/project-thread-asvai4
 ## Next release (not shipped yet): the end of Season 1, dates and wording (John, 1 Jan 2027: "finish everything else you need for season 1, and the end of it")
 
 - The countdown used to reach zero at 05:00 UTC on Jan 24, hours before that day's finale (StarCraft championship, noon to 5 PM Eastern, triple points). `SEASON.surge` is now 05:00 UTC on Jan 25, the end of Sunday in Eastern time.
@@ -14,7 +25,11 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - born2game-bot has no Season 2 yet (week stops at 12, season number fixed at 1), so live territories stay on Season 1's final map until it is set up (Feb 1 to Apr 25, 2027).
 - Test: `tests/ui/seasonend.ui.js`.
 
+<<<<<<< HEAD
 ### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). NEEDS `infra/deploy/season1/server.sh` RUN BY JAN 20
+=======
+### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). Server step: in `v211/all.sh`, by Jan 20
+>>>>>>> origin/claude/project-thread-asvai4
 
 - No wipe, ever: heroes carry on, only the race restarts. Codex > Leaderboard > Season shows it. Dates and rules live in `infra/lambda/seasons.js`.
 - Season 1 locks at 05:00 UTC on Jan 25. No scheduled job: the first save after that copies the hero's last earlier record (`hf`) to `s1` on the public hero row. That is why the server must be live before then.
@@ -25,6 +40,57 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - season1/server.sh also does everything in v209/server.sh, and replaces it. Any later change to save.js must accept the md5 of `infra/deploy/season1/dist/lanternhold-save.js`.
 - Tests: `infra/test/season.test.js`, `tests/ui/seasonboards.ui.js`.
 
+<<<<<<< HEAD
+=======
+## Held for the next release: home screen install and phone alerts (John, 1 Jan 2027: "I like 1 to 5", idea 4)
+
+- **Install**: `manifest.webmanifest`, icons in `lanternhold/app/` (drawn by `app/icons.js`). Menu has **Get the app** on phones, and on computers whose browser offers an install. Hidden inside the installed app, in Discord and in frames. iPhone and iPad give a home screen app its own empty storage, so guests are told to sign in first.
+- **Alerts** are off until the player turns them on (Settings, Phone app and alerts, or the link under teams on the road on the Expedition Board). Kinds: expedition back, egg ready, party has earned all it can while away, event begins (world boss, Marlow's Cup, festivals). Quiet from 10 PM to 8 AM on that device unless switched off.
+- **Old builds**: `sw.js` only shows alerts and is registered only when a player turns them on. Never give it a fetch handler or a cache. `tests/alerts.test.js` fails if someone does, and `tests/ui/alerts.ui.js` ships a pretend release to a player who has it.
+- **How**: the game knows when its own timers end and sends that list (`alPlan`, `POST /push`). `infra/lambda/push.js` keeps it in `lanternhold-trade` (`push#<pid>` devices, `pushdue` coming alerts) and a 2-minute timer sends what is due. The server never reads a save. Words for each kind live in `sw.js`; a new kind needs `KINDS` in push.js, `TEXT` in sw.js and a line in `alPlan`. Someone who stops playing gets a few alerts and then nothing.
+- **AWS**: `infra/deploy/alerts/server.sh`, needs John's CloudShell. It adds a function, a role, two routes and a timer, and changes nothing that is live. Until it runs the game hides everything about alerts, and install works without it. It is not in `lanternhold-accounts.yaml`.
+- **Measure** (before: no installs, no alerts): "Opened from the home screen icon" in the activity log, and `alerts {due, sent, gone, fail}` in the `lanternhold-push` log.
+- **Not tested on a real iPhone or Android phone yet.** Send a test alert from Settings on each after the AWS step.
+- Tests: `tests/alerts.test.js`, `tests/ui/alerts.ui.js`, `infra/test/push.test.js`.
+
+## v211 (not shipped yet): players can name their gear loadouts (Kyvia asked, John passed it on 1 Jan 2027)
+
+- Tap a saved loadout's name (Gear tab) to rename it: `nameLoadout` in core.js, `s.loadouts[i].n`, at most `LOADOUT_NAME_MAX` 20, tags stripped, empty goes back to "Set 1". Save over it keeps the name. Only the player sees it, so there is no word filter and no server step.
+- Loadouts, names included, still end with a Riftfall, like the gear in them.
+- Test: `tests/ui/loadout.ui.js`.
+
+## Held for the next bundle: the welcome back page (John liked the idea, 1 Jan 2027)
+
+- `awayShow` in ui.js replaces the old gold-only window: gold, fish and wages on top, one "Best next step", up to `AWAY_ROWS` more things that are ready, then news (raids won, hires who left). It opens after `AWAY_LOAD` (5 min) away when the game loads, or `AWAY_WAKE` (30 min) when a sleeping phone or computer wakes with the game open. Shorter trips get one small pop-up.
+- The rows come from `todoRows`, so anything new on the Notice Board with a key can appear here: add its key to `AWAY_ORDER`, most useful first. Muted notes stay off. With nothing waiting it suggests training, an expedition or the chapter goal.
+- `awayCap` holds the raid and fishing events of the first tick back so they don't pop up as well; they still go to the bell. Signed in, the page waits for the cloud save that settles the time away; after `AWAY_HOLD` (8 s) the held news goes out as normal pop-ups. What is paid did not change.
+- The Notice Board now also lists finished expeditions (it never did).
+- Tests: `tests/ui/welcome.ui.js`, `tests/ui/away.ui.js`.
+
+## v211 (not shipped yet): share my hero (John picked it from the "what else are we missing" list, 1 Jan 2027)
+
+- Tap your portrait, then **Share my hero**. `shareHero` in `ui.js` opens the window, `heroCard` picks what goes on it, `lanternhold/herocard.js` (`LHCard.draw`) draws a 1200x630 PNG in the browser. Nothing is uploaded and no server change is needed.
+- It follows the Public profile switches (`myPublic`). Signed in with the profile not loaded, it refuses to draw rather than guess. The pet's own name is never on it. With gear hidden or none worn, three records take its place.
+- Phones get Share (the phone's own app list), computers get Copy picture; both get Save picture and Copy link. Hidden inside Discord's frame.
+- The link is `/?ref=herocard`, counted in Admin under "Where players came from" as "Shared hero card" (new signed-in heroes only, not clicks). People who type the address off the picture count as direct. Baseline 0 on 1 Jan 2027.
+- No reward for sharing, on purpose: most sites ban it.
+- Test: `tests/ui/herocard.ui.js`.
+
+## v211 (not shipped yet): the Daily Delve (John picked it from a list of ideas, 1 Jan 2027: "I like 1 to 5")
+
+- One short run a day, midnight to midnight UTC, opens at hero level 4. Everyone gets the same borrowed hero, eight rooms, twist and finds, so a new player can beat an old one. Own hero level, gear and Embers do not count, so the "harder at a later Riftfall" rule does not apply.
+- **Rules file:** `lanternhold/delve.js`. Turn-based, whole numbers only, no luck. The browser and the server both run it. The game sends only the list of moves and the server replays them, so a score cannot be typed in. **If any rule or number in it changes, raise `VER`, build the server again and ship both together** (an older game then says "reload to send your score"). Names and text are safe to change.
+- Each day's foes are tuned by a bot that looks two moves ahead, so every Delve can be cleared (checked over 160 days). Striking alone clears about 3% of days, a careful player nearly all. Eight heroes in turn, ten twists, 14 finds. A run is about 42 turns.
+- **Score:** 100 a room, up to 90 for a part-beaten foe, then for a full clear up to 200 for health left and 2 for each turn under 90. Ties go to whoever was first.
+- **Pay:** gold worth 2.5 minutes of income for each room and 10 more for all eight (30 minutes at most), and a little Dust. Same pay in every place. `DELVE_MIN` and `DELVE_ALL` in core.js. Three titles: finish 7, clear 10, win a day. No new currency or gear.
+- One run a day for each account: the Normal and Hardcore heroes share it. A run can stop and carry on, also on a second device. One begun before midnight can finish until 1 AM UTC. Yesterday's Delve is open as practice, with no pay.
+- Seven townsfolk fill the table until eight real players have a score. They really play the run, with slips.
+- Save: `s.delve` (kept through Riftfall), `stats.delves`, `stats.delveClears`. Screen: `lanternhold/delveui.js`; strip on the Town map, a Notice Board row, a Dashboard tile, a Guide topic.
+- **Server, waits for John's CloudShell:** `infra/deploy/delve/server.sh`. It also holds the Siege of the Hold's server part (PR #274 changes the same function), so it is one paste for both: run it instead of `siege.sh`, or after it. If `siege.js` or `delve.js` changes, build it again. The code sits in the world boss function (`infra/lambda/delve.js`, rows `dv#<date>` in the same table), plus routes GET and POST `/delve`, and 512 MB of memory. No new table. Keep branch `claude/project-thread-h8bowy`, the script fetches from it. Until it runs the game shows townsfolk only and says other players' scores open soon.
+- Known limit: a player could write a program to look for good moves. Nothing stops that, which is why place pays nothing extra.
+- Tests: `tests/delve.test.js`, `infra/test/delve.test.js`, `tests/ui/delve.ui.js` (the last one plays the game against the real server code).
+
+>>>>>>> origin/claude/project-thread-asvai4
 ## v211 (not shipped yet): Siege of the Hold (John: "Build it, monthly", 1 Jan 2027)
 
 - **When**: the last full Friday to Sunday (UTC) of each month, first 29 Jan 2027, beside the world boss. `sgWin` in core.js and `win` in `infra/lambda/siege.js` hold the same calendar; the test compares them.
@@ -42,6 +108,11 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
 - The Guide's "Rarity and sets" topic says so and reads the floors from `RECIPES`. The topic is now called "Alliance sets".
 
+## Hotfix 1 Jan 2027 UTC: Luck's bonuses were cut off on the Stats page (John)
+
+- Each stat box held its bonuses on one line and cut the rest, so Luck hid its last ones on a computer. The text now wraps, and the hover lists every bonus. The other six stats already fit.
+- `tests/ui/statbox.ui.js` checks all seven on computer and phone.
+
 ## Hotfix 1 Jan 2027 UTC: the Hold works building on the map opened the Guild (Kyvia, Discord)
 
 - Once the Map Room was built, an extra button over the Hold works building led to Expeditions, a leftover from the old street. It is gone: building and name both open Hold works. Expeditions are in the Guild.
@@ -53,7 +124,7 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - `it.hs` = a `STATS` id. One in three Rare and Epic rings and trinkets from `rollGear` and Pip's crates get one (`HS_CHANCE`), Luck twice as often (`HS_ROLL`). Points follow the rarity (`HS_PTS`: Rare 2, Epic 4), at most `HS_CAP` 20 a stat. Older gear, sets, forged, Curio and Mythic pieces have none; `normItem` strips a wrong one.
 - `statVal` adds them to placed points, past 99 too, while your own hero wears the piece. Nothing on a companion. So gear Luck also helps recipes and fish. `s.attr` is untouched, and merge risk and wages read only that, so swapping rings at the shop gains nothing.
 - **Swapping**: a Campfire Draught keeps the same guardian waiting at its remaining health while gear changes. `hsMark` (start of `tick`) notes what was worn when a foe appeared, and the lower of then and now counts until it falls.
-- Mass scrap, auto-scrap, mass merge and mass break-down skip them. Two different stats don't merge; one stat carries over and never rises. Equip best ignores stats: lock the piece.
+- Mass merge and mass sell skip them. Mass scrap, auto-scrap and the Forge skip them too, unless the player ticks “Include gear with a hero stat” (v211, not shipped yet; Kyvia: "Stat-boost epics cannot be mass salvaged"). Worn, locked and loadout pieces always stay (`hsBulk`). Two different stats don't merge; one stat carries over and never rises. Equip best ignores stats: lock the piece.
 - **Trading**: `infra/deploy/v210/trade.sh` (mail and market Lambdas) RUN by John 1 Jan 2027 05:48 UTC (backups `~/lhbak/lanternhold-{mail,market}-20270101054840.zip`). Keep branch `claude/project-thread-qf34uy`, the script pins a commit on it. The game keeps these pieces untradeable until the Market answers `hs: 1`, which it now does.
 - Ember Ring: not affected. Save checks don't look at item stats; the cap limits what an edited save could gain.
 - Simulated with the full +20 in one stat (floors 25, 75, 150): Strength +10 to 13% party damage, Luck +10 to 14% gear finds, a Legendary recipe 87 to 79 hours with no placed Luck. Scripts: project files `hero-stat-gear/sim/`.

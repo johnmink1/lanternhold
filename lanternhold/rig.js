@@ -1,4 +1,4 @@
-/* lh-build 202701010543 */
+/* lh-build 202701010657 */
 /* Layered heroes (v204, John 31 Dec 2026: "build it"). Every hero is a set of separate drawings (cape, arms, legs, torso, head,
    weapon) hung on a small skeleton, so attacks and skills are real poses. Display only: nothing here reads or changes the save.
    Units: feet at y = 0, up is negative, a hero is about 150 tall and faces right, toward the foe and the torch.
