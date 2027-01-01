@@ -1,4 +1,4 @@
-/* lh-build 202701010729 */
+/* lh-build 202701010744 */
 /* Lanternhold pixel sprites. Each sprite is a grid of palette keys; '.' is empty. */
 (function (root) {
   'use strict';
