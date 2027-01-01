@@ -1,4 +1,4 @@
-/* lh-build 202701010817 */
+/* lh-build 202701010829 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6292,6 +6292,10 @@
     if (Math.abs(ct - lt) < 5) { await pushCloud(true, true); return; }
     // "Play here" on a paused device: the account save is the newest by definition.
     if (take) { useSave(cloud); return 'cloud'; }
+    // The account save was written by this same device (same game copy, same storage): nothing was played elsewhere, so
+    // keep whichever copy has more play time without asking. Discord can restart the Activity, which brought the
+    // "Choose a save" question back every few minutes for two copies a minute apart (John, 1 Jan 2027).
+    if (rec.dv && rec.dv === devId()) { if (lt >= ct) { await pushCloud(true, true); return; } useSave(cloud); return 'cloud'; }
     const sy = syncRead(), localMoved = !sy || Math.abs(lt - sy.pt) >= 5, cloudMoved = !sy || rec.updated !== sy.up;
     // An account save with far less play time than this device (an old copy saved from a forgotten tab) is never
     // loaded quietly: the player chooses (27 Nov 2026, Chipplin lost a 35 h save this way).
