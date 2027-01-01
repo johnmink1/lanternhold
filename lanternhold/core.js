@@ -1,4 +1,4 @@
-/* lh-build 202701010731 */
+/* lh-build 202701010817 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -7793,9 +7793,9 @@
   const SATCHELS = [
     { id: 'worn', name: 'Worn Pouch', rar: 'common', cap: 50, fx: 'Everyone starts with this one' },
     { id: 'miner', name: 'Miner’s Satchel', rar: 'fine', cap: 150, gear: 0.1, fx: '+10% parts from weapons and armor', h: 4, src: 'Sold at the Forge' },
-    { id: 'runed', name: 'Runed Satchel', rar: 'rare', cap: 300, dbl: 0.05, fx: '5% chance of double parts', odds: 600, sell: 1, src: 'Chests, elites and guardians' },
-    { id: 'guard', name: 'Guardian’s Satchel', rar: 'epic', cap: 300, boss: 0.25, fx: '+25% parts from Common to Epic gear dropped by guardians', odds: 1800, boss1: 1, sell: 2, src: 'Guardians' },
-    { id: 'deep', name: 'Bottomless Satchel', rar: 'legend', cap: 1000, all: 0.15, fx: '+15% parts from everything', odds: 4800, boss1: 1, sell: 4, src: 'Guardians, very rarely' },
+    { id: 'runed', name: 'Runed Satchel', rar: 'rare', cap: 300, dbl: 0.05, fx: '5% chance of double parts', odds: 600, src: 'Chests, elites and guardians' },
+    { id: 'guard', name: 'Guardian’s Satchel', rar: 'epic', cap: 300, boss: 0.25, fx: '+25% parts from Common to Epic gear dropped by guardians', odds: 1800, boss1: 1, src: 'Guardians' },
+    { id: 'deep', name: 'Bottomless Satchel', rar: 'legend', cap: 1000, all: 0.15, fx: '+15% parts from everything', odds: 4800, boss1: 1, src: 'Guardians, very rarely' },
   ];
   // Deeper gear gives more parts, up to three times: deep fights are slower and drop far less.
   const forgeDepth = it => Math.min(3, 1 + (it.ilvl || 0) / 100);
@@ -7962,8 +7962,6 @@
     const b = satchelById(id), f = forgeOf(s), c = satchelPrice(s, id); if (!b || !b.h || f.own[id] || s.gold < c) return false;
     s.gold -= c; f.own[id] = 1; if (b.cap > satchelOf(s).cap) f.on = id; return true;
   }
-  const satchelSell = (s, id) => { const b = satchelById(id); return b && b.sell ? priceH(s, b.sell) : 0; };
-  function sellSatchel(s, id) { const f = forgeOf(s), v = satchelSell(s, id); if (!v || !f.own[id] || f.on === id) return 0; delete f.own[id]; s.gold += v; return v; }
   // The Forge sells every Fine recipe, and one Rare recipe a day.
   const RECIPE_H = { fine: 1, rare: 8 };
   const recipePrice = (s, id) => RECIPE_H[RECIPE_BY[id].rar] ? forgePriceH(s, RECIPE_H[RECIPE_BY[id].rar]) : 0;
@@ -8721,7 +8719,7 @@
     perkList, perkNum, perkTotals, LEAD, LEAD_FROM, LEAD_FULL, LEAD_NAME, leadBonus,
     XMAS, XMAS_STOPS, XMAS_FOES, XMAS_CANE_DAY, XMAS_PRESENT_DAY, XMAS_GIFT, XMAS_CH, XMAS_STORY, XMAS_WEAR, XMAS_AT, XMAS_GOODS, XTONICS, XSTAR, XMAS_SNOW_S, XMAS_SNOW_COOL, xmOpen, xmShop, xmOf, xmOn, xmDay, xmFloor, xmNeed, xmCh, xmBossStop, xmStart, xmLeave, xmGiftReady, xmGift, xmPlay, xmAsk, xmPick, xmHang, XMAS_TREE_CANES, XMAS_ASK, XMAS_NAUGHTY, XMAS_GAME_S, XMAS_GAME_DAY, XMAS_FIGHT_MAX, XMAS_CHASE_HITS, XMAS_CHASE_MAX, xmBuy, xmWear, xmWorn, xmWearById, xmStarHeld, xmRetake, throwSnow, snowLeft, gobName,
     FESTIVALS, YEAR_RELIC_AT, festNow, festState, festClaim, ALLY_SETS, ASET_FROM, ASET_BOSS, ASET_EXP, ASET_TWO, ASET_FOUR, ASET_GUARD, ASET_PDPS, ASET_TRADE, rollAllySet, asetBonus, asetCounts, asetParty, asetSpares, asetOffers, asetTrade, RSET_SLOTS, WARLORDS, WL_FLOOR, WL_FROM, warlords, wlBeaten, RIFT_FROM, RIFT_COST, RIFT_DUST, riftCost, riftBound, riftInfuse, HOLD_BUILD, holdOpen, holdHas, holdCost, buildHold, HOLD_MAX, HOLD_RANK_FX, holdRank, holdOn, holdBroken, holdRankCost, holdRankOpen, rankHold, temperList, temperAll, moveAllPlan, moveAllEnch, RAID_FROM, RAID_FLOOR, RAID_EVERY, RAID_MEND, RAID_GUARDS, raidOn, raidNeed, raidOdds, raidTick, guardFree, guardsOf, guardWorth, onGuard, setGuard, repairCost, repairHold, expRuns, EXP_ROTATE, EXP_OFFERS, EXP_RUNS, EXP_TEAM, EXP_FALL_MS, EXP_SKILLS, EXP_DIFF, EXP_KINDS, EXP_RANKS, expState, expRank, onExp, expResting, expFree, expOdds, expReward, expSend, expClaim, expRescue, expTitle, expText, expDiff, expKind, expTopGear,
-    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, hsBulk, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, satchelSell, sellSatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, recipeLuck, powVal, powParty,
+    SATCHELS, satchelById, RECIPES, RECIPE_BY, FORGE_PARTS, FORGE_COST, FORGE_DUST, FORGE_REPEAT, FORGE_FAR, FORGE_NEAR, RECIPE_ODDS, forgeOf, forgeNorm, recipeOf, satchelOf, partsRoom, partsOf, canBreak, breakDown, hsBulk, breakList, breakMany, breakEach, forgeWhy, FSET_NAME, FSET_TWO, FSET_THREE, FSET_ROLE, forgeCount, forgeSet, abilityText, specText, abCd, abDur, stormK, forgeItem, wearSatchel, satchelPrice, buySatchel, recipePrice, recipeShop, buyRecipe, forgeHunt, forgeFind, recipeLuck, powVal, powParty,
     npPlus, incomeHour, priceH, holdPriceH, holdRate, PIP_BEST_DAYS, steadyPartyDps, pipRate, samplePipIncome, acctGoldPerSec, CRATES, CURIOS, CURIO_PITY, CURIO_PER, CURIO_ALL, curioById, crateById, crateCost, curiosOf, curioCount, curioColl, fxOnW, makeCurio, openCrate, curioHeld, retakeCurio, REFORGE_H, REFORGE_MAX, canReforge, reforgeCost, reforge, TEMPER_H, TEMPER_MIN_H, TEMPER_GAP, temperTo, canTemper, temperCost, temper, RENOS, DECOS, EMBER_H, QUEST_EMBERS, emberPrice, emberLeft, canSpendEmbers, spendEmbers, questEmbers, crateEmbers, renoCost, renoVal, buildReno, PRESS_H, PRESS_DAY, pressLeft, pressCost, pressDust, MORSEL_H, GULP_DAY, GULP_BURP, morselCost, feedGulp, GOB_TIME, GOB_COOL, GOB_DASH, GOB_DASH_LEN, startGoblinAssault, gobDash, gobRogue, makeGilded, ggOwned, lootGoblin, GG, WB_BOSSES, GG_RINGS, GG_DUP, GG_TWO, GG_THREE, GG_FIVE,
     RAISE_CAP, RAISE_OWN, RAISE_NO, RAISE_WINS, relicUps, relicLv, raiseCap, raiseCost, raisesToday, raiseWhy, raiseRelic, raiseHalf, EXP_DUST,
     steadyDps, damageMeter, meterReset, METER_TAU, NP_MAX, NP_HP, NP_HP_DEPTH, NP_ATK, NP_ATK_DEPTH, npFoeHp, npFoeAtk, NP_MODS, NP_MOD_KEYS, NP_MARK_TIER, NP_RESIST, NP_PLAGUE, NP_IRON, ROGUE_PIERCE, npMark, npMarkMult, npHealCut, pierceOf, NP_ILVL, NP_PER, NP_SIGILS, NP_GAP, NP_LOCK, NP_KEEP, npTier, npFoe, npBonus, npGold, npIlvl, npOld, npReady, startNP, npMythics, npEarly, npFoeTier, canRejoin, rejoinStory,

@@ -1,4 +1,4 @@
-/* lh-build 202701010731 */
+/* lh-build 202701010817 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -3398,12 +3398,11 @@
     const f = L.forgeOf(S), own = L.SATCHELS.filter(b => f.own[b.id]), left = L.SATCHELS.filter(b => !f.own[b.id]);
     const sub = b => '<em>' + rarName(b.rar) + '</em> holds ' + partNum(b.cap) + '<span class="fgpw">' + b.fx + '</span>';
     modal('<div class="maphead"><div><h2>Your satchels</h2><small>A satchel sets how many forge parts you can carry.</small></div><button class="iconbtn" id="st-x" aria-label="Close">&times;</button></div>' +
-      own.map(b => { const on = f.on === b.id, v = L.satchelSell(S, b.id); return fgRow(b.rar, satchelArt(b.id), b.name, sub(b), on ? '<b>Worn</b><small>' + partNum(Math.floor(f.p)) + ' parts</small>' : f.p > b.cap ? '<small>Too small for your ' + partNum(Math.floor(f.p)) + ' parts</small>' : '<button class="btn small" data-stwear="' + b.id + '">Wear</button>' + (v ? '<button class="btn ghost small" data-stsell="' + b.id + '">Sell ' + fmt(v) + '</button>' : ''), on ? 'ready' : ''); }).join('') +
+      own.map(b => { const on = f.on === b.id; return fgRow(b.rar, satchelArt(b.id), b.name, sub(b), on ? '<b>Worn</b><small>' + partNum(Math.floor(f.p)) + ' parts</small>' : f.p > b.cap ? '<small>Too small for your ' + partNum(Math.floor(f.p)) + ' parts</small>' : '<button class="btn small" data-stwear="' + b.id + '">Wear</button>', on ? 'ready' : ''); }).join('') +
       (left.length ? '<div class="ltitle">Still to find</div>' + left.map(b => fgRow(b.rar, satchelArt(b.id), b.name, sub(b), '<small>' + b.src + '</small>', 'unk')).join('') : ''), md => {
         md.querySelector('#st-x').onclick = closeModal;
         const re = () => { save(); updateGear(true); if (S.enchAt) paintEnchPanel(true); openSatchels(); };
         md.querySelectorAll('[data-stwear]').forEach(b => b.onclick = () => { if (L.wearSatchel(S, b.dataset.stwear)) { sfx.buy(); re(); } });
-        md.querySelectorAll('[data-stsell]').forEach(b => b.onclick = () => { if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to sell'; return; } if (L.sellSatchel(S, b.dataset.stsell)) { sfx.coin(); re(); } });
       });
   }
   function awReset(mode, keep) { Object.assign(AW, { mode: mode || AW.mode, a: null, b: null, done: keep ? AW.done : null }); }
@@ -6401,7 +6400,7 @@
     modal('<form class="auth" novalidate><h2>' + titles[mode] + '</h2><p>' + lead + '</p>' + (mode === 'in' || mode === 'up' ? '<button type="button" class="btn b2g" id="f-b2g">Continue with Born 2 Game</button><div class="or"><span>or use your email</span></div>' : '') + f +
       '<div class="err" id="f-err"></div><button class="btn" type="submit" id="f-go">' + btn + '</button><div class="links">' + links + '</div>' +
       '<button type="button" class="btn ghost skipacct" id="f-skip">' + (S.hero ? 'Play without an account' : 'Back to making a new hero') + '</button>' +
-      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener">Terms</a></p></form>', m => {
+      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>' + whereLine() + '</form>', m => {
         m.querySelector('#f-skip').onclick = () => { if (DC && dcLinkTok && !signedIn()) { dcWelcome(); return; } const had = !!S.hero; closeModal(); if (had) toast('user', 'Playing without an account', 'Your progress saves on this device. You can sign in any time from the top bar.', 'feat'); };
         const ca = m.querySelector('.codeage'); if (ca) { const t = codeSent(email); ca.textContent = t ? 'The newest code was sent at ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Older codes stop working. It can take a few minutes, so check Spam or Junk too.' : 'It can take a few minutes, so check Spam or Junk too.'; }
         m.querySelectorAll('.em').forEach(x => x.textContent = email || '');
@@ -6488,6 +6487,14 @@
     return j;
   }
   let dcFail = '';
+  // A small line on the sign-in form, only inside a frame (Discord, itch.io): which build and what the game saw about
+  // where it runs, so one screenshot shows why Discord sign-in did or did not switch on.
+  function whereLine() {
+    const w = window.LH_WHERE || {}, b = window.LH_BUILD || '';
+    if (!w.framed && !w.fid) return '';
+    return '<p class="credits" style="opacity:.6;font-size:11px">build ' + esc(b.slice(4, 8) + '.' + b.slice(8)) + ' · ' + esc(String(w.host || '?')) + ' · loader ' + (w.loader ? 'yes' : 'no') +
+      ' · discord ' + (DC ? 'on' : 'off') + ' · sdk ' + (window.LHDiscordSDK ? 'yes' : 'no') + (w.fid ? ' · frame' : '') + (dcFail ? ' · ' + esc(dcFail) : '') + '</p>';
+  }
   async function dcStart() {
     let j, step = 'ready';
     try {
@@ -9720,7 +9727,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'herocard.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'delve.js', 'delveui.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'config.js', 'head.js', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'herocard.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'delve.js', 'delveui.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {
@@ -10602,6 +10609,7 @@
       'Tap a saved loadout’s name in the Gear tab to rename it.',
       'Mass scrap, auto-scrap and the Forge can now take gear with a hero stat. Tick it to turn it on.',
       'The Notice Board now lists expeditions that are back.',
+      'Forge satchels can no longer be sold, so a rare one can’t be lost by mistake.',
       'Playing in Discord now shows your floor and hero to your friends there.',
     ] },
     { v: 210, date: 'January 2027', title: 'Rings of Luck, and luckier recipes', items: [

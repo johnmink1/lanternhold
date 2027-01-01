@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- lh-build 202701010731 -->
+<!-- lh-build 202701010817 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -16,62 +16,16 @@
 <meta property="og:image" content="https://lanternhold.born2gamellc.com/press/img/og-1200x630.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#04070d">
-<script>try{if(localStorage.getItem("lh_dark")==="on")document.documentElement.classList.add("dark")}catch(e){}</script>
-<script>
-/* Lanternhold moved to lanternhold.born2gamellc.com. On the old address, hand this device's progress over in the
-   URL hash and go there; the new address restores it before the game starts. Sign-in tokens never travel. */
-(function () {
-  var NEW = 'https://lanternhold.born2gamellc.com/', SAVE = 'lanternhold.save.v1';
-  var KEYS = [SAVE, 'lanternhold.epoch', 'lanternhold.muted', 'lanternhold.wiped', 'lh_ref'];
-  var ls; try { ls = window.localStorage; } catch (e) { return; }
-  var pt = function (s) { try { return (JSON.parse(s).stats || {}).playTime || 0; } catch (e) { return -1; } };
-  if (location.hostname === 'tools.born2develop.com') {
-    // Let a store sign-in or checkout that returns here finish first; the next visit moves.
-    if (/^#code=|[?&]store=/.test(location.hash + location.search)) return;
-    var go = function () {
-      var o = {}; KEYS.forEach(function (k) { var v = ls.getItem(k); if (v != null) o[k] = v; });
-      location.replace(NEW + location.search + '#lhmove=' + encodeURIComponent(JSON.stringify(o)));
-    };
-    // Only move once the new address can restore saves.
-    fetch(NEW + 'index.html', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
-      .then(function (t) { if (t.indexOf('lhmove') > 0) go(); }).catch(function () {});
-    return;
-  }
-  if (location.hash.indexOf('#lhmove=') !== 0) return;
-  try {
-    var o = JSON.parse(decodeURIComponent(location.hash.slice(8)));
-    Object.keys(o).forEach(function (k) {
-      if (KEYS.indexOf(k) < 0 || typeof o[k] !== 'string') return;
-      var cur = ls.getItem(k);
-      if (k === SAVE ? pt(o[k]) > pt(cur || '') : cur == null) ls.setItem(k, o[k]);
-    });
-  } catch (e) {}
-  history.replaceState(null, '', location.pathname + location.search);
-})();
-</script>
-<script>
-/* Where a new player came from, kept once in lh_ref and sent with their hero (server field rf). A ?ref= tag wins;
-   without one, the referring site's name is used. Players who already have a save are not tagged. */
-try{(function(){var ls=localStorage;if(ls.getItem("lh_ref")||ls.getItem("lanternhold.save.v1"))return;
-var r=new URLSearchParams(location.search).get("ref"),h="";
-if(!(r&&/^[a-z0-9_-]{1,24}$/i.test(r))){r="";try{h=new URL(document.referrer).hostname.toLowerCase().replace(/^www\./,"")}catch(e){}
-if(!h||/(^|\.)lanternhold\.born2gamellc\.com$|born2develop\.com$/.test(h))return;
-var M=[[/reddit\.com$|redd\.it$/,"reddit"],[/itch\.io$|itch\.zone$|hwcdn\.net$/,"itch"],[/newgrounds\.com$|ngfiles\.com$/,"newgrounds"],[/gamejolt\.(com|net)$/,"gamejolt"],[/crazygames\./,"crazygames"],[/facebook\.com$|^fb\.(com|me)$/,"facebook"],[/instagram\.com$/,"instagram"],[/discord(app)?\.com$/,"discord"],[/(^|\.)google\./,"google"],[/bing\.com$/,"bing"],[/duckduckgo\.com$/,"duckduckgo"],[/^t\.co$|^(x|twitter)\.com$/,"x"],[/tiktok\.com$/,"tiktok"],[/youtube\.com$|^youtu\.be$/,"youtube"],[/^war\.born2gamellc\.com$/,"war"],[/born2gamellc\.com$/,"website"]];
-for(var i=0;i<M.length&&!r;i++)if(M[i][0].test(h))r=M[i][1];
-if(!r)r=("web-"+h.replace(/[^a-z0-9]+/g,"-")).slice(0,24).replace(/-+$/,"")}
-ls.setItem("lh_ref",r.toLowerCase())})()}catch(e){}</script>
-<script>/* Inside Discord (Activity frame), or localhost with ?discord=mock: load the Discord SDK and the Activity glue (discord/boot.js). */
-if(/\.discordsays\.com$/.test(location.hostname)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]discord=mock\b/.test(location.search)))document.write('<script src="discord/sdk.js?v=202701010731"><\/script><script src="discord/boot.js?v=202701010731"><\/script>');</script>
+<!-- lhmove: head.js restores progress handed over from the old address. No inline scripts here: Discord's Activity frame blocks them. -->
+<script src="head.js?v=202701010817"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="app/apple-180.png">
 <meta name="apple-mobile-web-app-title" content="Lanternhold">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script>/* Google Fonts, except inside Discord, whose frame blocks outside hosts (discord/boot.js serves the fonts there). */
-if(!window.LH_DISCORD)document.write('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">');</script>
-<link rel="stylesheet" href="style.css?v=202701010731">
-<link rel="stylesheet" href="paper.css?v=202701010731">
-<link rel="stylesheet" href="page.css?v=202701010731">
+<link rel="stylesheet" href="style.css?v=202701010817">
+<link rel="stylesheet" href="paper.css?v=202701010817">
+<link rel="stylesheet" href="page.css?v=202701010817">
 </head>
 <body>
 <div id="app">
@@ -341,29 +295,27 @@ if(!window.LH_DISCORD)document.write('<link rel="preconnect" href="https://fonts
   </defs>
 </svg>
 
-<script>
-  /* AWS settings for optional accounts and cloud saves (from the CloudFormation stack output). Sign-in stays hidden while clientId is empty. */
-  window.LH_CLOUD = { region: "us-east-1", clientId: "191dppk0cud8d3bdgh3lbmgjr2", api: "https://nyu3u8gc73.execute-api.us-east-1.amazonaws.com" };
-</script>
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<script>window.LH_BUILD = "202701010731";</script>
-<script>window.LH_SUPPORT_URL = "https://buymeacoffee.com/born2gamellc"; /* Buy Me a Coffee page; the button stays hidden while this is empty */</script>
-<script src="music.js?v=202701010731"></script>
-<script src="core.js?v=202701010731"></script>
-<script src="sprites.js?v=202701010731"></script>
-<script src="vector.js?v=202701010731"></script>
-<script src="holdart.js?v=202701010731"></script>
-<script src="townmap.js?v=202701010731"></script>
-<script src="herocard.js?v=202701010731"></script>
-<script src="fishart.js?v=202701010731"></script>
-<script src="fx.js?v=202701010731"></script>
-<script src="look.js?v=202701010731"></script>
-<script src="rig.js?v=202701010731"></script>
-<script src="beast.js?v=202701010731"></script>
-<script src="stage.js?v=202701010731"></script>
-<script src="delve.js?v=202701010731"></script>
-<script src="delveui.js?v=202701010731"></script>
-<script src="ui.js?v=202701010731"></script>
-<script src="intro.js?v=202701010731"></script>
+<script src="config.js?v=202701010817"></script>
+<!-- Discord Activity: always loaded, both files do nothing outside Discord (boot.js checks the address). Discord's frame blocked them when head.js wrote them in with document.write. -->
+<script src="discord/sdk.js?v=202701010817"></script>
+<script src="discord/boot.js?v=202701010817"></script>
+<script src="music.js?v=202701010817"></script>
+<script src="core.js?v=202701010817"></script>
+<script src="sprites.js?v=202701010817"></script>
+<script src="vector.js?v=202701010817"></script>
+<script src="holdart.js?v=202701010817"></script>
+<script src="townmap.js?v=202701010817"></script>
+<script src="herocard.js?v=202701010817"></script>
+<script src="fishart.js?v=202701010817"></script>
+<script src="fx.js?v=202701010817"></script>
+<script src="look.js?v=202701010817"></script>
+<script src="rig.js?v=202701010817"></script>
+<script src="beast.js?v=202701010817"></script>
+<script src="stage.js?v=202701010817"></script>
+<script src="delve.js?v=202701010817"></script>
+<script src="delveui.js?v=202701010817"></script>
+<script src="ui.js?v=202701010817"></script>
+<script src="intro.js?v=202701010817"></script>
 </body>
 </html>

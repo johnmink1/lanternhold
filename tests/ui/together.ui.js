@@ -30,7 +30,7 @@ const mk = L => { L.setEarly(true); const H = 36e5, now = Date.parse('2027-01-30
     const { ctx, pg, errs } = await boot(br, url, size, mk, { api, ls: { 'lanternhold.session.v1': sess, lh_dark: process.env.DARK ? 'on' : 'off' } });
     const shot = async k => { if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/${k}-${size}${process.env.DARK ? '-dark' : ''}.png` }); }, S = (f, a) => pg.evaluate(f, a);
     // the same save, loaded on the busy day: older patch notes seen, so the update window is due too
-    const sv = await S(src => { const s = (0, eval)('(' + src + ')')(window.LH); s.tut = { i: 99, done: true }; s.seenNotes = s.notesShown = 210; s.story = { seen: {}, queue: [] }; (window.LH.STORY || []).forEach(b => s.story.seen[b.id] = 1); return JSON.stringify(s); }, mk.toString());
+    const L = require('../../lanternhold/core.js'), s0 = mk(L); s0.tut = { i: 99, done: true }; s0.seenNotes = s0.notesShown = 210; s0.story = { seen: {}, queue: [] }; (L.STORY || []).forEach(b => s0.story.seen[b.id] = 1); const sv = JSON.stringify(s0);
     n = null; await ctx.addInitScript(([sv, now]) => { const R = Date, off = now - R.now(); window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }; if (!sessionStorage.getItem('busy')) { sessionStorage.setItem('busy', '1'); localStorage.setItem('lanternhold.save.v1', sv); } window.__seen = []; }, [sv, NOW]);
     const pg2 = await ctx.newPage(); pg2.on('pageerror', e => errs.push(e.message)); await pg.close(); const P = pg2; await P.goto(url); await P.waitForFunction(() => window.LHDebug && window.LHDebug.S && window.LHDebug.S.hero, null, { timeout: 15000 });
     return { size, ok, P, ctx, errs };

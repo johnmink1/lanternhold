@@ -1,4 +1,4 @@
-/* lh-build 202701010731 */
+/* lh-build 202701010817 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -213,7 +213,7 @@ svg{display:block}
 .modal .big:not(.btn){font-size:28px;font-weight:800;color:var(--gold)}
 .modal textarea{width:100%;min-height:110px;background:var(--bg2);color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:10px;font:13px ui-monospace,monospace}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.setrow input{accent-color:var(--accent);width:18px;height:18px}
+.setrow input{accent-color:var(--accent);width:18px;height:18px;flex:none}
 .credits{font-size:13px;color:var(--dim);margin-top:16px}
 
 @media (max-width:900px){
