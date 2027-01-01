@@ -2,13 +2,13 @@
 # Paste into AWS CloudShell, before the 15th. lanternhold-save copies each hero's fishing records and Cup entry to the public
 # hero row, lanternhold-hof ranks them. No new tables, routes or permissions. Contains v193/ranks.sh and v206/server.sh.
 # Works before or after the v209 game goes live.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live functions must be
+# Code comes from GitHub at commit ecca74b890292900ed425589f1eb6d1f47b95432 and is checked by md5. The live functions must be
 # versions this script expects (or already these) BEFORE anything changes; they are backed up to ~/lhbak. Safe to run twice.
 # Prints the undo command at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv209 && cd ~/lhv209
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v209/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/ecca74b890292900ed425589f1eb6d1f47b95432/infra/deploy/v209/dist/
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "7b0bea455ae8775622efe83638c66b4c" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
 curl -sf -o lanternhold-hof.js "${RAW}lanternhold-hof.js" && [ "$(md5sum < lanternhold-hof.js | cut -c1-32)" = "b2641f3f06157e9393047758158daefd" ] || { echo "lanternhold-hof: download failed or changed. Stopping; nothing changed."; exit 1; }
