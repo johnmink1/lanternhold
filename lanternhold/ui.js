@@ -1,4 +1,4 @@
-/* lh-build 202701010713 */
+/* lh-build 202701010742 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -7294,7 +7294,6 @@
   // ---------- Character sheet: hero level, XP and stats ----------
   const STAT_LBL = { pdps: 'party damage', crit: 'crit chance', dodge: 'dodge', php: 'party health', power: 'ability power', pheal: 'party healing', cd: 'faster abilities', gold: 'gold', loot: 'loot', recipe: 'Forge recipe chance', chest: 'chest chance', sig: 'Sigil odds', spoils: 'ambush spoils', fish: 'rare fish luck' };
   const pctTxt = v => { const p = v * 100; return '+' + (p >= 1 ? Math.round(p * 10) / 10 : p >= 0.01 ? Math.round(p * 100) / 100 : Math.round(p * 10000) / 10000) + '%'; };
-  const statMod = sc => { const m = Math.floor((sc - 10) / 2); return (m >= 0 ? '+' : '') + m; };
   // XP bar breakdown: every bonus to hero XP and the total rate (John, 2026-11-24).
   const xpRate = () => { const b = L.xpBonus(S); return (Math.round(b.total * 100) / 100).toFixed(2); };
   function xpTip() {
@@ -7312,8 +7311,8 @@
     const row = st => {
       const gp = L.gearPts(S, st.id), n = ((S.attr || {})[st.id] || 0) + gp, sc = L.statScore(S, st.id), fav = pri.includes(st.id), mult = fav ? L.STAT_AFFINITY : 1;
       const fxl = Object.keys(st.fx).map(k => pctTxt(st.fx[k] * Math.max(n, 0) * mult) + ' ' + STAT_LBL[k]), fx = fxl.join(', ');
-      return '<div class="cstat' + (fav ? ' fav' : '') + '"><div class="cscore"><b>' + (sc + gp) + '</b><small>' + statMod(sc + gp) + '</small></div>' +
-        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Favoured by your class, so it counts half again.' : '') + (n ? '\nYour bonuses:\n' + fxl.join('\n') : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Favoured</span>' : '') + (gp ? ' <span class="cfav cgear">+' + gp + ' from gear</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
+      return '<div class="cstat' + (fav ? ' fav' : '') + '"><div class="cscore"><b>' + (sc + gp) + '</b></div>' +
+        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Your class favours it, so its bonuses are ×' + L.STAT_AFFINITY + '.' : '') + (n ? '\nYour bonuses:\n' + fxl.join('\n') : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Class bonus ×' + L.STAT_AFFINITY + '</span>' : '') + (gp ? ' <span class="cfav cgear">+' + gp + ' from gear</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
         '<div class="cbtns"><button class="btn small" data-stat="' + st.id + '"' + (pts > 0 && sc < L.STAT_MAX ? '' : ' disabled') + ' aria-label="Add a point to ' + st.name + '">+1</button>' +
         (pts >= 5 ? '<button class="btn small ghost" data-stat5="' + st.id + '"' + (sc + 5 <= L.STAT_MAX ? '' : ' disabled') + '>+5</button>' : '') + '</div></div>';
     };
@@ -7321,7 +7320,7 @@
       '<div class="kbal cpts' + (pts ? ' on' : '') + '">' + icon('star') + '<b>' + pts + '</b><small>' + (pts === 1 ? 'Point' : 'Points') + '</small></div></div>' +
       '<div class="cxp" data-tip="' + esc(xpTip()) + '"><i style="width:' + Math.min(100, h.xp / h.need * 100).toFixed(1) + '%"></i><span>' + fmt(Math.floor(h.xp)) + ' / ' + fmt(h.need) + ' XP to hero level ' + (h.lv + 1) + '<em class="cxr">XP &times;' + xpRate() + '</em></span></div>' +
       '<div class="cgrid">' + L.STATS.map(row).join('') + '</div>' +
-      '<div class="kfoot"><span>About stats ' + tipI('Favoured stats count half again. Stats work while your hero is in the party. A reset costs ' + L.RESPEC_COST + ' ' + TOKEN + '.') + '</span>' + ((S.attr && Object.keys(S.attr).length) ? '<button class="btn ghost small" id="c-reset">Reset stats</button>' : '') + '</div>';
+      '<div class="kfoot"><span>About stats ' + tipI('Your class favours ' + pri.map(k => L.STATS.find(x => x.id === k).name).join(' and ') + ', so their bonuses are ×' + L.STAT_AFFINITY + '. Stats work while your hero is in the party. A reset costs ' + L.RESPEC_COST + ' ' + TOKEN + '.') + '</span>' + ((S.attr && Object.keys(S.attr).length) ? '<button class="btn ghost small" id="c-reset">Reset stats</button>' : '') + '</div>';
   }
   $('charsheet') && $('charsheet').addEventListener('click', e => {
     const b = e.target.closest('[data-stat],[data-stat5]');
