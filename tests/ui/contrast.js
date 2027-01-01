@@ -9,7 +9,7 @@ module.exports = function scan() {
   const lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
   const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3]));
   const layer = cs => { // what one element paints, or 'art'
-    const im = cs.backgroundImage; if (/paper\/parch/.test(im)) return [...PAPER, 1]; if (/paper\/sign/.test(im)) return [...WOOD, 1];
+    const im = cs.backgroundImage; if (/paper\/parch/.test(im)) return document.documentElement.classList.contains('dark') ? [40, 30, 21, 1] : [...PAPER, 1]; if (/paper\/sign/.test(im)) return [...WOOD, 1];
     if (/url\(/.test(im) && !/data:image\/svg/.test(im)) return 'art';
     const g = nums(im).filter(c => c[3] > 0), bc = nums(cs.backgroundColor)[0] || [0, 0, 0, 0]; if (!g.length) return bc;
     if (/radial/.test(im) && !/linear/.test(im)) return bc; // spots of light

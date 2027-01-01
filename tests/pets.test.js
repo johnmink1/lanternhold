@@ -43,6 +43,13 @@ const t0 = Date.UTC(2026, 11, 5, 12);
   s.gold = 1e9; s.maxFloor = 120; s.maxFloorEver = 120; s.embers = 0; s.stats.goldEarned = 1e12;
   L.rekindle(s); T.ok(s.pets.list.length === 1 && s.pets.eggs.length === 1, 'Rekindle keeps pets and eggs');
   s.story.seen.act1 = 1; s.np = 0; const ok = L.startNP(s, 1, t0, true); T.ok(ok && s.pets && s.pets.list.length === 1 && s.pets.got.ember_common, 'NP+ keeps pets (' + ok + ')'); }
+// Second nest, once earned, stays open (John, 31 Dec 2026)
+{ const s = mk(); s.maxFloor = s.maxFloorEver = 150; T.ok(L.petNests(s) === 1, 'floor 150: one nest');
+  s.maxFloor = s.maxFloorEver = 151; T.ok(L.petNests(s) === 2, 'floor 151: two nests');
+  s.gold = 1e9; s.stats.goldEarned = 1e12; L.rekindle(s); T.ok(L.petNests(s) === 2, 'a Rekindle keeps the second nest');
+  T.ok(L.startNP(s, 1, t0, true) && s.maxFloorEver === 1 && L.petNests(s) === 2, 'a New Playthrough keeps the second nest');
+  L.petsOf(s).eggs = [{ id: 'a', k: 'ember', r: 'common' }, { id: 'b', k: 'stone', r: 'common' }, { id: 'c', k: 'stone', r: 'common' }]; s.pets.nest = [];
+  T.ok(L.nestEgg(s, 'a', t0).ok && L.nestEgg(s, 'b', t0).ok && !L.nestEgg(s, 'c', t0).ok, 'both nests take an egg at NP+1, a third egg waits'); }
 { const s = mk(), ev = []; s.pets = { first: 1, eggs: [], nest: [], list: [{ id: 'p1', k: 'glow', r: 'common', name: 'N', g: 0 }], walk: 'p1', n: 1, got: {} };
   const r = rng(3); let now = t0; for (let i = 0; i < 2 * 3600 * 2 + 200; i++) { now += 500; L.tick(s, 0.5, now, r, ev); }
   T.ok(ev.some(e => e.type === 'petgrow' && e.stage === 2) || s.pets.list[0].g > 0, 'fighting grows the walking pet (' + Math.round(s.pets.list[0].g) + 's)'); }

@@ -1,4 +1,4 @@
-/* lh-build 202612312326 */
+/* lh-build 202612312351 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -1847,7 +1847,9 @@
   const petKind = id => PET_KINDS.find(k => k.id === id) || PET_LOOKS[id] || null;
   const petRarI = r => Math.max(0, PET_RAR.findIndex(x => x.id === r));
   const hatchOpen = s => !!s && (s.hero ? heroLv(s) >= PET_HLV : (s.maxFloorEver || 1) >= 20);
-  const petNests = s => 1 + ((s.maxFloorEver || 1) >= PET_NEST2 ? 1 : 0);
+  // Once earned, the second nest stays (John, 31 Dec 2026). A New Playthrough puts maxFloorEver back to 1, but nobody
+  // starts one without beating floor 150 first, so any tier above 0 has earned it.
+  const petNests = s => 1 + ((s.maxFloorEver || 1) >= PET_NEST2 || npTier(s) > 0 ? 1 : 0);
   function petsOf(s) {
     const p = s.pets = s.pets && typeof s.pets === 'object' ? s.pets : {};
     if (!Array.isArray(p.eggs)) p.eggs = []; if (!Array.isArray(p.nest)) p.nest = []; if (!Array.isArray(p.list)) p.list = [];
