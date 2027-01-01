@@ -29,6 +29,8 @@ const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'rogue', 'Test
     await pg.click('.tabs [data-tab=gear]'); await w(300); await pg.click('#tab-gear [data-who=moss]'); await w(200); await pg.click('#tab-gear .subseg [data-v=pack]'); await w(200); await pg.click('#invgrid [data-item]'); await w(300);
     const card = await pg.textContent('#modal'); T.ok(/Equip on (Testa|Oduya)/.test(card), `${size}: the card offers it to a hero who can wear it (${(card.match(/Equip on \w+|\w+ needs power level \d+/) || [card.slice(0, 80)])[0]})`); await shot(pg, 'card');
     await clear(pg); await pg.evaluate(() => { const S = window.LHDebug.S, L = window.LHDebug.L; S.campUntil = Date.now() + 6e4; L.equipBest(S, 'you'); S.campUntil = 0; S.gold = 0; }); await w(2800);
+    // the fight goes on, and a fresh drop can be a real upgrade too: put that on as well, then look again
+    for (let i = 0; i < 3 && /Equip/.test(await hint()); i++) { await pg.evaluate(() => { const S = window.LHDebug.S, L = window.LHDebug.L; S.campUntil = Date.now() + 6e4; S.party.filter(Boolean).forEach(id => L.equipBest(S, id)); }); await w(2800); }
     T.ok(!/Equip/.test(await hint()), `${size}: the hint clears once the ring is on (${await hint() || 'none'})`);
     // tutorial: opening Gear keeps the player there; the next step shows once they leave
     if (size === 'phone') await pg.click('#fstrip'); await pg.evaluate(() => { document.querySelector('.tabs [data-tab=party]').click(); window.LHDebug.S.tut = { i: 6, done: false }; }); await w(1600); await clear(pg);

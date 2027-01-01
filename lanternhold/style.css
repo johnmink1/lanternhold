@@ -1,4 +1,4 @@
-/* lh-build 202701010215 */
+/* lh-build 202701010230 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -3907,6 +3907,21 @@ body.atench .roomglow{display:none}
   .stage .flsub .biome{font-size:13px;white-space:normal;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center;max-width:100%}
   .stage .stagehead .nav,.stage .floorname{flex:none}.stage .pips{max-width:100%}}
 @media (max-width:380px){.stage .floorbar{gap:6px}.stage .flsub .biome{font-size:11.5px;letter-spacing:0}}
+/* the window behind a name in chat (v209): the hero and pet by a lantern, a name plate, two big buttons and two quiet ones */
+.modal .whosheet{max-width:420px;padding:16px}
+.whoscene{position:relative;height:170px;border-radius:8px;overflow:hidden;border:2px solid #7d5a30;box-shadow:inset 0 0 40px 8px rgba(0,0,0,.65);background:linear-gradient(transparent 82%,rgba(0,0,0,.55) 82%,rgba(20,11,5,.5)),radial-gradient(ellipse 62% 90% at 50% 45%,rgba(255,176,80,.42),transparent 72%),linear-gradient(rgba(12,8,5,.3),rgba(12,8,5,.45)),url(paper/wall.webp) 50% 0/300px}
+.whoscene::before{content:"";position:absolute;top:-34px;left:12%;width:30px;height:130px;background:url(paper/lantern.svg) 50% 0/30px 130px no-repeat;filter:drop-shadow(0 0 14px rgba(255,180,80,.8))}
+.whoscene canvas{position:absolute;left:50%;bottom:4px;width:300px;height:150px;transform:translateX(-50%)}
+.whoban{position:absolute;right:11%;top:6px;opacity:.9}.whoban svg{width:44px;height:auto;display:block}
+.whox{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;border-radius:8px;background:rgba(12,7,4,.55);color:#f3e3c0;font:400 24px/1 var(--body);cursor:pointer}
+.whoplate{text-align:center;margin:12px 0 14px}.whoplate h2{margin:0}
+#c-meta{min-height:46px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}#c-meta .pftags{justify-content:center;margin:0}
+@media (max-width:480px){#c-meta{min-height:66px}}
+.whoacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whoacts .btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 8px;min-height:46px}.whoacts svg{width:18px;height:18px;flex:none}
+.whoquiet{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:8px;border-top:1px solid var(--line2)}
+.whoquiet button{min-height:44px;padding:4px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;cursor:pointer;text-align:center}
+.whoquiet b{display:block;font-size:14px}.whoquiet small{display:block;color:var(--muted);font-size:12px;line-height:1.25}#c-rep b{color:#ff9c88}
+.whoquiet button:hover{background:rgba(160,110,50,.16)}
 /* a text color handed over by the game (rarity, class, side): style="--ic:#hex", never style="color:#hex", so it can turn to ink on parchment */
 [style*="--ic:"]{color:var(--ic)}
 
