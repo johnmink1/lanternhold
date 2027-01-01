@@ -1,4 +1,4 @@
-/* lh-build 202701010643 */
+/* lh-build 202701010813 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -1335,7 +1335,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .cstat{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
 .cstat.fav{border-color:rgba(245,194,66,.35)}
 .cscore{flex:none;width:46px;text-align:center;border-right:1px solid var(--line);padding-right:8px}
-.cscore b{display:block;font-family:var(--title);font-size:20px;line-height:1.1}.cscore small{color:var(--muted);font-size:11px}
+.cscore b{display:block;font-family:var(--title);font-size:20px;line-height:1.1}
 .ctx{flex:1;min-width:0}.ctx b{font-size:14px}.ctx small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
 .cfav{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);border:1px solid rgba(245,194,66,.4);border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:1px}
 .cbtns{flex:none;display:flex;gap:4px}

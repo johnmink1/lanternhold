@@ -1,4 +1,4 @@
-/* lh-build 202701010643 */
+/* lh-build 202701010813 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -6264,7 +6264,7 @@
     modal('<form class="auth" novalidate><h2>' + titles[mode] + '</h2><p>' + lead + '</p>' + (mode === 'in' || mode === 'up' ? '<button type="button" class="btn b2g" id="f-b2g">Continue with Born 2 Game</button><div class="or"><span>or use your email</span></div>' : '') + f +
       '<div class="err" id="f-err"></div><button class="btn" type="submit" id="f-go">' + btn + '</button><div class="links">' + links + '</div>' +
       '<button type="button" class="btn ghost skipacct" id="f-skip">' + (S.hero ? 'Play without an account' : 'Back to making a new hero') + '</button>' +
-      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener">Terms</a></p></form>', m => {
+      '<p class="credits">An account is optional. It only keeps your save safe across devices. We only keep your email and game save. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>' + whereLine() + '</form>', m => {
         m.querySelector('#f-skip').onclick = () => { if (DC && dcLinkTok && !signedIn()) { dcWelcome(); return; } const had = !!S.hero; closeModal(); if (had) toast('user', 'Playing without an account', 'Your progress saves on this device. You can sign in any time from the top bar.', 'feat'); };
         const ca = m.querySelector('.codeage'); if (ca) { const t = codeSent(email); ca.textContent = t ? 'The newest code was sent at ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Older codes stop working. It can take a few minutes, so check Spam or Junk too.' : 'It can take a few minutes, so check Spam or Junk too.'; }
         m.querySelectorAll('.em').forEach(x => x.textContent = email || '');
@@ -6350,6 +6350,14 @@
     return j;
   }
   let dcFail = '';
+  // A small line on the sign-in form, only inside a frame (Discord, itch.io): which build and what the game saw about
+  // where it runs, so one screenshot shows why Discord sign-in did or did not switch on.
+  function whereLine() {
+    const w = window.LH_WHERE || {}, b = window.LH_BUILD || '';
+    if (!w.framed && !w.fid) return '';
+    return '<p class="credits" style="opacity:.6;font-size:11px">build ' + esc(b.slice(4, 8) + '.' + b.slice(8)) + ' · ' + esc(String(w.host || '?')) + ' · loader ' + (w.loader ? 'yes' : 'no') +
+      ' · discord ' + (DC ? 'on' : 'off') + ' · sdk ' + (window.LHDiscordSDK ? 'yes' : 'no') + (w.fid ? ' · frame' : '') + (dcFail ? ' · ' + esc(dcFail) : '') + '</p>';
+  }
   async function dcStart() {
     let j, step = 'ready';
     try {
@@ -7310,7 +7318,6 @@
   // ---------- Character sheet: hero level, XP and stats ----------
   const STAT_LBL = { pdps: 'party damage', crit: 'crit chance', dodge: 'dodge', php: 'party health', power: 'ability power', pheal: 'party healing', cd: 'faster abilities', gold: 'gold', loot: 'loot', recipe: 'Forge recipe chance', chest: 'chest chance', sig: 'Sigil odds', spoils: 'ambush spoils', fish: 'rare fish luck' };
   const pctTxt = v => { const p = v * 100; return '+' + (p >= 1 ? Math.round(p * 10) / 10 : p >= 0.01 ? Math.round(p * 100) / 100 : Math.round(p * 10000) / 10000) + '%'; };
-  const statMod = sc => { const m = Math.floor((sc - 10) / 2); return (m >= 0 ? '+' : '') + m; };
   // XP bar breakdown: every bonus to hero XP and the total rate (John, 2026-11-24).
   const xpRate = () => { const b = L.xpBonus(S); return (Math.round(b.total * 100) / 100).toFixed(2); };
   function xpTip() {
@@ -7328,8 +7335,8 @@
     const row = st => {
       const gp = L.gearPts(S, st.id), n = ((S.attr || {})[st.id] || 0) + gp, sc = L.statScore(S, st.id), fav = pri.includes(st.id), mult = fav ? L.STAT_AFFINITY : 1;
       const fxl = Object.keys(st.fx).map(k => pctTxt(st.fx[k] * Math.max(n, 0) * mult) + ' ' + STAT_LBL[k]), fx = fxl.join(', ');
-      return '<div class="cstat' + (fav ? ' fav' : '') + '"><div class="cscore"><b>' + (sc + gp) + '</b><small>' + statMod(sc + gp) + '</small></div>' +
-        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Favoured by your class, so it counts half again.' : '') + (n ? '\nYour bonuses:\n' + fxl.join('\n') : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Favoured</span>' : '') + (gp ? ' <span class="cfav cgear">+' + gp + ' from gear</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
+      return '<div class="cstat' + (fav ? ' fav' : '') + '"><div class="cscore"><b>' + (sc + gp) + '</b></div>' +
+        '<div class="ctx" data-tip="' + esc(st.name + ': raises ' + st.desc + '.' + (fav ? ' Your class favours it, so its bonuses are ×' + L.STAT_AFFINITY + '.' : '') + (n ? '\nYour bonuses:\n' + fxl.join('\n') : '')) + '"><b>' + st.name + (fav ? ' <span class="cfav">Class bonus ×' + L.STAT_AFFINITY + '</span>' : '') + (gp ? ' <span class="cfav cgear">+' + gp + ' from gear</span>' : '') + '</b><small>' + (n ? fx : 'Raises ' + st.desc) + '</small></div>' +
         '<div class="cbtns"><button class="btn small" data-stat="' + st.id + '"' + (pts > 0 && sc < L.STAT_MAX ? '' : ' disabled') + ' aria-label="Add a point to ' + st.name + '">+1</button>' +
         (pts >= 5 ? '<button class="btn small ghost" data-stat5="' + st.id + '"' + (sc + 5 <= L.STAT_MAX ? '' : ' disabled') + '>+5</button>' : '') + '</div></div>';
     };
@@ -7337,7 +7344,7 @@
       '<div class="kbal cpts' + (pts ? ' on' : '') + '">' + icon('star') + '<b>' + pts + '</b><small>' + (pts === 1 ? 'Point' : 'Points') + '</small></div></div>' +
       '<div class="cxp" data-tip="' + esc(xpTip()) + '"><i style="width:' + Math.min(100, h.xp / h.need * 100).toFixed(1) + '%"></i><span>' + fmt(Math.floor(h.xp)) + ' / ' + fmt(h.need) + ' XP to hero level ' + (h.lv + 1) + '<em class="cxr">XP &times;' + xpRate() + '</em></span></div>' +
       '<div class="cgrid">' + L.STATS.map(row).join('') + '</div>' +
-      '<div class="kfoot"><span>About stats ' + tipI('Favoured stats count half again. Stats work while your hero is in the party. A reset costs ' + L.RESPEC_COST + ' ' + TOKEN + '.') + '</span>' + ((S.attr && Object.keys(S.attr).length) ? '<button class="btn ghost small" id="c-reset">Reset stats</button>' : '') + '</div>';
+      '<div class="kfoot"><span>About stats ' + tipI('Your class favours ' + pri.map(k => L.STATS.find(x => x.id === k).name).join(' and ') + ', so their bonuses are ×' + L.STAT_AFFINITY + '. Stats work while your hero is in the party. A reset costs ' + L.RESPEC_COST + ' ' + TOKEN + '.') + '</span>' + ((S.attr && Object.keys(S.attr).length) ? '<button class="btn ghost small" id="c-reset">Reset stats</button>' : '') + '</div>';
   }
   $('charsheet') && $('charsheet').addEventListener('click', e => {
     const b = e.target.closest('[data-stat],[data-stat5]');
@@ -9339,7 +9346,7 @@
     return head.indexOf('lh-build ' + b) >= 0;
   }
   async function allFresh(b) {
-    for (const f of ['./', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
+    for (const f of ['./', 'config.js', 'head.js', 'ui.js', 'core.js', 'sprites.js', 'vector.js', 'holdart.js', 'townmap.js', 'fishart.js', 'fx.js', 'look.js', 'rig.js', 'beast.js', 'stage.js', 'music.js', 'intro.js', 'style.css', 'paper.css', 'page.css']) if (!(await hasMark(f, b))) return false;
     return true;
   }
   async function loadBuild(b) {

@@ -1,4 +1,4 @@
-/* lh-build 202701010643 */
+/* lh-build 202701010813 */
 /* Fight motion, light on the walls and fog (v202, John 30 Dec 2026: "all 3").
    Display only: nothing in this file reads or changes the save, damage or timing. No library and no pictures: the bumps come
    from the room drawing in ui.js, the smoke puffs from fx.js. HANDOFF v202 says how to add a move or give a region its air.
@@ -177,10 +177,11 @@ gl_FragColor=vec4(o/(1.+max(max(o.r,o.g),o.b)*.35),1.);}`;
   // ---------- slow devices ----------
   // Frames under about 27 a second for over a second: softer light, then flat light, then no fog, then rooms that stand still, then plainer moving heroes and monsters
   // (no warm edge, notes or glow), then the still pictures of heroes, monsters and pets, each for this visit only. Motion costs next to nothing and stays. Returns true while there is still something here to give up, so the hit effects wait.
-  let slow = -3;
+  // The first 6 seconds of a visit don't count: pictures are still loading then, and a slow start says nothing about the device.
+  let slow = -3, loading = 6;
   // calm: a scene without light and fog (camp, shops), so only the heroes can give way.
   LK.pace = (ms, calm) => {
-    const rig = LK.heroes && root.LHRig, lit = LK.lit && !calm, room = LK.staged && !!root.LHStage && !calm, more = lit || (LK.foggy && !calm) || room || (!!rig && rig.tired < 2); if (ms > 250) return more;
+    const rig = LK.heroes && root.LHRig, lit = LK.lit && !calm, room = LK.staged && !!root.LHStage && !calm, more = lit || (LK.foggy && !calm) || room || (!!rig && rig.tired < 2); if (loading > 0) { loading -= ms / 1000; return more; } if (ms > 250) return more;
     slow = ms > 37 ? Math.max(0, slow) + ms / 1000 : Math.max(-3, slow - ms / 3000);
     if (slow > 1.2 && more) { slow = 0; if (lit) { if (LK.lightQ === 1) LK.lightQ = 0.5; else LK.noLight = true; } else if (LK.foggy && !calm) LK.noFog = true; else if (room) LK.noStage = true; else if (rig && rig.tired < 2) rig.tired++; }
     return more;
