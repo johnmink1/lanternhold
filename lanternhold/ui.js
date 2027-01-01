@@ -9669,6 +9669,7 @@
         'Up to <b>' + L.RAID_GUARDS + ' companions resting</b> at the Campfire can stand guard. Someone on a camp job leaves it, and guards who join your party or an expedition leave the wall.',
         'A guard’s <b>gear rating</b> decides how much they help, from +5% to +25% each. The wall starts with a 10% chance to hold, the Watchtower adds 5%, and a rank V Barracks with a guard posted 10%. Town shows the odds.',
         '<b>If the wall holds</b> you get some gold and Dust. <b>If it breaks</b>, one building’s perks switch off. Repair it for gold, or it mends itself in ' + L.RAID_MEND / 3600e3 + ' hours. Nothing you built is ever lost.',
+        '<b>Companions never leave</b> over a broken Barracks, even past the camp’s limit. You just can’t hire anyone new until there is room, and the extra camp job from rank III closes until it is fixed.',
         'Each tier after NP+' + L.RAID_FROM + ' takes 4% off those odds and brings stronger warbands and dearer repairs. However long you are away, only one raid waits for you.']],
       ['Wandering merchant', 'i:coin', 'Now and then a merchant stops beside the fight with one deal at half price.', [
         'Only while you are playing, from floor ' + L.MERCH_FLOOR + '. The merchant stays ' + Math.round(L.MERCH_LIFE / 60) + ' minutes.',

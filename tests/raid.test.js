@@ -24,6 +24,12 @@ let U = 0; const dress = (s, id, rar) => { for (const sl of ['main', 'off', 'hea
   const u = mk(3); delete u.hw; T.ok(near(L.raidOdds(u, []), 0.1), 'an empty wall holds 10% of the time');
   u.np = 4; T.ok(near(L.raidOdds(u, []), 0.06), 'and 4% less a tier later');
 }
+{ // a broken Barracks sends nobody away, even with more companions than spots
+  const s = mk(3, { barracks: 1 }); s.hw = { r: { barracks: 3 }, gd: [], br: {}, at: T0 };
+  for (const m of L.MEMBERS) if (L.companions(s).length < L.rosterCap(s) && !m.player && !m.guest && !s.unlocked.includes(m.id)) { s.unlocked.push(m.id); s.levels[m.id] = 50; }
+  const n = L.companions(s).length; tick(s, T0, lose); for (let i = 1; i <= 20; i++) L.tick(s, 0.5, T0 + i * 500, Math.random, []);
+  T.ok(s.hw.br.barracks && n > L.rosterCap(s) && L.companions(s).length === n, 'a broken Barracks sends nobody away, even over the limit');
+}
 { // when it comes
   for (const np of [0, 1, 2]) { const s = mk(np); T.ok(!tick(s, T0).length && !tick(s, T0 + 9 * DAY).length && !L.raidOn(s), 'no raids at NP+' + np); }
   T.ok(!L.raidOn(mk(3, {})), 'no raids with no buildings');
