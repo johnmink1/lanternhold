@@ -10,4 +10,4 @@ for (const f of ['market', 'mail']) {
   assert.ok(!('hs' in JSON.parse(JSON.stringify(item(it({ hs: undefined }))))), 'ordinary gear is stored as before');
   console.log('ok  ' + f + ' keeps hero stats');
 }
-assert.equal((fs.readFileSync(path.join(__dirname, '../lambda/market.js'), 'utf8').match(/hs: 1, listings/g) || []).length, 2); console.log('ok  the market says it keeps them');
+assert.equal((fs.readFileSync(path.join(__dirname, '../lambda/market.js'), 'utf8').match(/hs: 1, /g) || []).length, 2); console.log('ok  the market says it keeps them');

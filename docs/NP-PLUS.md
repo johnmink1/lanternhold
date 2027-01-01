@@ -17,7 +17,7 @@ John approved this design on 25 Nov 2026 ("Yes, as designed"). Build it in one b
 
 1. **No gold carried across:** the server stores `npAt` (time of the reset) and `np` (tier) on the hero. Any sale/payment letter, listing or mail offer created before `npAt` pays 0 gold when claimed. Starting NP+ cancels the player's listings and pending offers (those items are gone with the reset).
 2. **No alt stashing:** every item carries `t`, the tier it dropped in. A hero can't equip an item with `t` lower than their tier. The market/mail whitelist (`infra/lambda/market.js`, `mail.js` `item()`) must keep `t`.
-3. **Separate markets per tier:** listings carry the seller's tier; buyers only see and buy listings of their own tier.
+3. **Separate markets per tier:** listings carry the seller's tier; buyers only see and buy listings of their own tier. (Changed 1 Jan 2027: buyers also see later tiers, with a daily gold cap for the seller. See HANDOFF, "one Market for all Riftfall tiers".)
 4. **Trade cooldown:** market and mail lock for 24 h after starting NP+, and until hero level 12 as today.
 5. **No Sigil farming:** the server grants the 25 Sigils, once per tier, with at least 7 days between tiers (saves are client-side, so this cap is what stops a faked floor-150 clear).
 

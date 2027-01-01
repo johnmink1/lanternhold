@@ -8,6 +8,7 @@
 // pointers); the gold goes to the seller's mailbox as a 'sale' letter, like the gear market.
 const D = require('@aws-sdk/client-dynamodb'), crypto = require('crypto');
 const db = new D.DynamoDBClient({}), { BOSS: B, TRADE: T } = process.env;
+const OC = require('./opencap'), C = OC.sellers(D, db, { trade: T, heroes: process.env.HEROES, saves: process.env.SAVES }); // 1 Jan 2027: the daily gold cap on sales to other Riftfall tiers
 const res = (c, b) => ({ statusCode: c, body: JSON.stringify(b || { error: 1 }) });
 const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
 const pid = s => crypto.createHash('sha256').update('lh:' + s).digest('hex').slice(0, 16);
@@ -45,8 +46,9 @@ exports.handler = async (e) => {
     return res(200, { ok: true, boss: boss(id), leg: d.leg, sh: d.tok, tok: d.tok, p: d.p, ph: d.ph });
   }
   if (rk === 'GET /shards') {
-    const l = (await q(T, 'pk', (e.queryStringParameters || {}).mine ? 'ss#' + me : SH)).map(row);
-    return res(200, { me, l });
+    const mine = (e.queryStringParameters || {}).mine, l = (await q(T, 'pk', mine ? 'ss#' + me : SH)).map(row);
+    if (mine) { const s = await C.seller(me, now); return res(200, { me, l, cap: s.cap, used: s.used }); }
+    const v = await C.view(me, now, l); return res(200, { me, l: v.l, hid: v.hid });
   }
   if (rk === 'POST /shards/list') {
     const k = Math.floor(+b.k), n = Math.floor(+b.n), p = Math.floor(+b.price);
@@ -65,7 +67,8 @@ exports.handler = async (e) => {
     if (buy ? L.seller === me || !ok(String(b.name || '')) : L.seller !== me) return res(403);
     const ops = [{ Delete: { TableName: T, Key: { pk: S(SH), sk: S(id) }, ConditionExpression: 'attribute_exists(sk)' } }, { Delete: { TableName: T, Key: { pk: S('ss#' + L.seller), sk: S(id) } } }];
     if (buy) ops.push({ Put: { TableName: T, Item: { pk: S('inbox#' + L.seller), sk: S(nid()), type: S('sale'), from: S(me), fromName: S(b.name), item: S(JSON.stringify({ shard: L.k, n: L.n })), gold: S(L.price), at: N(now) } } });
-    try { await db.send(new D.TransactWriteItemsCommand({ TransactItems: ops })); } catch (x) { if (x.name === 'TransactionCanceledException') return res(404, { error: 'gone' }); throw x; }
+    if (buy) { const far = await C.sale(me, L.seller, now, L.price); if (far && far.full) return res(409, { error: 'cap' }); if (far) ops.push(far.op); }
+    try { await db.send(new D.TransactWriteItemsCommand({ TransactItems: ops })); } catch (x) { if (x.name === 'TransactionCanceledException') return buy && OC.busy(x) ? res(409, { error: 'busy' }) : res(404, { error: 'gone' }); throw x; }
     return res(200, { ok: true, k: L.k, n: L.n, price: L.price });
   }
   return res(404);

@@ -1,4 +1,4 @@
-/* lh-build 202701010729 */
+/* lh-build 202701010731 */
 :root{
   --bg:#110c08; --bg2:#1c130d; --panel:#251a11; --panel2:#322419; --line:#453528; --line2:#594535;
   --text:#e8eef8; --muted:#aea08a; --dim:#81735e;
@@ -1335,7 +1335,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .cstat{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
 .cstat.fav{border-color:rgba(245,194,66,.35)}
 .cscore{flex:none;width:46px;text-align:center;border-right:1px solid var(--line);padding-right:8px}
-.cscore b{display:block;font-family:var(--title);font-size:20px;line-height:1.1}.cscore small{color:var(--muted);font-size:11px}
+.cscore b{display:block;font-family:var(--title);font-size:20px;line-height:1.1}
 .ctx{flex:1;min-width:0}.ctx b{font-size:14px}.ctx small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
 .cfav{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);border:1px solid rgba(245,194,66,.4);border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:1px}
 .cbtns{flex:none;display:flex;gap:4px}
@@ -4018,6 +4018,7 @@ body.atench .roomglow{display:none}
 @media (prefers-reduced-motion:reduce){.dvfloat b{animation-duration:.9s;animation-name:dvfade}.dvscene.in canvas{animation:none}}@keyframes dvfade{0%,80%{opacity:1}to{opacity:0}}
 /* v211: the strips above the town map (Siege, Delve, raids) sit closer on a phone, so the map stays on the first screen */
 @media(max-width:560px){.sgstrip,.cupstrip.dvstrip{margin:0 0 6px;min-height:44px;padding-top:5px;padding-bottom:5px}.cupstrip.dvstrip svg{width:22px;height:22px}.cupstrip.dvstrip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgstrip~.raidbar,.dvstrip~.raidbar{margin-top:6px;padding:5px 10px}.raidbar.hit b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.btn[data-riftgo] svg{width:15px;height:15px;vertical-align:-2px;margin-right:5px}
 
 /* Season 2: Rising Water and the reward track */
 .rwwater{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;border-radius:inherit}.rwwater[hidden]{display:none}
