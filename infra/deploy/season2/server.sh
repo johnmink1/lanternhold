@@ -1,13 +1,13 @@
 # Lanternhold v212: Season 2 rewards (John, 1 Jan 2027: "Build the full plan"). Run AFTER v211/all.sh, by January 28, 2027.
 # Paste into AWS CloudShell. Changes one function (lanternhold-season), lets it read one hero at a time, and adds the route
-# POST /season/claim. Nothing is given to anyone by this script. Code comes from GitHub at commit COMMIT, checked by md5.
+# POST /season/claim. Nothing is given to anyone by this script. Code comes from GitHub at commit 2c4737ba0b1dadfbb04cb26c9e012802b1bf6ac3, checked by md5.
 # The live code must be the version this script expects BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1 AWS_PAGER=""
 API=nyu3u8gc73; B=https://$API.execute-api.us-east-1.amazonaws.com; F=lanternhold-season; ROLE=lanternhold-season-role
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhseason2 && cd ~/lhseason2
 echo "1/3 fetching the new code"
-curl -sf -o $F.js https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/season2/dist/$F.js && [ "$(md5sum < $F.js | cut -c1-32)" = "1c69ee0609aea271ce14a2fbae970499" ] || { echo "download failed or changed. Stopping; nothing changed."; exit 1; }
+curl -sf -o $F.js https://raw.githubusercontent.com/johnmink1/lanternhold/2c4737ba0b1dadfbb04cb26c9e012802b1bf6ac3/infra/deploy/season2/dist/$F.js && [ "$(md5sum < $F.js | cut -c1-32)" = "1c69ee0609aea271ce14a2fbae970499" ] || { echo "download failed or changed. Stopping; nothing changed."; exit 1; }
 echo "2/3 checking the live code"
 URL=$(aws lambda get-function --function-name $F --query Code.Location --output text 2>/dev/null) || { echo "the season function is not there yet: run the v211 line first. Stopping; nothing changed."; exit 1; }
 curl -sf -o ~/lhbak/$F-$TS.zip "$URL"; rm -rf live && mkdir live && unzip -q -o ~/lhbak/$F-$TS.zip -d live
