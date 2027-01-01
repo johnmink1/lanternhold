@@ -6,6 +6,18 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## Held for the next bundle: one Market for all Riftfall tiers, with a gold cap (John, 1 Jan 2027: "should we open up the markets to all rift levels?", then "ok that sounds good" to "Open it, with a gold cap")
+
+- A hero also sees and buys gear listed on LATER tiers. Gear from an earlier tier can't be worn (`npOld`), so it is neither shown nor sold: gear moves down the tiers, gold moves up. A player on the highest tier gains buyers, not more to buy.
+- **Cap** (`infra/lambda/opencap.js`, `CAP_H` 4, same number as `MKT_CAP_H` in core.js): earlier tiers can pay a seller 4 hours of the seller's own income a UTC day, all sales together. Income = gold earned on this tier over the trusted save points, in real time, over a day at least. The seller's cap is kept on the listing (`cap`) when it is listed; `mcap#<seller>`/`<day>` counts what was paid. A listing above the cap, or above what is left today, only shows on its own tier. Own-tier sales have no cap, as before.
+- Unchanged: the 5% fee (by the seller's tier), the 24 h wait, a Riftfall clearing listings, Mail within a tier, Hardcore's own Market, payment checks.
+- **Off switch**: Admin tab, "Market between Riftfall tiers" (`POST /market/list {open}`, admins only, row `cfg#market` in the trade table). Listings stay in per-tier partitions (`mkt#<cls>#<tier>`), so closing it is the old Market at once.
+- **Server**: `infra/deploy/openmarket/server.sh` (market only) must run BEFORE the game part ships; the old game sees no change (it does not send `all=1`). Keep branch `claude/project-thread-q7sq8u`, the script pins a commit on it.
+- Listings show who can't wear what ("Can't wear yet", sorted last). In a Riftfall the selling quest can roll once the Market is open, the buying quest still needs something to buy.
+- **Measured on the activity log, 2 Dec to 1 Jan**: 6 gear listings and no gear sale seen in 30 days. The suggested price of an Epic was 0.005 to 0.35 hours of the seller's income (median per player), at worst 0.65, so 4 hours never blocks normal prices. Kyvia 25 hours into Riftfall 3: the cap was 805M, while she held 203Qa the day before.
+- **Not covered**: boss shards and the Sigil exchange already trade across tiers with no cap. Seen: 1 shard for 100M to a hero with 3.6K gold earned ever, who went from floor 40 to 86 in two hours (9 Dec), and 10 shards for 500B, about 60 times that seller's daily cap (8 Dec).
+- Tests: `infra/test/openmarket.test.js`, `tests/ui/openmarket.ui.js`, `tests/mktquest.test.js`.
+
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
 - Wording only. Alliance, region and class sets are "set" gear. Legendary hero gear comes only from the 16 Legendary Forge recipes (two per class, one guardian each). World boss gear is Mythic. Keep those words apart in new text.
