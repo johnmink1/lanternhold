@@ -6,7 +6,7 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
-## v210 (built 1 Jan 2027, not live yet): raise relics with Dust (John, after Kyvia's "Rekindling is 99% of my power"; he picked "Build it, keep half")
+## v209 (built 1 Jan 2027, not live yet): raise relics with Dust (John, after Kyvia's "Rekindling is 99% of my power"; he picked "Build it, keep half")
 
 - Codex > Relics: one raise a day on a found relic (`raiseRelic`), a second on a UTC day with `RAISE_WINS` (3) Expedition wins brought home (`evd.n.raise`, `evd.n.expw`). Price `raiseCost` = 10 x (10 + 1.2 x deepest floor) x (1 + raises / 5).
 - Raises are `s.relUp`, apart from found levels `s.relics`. Read a relic's level with `relicLv`. A Rekindle keeps both; a New Playthrough wipes found levels and keeps half of each relic's raises, rounded up (`raiseHalf`), and they count before the relic is found again.

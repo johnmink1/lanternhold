@@ -1480,7 +1480,7 @@
   const foeDps = (f, boss) => deepAtk(f) * 1.1 * Math.pow(Math.pow(1.205, f - 1) * (f > 60 ? Math.pow(1.025, f - 60) : 1) * Math.sqrt(rawTough(f)), POW) * (boss ? 2.2 : 1);
   const FOE_SWING = 1.6;
 
-  // ---------- raising relics with Dust (v210) ----------
+  // ---------- raising relics with Dust (v209) ----------
   // John, 1 Jan 2027, after Kyvia's "Rekindling is 99% of my power": lasting power that does not come from Rekindling. He
   // picked "Build it, keep half". One raise a day on a found relic, a second once RAISE_WINS Expeditions are won that day.
   // Raises live in s.relUp, apart from found levels (s.relics): a Rekindle keeps both, a New Playthrough wipes found levels
@@ -5045,7 +5045,7 @@
   // on Deadly and Legendary jobs a hired NPC can fall and leave the company (gear stays in the bag). The Mercy Corps can
   // carry a fallen hire home for a day. Story and Legendary companions never fall. Successes earn ranks with perks.
   // Gold is kept to at most a few minutes of normal income (the server's save check allows 50x a player's own rate).
-  // Dust is three times what it was before v210, so two visits a day pay for about one relic raise a day.
+  // Dust is three times what it was before v209, so two visits a day pay for about one relic raise a day.
   const EXP_DUST = 1.8;
   const EXP_ROTATE = 4 * 3600e3, EXP_OFFERS = 4, EXP_RUNS = 3, EXP_TEAM = 3, EXP_FALL_MS = 24 * 3600e3;
   const EXP_SKILLS = {

@@ -1,5 +1,5 @@
 // node tests/relicraise.test.js
-// v210 (John, 1 Jan 2027, picked "Build it, keep half"): raise a found relic with Dust, once a day, twice on a day with
+// v209 (John, 1 Jan 2027, picked "Build it, keep half"): raise a found relic with Dust, once a day, twice on a day with
 // three Expedition wins. Rekindle keeps raises, a New Playthrough keeps half.
 const { L, party, suite, rng, badNumbers } = require('./lib');
 const T = suite('raising relics');
@@ -32,7 +32,7 @@ for (const [f, cap] of [[60, 10], [200, 15], [300, 20], [350, 25], [450, 25]]) {
   T.ok(e > 0 && s.relUp.lens === 5 && s.relUp.crown === 4 && s.dust > 0, 'a Rekindle keeps every raise');
   T.ok(L.startNP(s, 1, Date.now(), true) && JSON.stringify(s.relUp) === '{"lens":3,"crown":2,"lamp":1}' && !Object.keys(s.relics).length && L.relicLv(s, 'lens') === 3, 'a New Playthrough keeps half, rounded up, and they still count');
   T.ok(!badNumbers(s).length, 'no broken numbers');
-  const o = JSON.parse(JSON.stringify(mk())); delete o.relUp; T.ok(L.relicLv(o, 'lens') === 1 && L.raiseRelic(o, 'lens', D0) > 0, 'a save from before v210 works'); }
+  const o = JSON.parse(JSON.stringify(mk())); delete o.relUp; T.ok(L.relicLv(o, 'lens') === 1 && L.raiseRelic(o, 'lens', D0) > 0, 'a save from before v209 works'); }
 
 { const s = mk(), o = { id: 'x', k: 'scout', d: 'hard', reg: 1, f: 20, h: 1, min: 10 }; L.expState(s, D0);
   T.ok(L.expReward(s, o, []).dust === Math.round(34 * 1.8 * 2.5), 'Expeditions pay three times the Dust');

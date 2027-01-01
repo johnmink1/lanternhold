@@ -9978,7 +9978,7 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
-    { v: 210, date: 'January 2027', title: 'Raise your relics', items: [
+    { v: 209, date: 'January 2027', title: 'Raise your relics', items: [
       'New in Codex, Relics: spend Dust to raise a relic you have found. One raise a day, and a second on days you win ' + L.RAISE_WINS + ' Expeditions.',
       'A Rekindle never touches raises. Half of them carry into a Riftfall.',
       'Each relic can be raised ' + L.RAISE_CAP[0] + ' times in Act One and up to ' + L.RAISE_CAP[3] + ' in Act Four. The Lamp of the First Delve stops at ' + L.RAISE_OWN.lamp + ', and Ember Heart can\'t be raised.',

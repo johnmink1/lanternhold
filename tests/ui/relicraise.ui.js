@@ -1,5 +1,5 @@
 // node tests/ui/relicraise.ui.js
-// v210: Codex > Relics raises a relic with Dust: two taps, once a day, and says what a Rekindle and a Riftfall keep.
+// v209: Codex > Relics raises a relic with Dust: two taps, once a day, and says what a Rekindle and a Riftfall keep.
 const { chromium, serve, boot, clear } = require('./lib');
 const { suite } = require('../lib');
 const T = suite('relic raise screen');
