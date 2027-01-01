@@ -1,4 +1,4 @@
-/* lh-build 202701010813 */
+/* lh-build 202701010824 */
 /* Made by paper.py from style.css: do not edit. */
 @supports (color:light-dark(#000,#fff)) and (color:oklch(from #000 .4 c h)){
 :root{--bg:light-dark(#cdb480,#110c08);--bg2:light-dark(#dec99a,#1c130d);--panel:light-dark(#dec99a,#251a11);--panel2:light-dark(#eee0bc,#322419);--line:light-dark(#b08f58,#453528);--line2:#594535;--text:light-dark(#3b2512,#e8eef8);--muted:light-dark(#51361f,#aea08a);--dim:light-dark(#644326,#81735e);--gold:light-dark(#60330b,#f5c242);--gold2:light-dark(#593313,#c8952a);--ember:light-dark(#652f0b,#ff8a3d);--good:light-dark(#284516,#8fcf6a);--bad:light-dark(#8c2312,#e8604a);--sky:light-dark(#114255,#9fd6ec);--violet:light-dark(#690d77,#e879f9)}
