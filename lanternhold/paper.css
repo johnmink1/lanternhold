@@ -1600,6 +1600,9 @@ body.layedit #arena,body.layedit .stage>.foe,body.layedit #abilities,body.layedi
 .rseasonbox{border:1px solid var(--line,#504034)}
 .rslast i{color:light-dark(#402207,#ffd27a)}
 .fr-emberchamp{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--fa,0deg),#ff8a3d,#ffd27a,#c8452a,#ff8a3d) border-box}
+.fr-first1{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--fa,0deg),#8f7bff,#e9dcff,#4fd0e0,#5a3fd0,#8f7bff) border-box}
+.s1win .dawnsun{background:radial-gradient(circle at 40% 35%,#e9dcff,#8f7bff 65%,#4a33b8);box-shadow:0 0 28px rgba(143,123,255,.6);color:#1c1240}
+.adm-flag{border-color:light-dark(#935d1a,#d98b2b)}
 .dashhead small{color:var(--muted)}
 .dtile{border:1px solid var(--line);background:var(--bg2)}
 .dtile h4{color:var(--muted)}

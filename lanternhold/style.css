@@ -1055,7 +1055,7 @@ body.resting .arena{cursor:default}
 .lboard .lbn{flex:1;min-width:0}
 .lboard .lbn small,.lboard .lbf small{display:block;color:var(--muted);font-size:12px}
 .lboard .lbf{text-align:right}
-.lbseg{margin:0 0 10px;width:max-content;max-width:100%}
+.lbseg{margin:0 0 10px;width:max-content;max-width:100%;flex-wrap:wrap}
 .lbseg button{white-space:nowrap}
 @media (max-width:480px){.lbseg{width:auto;flex-wrap:wrap}.lbseg button{flex:1 0 30%;padding:6px 5px;font-size:12.5px}}
 .hof{display:flex;flex-direction:column;gap:5px;margin-top:6px}
@@ -3074,7 +3074,11 @@ body.layedit #tab-party .buybar,body.layedit #tab-party .ftips,body.layedit #tab
 .rmastery .tile{display:grid;place-items:center}
 .rmastery .tile svg{width:22px;height:22px}
 .fr-emberchamp{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--fa,0deg),#ff8a3d,#ffd27a,#c8452a,#ff8a3d) border-box;animation:frnexus 3s linear infinite}
-@media (prefers-reduced-motion:reduce){.fr-emberchamp{animation:none}}
+.fr-first1{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--fa,0deg),#8f7bff,#e9dcff,#4fd0e0,#5a3fd0,#8f7bff) border-box;animation:frnexus 5s linear infinite}
+@media (prefers-reduced-motion:reduce){.fr-emberchamp,.fr-first1{animation:none}}
+.s1win .dawnsun{background:radial-gradient(circle at 40% 35%,#e9dcff,#8f7bff 65%,#4a33b8);box-shadow:0 0 28px rgba(143,123,255,.6);color:#1c1240}
+.fold.sprize,.fold.spast,.adm-season .adm-list+.row{margin-top:10px}
+.adm-flag{border-color:#d98b2b}
 /* v141 Dashboard tab: tiles the player picks (ui.js DASH, saved in S.settings.dash) */
 .dashhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 10px}
 .dashhead b{display:block;font:700 15px var(--title);letter-spacing:.04em}.dashhead small{color:var(--muted);font-size:12.5px}

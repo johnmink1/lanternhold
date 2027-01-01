@@ -6485,16 +6485,16 @@
     star: 'M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6L12 16.3l-5.4 3 1.3-6-4.6-4.1 6.1-.6z', key: 'M3 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 12h10M18 12v3M15 12v2',
     anvil: 'M4 7h13c0 3-2 4-4 4v3h3v3H7v-3h3v-3C7 11 4 9 4 7zM17 7h3', crown: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
     rose: 'M12 13c-3 0-5-2-5-5 2 0 3 1 3.5 2C11 7 12 5 12 5s1 2 1.5 5c.5-1 1.5-2 3.5-2 0 3-2 5-5 5zM12 13v8M12 17c-2 0-3-1-4-2M12 18c2 0 3-1 4-2',
-    laurel: 'M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zM12 9c2-1 3-3 3-5-2 0-3 2-3 5zM12 13c-3 0-5-2-5-4 2 0 4 1 5 4zM12 13c3 0 5-2 5-4-2 0-4 1-5 4zM12 17c-3 0-5-2-6-4 2 0 5 1 6 4zM12 17c3 0 5-2 6-4-2 0-5 1-6 4z', raven: 'M3 13c3-1 5-4 9-4 3 0 5 2 6 1l3-1-2 3c0 4-4 7-9 7l-2 3v-3c-2-1-4-3-5-6z', rift: 'M12 2c-2 4 3 6 0 10s3 6 0 10M8 7c-2 2-2 8 0 10M16 7c2 2 2 8 0 10',
+    laurel: 'M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zM12 9c2-1 3-3 3-5-2 0-3 2-3 5zM12 13c-3 0-5-2-5-4 2 0 4 1 5 4zM12 13c3 0 5-2 5-4-2 0-4 1-5 4zM12 17c-3 0-5-2-6-4 2 0 5 1 6 4zM12 17c3 0 5-2 6-4-2 0-5 1-6 4z', first1: 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20M13 5l-4 7h5l-3 7', raven: 'M3 13c3-1 5-4 9-4 3 0 5 2 6 1l3-1-2 3c0 4-4 7-9 7l-2 3v-3c-2-1-4-3-5-6z', rift: 'M12 2c-2 4 3 6 0 10s3 6 0 10M8 7c-2 2-2 8 0 10M16 7c2 2 2 8 0 10',
   };
   const COSMETICS = {
-    f: { label: 'Frame', items: [['plain', 'Plain Iron', 0], ['iron', 'Covenant Iron', 150], ['radiant', 'Radiant Gilt', 150], ['tide', 'Tide Maw', 150], ['mercy', 'Mercy Laurel', 150], ['ember', 'Ember Ring', 250], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['rift', 'Riftglass', 400], ['nexus', 'Nexus Crown', 600]] },
-    t: { label: 'Title', items: [['delver', 'Delver', 0], ['lampbearer', 'Lampbearer', 80], ['ashborn', 'Ashborn', 120], ['nightwatch', 'of the Night Watch', 120], ['riftwalker', 'Rift-Walker', 200], ['warden', 'Warden of the Hold', 200], ['stormcaller', 'Stormcaller', 200], ['oathkeeper', 'Oathkeeper', 250], ['heir', 'Heir of the Lamp', 400], ['dawn', 'Dawnbringer', -1, 'hidden'], ['emberchamp', 'Ember Champion', -1, 'hidden']] },
+    f: { label: 'Frame', items: [['plain', 'Plain Iron', 0], ['iron', 'Covenant Iron', 150], ['radiant', 'Radiant Gilt', 150], ['tide', 'Tide Maw', 150], ['mercy', 'Mercy Laurel', 150], ['ember', 'Ember Ring', 250], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['first1', 'First Incursion', -1, 'Season 1'], ['rift', 'Riftglass', 400], ['nexus', 'Nexus Crown', 600]] },
+    t: { label: 'Title', items: [['delver', 'Delver', 0], ['lampbearer', 'Lampbearer', 80], ['ashborn', 'Ashborn', 120], ['nightwatch', 'of the Night Watch', 120], ['riftwalker', 'Rift-Walker', 200], ['warden', 'Warden of the Hold', 200], ['stormcaller', 'Stormcaller', 200], ['oathkeeper', 'Oathkeeper', 250], ['heir', 'Heir of the Lamp', 400], ['dawn', 'Dawnbringer', -1, 'hidden'], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['first1', 'Champion of the First Incursion', -1, 'Season 1']] },
     c: { label: 'Name color', items: [['none', 'Plain', 0], ['gold', 'War Gold', 100], ['violet', 'Nyx Violet', 100], ['ember', 'Ember', 100], ['frost', 'Frost', 100], ['verdant', 'Verdant', 100], ['rift', 'Riftlight', 300]] },
     g: { label: 'Banner', items: [['night', 'Night Watch', 0], ['forge', 'Cinder Forge', 150], ['crypt', 'Mosswater', 150], ['glass', 'Glass Wastes', 150], ['storm', 'Stormglass', 200], ['rift', 'The Rift', 350], ['nexus', 'The Nexus', 500]] },
-    e: { label: 'Emblems', items: [['lantern', 'Lantern', 0], ['shield', 'Shield', 0], ['sword', 'Sword', 0], ['skull', 'Skull', 40], ['flame', 'Flame', 40], ['wave', 'Wave', 40], ['sun', 'Sun', 40], ['moon', 'Moon', 40], ['star', 'Star', 40], ['key', 'Key', 40], ['anvil', 'Anvil', 40], ['crown', 'Crown', 60], ['eye', 'Eye', 60], ['rose', 'Rose', 60], ['raven', 'Raven', 80], ['rift', 'Rift', 100], ['laurel', 'Season Laurel', -1, 'hidden']] },
+    e: { label: 'Emblems', items: [['lantern', 'Lantern', 0], ['shield', 'Shield', 0], ['sword', 'Sword', 0], ['skull', 'Skull', 40], ['flame', 'Flame', 40], ['wave', 'Wave', 40], ['sun', 'Sun', 40], ['moon', 'Moon', 40], ['star', 'Star', 40], ['key', 'Key', 40], ['anvil', 'Anvil', 40], ['crown', 'Crown', 60], ['eye', 'Eye', 60], ['rose', 'Rose', 60], ['raven', 'Raven', 80], ['rift', 'Rift', 100], ['laurel', 'Season Laurel', -1, 'hidden'], ['first1', 'First Incursion', -1, 'Season 1']] },
   };
-  const ttCls = id => { const e = ttEarned(id); return id === 'dawn' ? ' tt-dawn' : e ? ' tt-' + e.t : ''; }; // the one-of-a-kind title glows
+  const ttCls = id => { const e = ttEarned(id); return id === 'dawn' || id === 'first1' ? ' tt-dawn' : e ? ' tt-' + e.t : ''; }; // the one-of-a-kind title glows
   const cosOf = (k, id) => (COSMETICS[k].items.find(x => x[0] === id) || COSMETICS[k].items[0]);
   const emblem = id => EMB[id] ? '<svg viewBox="0 0 24 24" class="emb"><path d="' + EMB[id] + '"/></svg>' : '';
   const sigil = '<svg viewBox="0 0 24 24" class="sigil"><path d="M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg>';
@@ -6524,6 +6524,7 @@
       toast('star', 'Hidden feat: The First Dawn', 'You were the first delver ever to begin Riftfall 1. Title unlocked: Dawnbringer. Wear it from your profile. (+1% party damage)', 'feat dawn');
       modal('<div class="center dawnwin"><div class="dawnsun">' + icon('star') + '</div><small>Hidden feat unlocked</small><h2>The First Dawn</h2><p>No delver had ever carried the lantern into a second dawn. You were the first, and no one else ever can be.</p><p>Title unlocked: <b class="tt-dawn">Dawnbringer</b>. Wear it from your profile.</p><div class="row"><button class="btn" id="dw-ok">Onward</button></div></div>', md => { md.querySelector('#dw-ok').onclick = closeModal; });
     }
+    seasonGift();
     // A verified commander link turns on the hero's Grand War aura.
     const had = JSON.stringify(S.war || null);
     if (prof.wv && prof.wl) { await loadWar(); const c = commander(prof.wl); if (c) S.war = { n: c.n, lv: c.lv | 0, h: c.h.slice(0, 12) }; }
@@ -6531,6 +6532,19 @@
     if (JSON.stringify(S.war || null) !== had) { save(); updatePanel(true); }
     loadWardrobe(); syncTitle();
     return prof;
+  }
+  // Season 1 rewards (season.js gives them once John has checked the winners): shown once, when nothing else is open.
+  function seasonGift() {
+    if (S.s1Gift || !prof || !prof.own || !S.hero) return;
+    const got = ['t', 'f', 'e'].filter(k => prof.own.includes(k + '.first1')); if (!got.length) return;
+    if (!$('modal').hidden || sceneOpen || tutBusy()) { setTimeout(seasonGift, 5000); return; }
+    S.s1Gift = Date.now(); save();
+    const top = got.includes('t'), fr = got.includes('f');
+    modal('<div class="center dawnwin s1win"><div class="dawnsun">' + emblem('first1') + '</div><small>Season 1 is over</small><h2>' + (top ? 'You won a Season 1 board' : fr ? 'You placed in Season 1' : 'You were there for Season 1') + '</h2><p>' +
+      (top ? 'Title: <b class="tt-dawn">' + cosOf('t', 'first1')[1] + '</b>.<br>' : '') + (fr ? 'Frame: <b>First Incursion</b>.<br>' : '') + 'Emblem: <b>First Incursion</b>.</p><p>They are yours for good and will never be given again. Your hero and gear carry on into Season 2.</p><div class="row"><button class="btn ghost" id="s1-b">See the boards</button><button class="btn" id="s1-w">Wear them</button></div></div>', md => {
+      md.querySelector('#s1-w').onclick = () => { closeModal(); openProfileEditor(); };
+      md.querySelector('#s1-b').onclick = () => { closeModal(); document.querySelector('[data-tab="codex"]').click(); document.querySelector('#codexseg [data-cx="board"]').click(); document.querySelector('#lbseg [data-lb="season"]').click(); };
+    });
   }
   // The aura block shown on your hero and in the profile editor.
   function auraBox() {
@@ -6650,7 +6664,7 @@
         const have = owns(k, id, price), on = multi ? draft.e.includes(id) : (draft[k] || COSMETICS[k].items[0][0]) === id;
         const sw = k === 'f' ? '<span class="cs-f fr-' + id + '"><i></i></span>' : k === 'c' ? '<span class="cs-c nc-' + id + '">Aa</span>' : k === 'g' ? '<span class="cs-g bn-' + id + '"></span>' : k === 'e' ? emblem(id) : '<span class="cs-t">' + esc(name) + '</span>';
         return '<button class="cos' + (on ? ' on' : '') + (have ? '' : ' locked') + '" data-cos="' + id + '">' + sw + (k === 't' ? '' : '<b>' + esc(name) + '</b>') +
-          '<small>' + (have ? (on ? (multi ? 'Shown' : 'Equipped') : hid ? 'One of a kind' : 'Owned') : sigil + price) + '</small></button>';
+          '<small>' + (have ? (on ? (multi ? 'Shown' : 'Equipped') : hid ? (hid === 'hidden' ? 'One of a kind' : hid) : 'Owned') : sigil + price) + '</small></button>';
       }).join('') + '</div>';
     } else if (edTab === 'b') {
       body = '<label class="note" for="pe-bio">A line or two about your hero. Other players see it on your card. No links.</label><textarea id="pe-bio" maxlength="140" rows="3" placeholder="Sworn to the lantern since the first floor.">' + esc(draft.b) + '</textarea><small class="note" id="pe-bc">' + draft.b.length + ' / 140</small>';
@@ -7427,7 +7441,8 @@
     if (!r.ok) throw new Error(r.status === 403 ? 'This account is not an admin.' : j.error === 'self' ? 'You cannot ban yourself.' : j.error === 'player' ? 'That player has not played since bans were added, so their account cannot be found yet.' : j.error === 'name' ? 'The name you typed does not match the hero.' : 'The server said no (' + r.status + ').');
     return j;
   }
-  let adminList = null, adminQ = '', adminBusy = false, adminLinks = [], adminLog = [], adminHeld = [], adminFlags = [];
+  let adminList = null, adminQ = '', adminBusy = false, adminLinks = [], adminLog = [], adminHeld = [], adminFlags = [], adminSeason = null;
+  const seasonDrop = new Set(); // heroes left out of the Season 1 winners
   function paintAdminTab() { const t = $('tabadmin'); if (t) t.hidden = !isAdmin(); syncEarly(); }
   // Acts Two to Four early (John, 30 Nov 2026): admins, and players an admin gives "Full story" (wallet item
   // L.STORY_ITEM), play past floor 150 before Fri 4 Dec. Held in memory only, worked out again on every sign-in.
@@ -7450,7 +7465,20 @@
     try { adminLog = (await adminApi('GET', '/admin/audit')).log || []; } catch (e) { adminLog = []; }
     try { adminHeld = (await adminApi('GET', '/admin/held')).held || []; } catch (e) { adminHeld = []; }
     try { adminFlags = (await adminApi('GET', '/admin/flags')).flags || []; } catch (e) { adminFlags = []; }
+    await loadAdminSeason();
     paintAdmin();
+  }
+  async function loadAdminSeason() { try { adminSeason = await adminApi('GET', '/admin/season?drop=' + [...seasonDrop].join(',')); } catch (e) { adminSeason = null; } }
+  // v211 Season 1 winners: who gets what, with Watch list reasons. Leave someone out and the next in line moves up.
+  const SWIN = { run: 'Deepest run', boss: 'Guardian slayers', em: 'Embers', wb: 'World boss', hc: 'Hardcore' };
+  function seasonPanel() {
+    const a = adminSeason; if (!a) return '';
+    const win = w => { const [k, v] = w.split(':'); return k === 'cls' ? 'Best ' + (L.CLASSES[v] ? L.CLASSES[v].name : v) : SWIN[k] + (k === 'hc' ? ', 1st' : ', ' + ['1st', '2nd', '3rd'][v - 1]); };
+    return '<details class="fold adm-season"' + (a.locked && !a.paid ? ' open' : '') + '><summary>Season 1 winners' + (a.paid ? ' (rewards given)' : '') + '</summary>' +
+      '<p class="note">' + (a.paid ? 'Rewards went out ' + new Date(a.paid).toLocaleString() + '.' : a.locked ? 'The boards are locked. Check the names, leave out anyone who should not win, then give the rewards.' : 'Live until ' + new Date(a.end).toLocaleString() + '. You can give the rewards after that.') + ' The emblem goes to ' + a.emblems + ' heroes.</p>' +
+      (a.paid ? '' : '<div class="adm-list">' + a.win.map(w => '<div class="adm-row' + (w.flags.length ? ' adm-flag' : '') + '"><span class="adm-n"><b>' + esc(w.name) + '</b><small>' + w.wins.map(win).join(' &middot; ') + '<br>' + (w.items.includes('t.first1') ? 'Title and frame' : 'Frame') + (w.flags.length ? '<br><b>On the Watch list:</b> ' + w.flags.map(esc).join('; ') : '') + '</small></span><button class="btn small ghost" data-sdrop="' + w.id + '">Leave out</button></div>').join('') +
+        a.drop.map(w => '<div class="adm-row banned"><span class="adm-n"><b>' + esc(w.name) + '</b><small>Left out. Still gets the emblem.</small></span><button class="btn small ghost" data-sdrop="' + w.id + '">Put back</button></div>').join('') + '</div>' +
+        '<div class="row"><button class="btn small" id="adm-sgive"' + (a.locked ? '' : ' disabled') + '>Give the rewards…</button></div>') + '</details>';
   }
   // Where players came from: the first ?ref= tag (or referring site) each signed-in hero arrived with (server field rf).
   // "-" means the hero signed up before tracking, or came straight to the game. Needs the v120 admin Lambda.
@@ -7510,7 +7538,7 @@
     const on = adminList.players.filter(p => p.on).length, banned = adminList.players.filter(p => p.banned).length;
     $('adminbox').innerHTML =
       '<div class="adm-stats"><div><small>Players</small><b>' + adminList.players.length + '</b></div><div><small>Online now</small><b>' + on + '</b></div><div><small>Banned</small><b>' + banned + '</b></div><div><small>Last wipe</small><b>' + (adminList.epoch ? new Date(adminList.epoch).toLocaleDateString() : 'never') + '</b></div></div>' +
-      watchList() + heldList() + refTally(adminList.players) +
+      seasonPanel() + watchList() + heldList() + refTally(adminList.players) +
       '<div class="adm-bar"><input id="adm-q" type="search" placeholder="Find a player by name" value="' + esc(adminQ) + '"><button class="btn small ghost" id="adm-re">Refresh</button></div>' +
       '<div class="adm-list">' + (list.length ? list.map(p => '<div class="adm-row' + (p.banned ? ' banned' : '') + '"><span class="adm-n"><b>' + esc(p.name || 'Unnamed') + '</b>' + (p.cls ? ' ' + classTag(p.cls) : '') + '<small>' + (p.banned ? 'Banned' : (p.on ? '<span class="online">Online now</span> &middot; ' : 'Seen ' + ago(p.seen) + ' &middot; ') + 'power level ' + p.level + ', floor ' + p.floor) + '</small></span>' +
         '<button class="btn small ghost" data-log="' + p.id + '">View Log</button><button class="btn small ghost" data-saves="' + p.id + '">Saves</button>' +
@@ -7523,6 +7551,20 @@
   $('tab-admin').addEventListener('click', async e => {
     if (adminBusy) return;
     if (e.target.closest('#adm-re')) { loadAdmin(); return; }
+    const sd = e.target.closest('[data-sdrop]');
+    if (sd) { const id = sd.dataset.sdrop; if (!seasonDrop.delete(id)) seasonDrop.add(id); adminBusy = true; await loadAdminSeason(); adminBusy = false; paintAdmin(); const d = document.querySelector('.adm-season'); if (d) d.open = true; return; }
+    if (e.target.closest('#adm-sgive')) {
+      modal('<div class="center"><h2>Give the Season 1 rewards?</h2><p>' + adminSeason.win.length + ' winners get their title or frame, and ' + adminSeason.emblems + ' heroes get the emblem.' + (adminSeason.drop.length ? ' Left out: ' + adminSeason.drop.map(x => esc(x.name)).join(', ') + '.' : '') + '</p><p>This fixes the boards for good and can only be done once.</p><div class="row"><button class="btn ghost" id="sg-no">Not yet</button><button class="btn" id="sg-yes">Give the rewards</button></div></div>', md => {
+        md.querySelector('#sg-no').onclick = closeModal;
+        md.querySelector('#sg-yes').onclick = async ev => {
+          ev.target.disabled = true; adminBusy = true;
+          try { const r = await adminApi('POST', '/admin/season', { drop: [...seasonDrop] }); closeModal(); toast('crown', 'Season 1 rewards given', r.win + ' winners, ' + r.n + ' players in all. They see it the next time they open the game.', 'feat'); }
+          catch (x) { closeModal(); toast('lock', 'That did not work', x.message + ' Press it again: nobody gets anything twice.', 'warn'); }
+          adminBusy = false; loadAdmin();
+        };
+      });
+      return;
+    }
     const lok = e.target.closest('[data-lok]'), lno = e.target.closest('[data-lno]');
     if (lok || lno) {
       adminBusy = true;
@@ -7727,6 +7769,7 @@
     try {
       if (lbView === 'embers') return await loadEmbers(box);
       if (lbView === 'fish') return await loadFishing(box);
+      if (lbView === 'season') return await loadSeason(box);
       const etv = lbView === 'eternal', hcv = lbView === 'hc' || (etv && HCS);
       const r = await fetch(CL.api.replace(/\/$/, '') + '/leaderboard' + (hcv ? '?hc=1' : '')); if (!r.ok) throw 0;
       const top = (await r.json()).top || [], me = S.hero && S.hero.name;
@@ -7754,6 +7797,30 @@
       (top.length ? '<ol class="lboard">' + top.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + whoLink(p.name, p.cls, HCS) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf"><b>' + fmt(p.v) + ' Embers</b></span></li>').join('') + '</ol>'
         : '<p class="note">Nobody has earned Embers yet. Rekindle to be the first.</p>') +
       (S.hero ? '<p class="note small">You: ' + fmt(mine) + ' Embers earned.</p>' : '');
+  }
+  // v211 Season boards (John, 1 Jan 2027: "Build the full plan"): GET /season (infra/lambda/season.js). Nothing is wiped:
+  // Season 1 locks at the end of Jan 24 Eastern, and Season 2 counts only what is gained from Feb 1.
+  const SBOARD = [
+    ['run', 'map', 'Deepest run', ['The furthest Riftfall, then the deepest floor in it', 'New floors beaten this season'], [p => (p.np ? 'Riftfall ' + p.np + ', floor ' : 'Floor ') + fmt(p.v), p => fmt(p.v) + ' floors']],
+    ['boss', 'crown', 'Guardian slayers', ['Most guardians defeated', 'Guardians defeated this season'], [p => fmt(p.v), p => fmt(p.v)]],
+    ['em', 'flame', 'Embers', ['Most Embers earned', 'Embers earned this season'], [p => fmt(p.v), p => fmt(p.v)]],
+    ['wb', 'sword', 'World boss', ['Best single assault on a weekend boss', 'Points for your finish each weekend: 10, 8, 6, 5, 4, 3, 2, then 1 for everyone who fought'], [p => fmt(p.v), p => fmt(p.v) + (p.v === 1 ? ' point' : ' points')]],
+  ];
+  async function loadSeason(box) {
+    const r = await fetch(CL.api.replace(/\/$/, '') + '/season'); if (lbView !== 'season') return;
+    if (r.status === 404) { box.innerHTML = '<p class="note">The season boards open soon.</p>'; return; }
+    if (!r.ok) throw r.status;
+    const j = await r.json(), me = S.hero && S.hero.name, day = t => new Date(t - 1).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' });
+    const row = (ic, name, lead, val, sub, body, mine) => '<details class="hofd' + (mine ? ' me' : '') + '"><summary>' + icon(ic) + '<span class="hofn">' + name + '</span><span class="hofl1">' + lead + '</span><span class="hofv">' + val + '</span></summary><small>' + sub + '</small>' + body + '</details>';
+    const list = (ic, name, sub, l, f, hc) => row(ic, name, l[0] ? '<b>' + esc(l[0].name) + '</b>' : '<i class="hofnone">No one yet</i>', l[0] ? f(l[0]) : '', sub,
+      l.length ? '<ol>' + l.map((p, i) => '<li' + (p.name === me && !!hc === HCS ? ' class="me"' : '') + '><span class="hofr">' + (i + 1) + '.</span><b>' + whoLink(p.name, p.cls, !!hc) + '</b>' + (L.CLASSES[p.cls] ? ' ' + classTag(p.cls) : '') + '<em>' + f(p) + '</em></li>').join('') + '</ol>' : '', l.some(p => p.name === me && !!hc === HCS));
+    const set = (x, n) => '<div class="hof">' + SBOARD.map(([k, ic, name, sub, f]) => list(ic, name, sub[n], x[k] || [], f[n])).join('') +
+      (x.cls ? row('shield', 'Best in class', '', Object.keys(x.cls).length + ' of ' + L.HERO_CLASSES.length, 'Highest power level, then gear rating', '<ol>' + L.HERO_CLASSES.map(c => { const b = x.cls[c]; return '<li' + (b && b.name === me && !HCS ? ' class="me"' : '') + '>' + classTag(c) + (b ? '<b>' + whoLink(b.name, c, false) + '</b><em>' + fmt(b.v) + '</em>' : '<i class="hofnone">No one yet</i>') + '</li>'; }).join('') + '</ol>', !HCS && Object.values(x.cls).some(b => b.name === me)) : '') +
+      list('skull', 'Hardcore', n ? 'New floors beaten this season by a Hardcore hero' : 'The deepest Hardcore run', x.hc || [], SBOARD[0][4][n], 1) + '</div>';
+    const prize = '<details class="fold sprize"><summary>What you can win</summary><p class="note">First on a board: the title <b>Champion of the First Incursion</b> and the First Incursion frame.</p><p class="note">Top 3 on a board, and the best of each class: the frame.</p><p class="note">Everyone who beat floor 10: the First Incursion emblem.</p><p class="note">Looks only, and never given again. The boards lock at midnight Eastern, at the end of ' + day(j.one.end) + '. We check the boards before the rewards go out.</p></details>';
+    const one = '<p class="note">' + (j.one.paid ? 'Season 1 is over. These are the final boards, and the rewards are out.' : j.one.locked ? 'Season 1 is over and the boards are locked. Rewards go out once we have checked them.' : 'Season 1 ends ' + day(j.one.end) + '. Nothing is wiped: your hero, gear and gold carry on. Only the race starts over.') + ' Tap a board to open it.</p>' + set(j.one, 0) + prize;
+    box.innerHTML = j.two.on ? '<h3 class="sub">Season 2</h3><p class="note">Everyone started at zero on ' + day(j.two.start + 1) + '. Only what you gain this season counts.</p>' + set(j.two, 1) + '<details class="fold spast"><summary>Season 1 · ' + SEASON.name + '</summary>' + one + '</details>'
+      : (j.one.locked ? '<p class="note"><b>Season 2 boards open ' + day(j.two.start + 1) + ', with everyone at zero.</b></p>' : '') + one;
   }
   // v209 (John, 1 Jan 2027: "a leaderboard / HOF for fishing"): fishing level, heaviest fish, and every Cup so far.
   async function loadFishing(box) {
@@ -7807,7 +7874,7 @@
           t.some(p => p.name === me));
       };
       const cls = L.HERO_CLASSES, cb = j.cls || {};
-      const best = line('shield', 'Best in class', '', cls.filter(c => cb[c]).length + ' of 5',
+      const best = line('shield', 'Best in class', '', cls.filter(c => cb[c]).length + ' of ' + cls.length,
         '<small>Highest power level, then gear rating</small><ol>' + cls.map(c => { const b = cb[c]; return '<li' + (b && b.name === me ? ' class="me"' : '') + '>' + classTag(c) + (b ? '<span class="hofb"><b>' + whoLink(b.name, c, HCS) + '</b><small>power level ' + b.lv + ' · gear rating ' + fmt(b.gr) + '</small></span>' : '<i class="hofnone">No one yet</i>') + '</li>'; }).join('') + '</ol>' +
         (S.hero ? '<small>You: power level ' + L.lvl(S, 'you') + ' · gear rating ' + fmt(L.gearRating(S, 'you')) + '</small>' : ''), cls.some(c => cb[c] && cb[c].name === me));
       box.innerHTML = '<p class="note small">' + (HCS ? '<b class="hcred">Hardcore Hall of Fame.</b> Only Hardcore heroes are listed here. ' : '') + 'Tap a record for the top 3, then a name for their profile. Updates every few minutes.</p><div class="hof">' + recs.slice(0, 2).map(rec).join('') + best + recs.slice(2).map(rec).join('') + '</div>';
@@ -7868,7 +7935,7 @@
       '<h3 class="sub">Seasons</h3><ol class="wtime">' +
       '<li class="now"><b>Season 1 · The First Incursion</b><small>Nov 1, 2026 to Jan 24, 2027. The alliance holding the most sectors at the end takes the Nexus.</small></li>' +
       '<li><b>The Lantern Deep</b><small>All four acts are open, down to floor 400, with an ending for each alliance.</small></li>' +
-      '<li><b>Season 2 · The Expansion</b><small>2027. The war up top moves into its next season. Your heroes and gear carry on.</small></li>' +
+      '<li><b>Season 2 · The Expansion</b><small>2027. The war up top moves into its next season. Nothing is wiped: your heroes and gear carry on, and the season boards in the Codex start from zero on February 1.</small></li>' +
       '<li><b>The Long War</b><small>Every season after. Sectors change hands, and so does the Nexus.</small></li></ol>';
   }
   $('codexseg').addEventListener('click', e => { if (e.target.closest('[data-cx="war"]')) paintWarRoom(); });
@@ -9484,7 +9551,7 @@
     { id: 'next', tag: 'Coming next', name: 'What’s on the way', when: 'Season 1 ends Jan 24, 2027', st: 'now', pic: 'i:map',
       story: 'All four acts are open. Here is what is still coming to the Hold. Tap any line to open it.',
       items: [
-        ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.']],
+        ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.', 'The season boards lock that night. Winners get a title and a frame, and everyone who beat floor 10 gets an emblem.', 'Nothing is wiped. Season 2 boards open February 1 with everyone at zero.']],
         ['lantern', 'Siege of the Hold', 'A weekend event for everyone', ['Warbands storm the Hold and every player defends a gate.', 'If the Hold stands, everyone shares the rewards.']],
         ['users', 'Company expeditions and traits', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
         ['star', 'Seasonal festivals', 'March, June and October', ['The Thaw in spring, the Midsummer Ember Games and the Harvest of the Bone Orchard.']],
@@ -10028,7 +10095,9 @@
         'A run starts 4 stages below your best of the week. Stages pay the first time you clear them each week, and stages 5, 10, 15 and 20 give a blueprint.',
         'Everyone climbs the same teams. The board shows the highest stage of the week and starts over every Monday.']],
       ['Leaderboards and Hall of Fame', 'i:crown', 'Where the standings live: Codex, Leaderboard.', [
-        'Five boards: <b>Deepest</b> floor, <b>Hardcore</b>, <b>Eternal</b> (crystal depth), <b>Embers</b> (top 10 by Embers earned, all time) and the <b>Hall of Fame</b>.',
+        'The <b>Season</b> board is the race of the Grand War season: deepest run, guardians, Embers and world boss, plus the best of each class.',
+        'When a season ends, <b>nothing is wiped</b>. Heroes, gear, gold and Embers carry on. The season boards lock, winners get a title and a frame, and the next season’s boards start from zero.',
+        'Six all-time boards: <b>Deepest</b> floor, <b>Hardcore</b>, <b>Eternal</b> (crystal depth), <b>Embers</b> (top 10 by Embers earned), <b>Fishing</b> and the <b>Hall of Fame</b>.',
         'The Hall of Fame holds records: fastest to Riftfall 1, net worth, the best of each class by power level and gear rating, guardian slayers and more. On the feats board, a tie goes to whoever reached that count first.',
         'Spending Embers or starting a Riftfall never lowers your place on the Embers board.',
         'The Ember Ring has its own standings under PvP, and each world boss weekend has its own board in the world boss window.']],

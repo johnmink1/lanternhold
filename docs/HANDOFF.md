@@ -12,7 +12,18 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 - After it the strip and war room say the winner is crowned soon, and name the winner only when `nexus.json` does (`seasonCrowned()` in ui.js). That happens when John runs `/war-staff setup season-end` in Discord; Victor's Banner then switches on by itself, within about 20 minutes. Most sectors wins, ties go to war points, an exact tie means no Nexus holder and no banner.
 - The old "Act One ends with the season" and "each season opens a new act" lines are gone. The Ring chip says "Ring Season", since Ring seasons are monthly and numbered apart from the Grand War's.
 - born2game-bot has no Season 2 yet (week stops at 12, season number fixed at 1), so live territories stay on Season 1's final map until it is set up.
-- Test: `tests/ui/seasonend.ui.js`. Season boards, rewards and the Season 2 reset are a plan with John, nothing built.
+- Test: `tests/ui/seasonend.ui.js`.
+
+### Season boards and rewards (John picked "Build the full plan" on a card, 1 Jan 2027). NEEDS `infra/deploy/v211/server.sh` RUN BY JAN 20
+
+- No wipe, ever: heroes carry on, only the race restarts. Codex > Leaderboard > Season shows it. Dates and rules live in `infra/lambda/seasons.js`.
+- Season 1 locks at 05:00 UTC on Jan 25. No scheduled job: the first save after that copies the hero's last earlier record (`hf`) to `s1` on the public hero row. That is why the server must be live before then.
+- Boards: deepest run (Riftfall, then floor), guardians, Embers, best single world boss assault, best of each class, and one Hardcore board. Admins and banned heroes are left out.
+- Looks only: 1st gets title `t.first1` and frame `f.first1`, top 3 and best of class the frame, everyone past floor 10 the emblem `e.first1`.
+- John gives them: Admin tab > Season 1 winners, from Jan 25. It shows Watch list reasons; "Leave out" moves the next hero up. Giving them freezes the final boards (world boss table, `w` = season). It can only be done once.
+- Season 2 counts from 05:00 UTC on Feb 1, gains only (`s2` on the hero row): new floors, guardians, Embers, and world boss points by weekend finish. Its end date, rewards and reward track are not built: they wait for the store's Season 2 dates.
+- v211/server.sh also does everything in v209/server.sh, and replaces it. Any later change to save.js must accept the md5 of `infra/deploy/v211/dist/lanternhold-save.js`.
+- Tests: `infra/test/season.test.js`, `tests/ui/seasonboards.ui.js`.
 
 ## v210 (not shipped yet, PR #268): Alliance sets are never called "Legendary" (Kyvia asked if Legendary items exist)
 
