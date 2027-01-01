@@ -1,14 +1,14 @@
 # Lanternhold phone alerts: one new function (lanternhold-push), its role, two signed-in routes (GET and POST /push) and a timer
 # that runs it every 2 minutes. Paste into AWS CloudShell, before or after the game goes live: until it runs, the game hides alerts.
 # Nothing that is live today is changed. Alerts are kept in the existing lanternhold-trade table. Cost: inside the free tier.
-# Code comes from GitHub at commit COMMIT and is checked by md5. Safe to run twice: it keeps the alert key it made the first
+# Code comes from GitHub at commit 7e45f3164ca25f3487ef1a32338412d040fe474f and is checked by md5. Safe to run twice: it keeps the alert key it made the first
 # time (a new key would silence every phone that already said yes). The key is made here and never leaves AWS.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 F=lanternhold-push; API=nyu3u8gc73; R=us-east-1; ACC=$(aws sts get-caller-identity --query Account --output text)
 mkdir -p ~/lhalerts && cd ~/lhalerts && rm -rf zip push.zip && mkdir zip
 echo "1/5 fetching the code"
-curl -sf -o zip/index.js "https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/alerts/dist/lanternhold-push.js" && [ "$(md5sum < zip/index.js | cut -c1-32)" = "5ddca14987cedbf5cfef021c0482b3e6" ] || { echo "download failed or changed. Stopping; nothing changed."; exit 1; }
+curl -sf -o zip/index.js "https://raw.githubusercontent.com/johnmink1/lanternhold/7e45f3164ca25f3487ef1a32338412d040fe474f/infra/deploy/alerts/dist/lanternhold-push.js" && [ "$(md5sum < zip/index.js | cut -c1-32)" = "5ddca14987cedbf5cfef021c0482b3e6" ] || { echo "download failed or changed. Stopping; nothing changed."; exit 1; }
 (cd zip && zip -q ../push.zip index.js)
 AUTH=$(aws apigatewayv2 get-routes --api-id $API --query "Items[?RouteKey=='GET /boss'].AuthorizerId" --output text)
 [ -n "$AUTH" ] && [ "$AUTH" != None ] || { echo "could not find the sign-in check the other routes use. Stopping; nothing changed."; exit 1; }
