@@ -1,4 +1,4 @@
-/* lh-build 202701010709 */
+/* lh-build 202701010730 */
 /* Fight motion, light on the walls and fog (v202, John 30 Dec 2026: "all 3").
    Display only: nothing in this file reads or changes the save, damage or timing. No library and no pictures: the bumps come
    from the room drawing in ui.js, the smoke puffs from fx.js. HANDOFF v202 says how to add a move or give a region its air.
