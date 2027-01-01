@@ -2116,4 +2116,26 @@ body:not(.inpage) .panel{background:none;border:0;box-shadow:none}
 .tmap.night :is(.tplace,.tsign) b{color:light-dark(#402207,#ffe9b8);background:light-dark(rgba(206,186,159,0.78),rgba(24,23,48,.78));box-shadow:0 0 4px 2px light-dark(rgba(70,40,10,0.312),rgba(24,23,48,.78))}
 .tmap.night :is(.tplace,.tsign):hover b{background:light-dark(#ddcfbe,#3a3560)}
 .tmap.night :is(.tplace,.tsign):focus-visible{outline-color:light-dark(#a15412,#ffbe55)}
+.sgwave small{color:var(--muted)}
+.sgpips i{background:var(--line)}
+.sgpips .ok{background:#4f9a5e}
+.sgpips .past{background:#8b6f55}
+.sgpips .now{background:#e2a13a}
+.sgate{border:1.5px solid var(--line2,var(--line));background:var(--panel)}
+.sgate small{color:var(--muted)}
+.sgate.need{border-color:#b23b28;box-shadow:0 0 0 1px #b23b28}
+.sgbars .t{background:light-dark(#eee0bc,#2a1a10)}
+.sgbars .ok{background:#4f9a5e}
+.sgbars .mid{background:#d19a3a}
+.sgbars .low{background:#c9512f}
+.sgprize li{border-bottom:1px solid var(--line)}
+.sgprize li:last-child{border:0}
+.sgthree small{color:var(--muted)}
+.sgsc span{border:1px solid var(--line);background:var(--panel)}
+.sgmk b{background:#8f2417;color:#fff4dc;border:1px solid light-dark(#b08f58,#5a1208)}
+.sgstrip{border:1.5px solid #8f2417;background:light-dark(#ebd1ae,#3a120c);color:light-dark(#3c2307,#ffe9cf)}
+.sgstrip small{color:light-dark(#643011,#f0c3a8)}
+.sgstrip em{color:light-dark(#402207,#ffd27a)}
+.sgstrip:hover{background:light-dark(#ebd1ae,#4c1a12)}
+.mod.m-sg{border:1px solid #6a8f3a}
 }
