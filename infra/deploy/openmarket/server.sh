@@ -1,12 +1,12 @@
 # Lanternhold open Market: heroes can buy gear listed by heroes on later Riftfall tiers, with a daily gold cap for the seller.
 # Paste into AWS CloudShell BEFORE the game release that has it. Until that release players see no change.
 # Updates lanternhold-market only. No new tables, routes or permissions. Off switch: Admin tab, Market between Riftfall tiers.
-# Code comes from GitHub at commit COMMIT and is checked by md5. The live function must be a
+# Code comes from GitHub at commit e7ff988ed2c831bfa3791c8dc55a3e46e7106b23 and is checked by md5. The live function must be a
 # version this script expects BEFORE anything changes; it is backed up to ~/lhbak. Safe to run twice. Prints the undo.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhopenmarket && cd ~/lhopenmarket && rm -rf new live && mkdir new live
-RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/openmarket/dist/
+RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/e7ff988ed2c831bfa3791c8dc55a3e46e7106b23/infra/deploy/openmarket/dist/
 sum() { md5sum < "$1" | cut -c1-32; }
 get() { curl -sf -o "new/$1" "${RAW}$1" && [ "$(sum "new/$1")" = "$2" ] || { echo "$1: download failed or changed. Stopping; nothing changed."; exit 1; }; }
 echo "1/3 fetching the new code"
