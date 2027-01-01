@@ -339,7 +339,7 @@ John set the two classes and that Sigils unlock them. John set the price too: 50
 - **Colours and extras:** the same `hue~~extra` text as vector.js (`SP.kit.OVL`), so a new creature of an old family works without extra work.
 - **Timing:** `foeActs` reads the rules' own swing timer (`S.foeSwing`, 1.6 s) so the wind-up shows before the blow; specials run on `foe.spAt`.
 - **The walking pet** is drawn on the fight's canvas inside the box of the `#petwalk` button. The button still takes the taps and its picture is hidden with the class `live`. Pet gear does not show on it, as before.
-- **Slow devices:** follows `LHRig.tired` (1: no glow, warm edge or ripple; 2: still pictures). Same switch, now called Moving heroes and monsters (`lh_look_heroes`).
+- **Slow devices:** follows `LHRig.tired` (1: no glow, warm edge or ripple; 2: still pictures). Anything a figure can't do without (the Necromancer's eyes) must still be drawn at 1. Slow frames in the first 6 seconds of a visit don't count (hotfix 1 Jan 2027, Kyvia: with only this switch on, a slow reload cost Necromancers their eyes for the visit). Same switch, now called Moving heroes and monsters (`lh_look_heroes`).
 - Measured in the real game, frames a second, automatic pausing held off, before (v204) and after: computer with light and fog on, about 52 and 50. Phone size without a graphics chip at a quarter of the speed, light and fog off: about 14 and 12 with a rat, 15 and 14 with a wyrm (16 with the fine points gone); with light and fog on, 4 to 5 both ways. No real phone was measured.
 - Tests: `SHOTS=dir node tests/ui/beasts.ui.js` (`SIZES=1` prints each creature's height against its old picture). Mockup: project files moving-monsters-pets/.
 

@@ -344,11 +344,12 @@
       if (d.line) { c.lineJoin = 'round'; for (const [col, wd] of [['#0b0a10', 2.6], ['#f4efe0', 1.3]]) { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); c.moveTo(...d.line[0]); c.lineTo(...d.line[1]); c.lineTo(...d.line[2]); c.stroke(); } continue; }
       if (d.al != null) c.globalAlpha = Math.max(0, d.al); piece(c, L, d, q, !lite && d.part !== 'auraU' && d.part !== 'auraO', o.flash, lite ? 4 : 8); if (d.al != null) c.globalAlpha = 1;
     }
-    if (!o.down && !lite) { const pulse = .72 + .28 * Math.sin(t * 2.7 + s) * idle, G = (x, y, r, col, a) => { c.globalAlpha = Math.max(0, Math.min(1, a)); c.drawImage(glowPic(col), x - r, y - r, r * 2, r * 2); };
+    if (!o.down) { const pulse = .72 + .28 * Math.sin(t * 2.7 + s) * idle, G = (x, y, r, col, a) => { c.globalAlpha = Math.max(0, Math.min(1, a)); c.drawImage(glowPic(col), x - r, y - r, r * 2, r * 2); };
       c.save(); c.globalCompositeOperation = 'lighter';
-      for (const [x, y, r, col, on] of H.glow || []) { const [bx, by, a] = on === 'n' ? [na.hx, na.hy, nAng] : on === 'f' ? [fa.hx, fa.hy, 0] : on === 'w' ? [fa.hx, fa.hy, fAng] : on === 'l' ? [lute.x, lute.y, lute.a] : [orb[0], orb[1], 0], X = bx + x * Math.cos(a) - y * Math.sin(a), Y = by + x * Math.sin(a) + y * Math.cos(a), rr = r * (.86 + pulse * .2 + p.glow * .32); G(X, Y, rr, L.glow(col), (.62 * pulse + p.glow * .3) * (H.dim || 1)); G(X, Y, rr * .42, '#ffffff', (.3 * pulse + p.glow * .35) * (H.dim || 1)); }
+      // the eyes are light and nothing else, so a slow device keeps them while it drops every other glow
       if (H.eyes) for (const e of [3.4, 11.4]) { const [x, y] = hp(e, -17); G(x, y, 6.5 + p.glow, L.glow('#5dffbe'), .8 + pulse * .2); G(x, y, 2.6, '#eafff6', 1); }
-      if (H.guard && p.glow > .02) G(na.hx + 3, na.hy, 52, L.glow(H.guard), .5 * p.glow);
+      for (const [x, y, r, col, on] of lite ? [] : H.glow || []) { const [bx, by, a] = on === 'n' ? [na.hx, na.hy, nAng] : on === 'f' ? [fa.hx, fa.hy, 0] : on === 'w' ? [fa.hx, fa.hy, fAng] : on === 'l' ? [lute.x, lute.y, lute.a] : [orb[0], orb[1], 0], X = bx + x * Math.cos(a) - y * Math.sin(a), Y = by + x * Math.sin(a) + y * Math.cos(a), rr = r * (.86 + pulse * .2 + p.glow * .32); G(X, Y, rr, L.glow(col), (.62 * pulse + p.glow * .3) * (H.dim || 1)); G(X, Y, rr * .42, '#ffffff', (.3 * pulse + p.glow * .35) * (H.dim || 1)); }
+      if (H.guard && !lite && p.glow > .02) G(na.hx + 3, na.hy, 52, L.glow(H.guard), .5 * p.glow);
       c.restore(); }
     c.restore();
     const f = o.flip ? -k : k, far = H.fw === 'bow' ? [fa.hx + 10, fa.hy] : [fa.hx, fa.hy], len = { staff: 66, dagger: 40 }[H.nw] || 0, tip = lute ? lute.at(0, -30) : H.cast === 'far' || !len ? far : [na.hx + Math.sin(nAng) * len, na.hy - Math.cos(nAng) * len];
