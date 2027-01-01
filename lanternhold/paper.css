@@ -1,4 +1,3 @@
-/* lh-build 202701010543 */
 /* Made by paper.py from style.css: do not edit. */
 @supports (color:light-dark(#000,#fff)) and (color:oklch(from #000 .4 c h)){
 :root{--bg:light-dark(#cdb480,#110c08);--bg2:light-dark(#dec99a,#1c130d);--panel:light-dark(#dec99a,#251a11);--panel2:light-dark(#eee0bc,#322419);--line:light-dark(#b08f58,#453528);--line2:#594535;--text:light-dark(#3b2512,#e8eef8);--muted:light-dark(#51361f,#aea08a);--dim:light-dark(#644326,#81735e);--gold:light-dark(#60330b,#f5c242);--gold2:light-dark(#593313,#c8952a);--ember:light-dark(#652f0b,#ff8a3d);--good:light-dark(#284516,#8fcf6a);--bad:light-dark(#8c2312,#e8604a);--sky:light-dark(#114255,#9fd6ec);--violet:light-dark(#690d77,#e879f9)}
@@ -1600,6 +1599,8 @@ body.layedit #arena,body.layedit .stage>.foe,body.layedit #abilities,body.layedi
 .rseasonbox{border:1px solid var(--line,#504034)}
 .rslast i{color:light-dark(#402207,#ffd27a)}
 .fr-emberchamp{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--fa,0deg),#ff8a3d,#ffd27a,#c8452a,#ff8a3d) border-box}
+.fr-first2{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--fa,0deg),#2fa8c8,#e6fbff,#ffd976,#1c6a94,#2fa8c8) border-box}
+.fr-snowmelt{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,linear-gradient(180deg,#f4fcff 0%,#a6def2 45%,#2c86ac 100%) border-box}
 .fr-first1{border-color:transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--fa,0deg),#8f7bff,#e9dcff,#4fd0e0,#5a3fd0,#8f7bff) border-box}
 .s1win .dawnsun{background:radial-gradient(circle at 40% 35%,#e9dcff,#8f7bff 65%,#4a33b8);box-shadow:0 0 28px rgba(143,123,255,.6);color:#1c1240}
 .adm-flag{border-color:light-dark(#935d1a,#d98b2b)}
@@ -2138,4 +2139,28 @@ body:not(.inpage) .panel{background:none;border:0;box-shadow:none}
 .sgstrip em{color:light-dark(#402207,#ffd27a)}
 .sgstrip:hover{background:light-dark(#ebd1ae,#4c1a12)}
 .mod.m-sg{border:1px solid #6a8f3a}
+.rwwater u{background:linear-gradient(180deg,rgba(120,214,240,.5),rgba(28,104,140,.62));border-top:2px solid light-dark(#603a14,rgba(214,246,255,.85));box-shadow:0 -6px 18px rgba(120,214,240,.28)}
+.rwwater u::before{background:radial-gradient(ellipse 16px 8px at 15px 10px,rgba(160,228,246,.75) 70%,transparent 74%) 0 0/30px 10px repeat-x}
+.rwask small{color:var(--muted)}
+.sgstrip.sea{border-color:#1c5d78;background:light-dark(#dbd9be,#0f2a36);color:light-dark(#402207,#e6f7ff)}
+.sgstrip.sea small{color:light-dark(#122c36,#b3d8e6)}
+.sgstrip.sea em{color:light-dark(#072d3c,#8fe0ff)}
+.rwart{border:1px solid var(--line)}
+.rwgo small{color:var(--muted)}
+.rwpay span{border:1px solid var(--line);background:var(--panel)}
+.rwpay small{color:var(--muted)}
+.rwhello>small{color:var(--muted)}
+.seastar{fill:light-dark(#60330b,#f2c14e);stroke:#6a420c}
+.seahead small{color:var(--muted)}
+.seatrack li{border:1px solid var(--line);background:var(--panel)}
+.seatrack li>i{color:var(--muted)}
+.seatrack small{color:var(--muted)}
+.seatrack em.wait{color:var(--muted)}
+.seatrack .big{border-color:var(--gold2);border-width:1.5px}
+.seatrack .ready{border-color:#3f9a5e;box-shadow:0 0 0 1px #3f9a5e}
+.seatrack .got{background:#c8952a;border-color:var(--gold2);color:#1d1206}
+.seatrack .got>i,.seatrack .got small{color:#3d2808}
+.seaemb{background:var(--bg2);border:1px solid var(--line2)}
+.seaemb .emb{fill:none;stroke:light-dark(#0b4355,#8fd8f0)}
+.seafr{border:4px solid}
 }

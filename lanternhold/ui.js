@@ -1684,6 +1684,9 @@
         if (e.gob) sendGoblin(e.gob, e.score, e.fell, e.ck, e.iv); else sendAssault(e.score, e.fell, e.ck, e.iv);
       } else if (e.type === 'sgrank') {
         sfx.relic(); floatText(e.k >= 10 ? 'Every rank beaten!' : 'Rank ' + e.k + ' beaten', 'skill', FOE_X, 0.2);
+      } else if (e.type === 'rwwave') {
+        sfx.relic(); floatText(e.last ? 'Every wave won!' : 'Wave ' + e.k + ' won', 'skill', FOE_X, 0.2);
+      } else if (e.type === 'rwend') { rwDone(e);
       } else if (e.type === 'sgend') { sendDefense(e);
       } else if (e.type === 'goblinflee') {
         sfx.fail(); floatText(e.item ? 'Stolen!' : 'Escaped!', 'crit', 0.5, 0.3);
@@ -2621,7 +2624,7 @@
     for (const r of S.exp.runs) if (r.end <= Date.now() && !expTold.has(r.at)) { expTold.add(r.at); toast('map', 'An expedition is back', esc(L.expTitle(r.o)) + ': see how it went at the Guild Hall.', 'feat'); if (!$('tab-guild').hidden) paintBoard(); }
   }, 15000);
   function npcClick(t) {
-    if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (a keepsake, no damage bonus).' + (r.egg ? ' And a ' + L.petKind(r.egg.k).egg + ' for the Hatchery!' : r.waits ? ' Your ' + r.waits.egg + ' comes once ' + (L.hatchOpen(S) ? 'your egg basket has room.' : 'the Hatchery opens at hero level ' + L.PET_HLV + '.') : ''), 'feat'); paintBoard(); updatePanel(true); } return true; }
+    if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (a keepsake, no damage bonus).' + (r.stars ? ' +' + r.stars + ' season stars.' : '') + (r.egg ? ' And a ' + L.petKind(r.egg.k).egg + ' for the Hatchery!' : r.waits ? ' Your ' + r.waits.egg + ' comes once ' + (L.hatchOpen(S) ? 'your egg basket has room.' : 'the Hatchery opens at hero level ' + L.PET_HLV + '.') : ''), 'feat'); paintBoard(); updatePanel(true); } return true; }
     if (t.dataset.expgo) { expPick(t.dataset.expgo); return true; }
     if (t.dataset.expsame) { const o = L.expState(S).offers.find(y => y.id === t.dataset.expsame); if (o && sameP(o)) expSent(o, S.exp.last.slice()); return true; }
     if (t.dataset.expclaim != null) { expClaimUi(+t.dataset.expclaim); return true; }
@@ -3104,7 +3107,7 @@
     })();
     let h = '<div class="doll">' +
       '<div class="dcol">' + ['head', 'neck', 'chest', 'legs'].map(slotTile).join('') + '</div>' +
-      '<div class="dmid"><div class="dfig" data-prof="' + gearWho + '" role="button" tabindex="0" title="About ' + esc(m.name) + '"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""><b>' + esc(m.name) + '</b>' + classTag(m.cls) + '</div>' + (wardOn() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn" id="g-ward" title="Outfits and lanterns">' + icon('star') + 'Wardrobe</button>' : '') + (xmHas() && !S.hc && !String(gearWho).startsWith('p_') ? '<button class="wdbtn xmbtn" id="g-xmas" title="Christmas wear, over any outfit">' + icon('star') + 'Christmas wear</button>' : '') +
+      '<div class="dmid"><div class="dfig" data-prof="' + gearWho + '" role="button" tabindex="0" title="About ' + esc(m.name) + '"><img src="' + SP.spriteURL(m.cls, 5, lookHue(m)) + '" alt=""><b>' + esc(m.name) + '</b>' + classTag(m.cls) + '</div>' + (wardOn() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn" id="g-ward" title="Outfits and lanterns">' + icon('star') + 'Wardrobe</button>' : '') + (xmHas() && !String(gearWho).startsWith('p_') ? '<button class="wdbtn xmbtn" id="g-xmas" title="Worn over any outfit. Looks only.">' + icon('star') + (xmUp() ? 'Christmas wear' : 'Extra wear') + '</button>' : '') +
       '<div class="dstats">' + totals + jobTiles + '</div></div>' +
       '<div class="dcol">' + ['main', 'off', 'neck2', 'feet'].map(slotTile).join('') + '</div>' +
       '<div class="drings">' + ['ring1', 'ring2', 'ring3', 'ring4', 'ring5'].map(slotTile).join('') + '</div>' + (gearWho === 'you' ? '<div class="dsatchel" id="g-satchel" role="button" tabindex="0" aria-label="Change satchel">' + satchelBar('<b>Change</b>') + '</div>' : '') + '</div>' +
@@ -4921,27 +4924,30 @@
     $('floor').textContent = S.floor;
     const xm = L.xmOn(S, Date.now()) ? S.xmas : null, xmc = xm && L.xmCh(xm.stop);
     $('floor').previousElementSibling.textContent = xm ? 'Stop' : 'Floor'; if (xm) $('floor').textContent = Math.min(12, xm.stop);
+    const rwf = L.rwOn(S) ? S.wb : null; if (rwf) { $('floor').previousElementSibling.textContent = 'Wave'; $('floor').textContent = Math.min(10, rwf.k + (rwf.wait ? 0 : 1)); }
     const sgf = L.sgOn(S) ? S.wb : null; if (sgf) { $('floor').previousElementSibling.textContent = 'Siege'; $('floor').textContent = L.SG_GATES[sgf.sg].name.replace(' Gate', ''); }
-    $('biome').textContent = sgf ? L.SG_GATES[sgf.sg].band : xm ? xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
+    $('biome').textContent = rwf ? 'Flooded Room' : sgf ? L.SG_GATES[sgf.sg].band : xm ? xmc.name : S.floor > L.STORY_END ? 'Eternal Crystal ' + L.crystalDepth(S.floor) + ' · ' + b.name : b.name + (cyc ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(cyc, 7)] : '');
     document.documentElement.style.setProperty('--accent', xm ? xmc.accent : b.accent);
-    $('prev').disabled = !!xm || !!sgf || S.floor <= 1;
-    $('next').disabled = !!xm || !!sgf || S.floor >= S.maxFloor;
+    $('prev').disabled = !!xm || !!sgf || !!rwf || S.floor <= 1;
+    $('next').disabled = !!xm || !!sgf || !!rwf || S.floor >= S.maxFloor;
     const boss = L.isBossFloor(S.floor);
-    const xmb = xm && L.xmBossStop(xm.stop) && xm.n >= L.XMAS_FOES, xmi = xm ? Math.floor(xm.n / L.XMAS_FOES * 10) : 0, pk = sgf ? 'sg' + sgf.k : xm ? 'x' + xm.stop + ':' + (xmb ? 'b' : xmi) : S.floor + ':' + S.foeIdx + ':' + boss;
+    const xmb = xm && L.xmBossStop(xm.stop) && xm.n >= L.XMAS_FOES, xmi = xm ? Math.floor(xm.n / L.XMAS_FOES * 10) : 0, pk = rwf ? 'rw' + rwf.k : sgf ? 'sg' + sgf.k : xm ? 'x' + xm.stop + ':' + (xmb ? 'b' : xmi) : S.floor + ':' + S.foeIdx + ':' + boss;
     if (pk !== lastPipKey) {
       lastPipKey = pk;
-      $('pips').innerHTML = sgf ? L.SG_RANKS.map((_, i) => '<i class="' + (i < sgf.k ? 'done' : i === sgf.k ? 'now' : '') + '"></i>').join('') : (xm ? xmb : boss) ? '<i class="boss now"></i>' : xm ? Array.from({ length: 10 }, (_, i) => '<i class="' + (i < xmi ? 'done' : i === xmi ? 'now' : '') + '"></i>').join('') : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
+      $('pips').innerHTML = rwf || sgf ? L.SG_RANKS.map((_, i) => '<i class="' + (i < (rwf || sgf).k ? 'done' : i === (rwf || sgf).k ? 'now' : '') + '"></i>').join('') : (xm ? xmb : boss) ? '<i class="boss now"></i>' : xm ? Array.from({ length: 10 }, (_, i) => '<i class="' + (i < xmi ? 'done' : i === xmi ? 'now' : '') + '"></i>').join('') : Array.from({ length: L.FOES_PER_FLOOR }, (_, i) => '<i class="' + (i < S.foeIdx ? 'done' : i === S.foeIdx ? 'now' : '') + '"></i>').join('');
     }
     $('goalch').textContent = 'Chapter ' + L.chapterOf(S);
     { let g = L.currentGoal(S), trial = trialGoal(); if (trial) g = trial; if (S.maxFloorEver > L.ACT_ONE_END && !L.actTwoOpen()) { const d = Math.max(0, L.ACT_TWO_AT - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d / 36e5) % 24; g = 'Act Two opens in ' + (dd ? dd + 'd ' : '') + hh + 'h'; } else if (S.maxFloorEver > L.STORY_END && !L.crystalOpen(S)) g = 'Open the Eternal Crystal in Skills > Rekindle'; else if (L.crystalOpen(S) && S.maxFloorEver > L.STORY_END) g = 'Climb the Eternal Crystal: best depth ' + ((S.crystal && S.crystal.best) || 0); if ($('goaltext').textContent !== g) $('goaltext').textContent = g; if (!trial) $('goal').dataset.tip = $('goalch').textContent + ': ' + g; }
-    paintGoblinHunt(); paintRoom(); paintCold();
+    paintGoblinHunt(); paintRoom(); paintCold(); paintRw();
     const f = S.foe;
     if (f) {
-      $('foename').textContent = f.sg && sgf ? 'Rank ' + Math.min(10, sgf.k + 1) + ' of 10: ' + f.name : f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
+      $('foename').textContent = f.rw && rwf ? 'Wave ' + Math.min(10, rwf.k + 1) + ' of 10: ' + f.name : f.sg && sgf ? 'Rank ' + Math.min(10, sgf.k + 1) + ' of 10: ' + f.name : f.pack ? f.name + ' and ' + (f.pack - 1) + ' more' : f.rescue ? f.name + ', holding ' + f.rescue : f.name;
       if (f.goblin && !f.seen) { f.seen = 1; goblinArrives(f); }
-      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.sg ? 'Siege' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin || f.grump ? 'Thief' : f.xm && f.boss ? 'Road boss' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
+      const tag = $('foetag'); tag.textContent = f.wounded || f.rescue ? 'Mercy Corps' : f.sg ? 'Siege' : f.rw ? 'Rising Water' : f.world ? (f.gob ? 'Golden goblin' : 'World boss') : f.goblin || f.grump ? 'Thief' : f.xm && f.boss ? 'Road boss' : f.pack ? 'Ambush ×' + f.pack + ' · XP ×' + f.pack * L.PACK_XP : f.boss ? 'Guardian' : f.chest ? 'Treasure' : f.elite ? L.SIDES[f.side].name : f.rk === 'v' ? 'Very rare' : f.rk === 'r' ? 'Rare' : ''; if (f.pack) tag.dataset.tip = f.pack + ' foes at once: ' + f.pack * L.PACK_XP + '× hero XP and ' + f.pack * L.PACK_GOLD + '× gold.'; else if (f.wounded) tag.dataset.tip = 'A wounded Mercy Corps companion. Nobody fights: your healers mend them, Lantern Hymn helps a lot, and every tap is a bandage. Heal them to full for +' + L.AID_FX.pdps * 100 + '% damage and healing for ' + L.MERCY_MIN + ' minutes.'; else if (f.rescue) tag.dataset.tip = 'This monster holds ' + f.rescue + ' of the Mercy Corps captive. Defeat it to free them: +' + L.RESCUE_FX.xp * 100 + '% hero XP for ' + L.MERCY_MIN + ' minutes.'; else delete tag.dataset.tip; tag.className = 'tag' + (f.wounded || f.rescue ? ' mercy' : '') + (f.world ? ' world' : '') + (f.goblin ? ' thief' : '') + (f.chest ? ' chest' : '') + (f.pack ? ' ambush' : f.elite ? ' war w-' + f.side : '') + (!f.pack && !f.elite && (f.rk === 'r' || f.rk === 'v') ? ' rare-' + f.rk : '');
       { const sp = f.sp && L.SPECIALS[f.sp], mk = (f.mods || []).join(',') + '|' + (f.sp || '') + (f.sg && sgf ? '|sg' + sgf.sg : ''); if (mk !== lastModKey) { lastModKey = mk; $('foemods').innerHTML = (f.sg && sgf ? '<span class="mod m-sg" title="Each ' + L.CLASSES[sgWeak(sgf.sg)].name + ' in your party adds ' + L.SG_RIGHT * 100 + '% to its damage here, up to ' + L.SG_RIGHT * L.SG_RIGHT_MAX * 100 + '%.">Weak to ' + sgClsN(sgWeak(sgf.sg)) + '</span>' : '') + (sp ? '<span class="mod m-sp' + (sp.dot ? ' m-' + sp.dot : '') + '" title="' + esc(sp.desc + (sp.dot ? '. ' + (sp.dot === 'burn' ? 'Burns' : 'Poison') + ' last ' + L.DOT_FIGHTS + ' fights.' : '.')) + '">' + esc(sp.name) + '</span>' : '') + (f.mods || []).map(m => '<span class="mod m-' + m + '" title="' + esc(L.MODS[m].desc) + '">' + esc(L.MODS[m].name) + '</span>').join(''); } }
-      if (f.sg && sgf) {
+      if (f.rw && rwf) {
+        const h = L.rwLeft(rwf), m = L.rwNeed(rwf, Math.min(9, rwf.k)); $('hpbar').style.width = h * 100 + '%'; $('wardbar').style.width = '0%'; $('hptext').textContent = fmt(Math.ceil(m * h)) + ' / ' + fmt(Math.ceil(m));
+      } else if (f.sg && sgf) {
         const h = L.sgLeft(sgf), m = sgf.D * (L.SG_RANKS[sgf.k] || 1); $('hpbar').style.width = h * 100 + '%'; $('wardbar').style.width = '0%'; $('hptext').textContent = fmt(Math.ceil(m * h)) + ' / ' + fmt(Math.ceil(m));
       } else if (f.world && S.wb && S.wb.gob) {
         const g = gp.st && gp.st.gob, hp = g ? g.hp : 1, left = Math.max(0, 1 - ((g ? g.total : 0) + Math.min(S.wb.score, S.wb.cap || Infinity)) / hp);
@@ -4959,7 +4965,9 @@
       }
       $('lanternwrap').classList.toggle('vh', !!((!f.boss || f.xm) && !f.goblin && !f.world && !f.wounded)); $('lanternwrap').classList.toggle('aid', !!f.wounded); $('lanternwrap').classList.toggle('flee', !!f.goblin); $('lanternwrap').classList.toggle('wb', !!f.world); $('hpbar').parentNode.classList.toggle('wb', !!f.world);
       { const n = (S.items && S.items.oil) || 0; $('b-oil').hidden = !f.boss || f.xm || !n || S.lantern <= 0; $('b-oil').textContent = 'Pour lantern oil (' + n + ')'; }
-      if (f.world && S.wb) {
+      if (f.rw && rwf) {
+        $('lanternbar').style.width = rwf.left / rwf.top * 100 + '%'; $('lanterntext').textContent = (innerWidth < 760 ? 'Water: ' : 'Water reaches the lantern in ') + Math.ceil(rwf.left) + 's';
+      } else if (f.world && S.wb) {
         const left = Math.max(0, (S.wb.until - Date.now()) / 1000);
         $('lanternbar').style.width = (left / L.WB_TIME * 100) + '%';
         $('lanterntext').textContent = f.sg && sgf ? Math.ceil(left) + 's · ' + L.sgPts(sgf) + ' points' : 'Assault ends in ' + left.toFixed(0) + 's';
@@ -5379,7 +5387,7 @@
     const row = (ic, id, name, desc, cost, own, off, n) => '<div class="xmrow"><span class="xic">' + ic + '</span><div><b>' + name + (n ? ' <em>&times;' + n + '</em>' : '') + '</b><small>' + desc + '</small></div>' + buy(id, cost, own, off) + '</div>';
     const pd = L.xmDay(S, now).p;
     return (shut ? '<p class="note">The stall opens with the road on ' + xmDate(L.XMAS.from + 1) + '. Have a look around.</p>' : '') +
-      '<h3 class="sub">To wear, over any outfit</h3><div class="cosgrid wdgrid">' + L.XMAS_WEAR.map(w => { const own = !!x.own[w.id]; return '<div class="cos wdcos"><img src="' + SP.spriteURL(m.cls, 3, xmWearHue(m, [w.id])) + '" alt=""><b>' + w.name + '</b>' + (!w.cost ? (own ? '<span class="xown">Yours</span>' : '<small>' + (w.how || 'Clear stop ' + w.from) + '</small>') : buy(w.id, w.cost, own)) + '</div>'; }).join('') + '</div>' +
+      '<h3 class="sub">To wear, over any outfit</h3><div class="cosgrid wdgrid">' + L.XMAS_WEAR.filter(w => !w.sea).map(w => { const own = !!x.own[w.id]; return '<div class="cos wdcos"><img src="' + SP.spriteURL(m.cls, 3, xmWearHue(m, [w.id])) + '" alt=""><b>' + w.name + '</b>' + (!w.cost ? (own ? '<span class="xown">Yours</span>' : '<small>' + (w.how || 'Clear stop ' + w.from) + '</small>') : buy(w.id, w.cost, own)) + '</div>'; }).join('') + '</div>' +
       '<h3 class="sub">Treats</h3>' + L.XTONICS.map(t => row(icon(t.icon), t.id, t.name, t.desc, t.x, false, false, it[t.id])).join('') +
       '<h3 class="sub">Special</h3>' + L.XMAS_GOODS.map(g => row(L.PET_LOOKS[g.id] ? '<img src="' + petImg(...petSpr(g.id)) + '" alt="">' : icon(g.icon), g.id, g.name, g.desc + (g.id === 'present' ? ' <b>' + (L.XMAS_PRESENT_DAY - pd) + ' left.</b>' : ''), g.cost, g.once && !!x.own[g.id], g.id === 'present' && pd >= L.XMAS_PRESENT_DAY, g.id === 'snowball' ? it.snowball : 0)).join('');
   }
@@ -5444,16 +5452,16 @@
     });
   }
   function xmHtml() {
-    const x = L.xmOf(S);
+    const x = L.xmOf(S); if (!xmUp()) return xmDressHtml(); // after Christmas, and in Hardcore: only the looks to wear
     return '<div class="xmtop"><div class="seg">' + [['road', 'Road'], ['shop', 'Stall'], ['tree', 'Tree'], ['dress', 'Dress up']].map(t => '<button class="' + (xmTab === t[0] ? 'on' : '') + '" data-xmtab="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' + cane(x.canes) + '</div>' +
       (xmMsg ? '<p class="xmmsg" role="status">' + esc(xmMsg) + '</p>' : '') + (xmTab === 'shop' ? xmShopHtml() : xmTab === 'tree' ? xmTreeHtml() : xmTab === 'dress' ? xmDressHtml() : xmRoadHtml());
   }
   function openXmas(tab, who) {
-    if (!S.hero || S.hc) return; if (tab) xmTab = tab; if (who && !String(who).startsWith('p_')) xmWho = who; xmMsg = '';
+    if (!S.hero || (!xmUp() && tab !== 'dress')) return; if (tab) xmTab = tab; if (who && !String(who).startsWith('p_')) xmWho = who; xmMsg = '';
     const paint = () => { const b = $('xmbody'); if (b) { const st = $('modalbody').scrollTop; b.innerHTML = xmHtml(); $('modalbody').scrollTop = st; } };
     const refresh = () => { save(); paint(); updateStage(); updateSeats(true); updatePanel(true); paintXmChip(); };
     if (L.memberById('you')) L.XMAS_WEAR.forEach(w => { try { SP.render(L.memberById('you').cls, 1, xmWearHue(L.memberById('you'), [w.id])); } catch (e) {} });
-    modal('<div class="maphead xmhead"><div><h2>' + L.XMAS.name + '</h2><small>A snowy world on the far side of a rift. Bring its twelve lights home.</small></div><button class="iconbtn" id="xm-x" aria-label="Close">&times;</button></div><div class="xmas" id="xmbody">' + xmHtml() + '</div>', md => {
+    modal('<div class="maphead xmhead"><div><h2>' + (xmUp() ? L.XMAS.name : 'Extra wear') + '</h2><small>' + (xmUp() ? 'A snowy world on the far side of a rift. Bring its twelve lights home.' : 'Worn over any outfit. Looks only, and only you see it.') + '</small></div><button class="iconbtn" id="xm-x" aria-label="Close">&times;</button></div><div class="xmas" id="xmbody">' + xmHtml() + '</div>', md => {
       md.classList.add('hatchsheet');
       md.querySelector('#xm-x').onclick = closeModal; addEventListener('lhsprites', () => { if ($('xmbody') && !$('modal').hidden) paint(); }, { once: true });
       md.querySelector('#xmbody').addEventListener('click', e => {
@@ -6491,16 +6499,16 @@
     star: 'M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6L12 16.3l-5.4 3 1.3-6-4.6-4.1 6.1-.6z', key: 'M3 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 12h10M18 12v3M15 12v2',
     anvil: 'M4 7h13c0 3-2 4-4 4v3h3v3H7v-3h3v-3C7 11 4 9 4 7zM17 7h3', crown: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
     rose: 'M12 13c-3 0-5-2-5-5 2 0 3 1 3.5 2C11 7 12 5 12 5s1 2 1.5 5c.5-1 1.5-2 3.5-2 0 3-2 5-5 5zM12 13v8M12 17c-2 0-3-1-4-2M12 18c2 0 3-1 4-2',
-    laurel: 'M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zM12 9c2-1 3-3 3-5-2 0-3 2-3 5zM12 13c-3 0-5-2-5-4 2 0 4 1 5 4zM12 13c3 0 5-2 5-4-2 0-4 1-5 4zM12 17c-3 0-5-2-6-4 2 0 5 1 6 4zM12 17c3 0 5-2 6-4-2 0-5 1-6 4z', first1: 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20M13 5l-4 7h5l-3 7', raven: 'M3 13c3-1 5-4 9-4 3 0 5 2 6 1l3-1-2 3c0 4-4 7-9 7l-2 3v-3c-2-1-4-3-5-6z', rift: 'M12 2c-2 4 3 6 0 10s3 6 0 10M8 7c-2 2-2 8 0 10M16 7c2 2 2 8 0 10',
+    laurel: 'M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zM12 9c2-1 3-3 3-5-2 0-3 2-3 5zM12 13c-3 0-5-2-5-4 2 0 4 1 5 4zM12 13c3 0 5-2 5-4-2 0-4 1-5 4zM12 17c-3 0-5-2-6-4 2 0 5 1 6 4zM12 17c3 0 5-2 6-4-2 0-5 1-6 4z', first1: 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20M13 5l-4 7h5l-3 7', snowmelt: 'M12 2v9M8 4l4 3 4-3M6.5 11h11M8 8l-1.5 3L8 14M16 8l1.5 3L16 14M4 16c2-2 4-2 6 0s4 2 6 0 3-1.5 4-1M4 20.5c2-2 4-2 6 0s4 2 6 0 3-1.5 4-1', raven: 'M3 13c3-1 5-4 9-4 3 0 5 2 6 1l3-1-2 3c0 4-4 7-9 7l-2 3v-3c-2-1-4-3-5-6z', rift: 'M12 2c-2 4 3 6 0 10s3 6 0 10M8 7c-2 2-2 8 0 10M16 7c2 2 2 8 0 10',
   };
   const COSMETICS = {
-    f: { label: 'Frame', items: [['plain', 'Plain Iron', 0], ['iron', 'Covenant Iron', 150], ['radiant', 'Radiant Gilt', 150], ['tide', 'Tide Maw', 150], ['mercy', 'Mercy Laurel', 150], ['ember', 'Ember Ring', 250], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['first1', 'First Incursion', -1, 'Season 1'], ['rift', 'Riftglass', 400], ['nexus', 'Nexus Crown', 600]] },
-    t: { label: 'Title', items: [['delver', 'Delver', 0], ['lampbearer', 'Lampbearer', 80], ['ashborn', 'Ashborn', 120], ['nightwatch', 'of the Night Watch', 120], ['riftwalker', 'Rift-Walker', 200], ['warden', 'Warden of the Hold', 200], ['stormcaller', 'Stormcaller', 200], ['oathkeeper', 'Oathkeeper', 250], ['heir', 'Heir of the Lamp', 400], ['dawn', 'Dawnbringer', -1, 'hidden'], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['first1', 'Champion of the First Incursion', -1, 'Season 1']] },
+    f: { label: 'Frame', items: [['plain', 'Plain Iron', 0], ['iron', 'Covenant Iron', 150], ['radiant', 'Radiant Gilt', 150], ['tide', 'Tide Maw', 150], ['mercy', 'Mercy Laurel', 150], ['ember', 'Ember Ring', 250], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['first1', 'First Incursion', -1, 'Season 1'], ['snowmelt', 'Snowmelt', -1, 'Season 2'], ['first2', 'The Expansion', -1, 'Season 2'], ['rift', 'Riftglass', 400], ['nexus', 'Nexus Crown', 600]] },
+    t: { label: 'Title', items: [['delver', 'Delver', 0], ['lampbearer', 'Lampbearer', 80], ['ashborn', 'Ashborn', 120], ['nightwatch', 'of the Night Watch', 120], ['riftwalker', 'Rift-Walker', 200], ['warden', 'Warden of the Hold', 200], ['stormcaller', 'Stormcaller', 200], ['oathkeeper', 'Oathkeeper', 250], ['heir', 'Heir of the Lamp', 400], ['dawn', 'Dawnbringer', -1, 'hidden'], ['emberchamp', 'Ember Champion', -1, 'hidden'], ['first1', 'Champion of the First Incursion', -1, 'Season 1'], ['icebreaker', 'Icebreaker', -1, 'Season 2'], ['champ2', 'Champion of the Expansion', -1, 'Season 2']] },
     c: { label: 'Name color', items: [['none', 'Plain', 0], ['gold', 'War Gold', 100], ['violet', 'Nyx Violet', 100], ['ember', 'Ember', 100], ['frost', 'Frost', 100], ['verdant', 'Verdant', 100], ['rift', 'Riftlight', 300]] },
     g: { label: 'Banner', items: [['night', 'Night Watch', 0], ['forge', 'Cinder Forge', 150], ['crypt', 'Mosswater', 150], ['glass', 'Glass Wastes', 150], ['storm', 'Stormglass', 200], ['rift', 'The Rift', 350], ['nexus', 'The Nexus', 500]] },
-    e: { label: 'Emblems', items: [['lantern', 'Lantern', 0], ['shield', 'Shield', 0], ['sword', 'Sword', 0], ['skull', 'Skull', 40], ['flame', 'Flame', 40], ['wave', 'Wave', 40], ['sun', 'Sun', 40], ['moon', 'Moon', 40], ['star', 'Star', 40], ['key', 'Key', 40], ['anvil', 'Anvil', 40], ['crown', 'Crown', 60], ['eye', 'Eye', 60], ['rose', 'Rose', 60], ['raven', 'Raven', 80], ['rift', 'Rift', 100], ['laurel', 'Season Laurel', -1, 'hidden'], ['first1', 'First Incursion', -1, 'Season 1']] },
+    e: { label: 'Emblems', items: [['lantern', 'Lantern', 0], ['shield', 'Shield', 0], ['sword', 'Sword', 0], ['skull', 'Skull', 40], ['flame', 'Flame', 40], ['wave', 'Wave', 40], ['sun', 'Sun', 40], ['moon', 'Moon', 40], ['star', 'Star', 40], ['key', 'Key', 40], ['anvil', 'Anvil', 40], ['crown', 'Crown', 60], ['eye', 'Eye', 60], ['rose', 'Rose', 60], ['raven', 'Raven', 80], ['rift', 'Rift', 100], ['laurel', 'Season Laurel', -1, 'hidden'], ['first1', 'First Incursion', -1, 'Season 1'], ['snowmelt', 'Snowmelt', -1, 'Season 2']] },
   };
-  const ttCls = id => { const e = ttEarned(id); return id === 'dawn' || id === 'first1' ? ' tt-dawn' : e ? ' tt-' + e.t : ''; }; // the one-of-a-kind title glows
+  const ttCls = id => { const e = ttEarned(id); return id === 'dawn' || id === 'first1' || id === 'champ2' ? ' tt-dawn' : e ? ' tt-' + e.t : ''; }; // the one-of-a-kind title glows
   const cosOf = (k, id) => (COSMETICS[k].items.find(x => x[0] === id) || COSMETICS[k].items[0]);
   const emblem = id => EMB[id] ? '<svg viewBox="0 0 24 24" class="emb"><path d="' + EMB[id] + '"/></svg>' : '';
   const sigil = '<svg viewBox="0 0 24 24" class="sigil"><path d="M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg>';
@@ -7196,12 +7204,12 @@
     return '<h3 class="sub">Bounty board</h3><p class="note small">New bounties in ' + Math.floor(left / 36e5) + 'h ' + Math.floor(left % 36e5 / 6e4) + 'm. Built for your hero from every part of the game you have opened. Finished ones you forget to claim are paid when the board changes. Rewards: gold, Dust and sometimes a tonic.</p><ul class="quests">' + rows + '</ul>';
   }
   // v175 weekly goals (John, 23 Dec 2026): three solo goals, Monday to Sunday UTC.
-  const weekPaid = r => '+' + fmt(r.gold) + ' gold and +' + fmt(r.dust) + ' Dust' + (r.kindling ? ', plus ' + r.kindling + ' Kindling for all three' : '') + '.';
+  const weekPaid = r => '+' + fmt(r.gold) + ' gold and +' + fmt(r.dust) + ' Dust' + (r.kindling ? ', plus ' + r.kindling + ' Kindling for all three' : '') + (r.stars ? '. +' + r.stars + ' season stars' : '') + '.';
   function weekHtml() {
     const wk = L.weekState(S, Date.now()); if (wk.locked) return '';
-    if (wk.paid && wk.paid.length) { toast('star', 'Weekly goals paid out', 'Finished last week: ' + weekPaid(wk.paid.reduce((a, x) => ({ gold: a.gold + x.gold, dust: a.dust + x.dust, kindling: a.kindling || x.kindling }))), 'loot'); delete wk.paid; save(); }
+    if (wk.paid && wk.paid.length) { toast('star', 'Weekly goals paid out', 'Finished last week: ' + weekPaid(wk.paid.reduce((a, x) => ({ gold: a.gold + x.gold, dust: a.dust + x.dust, kindling: a.kindling || x.kindling, stars: (a.stars || 0) + (x.stars || 0) }))), 'loot'); delete wk.paid; save(); }
     const h = Math.max(1, Math.floor((L.weekStart(wk.w + 1) - Date.now()) / 36e5)), left = h >= 48 ? Math.floor(h / 24) + ' days' : h + 'h', rw = L.weekReward(S), n = wk.q.filter(q => q.got).length;
-    return '<h3 class="sub">Weekly goals</h3><p class="note small">New goals in ' + left + '. Finish all three for ' + L.WEEK_KIND + ' Kindling' + (n === 3 ? ' (paid)' : '') + '.</p><ul class="quests">' + wk.q.map((q, i) => { const done = q.have >= q.n, go = L.weekGo(q);
+    return '<h3 class="sub">Weekly goals</h3><p class="note small">New goals in ' + left + '. Finish all three for ' + L.WEEK_KIND + ' Kindling' + (n === 3 ? ' (paid)' : '') + '.' + (L.seaNow(Date.now()) ? ' Each one is also worth ' + L.SEA_GOAL + ' season stars.' : '') + '</p><ul class="quests">' + wk.q.map((q, i) => { const done = q.have >= q.n, go = L.weekGo(q);
       return '<li class="quest bounty' + (q.got ? ' got' : done ? ' done' : '') + '"><div><b>' + esc(L.weekText(q)) + '</b><div class="qbar"><i style="width:' + Math.round(q.have / q.n * 100) + '%"></i></div><small>' + fmt(Math.floor(q.have)) + ' / ' + fmt(q.n) + ' · ' + fmt(rw.gold) + ' gold + ' + fmt(rw.dust) + ' Dust</small></div>' +
         (q.got ? '<span class="qok">Paid</span>' : done ? '<button class="btn small" data-wk="' + i + '">Claim</button>' : go ? qgoBtn(go) : '') + '</li>'; }).join('') + '</ul>';
   }
@@ -7215,10 +7223,11 @@
       '<ul class="quests">' + q.map(row).join('') +
       (HCS ? '<li class="note small">Sigils belong to your account, so your Normal and Hardcore heroes share one set of daily quest Sigils.</li>' : '') + ('<li class="quest bonus' + (got & 8 ? ' got' : allGot ? ' done' : '') + '"><div><b>Finish all three</b><small>A bonus for clearing the day.</small></div>' + (got & 8 ? '<span class="qok">' + sigil + '+' + L.QUEST_BONUS + '</span>' : '<button class="btn small" data-q="3"' + (allGot ? '' : ' disabled') + '>' + sigil + ' Claim ' + L.QUEST_BONUS + '</button>') + '</li></ul>') +
       (signedIn() || HCS ? '' : '<p class="note">Sign in to claim quest rewards. Your progress still counts.</p>') +
-      weekHtml() + bountyHtml() +
+      weekHtml() + (L.seaOpen(Date.now()) ? '<div class="row"><button class="btn small ghost" data-season="track">Your stars and rewards</button></div>' : '') + bountyHtml() +
       ('<details class="qfold"><summary>Finding Sigils</summary><p class="note">Now and then a treasure chest or a guardian holds 1 to 3 Sigils. Your odds: <b>' + pct(L.sigilChance(S, 'chest')) + '</b> per chest and <b>' + pct(L.sigilChance(S, 'boss')) + '</b> per guardian. Every 30 floors of your deepest descent adds 0.01%, up to 0.05%, and the Kindling upgrade Sigil Sense adds 0.01% per rank. You can bank up to ' + L.SIGIL_DROP_DAY + ' found Sigils a day.</p></details>') + '<details class="qfold"><summary>Today’s limits</summary>' + limitsHtml().replace(/^<h3 class="sub">[^<]*<\/h3>/, '') + '</details>' +
       '<div class="row"><button class="btn ghost" id="dq-ok">Close</button></div>', md => {
         md.querySelector('#dq-x').onclick = closeModal; md.querySelector('#dq-ok').onclick = closeModal;
+        { const q = md.querySelector('[data-season]'); if (q) q.onclick = () => openSeason('track'); }
         md.querySelectorAll('[data-wk]').forEach(btn => btn.onclick = () => {
           const r = L.claimWeek(S, +btn.dataset.wk, Date.now()); if (!r) return;
           sfx.relic(); save(); paintQuests(); toast('star', 'Weekly goal done', weekPaid(r), 'loot'); openQuests();
@@ -7448,7 +7457,7 @@
     return j;
   }
   let adminList = null, adminQ = '', adminBusy = false, adminLinks = [], adminLog = [], adminHeld = [], adminFlags = [], adminSeason = null;
-  const seasonDrop = new Set(); // heroes left out of the Season 1 winners
+  const seasonDrop = new Set(); let adminSeaN = 0; // heroes left out of the winners, and the season shown (0 = the newest that has ended)
   function paintAdminTab() { const t = $('tabadmin'); if (t) t.hidden = !isAdmin(); syncEarly(); }
   // Acts Two to Four early (John, 30 Nov 2026): admins, and players an admin gives "Full story" (wallet item
   // L.STORY_ITEM), play past floor 150 before Fri 4 Dec. Held in memory only, worked out again on every sign-in.
@@ -7458,6 +7467,7 @@
     // paintAccount runs this at boot, before `let prof` further down is reached (v146 hotfix: reading it there threw and
     // stopped the game for every signed-in player), so read prof only once it exists.
     let own = null; try { own = prof && prof.own; } catch (e) { return; }
+    L.setSeaEarly(isAdmin()); // admins try the next season before it opens
     const on = isAdmin() || !!(signedIn() && Array.isArray(own) && own.includes(L.STORY_ITEM));
     if (on === L.isEarly()) return;
     L.setEarly(on);
@@ -7474,16 +7484,17 @@
     await loadAdminSeason();
     paintAdmin();
   }
-  async function loadAdminSeason() { try { adminSeason = await adminApi('GET', '/admin/season?drop=' + [...seasonDrop].join(',')); } catch (e) { adminSeason = null; } }
+  const adminSeaNow = () => adminSeaN || (L.SEASONS.filter(x => Date.now() >= x.to).pop() || { n: 1 }).n;
+  async function loadAdminSeason() { try { adminSeason = await adminApi('GET', '/admin/season?n=' + adminSeaNow() + '&drop=' + [...seasonDrop].join(',')); } catch (e) { adminSeason = null; } }
   // v211 Season 1 winners: who gets what, with Watch list reasons. Leave someone out and the next in line moves up.
   const SWIN = { run: 'Deepest run', boss: 'Guardian slayers', em: 'Embers', wb: 'World boss', hc: 'Hardcore' };
   function seasonPanel() {
     const a = adminSeason; if (!a) return '';
     const win = w => { const [k, v] = w.split(':'); return k === 'cls' ? 'Best ' + (L.CLASSES[v] ? L.CLASSES[v].name : v) : SWIN[k] + (k === 'hc' ? ', 1st' : ', ' + ['1st', '2nd', '3rd'][v - 1]); };
-    return '<details class="fold adm-season"' + (a.locked && !a.paid ? ' open' : '') + '><summary>Season 1 winners' + (a.paid ? ' (rewards given)' : '') + '</summary>' +
-      '<p class="note">' + (a.paid ? 'Rewards went out ' + new Date(a.paid).toLocaleString() + '.' : a.locked ? 'The boards are locked. Check the names, leave out anyone who should not win, then give the rewards.' : 'Live until ' + new Date(a.end).toLocaleString() + '. You can give the rewards after that.') + ' The emblem goes to ' + a.emblems + ' heroes.</p>' +
-      (a.paid ? '' : '<div class="adm-list">' + a.win.map(w => '<div class="adm-row' + (w.flags.length ? ' adm-flag' : '') + '"><span class="adm-n"><b>' + esc(w.name) + '</b><small>' + w.wins.map(win).join(' &middot; ') + '<br>' + (w.items.includes('t.first1') ? 'Title and frame' : 'Frame') + (w.flags.length ? '<br><b>On the Watch list:</b> ' + w.flags.map(esc).join('; ') : '') + '</small></span><button class="btn small ghost" data-sdrop="' + w.id + '">Leave out</button></div>').join('') +
-        a.drop.map(w => '<div class="adm-row banned"><span class="adm-n"><b>' + esc(w.name) + '</b><small>Left out. Still gets the emblem.</small></span><button class="btn small ghost" data-sdrop="' + w.id + '">Put back</button></div>').join('') + '</div>' +
+    return '<details class="fold adm-season"' + (a.locked && !a.paid ? ' open' : '') + '><summary>Season ' + (a.n || 1) + ' winners' + (a.paid ? ' (rewards given)' : '') + '</summary>' +
+      '<p class="note">' + (a.paid ? 'Rewards went out ' + new Date(a.paid).toLocaleString() + '.' : a.locked ? 'The boards are locked. Check the names, leave out anyone who should not win, then give the rewards.' : 'Live until ' + new Date(a.end).toLocaleString() + '. You can give the rewards after that.') + (a.emblems ? ' The emblem goes to ' + a.emblems + ' heroes.' : '') + '</p>' + (L.SEASONS.some(x => Date.now() >= x.from) ? '<div class="row">' + [1, ...L.SEASONS.filter(x => Date.now() >= x.from).map(x => x.n)].map(n => '<button class="btn small ' + (n === (a.n || 1) ? '' : 'ghost') + '" data-sean="' + n + '">Season ' + n + '</button>').join('') + '</div>' : '') +
+      (a.paid ? '' : '<div class="adm-list">' + a.win.map(w => '<div class="adm-row' + (w.flags.length ? ' adm-flag' : '') + '"><span class="adm-n"><b>' + esc(w.name) + '</b><small>' + w.wins.map(win).join(' &middot; ') + '<br>' + (w.items.some(i => i[0] === 't') ? 'Title and frame' : 'Frame') + (w.flags.length ? '<br><b>On the Watch list:</b> ' + w.flags.map(esc).join('; ') : '') + '</small></span><button class="btn small ghost" data-sdrop="' + w.id + '">Leave out</button></div>').join('') +
+        a.drop.map(w => '<div class="adm-row banned"><span class="adm-n"><b>' + esc(w.name) + '</b><small>Left out.' + (a.emblems ? ' Still gets the emblem.' : '') + '</small></span><button class="btn small ghost" data-sdrop="' + w.id + '">Put back</button></div>').join('') + '</div>' +
         '<div class="row"><button class="btn small" id="adm-sgive"' + (a.locked ? '' : ' disabled') + '>Give the rewards…</button></div>') + '</details>';
   }
   // Where players came from: the first ?ref= tag (or referring site) each signed-in hero arrived with (server field rf).
@@ -7559,12 +7570,14 @@
     if (e.target.closest('#adm-re')) { loadAdmin(); return; }
     const sd = e.target.closest('[data-sdrop]');
     if (sd) { const id = sd.dataset.sdrop; if (!seasonDrop.delete(id)) seasonDrop.add(id); adminBusy = true; await loadAdminSeason(); adminBusy = false; paintAdmin(); const d = document.querySelector('.adm-season'); if (d) d.open = true; return; }
+    const sn = e.target.closest('[data-sean]');
+    if (sn) { adminSeaN = +sn.dataset.sean; seasonDrop.clear(); adminBusy = true; await loadAdminSeason(); adminBusy = false; paintAdmin(); const d = document.querySelector('.adm-season'); if (d) d.open = true; return; }
     if (e.target.closest('#adm-sgive')) {
-      modal('<div class="center"><h2>Give the Season 1 rewards?</h2><p>' + adminSeason.win.length + ' winners get their title or frame, and ' + adminSeason.emblems + ' heroes get the emblem.' + (adminSeason.drop.length ? ' Left out: ' + adminSeason.drop.map(x => esc(x.name)).join(', ') + '.' : '') + '</p><p>This fixes the boards for good and can only be done once.</p><div class="row"><button class="btn ghost" id="sg-no">Not yet</button><button class="btn" id="sg-yes">Give the rewards</button></div></div>', md => {
+      modal('<div class="center"><h2>Give the Season ' + (adminSeason.n || 1) + ' rewards?</h2><p>' + adminSeason.win.length + ' winners get their title or frame' + (adminSeason.emblems ? ', and ' + adminSeason.emblems + ' heroes get the emblem' : '') + '.' + (adminSeason.drop.length ? ' Left out: ' + adminSeason.drop.map(x => esc(x.name)).join(', ') + '.' : '') + '</p><p>This fixes the boards for good and can only be done once.</p><div class="row"><button class="btn ghost" id="sg-no">Not yet</button><button class="btn" id="sg-yes">Give the rewards</button></div></div>', md => {
         md.querySelector('#sg-no').onclick = closeModal;
         md.querySelector('#sg-yes').onclick = async ev => {
           ev.target.disabled = true; adminBusy = true;
-          try { const r = await adminApi('POST', '/admin/season', { drop: [...seasonDrop] }); closeModal(); toast('crown', 'Season 1 rewards given', r.win + ' winners, ' + r.n + ' players in all. They see it the next time they open the game.', 'feat'); }
+          try { const r = await adminApi('POST', '/admin/season', { n: adminSeason.n || 1, drop: [...seasonDrop] }); closeModal(); toast('crown', 'Season ' + (adminSeason.n || 1) + ' rewards given', r.win + ' winners, ' + r.n + ' players in all. They see it the next time they open the game.', 'feat'); }
           catch (x) { closeModal(); toast('lock', 'That did not work', x.message + ' Press it again: nobody gets anything twice.', 'warn'); }
           adminBusy = false; loadAdmin();
         };
@@ -7825,8 +7838,12 @@
       list('skull', 'Hardcore', n ? 'New floors beaten this season by a Hardcore hero' : 'The deepest Hardcore run', x.hc || [], SBOARD[0][4][n], 1) + '</div>';
     const prize = '<details class="fold sprize"><summary>What you can win</summary><p class="note">First on a board: the title <b>Champion of the First Incursion</b> and the First Incursion frame.</p><p class="note">Top 3 on a board, and the best of each class: the frame.</p><p class="note">Everyone who beat floor 10: the First Incursion emblem.</p><p class="note">Looks only, and never given again. The boards lock at midnight Eastern, at the end of ' + day(j.one.end) + '. We check the boards before the rewards go out.</p></details>';
     const one = '<p class="note">' + (j.one.paid ? 'Season 1 is over. These are the final boards, and the rewards are out.' : j.one.locked ? 'Season 1 is over and the boards are locked. Rewards go out once we have checked them.' : 'Season 1 ends ' + day(j.one.end) + '. Nothing is wiped: your hero, gear and gold carry on. Only the race starts over.') + ' Tap a board to open it.</p>' + set(j.one, 0) + prize;
-    box.innerHTML = j.two.on ? '<h3 class="sub">Season 2</h3><p class="note">' + (Date.now() < j.two.end ? 'Runs to ' + day(j.two.end) + '. ' : 'Season 2 is over. ') + 'Everyone started at zero on ' + day(j.two.start + 1) + '. Only what you gain this season counts.</p>' + set(j.two, 1) + '<details class="fold spast"><summary>Season 1 · ' + SEASON.name + '</summary>' + one + '</details>'
-      : (j.one.locked ? '<p class="note"><b>Season 2 boards open ' + day(j.two.start + 1) + ', with everyone at zero.</b></p>' : '') + one;
+    // Later seasons, newest first. Each one's rules are the same: only what is gained in it counts.
+    const ls = j.list || (j.two ? [Object.assign({ n: 2 }, j.two)] : []), on = ls.filter(x => x.on), nx = ls.find(x => !x.on), nm = n => 'Season ' + n + (L.seaBy(n) ? ' · ' + L.seaBy(n).name : '');
+    const later = x => { const q = L.seaBy(x.n); return '<p class="note">' + (!x.locked && Date.now() < x.end ? 'Runs to ' + day(x.end) + '.' : x.paid ? 'This season is over and the prizes are out.' : 'This season is over. Prizes go out once we have checked the boards.') + ' Everyone started at zero on ' + day(x.start + 1) + '. Only what you gain this season counts.</p>' + set(x, 1) +
+      (q ? '<details class="fold sprize"><summary>What you can win</summary><p class="note">First on a board: the title <b>' + cosOf('t', q.title.slice(2))[1] + '</b> and the ' + cosOf('f', q.frame.slice(2))[1] + ' frame.</p><p class="note">Top 3 on a board, and the best Hardcore run: the frame.</p><p class="note">Looks only, and never given again. The boards lock at midnight Eastern, at the end of ' + day(x.end) + '. We check the boards before the prizes go out.</p></details>' : ''); };
+    const tr = L.seaOpen(Date.now()) ? '<div class="row"><button class="btn small" data-season="track">Your stars and rewards</button></div>' : '';
+    box.innerHTML = tr + (nx && on.length + (j.one.locked ? 1 : 0) ? '<p class="note"><b>Season ' + nx.n + ' boards open ' + day(nx.start + 1) + ', with everyone at zero.</b></p>' : '') + (on.length ? '<h3 class="sub">' + nm(on[0].n) + '</h3>' + later(on[0]) + on.slice(1).map(x => '<details class="fold spast"><summary>' + nm(x.n) + '</summary>' + later(x) + '</details>').join('') + '<details class="fold spast"><summary>Season 1 · The First Incursion</summary>' + one + '</details>' : one);
   }
   // v209 (John, 1 Jan 2027: "a leaderboard / HOF for fishing"): fishing level, heaviest fish, and every Cup so far.
   async function loadFishing(box) {
@@ -7900,7 +7917,9 @@
   const WAR_ART = { covenant: WAR_IMG + 'static/alliance-covenant.jpg', radiant: WAR_IMG + 'static/alliance-ascendancy.jpg', tide: WAR_IMG + 'static/alliance-tide.jpg' };
   // The season ends with Sunday Jan 24 in the store's time zone (05:00 UTC on the 25th): the last finale is played that
   // afternoon, and John crowns the winner in Discord after it. Until the war site names a winner, nothing here calls one.
-  const SEASON = { n: 1, name: 'The First Incursion', start: Date.UTC(2026, 10, 1, 5), week1: Date.UTC(2026, 10, 8, 5), surge: Date.UTC(2027, 0, 25, 5), weeks: 12 };
+  // The store's season: the last one that has begun (Season 1 until Season 2 opens). The same dates as the game's (core.js SEASONS).
+  const SEASON = (() => { const x = L.SEASONS.filter(q => Date.now() >= q.from).pop(); return x ? { n: x.n, name: x.name, start: x.from, week1: x.from, surge: x.to, weeks: 12 } : { n: 1, name: 'The First Incursion', start: Date.UTC(2026, 10, 1, 5), week1: Date.UTC(2026, 10, 8, 5), surge: Date.UTC(2027, 0, 25, 5), weeks: 12 }; })();
+  const seaDay = (t, o) => new Date(t).toLocaleDateString('en-US', Object.assign({ month: 'short', day: 'numeric', timeZone: 'America/New_York' }, o));
   const seasonCrowned = () => !!(S.warWin && S.warWin.season >= SEASON.n && L.SIDES[S.warWin.side]);
   function paintWarStrip() {
     const now = Date.now(), wk = Math.max(1, Math.min(SEASON.weeks, Math.floor((now - SEASON.week1) / 6048e5) + 1));
@@ -7929,7 +7948,7 @@
     const left = SEASON.surge - Date.now(), d = Math.max(0, Math.floor(left / 864e5));
     box.innerHTML =
       '<section class="wroom-hero"><small>Born 2 Game · The Shattered Reach</small><h3>The Grand War</h3><p>Three alliances fight for the Nexus, sector by sector, at the Born 2 Game store’s tables. Lanternhold is the war’s only online front: the Lantern Deep, a tear of the Nyx Rift sealed under a Covenant hold.</p>' +
-      '<div class="wstats"><div><b>Season ' + SEASON.n + '</b><small>' + SEASON.name + '</small></div><div><b>' + (left > 0 ? (d ? d + (d === 1 ? ' day' : ' days') : Math.max(1, Math.floor(left / 36e5)) + ' h') : 'Now') + '</b><small>' + (left > 0 ? 'until the Rift surges' : 'the Rift has surged') + '</small></div><div><b>' + (seasonCrowned() ? esc(L.SIDES[S.warWin.side].name) : left > 0 ? 'Jan 24' : 'Soon') + '</b><small>' + (seasonCrowned() ? 'won the season' : 'the winner is crowned') + '</small></div></div>' +
+      '<div class="wstats"><div><b>Season ' + SEASON.n + '</b><small>' + SEASON.name + '</small></div><div><b>' + (left > 0 ? (d ? d + (d === 1 ? ' day' : ' days') : Math.max(1, Math.floor(left / 36e5)) + ' h') : 'Now') + '</b><small>' + (left > 0 ? 'until the Rift surges' : 'the Rift has surged') + '</small></div><div><b>' + (seasonCrowned() ? esc(L.SIDES[S.warWin.side].name) : left > 0 ? seaDay(SEASON.surge - 1) : 'Soon') + '</b><small>' + (seasonCrowned() ? 'won the season' : 'the winner is crowned') + '</small></div></div>' +
       '<a class="btn small" href="' + WAR_URL + '" target="_blank" rel="noopener">Open the war room ↗</a></section>' +
       '<h3 class="sub">The alliances</h3><div class="wcards">' + ['covenant', 'radiant', 'tide'].map(k => warCard(k, k === mine)).join('') + '</div>' +
       (mine === 'mercy' || mine === 'unsworn' ? '<div class="wcards one">' + warCard(mine, true) + '</div>' : '') +
@@ -7939,11 +7958,12 @@
       '<p><b>The Lantern Deep.</b> One thin tear of the Rift runs under the Hold, and a lantern that has never gone out sits on top of it like a cork. Every alliance believes the Deep is a back door to the Nexus, and the commanders up top have started to listen: they hold it from home between store nights.</p>' +
       '<p><b>The Mercy Corps.</b> In the middle of it all, medics who answer to no banner carry the wounded out of every battle. In the real world the Corps raises food, toys and funds for local charities, and every supply run reinforces an alliance.</p></div>' +
       '<h3 class="sub">Seasons</h3><ol class="wtime">' +
-      '<li class="now"><b>Season 1 · The First Incursion</b><small>Nov 1, 2026 to Jan 24, 2027. The alliance holding the most sectors at the end takes the Nexus.</small></li>' +
+      '<li' + (SEASON.n === 1 ? ' class="now"' : '') + '><b>Season 1 · The First Incursion</b><small>Nov 1, 2026 to Jan 24, 2027. The alliance holding the most sectors at the end takes the Nexus.</small></li>' +
       '<li><b>The Lantern Deep</b><small>All four acts are open, down to floor 400, with an ending for each alliance.</small></li>' +
-      '<li><b>Season 2 · The Expansion</b><small>Feb 1 to Apr 25, 2027. The war up top moves into its next season. Nothing is wiped: your heroes and gear carry on, and the season boards in the Codex start from zero.</small></li>' +
+      L.SEASONS.map(x => '<li' + (SEASON.n === x.n ? ' class="now"' : '') + '><b>Season ' + x.n + ' · ' + x.name + '</b><small>' + seaDay(x.from) + ' to ' + seaDay(x.to - 1, { year: 'numeric' }) + '. The ice is melting and the Deep is filling with water. Nothing is wiped: your heroes and gear carry on, and the season boards in the Codex start from zero.</small></li>').join('') +
       '<li><b>The Long War</b><small>Every season after. Sectors change hands, and so does the Nexus.</small></li></ol>';
   }
+  $('tab-codex').addEventListener('click', e => { const q = e.target.closest('[data-season]'); if (q) openSeason(q.dataset.season); });
   $('codexseg').addEventListener('click', e => { if (e.target.closest('[data-cx="war"]')) paintWarRoom(); });
   paintWarRoom();
 
@@ -8812,6 +8832,7 @@
     let svg = null; try { svg = SP.svgOf && SP.svgOf(name, hue || 0); } catch (e) {}
     return (petArt[k] = svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) : '');
   }
+  const petLookN = k => (/^sea/.test((L.PET_LOOKS[k] || {}).fest || '') ? 'Season pet' : 'Festival pet');
   const petSpr = k => { const lk = L.PET_LOOKS[k]; return lk ? ['pet_' + lk.art, lk.hue] : ['pet_' + k, 0]; };
   const eggSpr = k => { const lk = L.PET_LOOKS[k]; return lk ? ['egg_' + lk.art, lk.hue] : ['egg_' + k, 0]; };
   const petRarN = r => (L.PET_RAR[L.petRarI(r)] || L.PET_RAR[0]).n;
@@ -8900,7 +8921,7 @@
   }
   function petRowHtml(pt) {
     const look = petIsLook(pt), st = L.petStage(pt), [sp, hue] = petSpr(pt.k), nx = L.petLvNext(pt), open = HX.open === pt.id, g = L.petGrowPct(pt);
-    return '<div class="petrow r-' + pt.r + (open ? ' open' : '') + '"><div class="prtop"><button type="button" class="prmain" data-petopen="' + pt.id + '" aria-expanded="' + open + '"><img src="' + petImg(sp, hue) + '" alt=""><span class="prtx"><b>' + petFull(pt) + (petNeeded(pt) ? ' <em title="Still to grow for your Pet Log">Pet Log</em>' : '') + '</b><small>' + (look ? 'Festival pet · Looks only' : petRarN(pt.r) + ' · Pet level ' + L.petLv(pt)) + '</small>' +
+    return '<div class="petrow r-' + pt.r + (open ? ' open' : '') + '"><div class="prtop"><button type="button" class="prmain" data-petopen="' + pt.id + '" aria-expanded="' + open + '"><img src="' + petImg(sp, hue) + '" alt=""><span class="prtx"><b>' + petFull(pt) + (petNeeded(pt) ? ' <em title="Still to grow for your Pet Log">Pet Log</em>' : '') + '</b><small>' + (look ? petLookN(w.k) + ' · Looks only' : petRarN(pt.r) + ' · Pet level ' + L.petLv(pt)) + '</small>' +
       (look ? '' : '<span class="prbar"><span class="qbar"><i style="width:' + (nx ? nx.f * 100 : 100).toFixed(1) + '%"></i></span>' + (g < 1 ? '<small title="Fighting time until it is Grown">' + (h => h > 1 ? Math.ceil(h) + 'h' : Math.max(1, Math.ceil(h * 60)) + 'm')(L.PET_RAR[L.petRarI(pt.r)].grow * (1 - g)) + ' left</small>' : '') + L.PG_SLOTS.map(x => { const w = L.pgWorn(S, pt, x.id); return '<i class="pip' + (w ? ' r-' + w.r : '') + '" title="' + (w ? esc(L.pgName(w)) : x.n + ': empty') + '"></i>'; }).join('') + '</span>') + '</span></button>' +
       '<button class="btn small ghost" data-petwalk="' + pt.id + '" aria-label="Walk with ' + esc(pt.name) + '">Walk</button></div>' + (open ? petBody(pt) : '') + '</div>';
   }
@@ -8921,7 +8942,7 @@
     if (!p.list.length) return '<p class="note">Hatch an egg to raise your first pet.</p>';
     rest.forEach(x => { n[x.k] = (n[x.k] || 0) + 1; if (!petIsLook(x) && L.petGrowPct(x) < 1) up++; }); if (!up) HX.grow = false;
     let h = '';
-    if (w) { const [sp, hue] = petSpr(w.k), st = L.petStage(w); h += '<div class="petcard walking r-' + w.r + '"><div class="pchead"><div class="pimg"><img src="' + petImg(sp, hue) + '" style="width:' + Math.round(PET_SIZE[st] * 100) + '%" alt=""></div><div><small class="good">Walking with you</small><b>' + petFull(w) + '</b><small>' + (petIsLook(w) ? 'Festival pet · Looks only' : petRarN(w.r) + ' · Pet level ' + L.petLv(w) + ' · ' + L.PET_STAGE[st].n) + '</small></div></div>' + petBody(w) + '</div>'; }
+    if (w) { const [sp, hue] = petSpr(w.k), st = L.petStage(w); h += '<div class="petcard walking r-' + w.r + '"><div class="pchead"><div class="pimg"><img src="' + petImg(sp, hue) + '" style="width:' + Math.round(PET_SIZE[st] * 100) + '%" alt=""></div><div><small class="good">Walking with you</small><b>' + petFull(w) + '</b><small>' + (petIsLook(w) ? petLookN(w.k) + ' · Looks only' : petRarN(w.r) + ' · Pet level ' + L.petLv(w) + ' · ' + L.PET_STAGE[st].n) + '</small></div></div>' + petBody(w) + '</div>'; }
     else h += '<p class="note">No pet is walking with you. Tap <b>Walk</b> on one below to get its bonus and attack.</p>';
     if (!rest.length) return h;
     const kinds = rest.length > 3 ? petKinds(n, rest.length) : '', l = petSorted(rest.filter(x => (!HX.kind || x.k === HX.kind) && (!HX.grow || !petIsLook(x) && L.petGrowPct(x) < 1)));
@@ -9554,10 +9575,10 @@
   // The Coming next tab of the Delver's Guide (and /wiki/roadmap/). John, 6 Dec 2026: every act is open, so the old
   // act-by-act roadmap became one short card of what is still on the way. Keep it spoiler-free.
   const ROADMAP = [
-    { id: 'next', tag: 'Coming next', name: 'What’s on the way', when: 'Season 1 ends Jan 24, 2027', st: 'now', pic: 'i:map',
+    { id: 'next', tag: 'Coming next', name: 'What’s on the way', when: 'Season 2 runs to Apr 25, 2027', st: 'now', pic: 'i:map',
       story: 'All four acts are open. Here is what is still coming to the Hold. Tap any line to open it.',
       items: [
-        ['crown', 'The first crowning', 'Jan 24, 2027', ['The alliance holding the Nexus wins Season 1, and its players fly Victor’s Banner all through Season 2.', 'The season boards lock that night. Winners get a title and a frame, and everyone who beat floor 10 gets an emblem.', 'Nothing is wiped. Season 2 runs February 1 to April 25, and its boards start with everyone at zero.']],
+['lantern', 'Season 2: The Expansion', 'Feb 1 to Apr 25, 2027', ['The ice melts and the Deep floods. Three flooded rooms a day: win waves, then climb out or push your luck.', 'Earn stars by playing and collect 20 rewards. Nothing is sold, and nothing is wiped.', 'The alliance that won Season 1 flies Victor’s Banner all season.']],
         ['lantern', 'Siege of the Hold', 'Jan 29 to 31, 2027, then monthly', ['Three warbands storm the Hold and every player can defend a gate.', 'If two gates stand, every defender shares the rewards. The Guide has the rules, under Events.']],
         ['users', 'Company expeditions and traits', 'With your Players Guild', ['Guild members pool their NPCs for long jobs of 12 to 48 hours and share the loot.', 'Expedition traits such as Trapwise, Steady Hands and Lucky.']],
         ['star', 'Seasonal festivals', 'March, June and October', ['The Thaw in spring, the Midsummer Ember Games and the Harvest of the Bone Orchard.']],
@@ -9988,6 +10009,19 @@
         'Afterward tap <b>Claim</b>: 3 Sigils for taking part, 1 more per phase broken (up to 5), 5 more for the top three, and a purse of gold.',
         'Each boss guards a four-piece <b>Mythic</b> set, the strongest gear in the game. Drops are rare (under 3% a weekend), so most delvers earn pieces with Rift tokens (' + L.WB_TOKEN_COST + ' each at the Rift Gate) and upgrade them with boss shards.',
         'The board also shows each delver’s <b>personal best</b> assault, which never resets.']],
+      ['Rising Water', 'i:lantern', 'Season 2: three flooded rooms a day. Win waves before the water reaches the lantern.', [
+        'February 1 to April 25, from floor ' + L.RW_FLOOR + '. Open a room from <b>To do</b> or the town page whenever you like. ' + L.RW_DAY + ' open each day at midnight UTC, and up to ' + L.RW_MAX + ' wait for you.',
+        'Ten waves, each harder, and foes match your own party. The water only rises while you fight. After a wave, <b>climb out with everything or go on</b>. The screen says how long the next wave should take and how long you have.',
+        'If the water wins, your party falls or you leave in the middle of a wave, you keep half. Nobody dies and no gear is lost, in Hardcore too.',
+        'Every room holds one of the five hazards. A Paladin’s aura and warded gear take the edge off.',
+        'Playing idle? Pick <b>Climb out after wave</b> in the season window and your party does it alone. If you do not answer for a minute, it climbs out too.',
+        'Three full rooms pay about half an hour of your gold income and a little Dust. During the Thaw, each wave you win counts as an eel.']],
+      ['Season stars and rewards', 'i:star', 'Play through the season, earn stars, collect 20 rewards. Nothing is sold.', [
+        'A step every ' + L.SEA_STEP + ' stars. Weekly goals give ' + L.SEA_GOAL + ' each, a flooded room with ' + L.SEA_ROOM_WV + ' waves won gives 1 (' + L.SEA_ROOMS + ' a week), defending ' + L.SG_NEED + ' times in a Siege gives ' + L.SEA_SIEGE + ', and finishing the Thaw gives ' + L.SEA_FEST + '.',
+        'You need 80 of 145, so you can miss weeks and still finish. Everything can be done alone.',
+        'Rewards: the Snowmelt emblem and frame, the title Icebreaker, the Oilskin Cloak, the Meltwater Otter, 25 Sigils, three pet eggs and Dust. The looks give no bonus.',
+        'Collect them in the season window before the next season begins. Looks and Sigils go to your account, once, so you need to be signed in.',
+        'The season boards in the Codex have their own prizes: a title and frame for first place, the frame for the top 3 and the best Hardcore run.']],
       ['Siege of the Hold', 's:skeleton,eel,beetle', 'One weekend a month, three warbands storm the town and every player helps hold the gates.', [
         'Opens at hero level ' + L.unlockOf('siege').lv + '. The last full weekend of each month, Friday to Sunday (UTC), beside the world boss. Open it from <b>To do</b> or the red bar over the town map.',
         'Six waves land, one every 12 hours. Pick a gate and fight for <b>two minutes</b>, up to <b>' + L.SG_PER + ' times a wave</b>. Ten ranks of raiders come, and each is worth 10 points.',
@@ -10227,6 +10261,15 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 212, date: 'February 2027', title: 'Season 2: The Expansion', items: [
+      'Season 2 runs from February 1 to April 25. Nothing is wiped, and the season boards start from zero.',
+      'New: Rising Water. Three flooded rooms a day, ten waves each. Climb out with what you have, or go on before the water wins.',
+      'Playing idle? Choose a wave and your party climbs out by itself.',
+      'New: season stars. Earn them from weekly goals, flooded rooms, Sieges and the Thaw, and collect 20 rewards. Nothing is sold.',
+      'New looks to earn: the Snowmelt emblem and frame, the title Icebreaker, the Oilskin Cloak and the Meltwater Otter.',
+      'The Thaw is fair for everyone now: waves won in flooded rooms count as eels, and finishing it gives a Thaw egg.',
+      'Christmas wear can still be put on after the event, in Hardcore too. Find it on the Gear tab, under Extra wear.',
+    ] },
     { v: 211, date: 'January 2027', title: 'Siege of the Hold', items: [
       'New every month: the Siege of the Hold. Three warbands storm the town from January 29 to 31, then on the last full weekend of each month.',
       'Pick a gate and hold it for two minutes, up to three times a wave. Raiders match your own party, so every player can help.',
@@ -11250,7 +11293,8 @@
   function paintBoss() {
     const el = $('wbbar'), x = wbState(), inA = S.wb && S.wb.until > x.now;
     let h = '';
-    if (inA && L.sgOn(S)) h = icon('shield') + '<i class="cb">' + L.sgPts(S.wb) + '</i><span><b>Defending ' + L.SG_GATES[S.wb.sg].name + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · <b>' + L.sgPts(S.wb) + '</b> points</span><em>Leave</em>';
+    if (inA && L.rwOn(S)) h = icon('lantern') + '<i class="cb">' + S.wb.k + '</i><span><b>Flooded Room</b> · ' + S.wb.k + ' of 10 waves won</span><em>Leave</em>';
+    else if (inA && L.sgOn(S)) h = icon('shield') + '<i class="cb">' + L.sgPts(S.wb) + '</i><span><b>Defending ' + L.SG_GATES[S.wb.sg].name + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · <b>' + L.sgPts(S.wb) + '</b> points</span><em>Leave</em>';
     else if (inA) h = icon('skull') + '<span><b>Assault on ' + esc(S.wb.name) + '</b> · ' + wbDur(S.wb.until - x.now) + ' left · your damage <b>' + wbNum(S.wb.score, S.wb.old) + '</b></span><em>Escape</em>';
     else if (x.claim) h = icon('crown') + '<span><b>The world boss has fallen back.</b> Your reward is waiting.</span><em>Claim</em>';
     else if (x.live) {
@@ -11306,6 +11350,7 @@
   // v143 (John, 27 Nov 2026): world bosses can kill, so the party can always get out. The damage dealt still counts.
   function escapeBoss() {
     if (!S.wb || S.wb.gob) return;
+    if (L.rwOn(S)) { if (!S.wb.wait) rwQuit(); return; }
     const dn = S.party.filter(id => id && S.down[id]).length, sgd = L.sgOn(S);
     if (sgd) { modal('<div class="center"><h2 class="hch">' + icon('shield') + 'Leave the gate?</h2><p>You keep the ' + L.sgPts(S.wb) + ' points you have so far' + (L.sgPts(S.wb) < L.SG_MIN ? ', but a defense only counts once you beat the first rank' : ', and this counts as one of your ' + L.SG_PER + ' defenses this wave') + '.</p></div><div class="row" style="justify-content:center"><button class="btn ghost" id="es-no">Keep fighting</button><button class="btn" id="es-go">Leave</button></div>', md => {
       md.querySelector('#es-no').onclick = closeModal; md.querySelector('#es-go').onclick = () => { closeModal(); if (L.sgOn(S) && L.fleeAssault(S, events)) { save(); paintBoss(); } }; }); return; }
@@ -11524,7 +11569,7 @@
     if (sg.busy) return; sg.busy = true; if (btn) btn.disabled = true;
     try {
       const r = await chatCall('POST', '/siege/claim', { id }), p = L.siegePaid(S, id, r) || { gold: 0 }; if (r.bal != null && typeof prof !== 'undefined' && prof) prof.bal = r.bal; save(); try { pushCloud(true); } catch (e) {}
-      closeModal(); sfx.relic(); toast('shield', r.up >= 2 ? 'The Hold stands!' : 'Siege reward', [r.sig ? '+' + r.sig + ' Sigils' : '', p.gold ? '+' + fmt(p.gold) + ' gold' : ''].filter(Boolean).join(' and ') + (r.sig || !r.h || r.again ? '' : '. Your account already got this Siege’s Sigils') + (r.sig || p.gold ? '. ' : '') + (r.gk ? 'You earned the title Gatekeeper.' : 'Thank you for holding the line.'), 'feat');
+      closeModal(); sfx.relic(); toast('shield', r.up >= 2 ? 'The Hold stands!' : 'Siege reward', [r.sig ? '+' + r.sig + ' Sigils' : '', p.gold ? '+' + fmt(p.gold) + ' gold' : ''].filter(Boolean).join(' and ') + (r.sig || !r.h || r.again ? '' : '. Your account already got this Siege’s Sigils') + (r.sig || p.gold ? '. ' : '') + (p.stars ? '+' + p.stars + ' season stars. ' : '') + (r.gk ? 'You earned the title Gatekeeper.' : 'Thank you for holding the line.'), 'feat');
     } catch (e) { if (btn) btn.disabled = false; toast('lock', 'Could not collect yet', e && e.code === 'open' ? 'The last defenses are still being counted. Try again in a few minutes.' : 'Try again in a moment.', 'warn'); }
     sg.busy = false; await loadSiege(); paintTownPage(false); paintTodo(); updatePanel(true);
   }
@@ -11534,6 +11579,123 @@
     sg.at = x.now; loadSiege().then(() => { const y = sgState(); if (y.live && y.fresh && !y.me.n && sg.hello !== y.w.id && L.canUse(S, 'siege') && y.need >= 0) { sg.hello = y.w.id; let was = ''; try { was = localStorage.getItem('lh_sghello'); localStorage.setItem('lh_sghello', y.w.id); } catch (e) {} if (was !== y.w.id) { toastKind = 'events'; toast('shield', 'The Hold is under siege!', 'Three warbands are at the gates until Sunday night, UTC. Open To do to defend one.', 'feat'); toastKind = null; } } paintTownPage(false); });
   }
   setTimeout(siegeBeat, 4000); setInterval(siegeBeat, 5000);
+  // ---------- The season: Rising Water, stars and the reward track (John, 1 Jan 2027; rules in core.js SEASONS and RW_*) ----------
+  // One window with two tabs, reached from To do, the town page, Quests and the season boards. The server gives the looks and the
+  // Sigils (POST /season/claim); Dust, eggs and the cloak are given here.
+  const seaMin = '<svg viewBox="0 0 24 24" class="seastar" aria-hidden="true"><path d="M12 2.500l2.900 6.200 6.700.8-5 4.600 1.400 6.700L12 17.400 6 20.800l1.400-6.700-5-4.600 6.700-.8z"/></svg>';
+  let seaTab = 'water', seaBusy = false;
+  const seaLeft = ms => { const h = ms / 36e5; return h >= 48 ? Math.floor(h / 24) + ' days' : h >= 1 ? Math.floor(h) + (Math.floor(h) === 1 ? ' hour' : ' hours') : Math.max(1, Math.ceil(ms / 6e4)) + ' min'; };
+  const rwHz = id => L.HAZ_BY[id] || { name: 'A hazard', icon: 'flame', color: '#7fb4ff' };
+  // What To do and the town page say: [{ t, s, b, go, n, k, ready }].
+  function seaNews() {
+    const o = [], now = Date.now(), x = S.hero && L.seaOpen(now); if (!x) return o;
+    if (L.rwOn(S)) o.push({ t: 'Flooded Room', s: S.wb.wait ? 'Climb out or go on?' : S.wb.k + ' of 10 waves won', b: 'See', go: () => { closeModal(); if (phone()) setPage(false); }, k: 'water', on: 1 });
+    else if (L.rwOpen(S, now)) { const q = L.rwState(S, now), left = L.seaRoomsLeft(S, now); if (q.n > 0) o.push({ t: 'Rising Water', s: q.n + (q.n === 1 ? ' flooded room is' : ' flooded rooms are') + ' waiting' + (left ? '. ' + left + (left === 1 ? ' more star' : ' more stars') + ' from rooms this week' : ''), b: 'Enter', go: () => openSeason('water'), n: left ? 1 : 0, k: 'water' }); }
+    const r = L.seaReady(S, now).length; if (r) o.push({ t: 'Season ' + x.n + ' rewards', s: r + (r === 1 ? ' reward is' : ' rewards are') + ' ready', b: 'Collect', go: () => openSeason('track'), n: 1, k: 'season', ready: 1 });
+    return o;
+  }
+  const seaBar = () => seaNews().map(n => '<button class="sgstrip sea" data-season="' + (n.k === 'season' ? 'track' : 'water') + '"><span><b>' + n.t + '</b><small>' + n.s + '</small></span><em>' + n.b + '</em></button>').join('');
+  // The water over the scene and the question after a wave.
+  let rwKey = '';
+  function paintRw() {
+    const el = $('rwwater'), ask = $('rwask'), w = L.rwOn(S) && !L.resting(S, Date.now()) ? S.wb : null; if (!el) return;
+    if (el.hidden !== !w) { el.hidden = !w; if (w) el.innerHTML = '<svg class="rwlamp" viewBox="0 0 30 44"><path d="M15 0v9" stroke="#2c1508" stroke-width="2.500"/><path d="M8 13q7-9 14 0z" fill="#b98a3a" stroke="#1a0e06" stroke-width="2"/><path d="M8 13h14l3 20H5z" fill="#ffd976" stroke="#1a0e06" stroke-width="2"/><path d="M15 17q5 6 0 12q-5-6 0-12z" fill="#fff6d2"/><path d="M4 33h22v5H4z" fill="#b98a3a" stroke="#1a0e06" stroke-width="2"/></svg><u></u>'; }
+    if (w) el.style.setProperty('--wl', (5 + 57 * (1 - w.left / w.top)).toFixed(1) + '%');
+    const wait = !!(w && w.wait), k = wait ? w.k + ':' + w.wait : ''; document.body.classList.toggle('rwwait', wait); document.body.classList.toggle('rwin', !!w);
+    if (k !== rwKey) { rwKey = k; ask.hidden = !wait; if (wait) {
+      const p = L.rwPay(S, w.k), n = L.rwPay(S, w.k + 1), fought = Math.max(1, w.top - w.left), pace = Math.max(.2, w.score / fought / w.D), t = x => Math.max(1, Math.round(L.RW_WAVES[w.k] * x / pace)), F = (a, b) => '<b>' + fmt(a) + ' gold</b>' + (b ? ' and <b>' + b + ' Dust</b>' : '');
+      ask.innerHTML = '<b class="rwq">Wave ' + w.k + ' won. Climb out or go on?</b><p>You have ' + F(p.gold, p.dust) + '. Wave ' + (w.k + 1) + ' makes it ' + F(n.gold, n.dust) + '.</p><p>It should take your party <b>' + t(L.RW_ROLL[0]) + ' to ' + t(L.RW_ROLL[1]) + ' seconds</b>. The water needs <b>' + Math.floor(w.left) + '</b>. If it wins, you keep half.</p>' +
+        '<div class="row"><button class="btn ghost" id="rw-out">Climb out</button><button class="btn" id="rw-on">Go on</button></div><small id="rw-t"></small>';
+    } else ask.innerHTML = ''; }
+    if (wait) { const t = $('rw-t'), v = 'Your party climbs out by itself in ' + Math.max(0, Math.ceil(L.RW_ASK - (Date.now() - w.wait) / 1000)) + 's. Nothing moves while you think.'; if (t && t.textContent !== v) t.textContent = v; }
+  }
+  $('rwask').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !L.rwOn(S)) return; if (b.id === 'rw-on') { sfx.buy(); L.rwGoOn(S, Date.now()); } else { L.rwLeave(S, events); handleEvents(); } updateStage(); paintBoss(); });
+  function rwQuit() {
+    modal('<div class="center"><h2>Leave in the middle of a wave?</h2><p>You keep half of what you have won so far. Win this wave first and you can climb out with all of it.</p></div><div class="row" style="justify-content:center"><button class="btn ghost" id="es-no">Keep fighting</button><button class="btn" id="es-go">Leave</button></div>', md => {
+      md.querySelector('#es-no').onclick = closeModal; md.querySelector('#es-go').onclick = () => { closeModal(); if (L.rwOn(S) && !S.wb.wait && L.fleeAssault(S, events)) { handleEvents(); save(); paintBoss(); updateStage(); } }; });
+  }
+  function startRoom() {
+    const now = Date.now(); if (L.resting(S, now)) { toast('flame', 'Your party is resting', 'Head back into the Deep first, then open a flooded room.', 'warn'); return; }
+    if (HCS && S.party.some(id => id && S.down[id])) { toast('skull', 'Someone is down', 'Get your party back on its feet first.', 'warn'); return; }
+    if (!L.startRising(S, now)) { toast('shield', 'Your party is busy', 'Finish what it is doing first: a shop visit or another fight.', 'warn'); return; }
+    closeModal(); if (phone()) setPage(false); sfx.boss(); save(); updateStage(); paintBoss(); const h = rwHz(S.wb.hz); toast(h.icon, 'A flooded ' + h.name, L.HAZ_BY[S.wb.hz].say(h.v) + '. Win each wave before the water reaches the lantern.', 'feat');
+  }
+  // A room is over: a window if the player chose by hand and is looking, a note if the party did it alone.
+  function rwDone(e) {
+    save(); updateStage(); paintBoss(); paintTownPage(false); paintTodo(); const pay = '+' + fmt(e.gold) + ' gold' + (e.dust ? ' and +' + e.dust + ' Dust' : ''), q = L.rwState(S, Date.now());
+    const t = e.how === 'out' ? (e.k >= 10 ? 'All ten waves won!' : 'You climbed out') : e.how === 'left' ? 'You left the room' : e.how === 'fell' ? 'Your party went under' : 'The water won this time', why = e.how === 'out' ? '' : e.how === 'left' ? 'You keep half of what you had won.' : e.how === 'fell' ? 'They wash up at the door, wet and whole. You keep half.' : 'It reached the lantern in wave ' + Math.min(10, e.k + 1) + '. You keep half.';
+    if (e.how === 'out') sfx.relic(); else sfx.fail();
+    const star = e.star ? '+1 season star. ' : '', note = e.k + ' of 10 waves won. ' + pay + '. ' + star + why;
+    if (document.hidden || q.auto || !$('modal').hidden || tutBusy()) { toast('lantern', t, note, e.how === 'out' ? 'loot' : ''); return; }
+    flog('loot', t + ': ' + note, 'rising', 0);
+    modal('<div class="center rwend"><h2>' + t + '</h2><p>' + e.k + ' of 10 waves won.' + (e.best && e.k > 1 ? ' <b>Your best yet.</b>' : '') + (why ? ' ' + why : '') + '</p><div class="sgsc"><span><b>' + fmt(e.gold) + '</b>gold</span>' + (e.dust ? '<span><b>' + e.dust + '</b>Dust</span>' : '') + (e.star ? '<span><b>+1</b>season star</span>' : '') + '</div>' + (!e.star && e.k < L.SEA_ROOM_WV && L.seaRoomsLeft(S, Date.now()) ? '<p class="note">Win ' + L.SEA_ROOM_WV + ' waves for a season star.</p>' : '') + '<p class="note">' + (q.n ? q.n + (q.n === 1 ? ' room' : ' rooms') + ' left.' : 'No rooms left. Three more open at midnight UTC.') + '</p></div><div class="row" style="justify-content:center"><button class="btn ghost" id="re-x">Done</button>' + (q.n ? '<button class="btn" id="re-go">Open another</button>' : '') + '</div>', md => {
+      md.querySelector('#re-x').onclick = closeModal; const g = md.querySelector('#re-go'); if (g) g.onclick = startRoom; });
+  }
+  // ---- the window
+  const SEA_ART = '<svg class="rwart" viewBox="0 0 320 96" aria-hidden="true"><path d="M0 0h320v96H0z" fill="#16232c"/><path d="M0 30h60V10h70v20h64V6h62v22h64M30 30v22M96 10v22M150 30v20M226 6v24M286 28v24" stroke="#2c424e" stroke-width="2" fill="none"/><path d="M160 0v14" stroke="#0b1216" stroke-width="3"/><circle cx="160" cy="32" r="30" fill="#ffd976" opacity=".16"/><path d="M152 18q8-9 16 0z" fill="#b98a3a"/><path d="M152 18h16l3 22h-22z" fill="#ffd976"/><path d="M160 22q5 7 0 13q-5-6 0-13z" fill="#fff6d2"/><path d="M147 40h26v5h-26z" fill="#b98a3a"/><path d="M0 62q20-8 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0v34H0z" fill="#2c7f9c"/><path d="M0 72q20-8 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0v24H0z" fill="#1c5d78"/><path d="M40 70l14-6 12 5-10 6zM236 72l18-7 14 6-12 6z" fill="#d9f1fa"/></svg>';
+  function seaWater(x, now) {
+    if (x.twist !== 'rw') return '';
+    if (!L.rwOpen(S, now)) return SEA_ART + '<p class="note">' + ((S.maxFloorEver || 1) < L.RW_FLOOR ? 'The flooded rooms lie below floor ' + (L.RW_FLOOR - 1) + '. Reach floor <b>' + L.RW_FLOOR + '</b> to open them.' : 'The season is over and the rooms have drained. You can still collect your rewards.') + '</p>';
+    const q = L.rwState(S, now), on = L.rwOn(S), next = (Math.floor(now / 864e5) + 1) * 864e5 - now, g = k => { const p = L.rwPay(S, k); return '<span><small>' + k + ' waves</small><b>' + fmt(p.gold) + '</b><small>gold' + (p.dust ? ', ' + p.dust + ' Dust' : '') + '</small></span>'; };
+    return SEA_ART + '<div class="rwgo"><div><b>' + (q.n ? q.n + (q.n === 1 ? ' flooded room' : ' flooded rooms') : 'No rooms left') + '</b><small>' + (q.n >= L.RW_MAX ? 'Full. ' + L.RW_MAX + ' can wait at most' : L.RW_DAY + ' more in ' + seaLeft(next)) + '</small></div><button class="btn" data-sea="go"' + (q.n && !on ? '' : ' disabled') + '>' + (on ? 'You are in one' : 'Open a room') + '</button></div>' +
+      '<p class="note">Ten waves, each harder than the last. Win each one before the water reaches the lantern. After every wave, <b>climb out with everything or go on for more</b>. If the water wins, you keep half. Nobody dies and no gear is lost' + (HCS ? ', in Hardcore too' : '') + '.</p>' +
+      '<div class="rwpay">' + [3, 5, 7, 10].map(g).join('') + '</div>' +
+      '<label class="rwauto"><span>When a wave is won</span><select data-sea="auto">' + ['Ask me each time', ...Array.from({ length: 10 }, (_, i) => 'Climb out after wave ' + (i + 1))].map((t, i) => '<option value="' + i + '"' + (q.auto === i ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+      '<p class="note small">Foes match your own party. Every room holds one of the five hazards, so a Paladin and warded gear help. Rooms that win ' + L.SEA_ROOM_WV + ' waves give a star, ' + L.SEA_ROOMS + ' a week (' + (L.SEA_ROOMS - L.seaRoomsLeft(S, now)) + ' so far).' + (q.best ? ' Your best: ' + q.best + (q.best === 1 ? ' wave.' : ' waves.') : '') + (L.rwThaw(now) ? ' <b>The Thaw: each wave you win counts as an eel.</b>' : '') + '</p>';
+  }
+  function seaWhat(r) {
+    const c = r.id && r.k === 'look' ? cosOf(r.id[0], r.id.slice(2)) : null;
+    return r.k === 'look' ? { a: r.id[0] === 'e' ? '<span class="seaemb">' + emblem(r.id.slice(2)) + '</span>' : r.id[0] === 'f' ? '<span class="seafr fr-' + r.id.slice(2) + '"><img src="' + SP.spriteURL(S.hero.cls, 2, 0) + '" alt=""></span>' : '<span class="seaemb">' + icon('crown') + '</span>', t: c[1], s: { e: 'Emblem', t: 'Title', f: 'Profile frame' }[r.id[0]] }
+      : r.k === 'sig' ? { a: '<span class="seaemb sg">' + sigil + '</span>', t: r.n + ' Sigils', s: '' } : r.k === 'dust' ? { a: '<span class="seaemb du">' + icon('dust') + '</span>', t: fmt(L.seaDust(S)) + ' Dust', s: '' }
+      : r.k === 'egg' ? { a: '<img src="' + SP.spriteURL('egg_bloom', 2, 0) + '" alt="">', t: 'Pet egg', s: 'Uncommon or Rare' } : r.k === 'wear' ? { a: '<img class="tall" src="' + SP.spriteURL(S.hero.cls, 3, '0~~' + r.id) + '" alt="">', t: L.xmWearById(r.id).name, s: 'Worn over gear' }
+      : { a: '<img src="' + SP.spriteURL('pet_' + r.id, 3, 0) + '" alt="">', t: L.petKind(r.id).pet, s: 'Pet, looks only' };
+  }
+  function seaTrack(x, now) {
+    const q = L.seaState(S, now), st = q.st, max = L.seaMax(x), n = L.seaStep(q, x), rd = L.seaReady(S, now), run = L.seaNow(now), wk = L.weekState(S, now), goals = (wk.q || []).filter(g => g.got).length, sgN = Object.keys(q.sg).length;
+    const how = (t, s, v) => '<li><b>' + t + '</b><span>' + s + (v ? '<small>' + v + '</small>' : '') + '</span></li>';
+    return '<div class="seahead">' + seaMin + '<div><b>' + st + ' of ' + max + ' stars</b><small>' + (n >= x.track.length ? 'You have finished the track.' : (n + 1) * L.SEA_STEP - st + ((n + 1) * L.SEA_STEP - st === 1 ? ' more star' : ' more stars') + ' to step ' + (n + 1)) + '</small><div class="qbar"><i style="width:' + Math.min(100, st / max * 100) + '%"></i></div></div>' + (rd.length > 1 ? '<button class="btn small" data-sea="all">Collect all</button>' : '') + '</div>' +
+      '<ol class="seatrack">' + x.track.map((r, i) => { const k = i + 1, w = seaWhat(r), got = q.got[k], ready = k <= n && !got;
+        return '<li class="' + (got ? 'got' : ready ? 'ready' : '') + (r.k === 'look' || r.k === 'wear' || r.k === 'pet' ? ' big' : '') + '"><i>' + k + '</i><div class="sa">' + w.a + '</div><b>' + w.t + '</b>' + (w.s ? '<small>' + w.s + '</small>' : '') + (got ? '<em>' + icon('check') + 'Yours</em>' : ready ? '<button class="btn small" data-step="' + k + '">Collect</button>' : '<em class="wait">' + k * L.SEA_STEP + ' stars</em>') + '</li>'; }).join('') + '</ol>' +
+      (run ? '<h3 class="sub">How to earn stars</h3><ul class="sgprize">' + how('A weekly goal', L.SEA_GOAL + ' stars', wk.locked ? 'From floor 5' : goals + ' of 3 this week') + how('A flooded room, ' + L.SEA_ROOM_WV + ' waves won', '1 star', (L.SEA_ROOMS - L.seaRoomsLeft(S, now)) + ' of ' + L.SEA_ROOMS + ' this week') + how('Defend ' + L.SG_NEED + ' times in a Siege', L.SEA_SIEGE + ' stars', sgN ? sgN + (sgN === 1 ? ' Siege' : ' Sieges') + ' so far' : 'Once a month') + how('Finish ' + (L.FESTIVALS.find(f => f.id === x.fest) || {}).name.replace('The', 'the'), L.SEA_FEST + ' stars', q.th ? 'Done' : 'In March') + '</ul>' : '') +
+      '<p class="note small">There are more stars than you need, so you can miss weeks and still finish. Nothing here is sold. Collect your rewards before Season ' + (x.n + 1) + ' begins.' + (!CL || !signedIn() ? ' <b>Sign in to collect looks and Sigils.</b>' : '') + '</p>';
+  }
+  function seaHtml() {
+    const now = Date.now(), x = L.seaOpen(now); if (!x) return '<p class="note">The next season has not begun.</p>';
+    const rd = L.seaReady(S, now).length; return '<div class="seg seaseg">' + [['water', 'Rising Water'], ['track', 'Rewards' + (rd ? ' (' + rd + ')' : '')]].map(t => '<button class="' + (seaTab === t[0] ? 'on' : '') + '" data-seatab="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' + (seaTab === 'track' ? seaTrack(x, now) : seaWater(x, now));
+  }
+  function openSeason(tab) {
+    const now = Date.now(), x = L.seaOpen(now); if (!S.hero || !x) return; if (L.rwOn(S) && tab === 'water') { closeModal(); if (phone()) setPage(false); return; } seaTab = tab === 'track' ? 'track' : 'water'; if (S.sea) S.sea.seen = 1;
+    const early = now < x.from, paint = () => { const b = $('seabody'); if (b) { const y = $('modalbody').scrollTop; b.innerHTML = seaHtml(); $('modalbody').scrollTop = y; } };
+    modal('<div class="maphead"><div><h2>Season ' + x.n + ': ' + x.name + '</h2><small>' + (early ? 'Early look for admins. Opens ' + seaDay(x.from) + ', when stars start over' : now < x.to ? 'Ends ' + seaDay(x.to - 1, { month: 'long' }) + ', in ' + seaLeft(x.to - now) : 'Ended ' + seaDay(x.to - 1, { month: 'long' })) + ' ' + helpQ('events', 'Rising Water') + '</small></div><button class="iconbtn" id="sea-x" aria-label="Close">&times;</button></div><div id="seabody">' + seaHtml() + '</div>', md => {
+      md.querySelector('#sea-x').onclick = closeModal; addEventListener('lhsprites', () => { if ($('seabody') && !$('modal').hidden) paint(); }, { once: true });
+      const b = md.querySelector('#seabody'); b.onchange = e => { if (e.target.dataset.sea === 'auto') { L.rwState(S, Date.now()).auto = +e.target.value; save(); } };
+      b.onclick = async e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.seatab) { seaTab = t.dataset.seatab; $('modalbody').scrollTop = 0; paint(); return; } if (t.dataset.sea === 'go') { startRoom(); return; }
+        const l = t.dataset.sea === 'all' ? L.seaReady(S, Date.now()) : t.dataset.step ? [+t.dataset.step] : null; if (!l || seaBusy) return; seaBusy = true; t.disabled = true; try { await seaCollect(l); } finally { seaBusy = false; } paint(); paintTodo(); paintTownPage(false); };
+    });
+  }
+  // Collects steps and says once what came. A look or Sigils are marked only after the server has given them.
+  async function seaCollect(l) {
+    const got = [], now = Date.now(), x = L.seaOpen(now); let bad = '';
+    for (const i of l) {
+      const r = x.track[i - 1], w = seaWhat(r);
+      if (!L.seaServer(r)) { const o = L.seaTake(S, i, now); if (o && o.why) bad = o.why === 'full' ? 'Your egg basket is full. Hatch one, then collect the egg here.' : 'The Hatchery opens at hero level ' + L.PET_HLV + '. Your egg waits here.'; else if (o) got.push(o.egg ? L.petKind(o.egg.k).egg : w.t); continue; }
+      if (!CL || !signedIn()) { bad = 'Sign in to collect looks and Sigils. They go to your account.'; continue; }
+      try { const o = await papi('POST', '/season/claim', { step: i }); L.seaTake(S, i, now, null, 1); if (prof) { prof.bal = o.bal; if (o.item && prof.own && !prof.own.includes(o.item)) prof.own.push(o.item); } got.push(w.t); }
+      catch (e) { const c = e && e.code; if (c === 'claimed') { L.seaTake(S, i, now, null, 1); got.push(w.t + ' (already on your account)'); } else bad = c === 404 || c === 'not found' ? 'Looks and Sigils open soon. Try again a little later.' : c === 'hero' ? 'Your hero’s season has not reached the server yet. Play for a minute and try again.' : c === 'early' ? 'The server does not count that many stars yet. Try again later.' : 'The connection dropped. Try again in a moment.'; }
+    }
+    if (got.length) { sfx.relic(); save(); try { pushCloud(true); } catch (e) {} updatePanel(true); const look = l.some(i => x.track[i - 1].k === 'look'), wear = l.some(i => x.track[i - 1].k === 'wear' && S.sea.got[i]); toast('star', got.length === 1 ? got[0] : got.length + ' rewards', (got.length > 1 ? got.join(', ') + '. ' : '') + (look ? 'Wear looks from your profile. ' : '') + (wear ? 'Put the cloak on from the Gear tab, Extra wear. ' : ''), 'feat'); }
+    if (bad) toast('lock', 'Not everything could be collected', bad, 'warn');
+  }
+  // Once a season, when nothing else is open.
+  function seaHello(now1) {
+    const now = Date.now(), x = S.hero && L.seaNow(now); if (!x || now < x.from || (S.maxFloorEver || 1) < 5) return; const q = L.seaState(S, now); if (q.seen && !now1) return;
+    if (!$('modal').hidden || sceneOpen || tutBusy() || S.wb || document.hidden) return;
+    q.seen = 1; save();
+    modal('<div class="center rwhello">' + SEA_ART + '<small>Season ' + x.n + '</small><h2>' + x.name + '</h2><p>The ice has broken, and the Deep is filling with water. Nothing is wiped: your hero, gear and gold carry on.</p><ul class="rwlist"><li><b>Rising Water:</b> three flooded rooms a day. Win waves, then climb out or push your luck.</li><li><b>Stars:</b> earn them by playing, and collect 20 rewards up to the Meltwater Otter.</li><li><b>Boards:</b> everyone starts at zero.</li></ul></div><div class="row" style="justify-content:center"><button class="btn ghost" id="sh-t">See the rewards</button><button class="btn" id="sh-w">Show me the water</button></div>', md => { md.querySelector('#sh-t').onclick = () => openSeason('track'); md.querySelector('#sh-w').onclick = () => openSeason('water'); });
+  }
+  setTimeout(() => seaHello(), 9000); setInterval(() => seaHello(), 3e4);
+  // A new step on the track, told once.
+  setInterval(() => { const q = S.hero && S.sea; if (q && q.up) { const n = q.up; delete q.up; toast('star', 'Season reward ready', 'You reached step ' + n + ' of the season track. Collect it from To do.', 'feat'); save(); } }, 3000);
   // ---------- NP+ gold sinks (v125): Pip the Dicer's wagon and Gulp the Hoard Mimic ----------
   // Both are visited shops (S.shopK 'dicer' / 'gulp') that only NP+ heroes see. Pip sells Lucky Crates for gold and
   // keeps the Curio shelf; Gulp eats morsels of gold for the whole NP+ community (server gulp.js) and, very rarely,
@@ -12548,7 +12710,7 @@
   window.addEventListener('pagehide', save);
   // v144: the debug handle (the live game state) only exists on a local test server. On the live site it let anyone set
   // their gold or script strikes from the browser console.
-  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, getSigils, save, L, events, lootBoss, visitEnch, paintTonics, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, siege: { sg, state: sgState, open: () => openSiege(), load: loadSiege, news: sgNews }, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
+  if (/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) window.LHDebug = { get S() { return S; }, getSigils, save, L, events, lootBoss, visitEnch, paintTonics, openProfile: id => profileModal(id), openTitles, setTitle, boardProfile: g => boardProfile(g), openSupport, getSigils, season: { open: t => openSeason(t), done: rwDone, news: () => seaNews(), hello: () => seaHello(1) }, siege: { sg, state: sgState, open: () => openSiege(), load: loadSiege, news: sgNews }, boss: { wb, open: () => openBoss(), paint: () => paintBoss() }, chatLink: { tokenOf, render: renderText, preview: previewItem } };
   // ---------- v178 Lantern look (John, 24 Dec 2026: "less cluttered and easier to follow", "more themed with the game") ----------
   // The top bar keeps the lamp, gold, Embers, To do and Menu. Everything else that sat there lives in the Menu; everything
   // waiting for the player (events, points to spend, quests, the chapter goal) is one list, the Notice Board. The real
@@ -12586,7 +12748,8 @@
     if (!S.hero) return r;
     if (xmUp()) { const e = $('xmchip'), t = (e.querySelector('b') || {}).textContent || '', dot = !!e.querySelector('.dot'), on = e.classList.contains('on');
       add(0, 'Christmas Road', dot ? 'Something is waiting for you' : on ? 'You are on the road: ' + t : t === 'Christmas Road' ? 'Open through ' + xmDate(L.XMAS.to) : t, on ? 'See' : 'Go', () => openXmas(), dot, 'xmas'); }
-    if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = L.sgOn(S) ? null : chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
+    if (typeof wbState === 'function' && L.canUse(S, 'boss')) { const c = L.safeOn(S) ? null : chip('wbbar'); if (c) add(0, 'World boss', c.s, c.wait ? 'See' : c.b.split(' ')[0] || 'See', c.go, !c.wait && !(S.wb && S.wb.until > now), 'boss'); }
+    if (typeof seaNews === 'function') for (const c of seaNews()) add(c.ready ? 1 : 0, c.t, c.s, c.b, c.go, c.n, c.k);
     if (typeof sgNews === 'function') { const c = sgNews(); if (c) add(c.ready ? 1 : 0, c.t, c.s, c.b, openSiege, c.n, 'siege'); }
     { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
     if (L.canUse(S, 'guild')) { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
@@ -12672,7 +12835,7 @@
     const box = $('townbox'); if (!box || tab !== 'town' || !window.LHTown) return;
     const hs = holdState(), eggs = hatchN(), signs = [...document.querySelectorAll('.tabs .townitem')].filter(b => !b.hidden && b.dataset.tab !== 'camp');
     const mail = $('tradedot') && !$('tradedot').hidden ? $('tradedot').textContent || '!' : '', tall = box.clientWidth < 440, night = townNight(), cup = L.fishOpen(S) && S.fish && (L.cupAt(Date.now()).live || L.cupOwed(S, Date.now()).length) ? 'Cup' : 0;
-    const raid = sgBar() + raidBars(), marks = sgMarks(tall), key = JSON.stringify([hs, raid, marks, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
+    const raid = sgBar() + seaBar() + raidBars(), marks = sgMarks(tall), key = JSON.stringify([hs, raid, marks, eggs, mail, tall, night, L.hatchOpen(S), L.fishOpen(S), fishFull(), cup, signs.map(b => b.dataset.tab + b.classList.contains('locked'))]);
     if (!force && key === townKey) return; townKey = key;
     // what each spot on the map is: [data-hold id, name, what it does, badge, sign button]
     const at = { map: ['map', 'Map', 'Floors you have reached'] }, SUB = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
@@ -12694,7 +12857,7 @@
   setInterval(() => paintTownPage(false), 1500);
   $('tab-town').addEventListener('click', e => {
     const s = e.target.closest('[data-tsign]'); if (s) { document.querySelector('.tabs [data-tab="' + s.dataset.tsign + '"]').click(); return; }
-    const f = e.target.closest('[data-fix]'); if (f) { repairUi(f.dataset.fix); return; } if (e.target.closest('[data-guards]')) { openGuards(); return; } if (e.target.closest('[data-siege]')) { openSiege(); return; }
+    const f = e.target.closest('[data-fix]'); if (f) { repairUi(f.dataset.fix); return; } if (e.target.closest('[data-guards]')) { openGuards(); return; } if (e.target.closest('[data-siege]')) { openSiege(); return; } { const q = e.target.closest('[data-season]'); if (q) { openSeason(q.dataset.season); return; } }
     const b = e.target.closest('[data-hold]'); if (b) holdGo(b.dataset.hold);
   });
   $('townback').addEventListener('click', () => switchTab('town'));

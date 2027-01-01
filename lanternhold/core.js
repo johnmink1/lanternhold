@@ -5575,7 +5575,7 @@
   const FESTIVALS = [
     { id: 'night26', name: 'The Longest Night', from: Date.UTC(2026, 11, 19), to: Date.UTC(2026, 11, 28), feat: 'fest_night', line: 'Lanterns hang over the Hold for the longest night of the year.',
       steps: [['bossKills', 25, 'Light the lanterns: beat 25 guardians'], ['chests', 10, 'Gather gifts: open 10 treasure chests'], ['kills', 3000, 'Keep the dark back: defeat 3,000 foes']] },
-    { id: 'thaw27', name: 'The Thaw', from: Date.UTC(2027, 2, 14), to: Date.UTC(2027, 2, 22), feat: 'fest_thaw', thaw: 1, line: 'For one week the Weeping Aqueduct runs clean, and its eels carry spring gifts.',
+    { id: 'thaw27', name: 'The Thaw', from: Date.UTC(2027, 2, 14), to: Date.UTC(2027, 2, 22), feat: 'fest_thaw', thaw: 1, line: 'For one week the Weeping Aqueduct runs clean, and its eels carry spring gifts. They swim into the flooded rooms too: every wave you win there counts as an eel.',
       steps: [['eels', 40, 'Catch the run: defeat 40 eels'], ['bossKills', 25, 'Clear the channels: beat 25 guardians'], ['kills', 3000, 'Spring cleaning: defeat 3,000 foes']] },
     { id: 'summer27', name: 'Midsummer Ember Games', from: Date.UTC(2027, 5, 19), to: Date.UTC(2027, 5, 28), feat: 'fest_summer', line: 'The Ember Ring hosts the summer games, and the Hold turns out to watch.',
       steps: [['elites', 60, 'Warm up: beat 60 elite warband soldiers'], ['bossKills', 30, 'Champion’s round: beat 30 guardians'], ['kills', 4000, 'Endurance: defeat 4,000 foes']] },
