@@ -31,6 +31,18 @@ John: "put in a fishing event once a month for the largest fish & rarity. Or ano
 - Boards: Codex > Leaderboard > Fishing (fishing level, heaviest fish, Cup winners) and three Hall of Fame lines. Hardcore has its own.
 - Tests: tests/fishcup.test.js, infra/test/fishcup.test.js, tests/ui/fishcup.ui.js.
 
+### Also in v209: weather at the pools, Marlow's orders and boats (John, 1 Jan 2027, picked both; "lets wrap all this into 209")
+
+- **Weather** (`fishSky`, `FISH_SKY`, `fishStatsAt`): worked out from the clock, the same for every player, nothing saved. Each pool rolls its own every 3 hours: clear 46%, rain 27% (+15% bites), fog 19% (+15% rare luck), storm 8% (+30% size, +10% luck, -5% landing). Day and night run on a 5-hour day, the last 2 hours night (+10% luck), so night moves round the clock. The idle line uses the weather at the time of each bite.
+- **Wild fish** (`w` on a FISH row): two more to a pool, one for the night and one for a weather, 26 in all. They take half the bites of their rarity while it lasts. Not needed to finish a pool; never the daily price; never landed by townsfolk.
+- **Orders** (`fishOrders`, `orderGive`, `s.fish.ord`): three a UTC day and three a week from Monday, only for fish the player can reach. Paid in Scales (3 times cleaning). A daily order is a stamp, a whole week 5 stamps and a Deep Pearl. No gold.
+- **Boats** (`FISH_BOATS`, `s.fish.st`): at 15, 75 and 180 stamps, never spent. Each opens a water (`boat` on a FISH_POOLS row, 8 fish and 2 wild). `FISH_SHORE` is the ten old pools; anything seeded from the pool list must use it, or past Cup results change.
+- **Harder NP+**: from NP+5 fish are 10% harder to land in any weather but clear, 2 points more a tier (`roughWater`). Each boat takes a third off. The tier is Claude's choice.
+- Measured (simulated, 8 players, 90 days, every order filled, 30 casts a day): fishing level 45 to 46, Scales +14%, Deep Pearls 202 to 248 (+23%), boats on day 4, 20 and 48. With 8 casts a day: level 40 to 42, Scales +18%, Pearls 151 to 204. That is the ceiling; orders were always filled. The whole Fish Log is now worth 13% hero XP, was 8%.
+- The Cup odds above were simulated before weather was added.
+- A second server script, same file: it also knows the 50 new fish. With only the first one live, they are left out of a Cup entry and the heaviest fish board.
+- Tests: tests/fishsky.test.js, tests/ui/fishsky.ui.js.
+
 ## v209 (built 1 Jan 2027, not live yet): raise relics with Dust (John, after Kyvia's "Rekindling is 99% of my power"; he picked "Build it, keep half")
 
 - Codex > Relics: one raise a day on a found relic (`raiseRelic`), a second on a UTC day with `RAISE_WINS` (3) Expedition wins brought home (`evd.n.raise`, `evd.n.expw`). Price `raiseCost` = 10 x (10 + 1.2 x deepest floor) x (1 + raises / 5).

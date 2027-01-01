@@ -1,4 +1,4 @@
-/* lh-build 202701010202 */
+/* lh-build 202701010207 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -2260,6 +2260,9 @@
     { id: 'arc', n: 'The Drowned Stacks', f: 51, lv: 20, hue: 215 }, { id: 'wee', n: 'The Weeping Basin', f: 101, lv: 26, hue: 200 },
     { id: 'sto', n: 'Stormglass Tarn', f: 121, lv: 32, hue: 255 }, { id: 'loc', n: 'The Murmuring Locks', f: 171, lv: 38, hue: 160 },
     { id: 'fen', n: 'Nightbloom Fen', f: 211, lv: 44, hue: 290 }, { id: 'tid', n: 'Tidewrack Harbor', f: 261, lv: 50, hue: 225 },
+    // Only by boat (v209, Marlow's orders). `boat` is the boat it takes, `k` how deep it counts for Scales and XP (poolNo).
+    { id: 'lak', n: 'The Still Lake', f: 31, lv: 12, hue: 205, boat: 1, k: 3 }, { id: 'bla', n: 'Blackwater Reach', f: 151, lv: 30, hue: 265, boat: 2, k: 6.5 },
+    { id: 'sea', n: 'The Lightless Sea', f: 301, lv: 54, hue: 235, boat: 3, k: 10 },
   ];
   // Weight in pounds = FISH_SHAPE x length in inches cubed, give or take 12%.
   const FISH_SHAPE = { dace: 3.2e-4, carp: 6.5e-4, pike: 2.4e-4, eel: 0.6e-4, sun: 8e-4, cat: 4.5e-4, puff: 11e-4, ray: 5e-4, angler: 9e-4, sail: 2.8e-4 };
@@ -2277,7 +2280,22 @@
     ['Lockgate Minnow|dace|6a9a88|d8f0e0|3|7|x', 'Whisper Carp|carp|88a898|e0ecd8|12|26|m', 'Toll Perch|sun|b0984a|f0e4a8|8|17|l', 'Mutter Cat|cat|4f7068|a8d8c0|20|44|h', 'Chain Pickerel|pike|7a8a70|e8e0a0|18|38|d', 'Echo Angler|angler|2f5a58|8affd0|20|40|x', 'Keyhole Ray|ray|c0a050|3a5a50|28|56|l', 'The Lockkeeper|cat|3a4a48|ffd86a|50|88|h'],
     ['Petalfin|sun|e08ac0|fff0f8|4|9|m', 'Night Dace|dace|4a4078|d8b8f8|4|9|x', 'Bog Loach|cat|6a5a48|c8b080|10|22|h', 'Dream Puffer|puff|b088e0|ffe8ff|8|17|m', 'Orchid Sail|sail|d060b0|ffe08a|18|36|l', 'Moonpetal Eel|eel|c8c0f0|fff8d0|34|70|m', 'Fen Lurker|angler|38305a|ff9af0|26|50|d', 'The Midnight Bloom|sail|8a30c0|ffb8f0|46|84|x'],
     ['Harbor Herring|dace|7088a8|e8f4ff|6|12|h', 'Barnacle Bream|sun|98907a|e8e0c8|10|21|h', 'Rope Eel|eel|a08858|e8d8a8|28|56|d', 'Wreck Cod|carp|587898|c0d8e8|20|42|m', 'Anchor Ray|ray|485870|a8c0d8|34|66|h', 'Figurehead Pike|pike|b07848|ffe0a8|34|62|l', 'Ghostlight Angler|angler|203858|a0ffe8|34|64|x', 'The Tide Mother|ray|2a58a0|f0fcff|72|120|d'],
+    ['Lakelight Smelt|dace|a8c8d8|f4fbff|4|9|m', 'Oarblade Bream|sun|b09868|f0e0b8|9|18|h', 'Silt Carp|carp|7a7058|c8b888|11|23|h', 'Ripple Ray|ray|6a98b0|d0ecf8|12|26|x', 'Driftwood Pike|pike|8a6a48|e0c898|18|38|d', 'Mirror Perch|sun|c0d4e0|ffffff|8|17|l', 'Undertow Eel|eel|3a6078|98e0f0|28|58|m', 'The Lake’s Regret|sail|4a7898|ffe0a0|32|58|x'],
+    ['Inkwater Dace|dace|3a3458|b0a8e8|4|9|x', 'Coal Loach|cat|4a4448|c09078|11|24|d', 'Ferryman’s Chub|carp|68607a|d8d0e8|14|28|h', 'Lantern Snapper|sun|d08838|fff0a8|11|22|d', 'Hollow Eel|eel|584878|d0b8ff|30|62|m', 'Widow Ray|ray|302840|e88ab0|26|52|l', 'Blackwater Angler|angler|281c38|ffb870|28|56|x', 'Old Toll-Taker|cat|584060|ffd890|54|92|l'],
+    ['Lightless Herring|dace|485878|c8d8ff|7|14|h', 'Brine Puffer|puff|7888a8|f0f4ff|10|20|m', 'Keel Bream|sun|605878|d0c8f0|12|24|h', 'Abyss Cod|carp|384868|a0c0f0|24|48|d', 'Cable Eel|eel|686070|e0d0b0|34|70|x', 'Starless Sail|sail|302858|e0c0ff|36|68|l', 'Trench Angler|angler|181830|80ffd8|38|72|d', 'What the Dark Kept|angler|201030|fff0b0|76|128|x'],
   ].flatMap((l, p) => l.map((t, i) => { const a = t.split('|'); return { id: FISH_POOLS[p].id + i, pool: FISH_POOLS[p].id, n: a[0], r: FISH_ORDER[i], sh: a[1], c: '#' + a[2], c2: '#' + a[3], a: +a[4], b: +a[5], m: a[6] }; }));
+  // Wild fish (v209): two more to a pool that bite only at night or in one kind of weather (w). Same fields, then w and rarity.
+  // They are not needed to finish a pool, never wanted by the daily price, and townsfolk in the Cup never land them.
+  [
+    ['Moonlit Gudgeon|dace|8890c0|f0f0ff|5|10|x|night|1', 'Gutterspout|pike|6a90a8|d8f0ff|10|22|m|rain|2'], ['Owl Carp|carp|7a6848|f0d898|12|24|h|night|1', 'Mistwort Ray|ray|a0b8a0|f0fff0|12|24|m|fog|2'],
+    ['Nightcap Sunny|sun|6858a8|f8d0ff|5|10|l|night|1', 'Spore-rain Darter|dace|c8a0e0|fff8c0|5|10|x|rain|2'], ['Banked Ember|puff|a03828|ffd080|7|14|d|night|1', 'Steamback|cat|a8a0a0|ffe0d0|14|30|h|fog|2'],
+    ['Candle-end Loach|cat|d8b878|fff4d0|9|20|x|night|1', 'The Blotted Page|ray|283858|f0e8d0|20|40|l|storm|3'], ['Vesper Bream|sun|7880b8|ffe8d0|10|20|m|night|1', 'Downpour Trout|pike|58a0c8|f0ffff|18|38|m|rain|2'],
+    ['Afterglow Tetra|sun|b088f0|fff0a0|4|9|l|night|1', 'Thunderhead|cat|484880|fff860|30|60|d|storm|3'], ['Hush Eel|eel|506860|c8f0d8|24|50|x|night|1', 'Gatefog Perch|sun|b0c0b8|ffffff|9|18|l|fog|2'],
+    ['Duskpetal|sail|7838a0|ffc8e0|14|28|m|night|1', 'Rainbloom|puff|e090d0|fffff0|10|20|m|rain|2'], ['Wharf Lurker|cat|404860|d0d8f0|26|52|h|night|1', 'The Gale Rider|sail|6088b8|fffff0|44|80|d|storm|3'],
+    ['Star-counter|dace|505890|fff8c0|6|12|x|night|1', 'Fogbound Pike|pike|98a8b0|f8ffff|22|44|l|fog|2'], ['Ferry Bell|sun|a87840|ffe8a0|10|20|l|night|1', 'Blackrain Ray|ray|202848|90b8f0|28|56|d|rain|2'],
+    ['Sleepless Cod|carp|587090|f8e8c8|26|52|h|night|1', 'The Drowned Thunder|eel|3040a0|fff890|60|118|d|storm|3'],
+  ].forEach((l, p) => l.forEach((t, i) => { const a = t.split('|'); FISH.push({ id: FISH_POOLS[p].id + (8 + i), pool: FISH_POOLS[p].id, n: a[0], r: +a[8], sh: a[1], c: '#' + a[2], c2: '#' + a[3], a: +a[4], b: +a[5], m: a[6], w: a[7] }); }));
+  const FISH_SHORE = FISH_POOLS.filter(p => !p.boat);
   const FISH_BY = {}; for (const x of FISH) FISH_BY[x.id] = x;
   // Fishing stats: spd bites come faster, hook chance to land, luck rarer fish, size longer fish, xp fishing XP, twin a second
   // fish on the same bite, save the lure is not used up.
@@ -2353,6 +2371,29 @@
     { id: 'long', n: 'The Long Table', r: 4, lv: 28, need: { d: 12, h: 12, m: 12, x: 12, l: 12 }, k: ['d', 'h', 'm', 'x', 'l'], v: 0.03 },
   ]).sort((a, b) => a.lv - b.lv);
   const by = (list, id) => list.find(x => x.id === id) || null;
+  // ---------- Weather and time of day at the pools (v209, John, 1 Jan 2027: "rain, fog and night change what bites, and some
+  // fish only show up in certain conditions") ----------
+  // Worked out from the clock, the same for every player, nothing saved. Each pool has its own weather, a new roll every
+  // SKY_MS. Day and night are the same everywhere: SKY_DAY is 5 hours, the last 2 of them night, so night comes at a
+  // different hour each day and nobody always misses it. `s` is added to the fishing stats.
+  const SKY_MS = 3 * 36e5, SKY_DAY = 5 * 36e5, SKY_NIGHT = 3 * 36e5, SKY_WILD = 0.5;
+  const FISH_SKY = { clear: { n: 'Clear', p: 0.46, s: {} }, rain: { n: 'Rain', p: 0.27, s: { spd: 0.15 } }, fog: { n: 'Fog', p: 0.19, s: { luck: 0.15 } }, storm: { n: 'Storm', p: 0.08, s: { size: 0.3, luck: 0.1, hook: -0.05 } } };
+  const NIGHT_S = { luck: 0.1 };
+  const skyRoll = (pool, n) => { let h = 2166136261; for (const c of pool + ':' + n) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822507) >>> 0; h = Math.imul(h ^ h >>> 13, 3266489909) >>> 0; let x = ((h ^ h >>> 16) >>> 0) / 4294967296; for (const k in FISH_SKY) if ((x -= FISH_SKY[k].p) < 0) return k; return 'clear'; };
+  // { w weather, night, end: when this weather's roll ends, next: the weather after it, flip: when day turns to night or back }
+  function fishSky(pool, now) {
+    now = now || Date.now(); const n = Math.floor(now / SKY_MS), d = Math.floor(now / SKY_DAY) * SKY_DAY, night = now - d >= SKY_NIGHT;
+    return { w: skyRoll(pool, n), night, end: (n + 1) * SKY_MS, next: skyRoll(pool, n + 1), flip: d + (night ? SKY_DAY : SKY_NIGHT) };
+  }
+  const skyHas = (sky, w) => w === 'night' ? sky.night : sky.w === w;
+  // From NP+ROUGH_NP fish are harder to land in any weather but clear. Every boat takes a third of it off.
+  const ROUGH_NP = 5, ROUGH = 0.1, ROUGH_UP = 0.02;
+  const roughWater = s => { const t = npTier(s); return t >= ROUGH_NP ? (ROUGH + ROUGH_UP * (t - ROUGH_NP)) * (1 - boatOf(s) / FISH_BOATS.length) : 0; };
+  // Fishing stats in a pool's weather right now.
+  function fishStatsAt(s, now, pool) {
+    const st = fishStats(s), k = fishSky(pool || fishOf(s).pool, now), add = o => { for (const x in o) st[x] += o[x]; };
+    add(FISH_SKY[k.w].s); if (k.night) add(NIGHT_S); if (k.w !== 'clear') st.hook -= roughWater(s); return st;
+  }
   const fishOpen = s => !!(s && s.hero) && (heroLv(s) >= FISH_HLV || !!(s.fish && +s.fish.at > 0));
   function fishOf(s) {
     const f = s.fish = s.fish && typeof s.fish === 'object' && !Array.isArray(s.fish) ? s.fish : {}, ob = k => { if (!f[k] || typeof f[k] !== 'object' || Array.isArray(f[k])) f[k] = {}; };
@@ -2366,8 +2407,8 @@
   const fishNeed = lv => Math.round(38 * Math.pow(lv, 2) + 40);
   function fishLevel(s) { let x = (s.fish && +s.fish.x) || 0, lv = 1; while (lv < FISH_MAX && x >= fishNeed(lv)) { x -= fishNeed(lv); lv++; } return { lv, into: lv >= FISH_MAX ? 0 : x, need: lv >= FISH_MAX ? 0 : fishNeed(lv) }; }
   const fishLv = s => fishLevel(s).lv;
-  // Why a pool can't be fished yet: '' (open), 'floor' or 'lv'.
-  const poolWhy = (s, p) => fishOf(s).deep < p.f ? 'floor' : fishLv(s) < p.lv ? 'lv' : '';
+  // Why a pool can't be fished yet: '' (open), 'boat', 'floor' or 'lv'.
+  const poolWhy = (s, p) => p.boat > boatOf(s) ? 'boat' : fishOf(s).deep < p.f ? 'floor' : fishLv(s) < p.lv ? 'lv' : '';
   const fishSetN = s => { const f = s.fish; if (!f) return 0; let n = f.pole === 'tide' && f.poles && f.poles.tide ? 1 : 0; for (const sl in FISH_SLOTS) { const id = f.gear && f.gear[sl]; if (id === sl + '5' && f.own && f.own[id]) n++; } return n; };
   const fishBox = s => { const b = FISH_BOXES[fishOf(s).box]; return fishSetN(s) >= 3 ? Object.assign({}, b, { fish: b.fish + FISH_SET.three }) : b; };
   const fishSlots = p => p.r >= 3 ? 2 : 1;
@@ -2388,18 +2429,19 @@
   const fishOdds = luck => { const w = FISH_W.map((x, i) => x * (1 + luck * i * 0.6)), t = w.reduce((a, b) => a + b, 0); return w.map(x => x / t); };
   const FISH_GRADE = ['Small', 'Fair', 'Big', 'Trophy'];
   const fishGrade = (sp, len) => { const x = (len - sp.a) / (sp.b - sp.a); return x >= 0.85 ? 3 : x >= 0.65 ? 2 : x >= 0.3 ? 1 : 0; };
-  const poolNo = id => Math.max(0, FISH_POOLS.findIndex(p => p.id === id));
+  const poolNo = id => { const i = FISH_POOLS.findIndex(p => p.id === id); return i < 0 ? 0 : FISH_POOLS[i].k || i; };
   // What a fish in the basket ([species, inches, pounds]) sells for, in Scales.
   function fishPay(e) { const sp = FISH_BY[e[0]]; if (!sp) return 0; const x = Math.max(0, Math.min(1, (e[1] - sp.a) / (sp.b - sp.a))); return Math.round(FISH_PAY[sp.r] * (0.7 + 0.6 * x) * (1 + 0.25 * poolNo(sp.pool)) * (x >= 0.85 ? 2 : 1)); }
   // One bite. q: null on the idle line; by hand 0 missed, 1 good, 2 perfect. Returns { got: [...], lost, find }.
   function fishBite(s, q, now, r, st, events) {
-    const f = fishOf(s), pool = by(FISH_POOLS, f.pool), hand = q != null, lure = fishLure(s), out = { got: [], lost: null, find: null, loot: 0, pearls: 0, xp: 0 }, lv0 = fishLv(s);
+    const f = fishOf(s), pool = by(FISH_POOLS, f.pool), hand = q != null, lure = fishLure(s), out = { got: [], lost: null, find: null, loot: 0, pearls: 0, xp: 0 }, lv0 = fishLv(s), sky = fishSky(pool.id, now);
     if (lure.id !== 'bread' && r() >= st.save) { f.lures[lure.id]--; if (!(f.lures[lure.id] > 0)) { delete f.lures[lure.id]; events && events.push({ type: 'fishlure', lure }); } }
     s.stats.fishBites = (s.stats.fishBites || 0) + 1;
     const n = r() < st.twin ? 2 : 1, odds = fishOdds(st.luck);
     for (let i = 0; i < n; i++) {
       let x = r(), ri = 0; while (ri < 4 && (x -= odds[ri]) >= 0) ri++;
-      const list = FISH.filter(q2 => q2.pool === pool.id && q2.r === ri), sp = list[Math.min(list.length - 1, Math.floor(r() * list.length))];
+      const wild = FISH.filter(x => x.w && x.pool === pool.id && x.r === ri && skyHas(sky, x.w));
+      const list = wild.length && r() < SKY_WILD ? wild : FISH.filter(q2 => q2.pool === pool.id && q2.r === ri && !q2.w), sp = list[Math.min(list.length - 1, Math.floor(r() * list.length))];
       if (q === 0 || r() >= fishChance(s, pool.id, ri, q, st)) { if (!i) out.lost = sp; out.xp += FISH_XP[ri] * 0.2; continue; }
       const z = Math.pow(1 - (r() + r() + r()) / 3, 1 + st.size + (q === 2 ? 0.25 : 0)), len = Math.round((sp.a + (sp.b - sp.a) * (1 - z)) * 10) / 10;
       const w = Math.max(0.001, Math.round(FISH_SHAPE[sp.sh] * len * len * len * (0.88 + 0.24 * r()) * 1000) / 1000), e = [sp.id, len, w], g = fishGrade(sp, len);
@@ -2409,8 +2451,8 @@
       out.xp += FISH_XP[ri] * (g === 3 ? 1.5 : 1) * (isNew ? 3 : 1);
       const c = { sp, len, w, g, isNew, best, sold: 0, cup: hand ? cupEnter(s, e, now) : 0 };
       if (ri === 4 || ri === 3 && g === 3) out.pearls++;
-      if (isNew && FISH.every(y => y.pool !== pool.id || f.log[y.id])) { out.pearls += PEARL_POOL; events && events.push({ type: 'fishpool', pool }); }
-      if (f.auto && !hand && ri === 0 && !isNew && g < 3 || f.bag.length >= fishBox(s).fish) c.sold = cutFish(f, e).sc; else f.bag.push(e);
+      if (isNew && !sp.w && FISH.every(y => y.w || y.pool !== pool.id || f.log[y.id])) { out.pearls += PEARL_POOL; events && events.push({ type: 'fishpool', pool }); }
+      if (f.auto && !hand && ri === 0 && !isNew && g < 3 && !orderWants(s, sp.id) || f.bag.length >= fishBox(s).fish) c.sold = cutFish(f, e).sc; else f.bag.push(e);
       out.got.push(c);
       if (isNew || ri === 4 || g === 3) events && events.push({ type: 'fish', c, hand });
     }
@@ -2468,10 +2510,10 @@
     return CUP_FOLK.map(q => {
       let h = 2166136261; for (const ch of m + q.n) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
       const r = () => { h = (h + 0x6D2B79F5) >>> 0; let x = Math.imul(h ^ h >>> 15, 1 | h); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
-      const odds = fishOdds(q.l), pool = FISH_POOLS[Math.floor(r() * FISH_POOLS.length)].id; let e = [];
+      const odds = fishOdds(q.l), pool = FISH_SHORE[Math.floor(r() * FISH_SHORE.length)].id; let e = [];
       for (let i = 0; i < q.c * CUP_DAYS; i++) {
         const at = c.start + (i + r()) / (q.c * CUP_DAYS) * (c.end - c.start); let x = r(), ri = 0; while (ri < 4 && (x -= odds[ri]) >= 0) ri++;
-        const list = FISH.filter(y => y.pool === pool && y.r === ri), sp = list[Math.floor(r() * list.length)], z = Math.pow(1 - (r() + r() + r()) / 3, 1 + q.z), ok = r() < q.h - 0.05 * ri;
+        const list = FISH.filter(y => y.pool === pool && y.r === ri && !y.w), sp = list[Math.floor(r() * list.length)], z = Math.pow(1 - (r() + r() + r()) / 3, 1 + q.z), ok = r() < q.h - 0.05 * ri;
         if (ok && at <= t) { const len = Math.round((sp.a + (sp.b - sp.a) * (1 - z)) * 10) / 10; e.push([sp.id, len, Math.round(FISH_SHAPE[sp.sh] * len * len * len * 1000) / 1000]); }
       }
       e = e.sort((a, b) => cupPts(b) - cupPts(a)).slice(0, CUP_BEST); return { name: q.n, npc: 1, v: cupSum(e), e };
@@ -2509,7 +2551,7 @@
     if (now - f.at > FISH_AWAY * 1000) f.at = now - FISH_AWAY * 1000;
     for (;;) {
       if (f.bag.length >= fishBox(s).fish) { if (!f.full) { f.full = 1; events && events.push({ type: 'fishfull' }); } f.at = now; break; }
-      f.full = 0; const st = fishStats(s), ms = fishEvery(s, st) * 1000; if (now - f.at < ms) break;
+      f.full = 0; const st = fishStatsAt(s, f.at), ms = fishEvery(s, st) * 1000; if (now - f.at < ms) break;
       f.at += ms; fishBite(s, null, f.at, r, st, events); n++;
     }
     return n;
@@ -2523,7 +2565,7 @@
     if (f.bag.length >= fishBox(s).fish) return { ok: false, why: 'Your basket is full' };
     f.hand = f.hand && f.hand.d === d ? f.hand : { d, n: 0 }; f.hand.n++; f.cast = 1; return { ok: true };
   }
-  function fishReel(s, q, now, rng, events) { const f = fishOf(s); if (!f.cast) return null; f.cast = 0; return fishBite(s, q === 2 ? 2 : q === 1 ? 1 : 0, now || Date.now(), rng || Math.random, fishStats(s), events); }
+  function fishReel(s, q, now, rng, events) { const f = fishOf(s); if (!f.cast) return null; f.cast = 0; return fishBite(s, q === 2 ? 2 : q === 1 ? 1 : 0, now || Date.now(), rng || Math.random, fishStatsAt(s, now), events); }
   function setPool(s, id, now) { const p = by(FISH_POOLS, id); if (!p || poolWhy(s, p)) return false; const f = fishOf(s); if (f.pool !== id) { f.pool = id; f.at = now || Date.now(); } return true; }
   function setLure(s, id) { const f = fishOf(s); if (!by(FISH_LURES, id) || id !== 'bread' && !(f.lures[id] > 0)) return false; f.lure = id; return true; }
   // The tackle shop. k: 'pole', 'gear', 'box' or 'lure' (n at a time).
@@ -2568,10 +2610,51 @@
     f.bag = f.bag.filter(e => { if (!fishPick(e, sp)) return true; const c = cutFish(f, e); out.n++; out.pay += c.sc; out.fil += c.n; return false; });
     if (out.n) f.full = 0; return out;
   }
+  // ---------- Marlow's orders and the boats (v209, John, 1 Jan 2027: "daily and weekly requests for certain fish, which earn
+  // you a boat that reaches new water") ----------
+  // Three orders a UTC day and three a week (from Monday), written on first look from the pools the player can fish and kept in
+  // s.fish.ord = { d: { k: day, l: [order] }, w: { k: week, l: [order] } }. An order: t what it asks ('sp' a kind, 'r' that
+  // rarity or better, 'big' a Big one from a pool, 'p' anything from a pool, 'w' a wild fish), n how many, h handed in, sc its pay.
+  // Fish are handed over from the basket, a few at a time if need be. Each daily order is a stamp; a whole week is
+  // ORDER_WEEK stamps and ORDER_PEARLS. Stamps (s.fish.st) are never spent: FISH_BOATS come at a number of them.
+  const ORDER_PAY = 3, ORDER_WEEK = 5, ORDER_PEARLS = 1;
+  const FISH_BOATS = [{ n: 'Patched Rowboat', at: 15 }, { n: 'Lantern Skiff', at: 75 }, { n: 'The Long Patience', at: 180 }];
+  const fishStamps = s => Math.max(0, (s.fish && s.fish.st) | 0), boatOf = s => FISH_BOATS.filter(b => fishStamps(s) >= b.at).length;
+  const weekEnd = now => weekStart(weekNo(now || Date.now()) + 1);
+  function orderMake(s, week, seed) {
+    let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    const r = n => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return Math.floor((h >>> 8) / 16777216 * n); };
+    const open = FISH_POOLS.filter(p => !poolWhy(s, p)).sort((a, b) => a.lv - b.lv).slice(-3), pool = () => open[r(open.length)], pay = (p, ri, n) => Math.round(FISH_PAY[ri] * (1 + 0.25 * poolNo(p.id)) * n * ORDER_PAY);
+    const kind = ri => { const p = pool(), l = FISH.filter(x => x.pool === p.id && x.r === ri && !x.w); return [p, l[r(l.length)].id]; }, a = pool(), b = pool();
+    if (week) return [{ t: 'p', p: a.id, n: 12, sc: pay(a, 0, 12) }, { t: 'r', r: 2, n: 3, sc: pay(b, 2, 3) }, { t: 'w', n: 2, sc: pay(b, 1, 4) }].map(o => Object.assign(o, { h: 0 }));
+    const [p0, c] = kind(0), [p1, u] = kind(1), x = r(2);
+    return [{ t: 'sp', id: c, n: 3, sc: pay(p0, 0, 3) }, { t: 'sp', id: u, n: 1, sc: pay(p1, 1, 1) }, x ? { t: 'r', r: 2, n: 1, sc: pay(a, 2, 1) } : { t: 'big', p: a.id, n: 1, sc: pay(a, 1, 1) }].map(o => Object.assign(o, { h: 0 }));
+  }
+  const orderOk = o => o && typeof o === 'object' && o.n > 0 && o.h >= 0 && o.sc >= 0 && (o.t === 'sp' ? !!FISH_BY[o.id] : o.t === 'r' ? o.r >= 0 && o.r < 5 : o.t === 'w' || (o.t === 'big' || o.t === 'p') && !!by(FISH_POOLS, o.p));
+  function fishOrders(s, now) {
+    now = now || Date.now(); const f = fishOf(s), a = f.ord = f.ord && typeof f.ord === 'object' && !Array.isArray(f.ord) ? f.ord : {};
+    // Orders a day or two ahead are kept, so a clock that goes back can't bring filled orders round again.
+    const ok = (x, k, far) => x && typeof x.k === typeof k && x.k >= k && x.k <= far && Array.isArray(x.l) && x.l.length === 3 && x.l.every(orderOk), d = fishDay(now), w = weekNo(now);
+    if (!ok(a.d, d, fishDay(now + 1728e5))) a.d = { k: d, l: orderMake(s, false, d) }; if (!ok(a.w, w, w + 1)) a.w = { k: w, l: orderMake(s, true, 'w' + w) }; return a;
+  }
+  const orderFits = (o, e) => { const x = FISH_BY[e[0]]; return !!x && (o.t === 'sp' ? x.id === o.id : o.t === 'r' ? x.r >= o.r : o.t === 'w' ? !!x.w : x.pool === o.p && (o.t === 'p' || fishGrade(x, e[1]) >= 2)); };
+  // Is this kind named in an order that is still open? (Cleaning Commons as they land leaves those alone.)
+  // Only reads what is there: the idle line runs a little behind the clock and must never write yesterday's orders again.
+  const orderWants = (s, id) => { const d = s.fish && s.fish.ord && s.fish.ord.d; return !!d && Array.isArray(d.l) && d.l.some(o => orderOk(o) && o.t === 'sp' && o.h < o.n && o.id === id); };
+  // How many fish in the basket an order could take now.
+  const orderHave = (s, o) => Math.min(o.n - o.h, fishOf(s).bag.filter(e => orderFits(o, e)).length);
+  // Hands over what the basket has for order i ('d' today's, 'w' this week's), the least valuable fish first.
+  function orderGive(s, k, i, now) {
+    const f = fishOf(s), a = fishOrders(s, now)[k === 'w' ? 'w' : 'd'], o = a.l[i]; if (!o || o.h >= o.n) return { ok: false, why: 'Nothing to hand over' };
+    const l = f.bag.filter(e => orderFits(o, e)).sort((x, y) => fishPay(x) - fishPay(y)).slice(0, o.n - o.h); if (!l.length) return { ok: false, why: 'Nothing in your basket for this order' };
+    f.bag = f.bag.filter(e => !l.includes(e)); f.full = 0; o.h += l.length; const out = { ok: true, n: l.length, done: o.h >= o.n, sc: 0, st: 0, pr: 0, boat: null }, b0 = boatOf(s);
+    if (out.done) { out.sc = o.sc; s.stats.fishOrders = (s.stats.fishOrders || 0) + 1; if (k !== 'w') out.st = 1; else if (a.l.every(x => x.h >= x.n)) { out.st = ORDER_WEEK; out.pr = ORDER_PEARLS; } }
+    f.sc += out.sc; f.pr += out.pr; f.st = fishStamps(s) + out.st; if (boatOf(s) > b0) out.boat = FISH_BOATS[boatOf(s) - 1]; return out;
+  }
   // The fishmonger. Each day he asks for one kind from a pool you can fish and pays FISH_WISH times for it.
   function fishWish(s, now) {
     const d = fishDay(now), f = fishOf(s); if (f.wish && f.wish.d === d && FISH_BY[f.wish.id]) return FISH_BY[f.wish.id];
-    const l = FISH.filter(x => x.r < 3 && !poolWhy(s, by(FISH_POOLS, x.pool))).slice(-12); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) % 99991;
+    const l = FISH.filter(x => x.r < 3 && !x.w && !by(FISH_POOLS, x.pool).boat && !poolWhy(s, by(FISH_POOLS, x.pool))).slice(-12); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) % 99991;
     const x = l[h % l.length]; f.wish = { d, id: x.id }; return x;
   }
   const fishSecs = (s, e, now) => { const sp = FISH_BY[e[0]]; if (!sp) return 0; const x = Math.max(0, Math.min(1, (e[1] - sp.a) / (sp.b - sp.a))); return FISH_GOLD_S[sp.r] * (0.7 + 0.6 * x) * (x >= 0.85 ? 2 : 1) * (fishWish(s, now) === sp ? FISH_WISH : 1); };
@@ -8354,6 +8437,7 @@
   }
   const api = {
     PET_AURA, petAura, petAuraOf, petAuraText, PET_KINDS, PET_LOOKS, PET_RAR, PET_STAGE, PET_COLL, PET_EGGS_MAX, PET_TREAT_DAY, PET_TREAT_S, PET_HLV, PET_NEST2, PET_NAME_MAX, petKind, petRarI, hatchOpen, petNests, petsOf, petStage, petGrowPct, petWalker, petVal, petCollCount,
+    FISH_SHORE, FISH_SKY, NIGHT_S, SKY_MS, SKY_DAY, SKY_NIGHT, fishSky, skyHas, fishStatsAt, ROUGH_NP, ROUGH, ROUGH_UP, roughWater, FISH_BOATS, ORDER_WEEK, ORDER_PEARLS, fishStamps, boatOf, weekEnd, fishOrders, orderFits, orderHave, orderWants, orderGive, poolNo,
     FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, PANTRIES, AUTOEAT_ITEM, AUTOEAT_COST, FISH_MEAL_MS, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
     FISH_SHAPE, CUP_FROM, CUP_DAYS, CUP_BEST, CUP_FIELD, CUP_GRACE, CUP_BASE, CUP_PRIZE, CUP_FOLK, cupAt, cupOf, cupFinal, cupPts, cupRow, cupScore, cupFolk, cupTable, cupPrize, cupOwed, cupClaim,
     fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, HUNGER_NP, HUNGER, HUNGER_UP, hungerAt, hunger, pantry, pantryUp, autoEats, autoEat, nextDish, awayMeals, awayGold, mealV, servings, fishMeal, fishKinds, fishVal,
