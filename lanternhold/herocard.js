@@ -1,4 +1,4 @@
-/* lh-build 202701010751 */
+/* lh-build 202701010809 */
 /* Lanternhold: the "share my hero" picture (John, 1 Jan 2027). Everything is drawn in the browser, nothing is uploaded.
    LHCard.draw(d) -> Promise of a 1200x630 canvas (the size link previews use, readable at phone width).
    d: { name, title, cls, hue, clsName, clsColor, tags: [], pet: { art, hue, size } | null, banner: svg text, stats: [[label, value]],
