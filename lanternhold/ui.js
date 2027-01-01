@@ -9946,7 +9946,7 @@
         '<b>Resets</b>: gold, Dust, floors, power and hero levels, stat points, skills, Kindling, gear (warded pieces too, but not Mythics), the Ember bonus, relics (half of your raises stay), companions, hires and the story.',
         '<b>Kept</b>: everything bought with Sigils, Embers to spend, Hold works, Ascension, pets and pet gear, fishing and cooking, forge recipes, parts and satchels, your profile, journal lore, feats, titles, Ember Ring gear and rating, Rift tokens, boss and Gilded shards, and <b>Mythic gear</b> with its upgrades. Mythics come back at a low item level: the Armorer’s <b>Temper</b> raises them as you go deeper.',
         'Trading opens 24 hours after you start. Listings, offers and unclaimed mail are cleared. Gear from an earlier tier can not be worn, so the Market only shows gear from your tier and later ones. Mail stays within your tier.',
-        'Heroes on earlier tiers can buy your gear, for up to <b>' + L.MKT_CAP_H + ' hours</b> of your own income a day in total. Your own tier has no limit.',
+        'Heroes on earlier tiers can buy your gear, for up to <b>' + L.MKT_CAP_H + ' hours</b> of your own income a day in total. Boss shards and Sigils sold to any other tier count toward the same total. Your own tier has no limit.',
         'From Riftfall ' + L.NP_MARK_TIER + ', monsters can carry <b>marks</b>: ' + Object.values(L.NP_MODS).map(m => '<b>' + m.name + '</b> (' + m.desc.replace(/ \(Riftfall\)$/, '').replace(/^[^:]*: /, '').replace(/^./, x => x.toLowerCase()) + ')').join(', ') + '.',
         'From Riftfall ' + L.HAZ_NP + ', <b>hazard rooms</b> come more often and hit harder, and more so with every tier: ' + Math.round(L.hazChance(L.HAZ_NP) * 100) + '% of floors and ' + Math.round((L.hazHit(L.HAZ_NP) - 1) * 100) + '% harder at Riftfall ' + L.HAZ_NP + ', up to ' + Math.round(L.hazChance(L.NP_MAX) * 100) + '% of floors and ' + Math.round((L.hazHit(L.NP_MAX) - 1) * 100) + '% harder at Riftfall ' + L.NP_MAX + '.',
         '<b>What each tier adds</b>: marks from Riftfall ' + L.NP_MARK_TIER + ', night raids on the Hold from Riftfall ' + L.RAID_FROM + ', worse hazard rooms and hunger for a party with no meal from Riftfall ' + L.HAZ_NP + ', guardians with a beast from Riftfall ' + L.GB_NP + ', and rough water for fishing from Riftfall ' + L.ROUGH_NP + '. Hazard rooms, Night raids, Fishing and The Hatchery have the details.']],
@@ -9972,7 +9972,7 @@
         '<b>Speed-up tonics</b> and Campfire Draughts. <b>Wardrobe</b> outfits and lanterns. Profile frames, titles and colors.',
         'Buy packs with <b>Get Sigils</b> (Menu, or the Sigil counter at the top) after signing in with your Born 2 Game store account. Packs are one-time purchases and never renew. Your first pack ever comes with 50% more Sigils.',
         '<b>Gift Lanternholder</b>: open another player’s profile from the Players Guild and give them 30 days for 500 Sigils.',
-        'Sigils can also be sold to other players for gold on the Sigil exchange in the Market, or bought there with gold.',
+        'Sigils can also be sold to other players for gold on the Sigil exchange in the Market, or bought there with gold. Heroes on other Riftfall tiers can pay you up to <b>' + L.MKT_CAP_H + ' hours</b> of your own income a day.',
         'Every pack bought lights a <b>Lantern Surge</b> for all players: +25% gold and XP. Tick the shout-out box and your hero’s name shows with it.']],
       ['The Wardrobe', 'i:star', 'Outfits, lanterns and war banners, looks only.', [
         'Open it from the <b>Wardrobe</b> button in the Gear tab, from your portrait, or from the Quartermaster.',
@@ -10785,6 +10785,10 @@
   }
   function afterTrade() { save(); try { pushCloud(true); } catch (e) {} updateGear(true); updateSeats(true); }
 
+  // Boss shards and Sigils sell to every tier; other tiers can pay a seller only so much a day (opencap.js, one total with gear).
+  const capNote = r => r && r.cap != null ? '<p class="note small capnote">Heroes on other Riftfall tiers can pay you <b>' + fmt(Math.max(0, r.cap - (r.used || 0))) + '</b> more gold today. Your own tier has no limit.</p>' : '';
+  const capHid = r => r && r.hid ? '<p class="note small caphid">' + r.hid + ' more ' + (r.hid === 1 ? 'is' : 'are') + ' only open to the seller’s own tier today.</p>' : '';
+  const capTag = (r, l) => r && r.cap != null && l.price > r.cap ? ' &middot; your tier only' : '';
   // What heroes on earlier tiers can still pay this hero today (infra/lambda/opencap.js), or null while that is switched off.
   const capInfo = r => r.open && L.npPlus(S) ? { cap: r.cap || 0, left: Math.max(0, (r.cap || 0) - (r.used || 0)) } : null;
   const canUseNow = it => { const id = marketOwner(it); return !!id && L.canWear(S, id, it); };
@@ -10810,10 +10814,10 @@
       const per = l => l.price / l.n, pf = v => v >= 100 ? fmt(Math.round(v)) : (Math.round(v * 10) / 10).toLocaleString();
       const others = x.listings.filter(l => l.seller !== x.me);
       h += '<h3 class="sub">For sale</h3>' + (others.length ? '<div class="tlist">' + others.map(l => '<div class="trow"><div class="tile sigtile">' + sigil + '</div><div class="tinfo"><b>' + l.n.toLocaleString() + ' ' + TOKEN + '</b><small>From ' + esc(l.name) + ' &middot; ' + pf(per(l)) + ' gold each</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span><button class="btn small" data-sbuy="' + l.id + '"' + (l.price > S.gold ? ' disabled title="Not enough gold"' : '') + '>Buy</button></div></div>').join('') + '</div>'
-        : '<div class="mkempty">' + sigil + '<b>No Sigils for sale right now</b><small>Check back later, or sell some of your own below.</small></div>');
+        : '<div class="mkempty">' + sigil + '<b>No Sigils for sale right now</b><small>Check back later, or sell some of your own below.</small></div>') + capHid(x);
       h += '<h3 class="sub">Sell Sigils</h3><div class="sigform"><label>Sigils<input id="s-n" type="number" min="1" step="1" value="100"></label><label>Total price in gold<input id="s-p" type="number" min="1" step="1" placeholder="' + (others[0] ? Math.round(per(others[0]) * 100) : 100) + '"></label><button class="btn small" id="s-list">List for sale</button></div>' +
-        '<p class="note small">Your Sigils are held while they are listed. Take a listing down any time to get them back. When they sell, the gold arrives in your mailbox.' + (others[0] ? ' The cheapest listing right now is ' + pf(per(others[0])) + ' gold per Sigil.' : '') + '</p>';
-      if (x.mine.length) h += '<h3 class="sub">Your listings</h3><div class="tlist">' + x.mine.map(l => '<div class="trow"><div class="tile sigtile">' + sigil + '</div><div class="tinfo"><b>' + l.n.toLocaleString() + ' ' + TOKEN + '</b><small>' + pf(per(l)) + ' gold each</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span><button class="btn ghost small" data-scancel="' + l.id + '">Take down</button></div></div>').join('') + '</div>';
+        '<p class="note small">Your Sigils are held while they are listed. Take a listing down any time to get them back. When they sell, the gold arrives in your mailbox.' + (others[0] ? ' The cheapest listing right now is ' + pf(per(others[0])) + ' gold per Sigil.' : '') + '</p>' + capNote(x);
+      if (x.mine.length) h += '<h3 class="sub">Your listings</h3><div class="tlist">' + x.mine.map(l => '<div class="trow"><div class="tile sigtile">' + sigil + '</div><div class="tinfo"><b>' + l.n.toLocaleString() + ' ' + TOKEN + '</b><small>' + pf(per(l)) + ' gold each' + capTag(x, l) + '</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span><button class="btn ghost small" data-scancel="' + l.id + '">Take down</button></div></div>').join('') + '</div>';
     }
     return h + '</div>';
   }
@@ -10821,7 +10825,7 @@
   // They upgrade that boss's Legendary set and trade here for gold. Listed shards leave your stash until sold or taken down.
   async function loadShards() {
     trade.sh = null; trade.msg = 'Opening the shard stall…'; paintTrade();
-    try { const [a, m] = await Promise.all([chatCall('GET', '/shards'), chatCall('GET', '/shards?mine=1')]); trade.sh = { me: a.me, l: a.l || [], mine: m.l || [] }; trade.msg = ''; }
+    try { const [a, m] = await Promise.all([chatCall('GET', '/shards'), chatCall('GET', '/shards?mine=1')]); trade.sh = { me: a.me, l: a.l || [], mine: m.l || [], hid: a.hid, cap: m.cap, used: m.used }; trade.msg = ''; }
     catch (e) { trade.msg = e && e.status === 404 ? 'The shard stall opens soon.' : tradeErr(e); }
     paintTrade();
   }
@@ -10833,11 +10837,11 @@
     if (trade.msg) h += '<p class="note">' + esc(trade.msg) + '</p>';
     const x = trade.sh; if (!x) return h + '</div>';
     const others = x.l.filter(l => l.seller !== x.me).sort((a, b) => a.price / a.n - b.price / b.n);
-    const row = (l, act) => '<div class="trow">' + shTile(l.k) + '<div class="tinfo"><b>' + shName(l.k, l.n) + '</b><small>' + (act === 'buy' ? 'From ' + esc(l.name) + ' &middot; ' : '') + fmt(Math.round(l.price / l.n)) + ' gold each</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span>' +
+    const row = (l, act) => '<div class="trow">' + shTile(l.k) + '<div class="tinfo"><b>' + shName(l.k, l.n) + '</b><small>' + (act === 'buy' ? 'From ' + esc(l.name) + ' &middot; ' : '') + fmt(Math.round(l.price / l.n)) + ' gold each' + (act === 'buy' ? '' : capTag(x, l)) + '</small></div><div class="tact"><span class="price">' + icon('coin') + fmt(l.price) + '</span>' +
       (act === 'buy' ? '<button class="btn small" data-hbuy="' + l.id + '"' + (l.price > S.gold ? ' disabled title="Not enough gold"' : '') + '>Buy</button>' : '<button class="btn ghost small" data-hcancel="' + l.id + '">Take down</button>') + '</div></div>';
-    h += '<h3 class="sub">For sale</h3>' + (others.length ? '<div class="tlist">' + others.map(l => row(l, 'buy')).join('') + '</div>' : '<div class="mkempty">' + icon('relic') + '<b>No shards for sale right now</b><small>Check back after the next world boss.</small></div>');
+    h += '<h3 class="sub">For sale</h3>' + (others.length ? '<div class="tlist">' + others.map(l => row(l, 'buy')).join('') + '</div>' : '<div class="mkempty">' + icon('relic') + '<b>No shards for sale right now</b><small>Check back after the next world boss.</small></div>') + capHid(x);
     h += '<h3 class="sub">Sell shards</h3><div class="sigform"><label>Boss<select id="h-k">' + L.WB_SETS.slice(0, L.WB_BOSSES).map((b, k) => '<option value="' + k + '">' + b.word + ' (' + (have[k] || 0) + ')</option>').join('') + '</select></label><label>Shards<input id="h-n" type="number" min="1" max="99" step="1" value="1"></label><label>Total price in gold<input id="h-p" type="number" min="1" step="1"></label><button class="btn" id="h-list">List</button></div>' +
-      '<p class="note small">Your shards are held while they are listed. When they sell, the gold arrives in your mailbox.</p>';
+      '<p class="note small">Your shards are held while they are listed. When they sell, the gold arrives in your mailbox.</p>' + capNote(x);
     if (x.mine.length) h += '<h3 class="sub">Your listings</h3><div class="tlist">' + x.mine.map(l => row(l, 'mine')).join('') + '</div>';
     return h + '</div>';
   }

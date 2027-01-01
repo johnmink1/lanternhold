@@ -14,7 +14,10 @@ const item = (ilvl, t, o) => Object.assign({ cls: 'mage', slot: 'ring', rar: 'ep
     const calls = [], k = size + (np ? ' Riftfall 2' : ' first run'); let open = true;
     const api = async (r, u, body) => { const p = new URL(u), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, ok = j => r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify(j) }).then(() => 1);
       if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h }).then(() => 1);
-      if (p.pathname === '/admin/players') return ok({ players: [], epoch: 0 }); if (!/^\/market/.test(p.pathname)) return 0;
+      if (p.pathname === '/admin/players') return ok({ players: [], epoch: 0 }); const row = (id, n, pr, o) => Object.assign({ id, seller: 's' + n, name: 'Seller ' + n, n: 5, k: 1, price: pr, at: Date.now() - 1e6 }, o);
+      if (p.pathname === '/shards') return ok(p.searchParams.get('mine') ? { me: 'me', l: [row('q1', 9, 3e6)], cap: 2e6, used: 5e5 } : { me: 'me', l: [row('q2', 1, 900)], hid: 2 });
+      if (p.pathname === '/sigils') return ok({ me: 'me', listings: [row('q3', 1, 900)], hid: 1, cap: 2e6, used: 5e5, mine: [row('q4', 9, 3e6)] });
+      if (!/^\/market/.test(p.pathname)) return 0;
       calls.push([p.pathname + p.search, body && JSON.parse(body)]);
       if (p.pathname === '/market/list') { const b = JSON.parse(body); if ('open' in b) { open = b.open; return ok({ ok: true, open }); } return ok({ ok: true, id: 'x' }); }
       if (p.pathname === '/market/buy') return ok({ ok: true, item: item(100, 3), price: 900 });
@@ -33,6 +36,8 @@ const item = (ilvl, t, o) => Object.assign({ cls: 'mage', slot: 'ring', rar: 'ep
     await clear(pg); await pg.evaluate(() => { const b = document.querySelector('[data-tc=mine]'); b.click(); }); await pg.waitForTimeout(400);
     const m = await pg.evaluate(() => ({ cap: (document.getElementById('t-cap') || {}).textContent || '', c: [...document.querySelectorAll('.mkcard')].map(x => x.textContent) }));
     T.ok(np ? /1[.,]50?0?.*more gold today/.test(m.cap) && !/your tier only/.test(m.c[0]) && /your tier only/.test(m.c[1]) : !m.cap, k + ': My listings: ' + m.cap); if (SH) await pg.screenshot({ path: SH + '/mine-' + np + '-' + size + '.png' });
+    for (const vw of ['shards', 'sigils']) { await pg.evaluate(x => document.querySelector('#mktseg [data-mv=' + x + ']').click(), vw); await pg.waitForSelector('.capnote'); const t = await pg.evaluate(() => ({ t: document.getElementById('tradebox').textContent, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
+      T.ok(/can pay you 1[.,]50?0?.*more gold today/.test(t.t) && /(2 more are|1 more is) only open to the seller/.test(t.t) && /your tier only/.test(t.t) && !t.wide, k + ': ' + vw + ' say what the cap allows'); if (SH) await (await pg.$('#tradebox')).screenshot({ path: SH + '/' + vw + '-' + np + '-' + size + '.png' }); }
     await pg.evaluate(() => { document.querySelector('[data-tab=gear]').click(); const d = document.createElement('div'); d.dataset.item = 'a1'; document.getElementById('tab-gear').appendChild(d); d.click(); d.remove(); document.getElementById('i-mkt').click(); }); await pg.waitForTimeout(500);
     const say = () => pg.evaluate(() => { const e = document.getElementById('t-reach'); return e.hidden ? '' : e.textContent; }), set = x => pg.fill('#t-price', String(x));
     if (!np) T.ok(!(await say()), k + ': nobody is on an earlier tier, so nothing extra'); else {

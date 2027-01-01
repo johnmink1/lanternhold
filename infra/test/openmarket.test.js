@@ -2,8 +2,8 @@
 // One Market for all Riftfall tiers with a daily gold cap (John, 1 Jan 2027): who sees what, the cap, the off switch.
 const assert = require('assert'), crypto = require('crypto');
 { const t0 = Date.now(); Date.now = () => t0; } // a fixed clock, so the caps are round numbers
-Object.assign(process.env, { TABLE: 'trade', HEROES: 'heroes', SAVES: 'saves', TRUSTCHECK: 'on' });
-global.__KEYS = { trade: ['pk', 'sk'], heroes: ['pid'], saves: ['userId'] };
+Object.assign(process.env, { TABLE: 'trade', HEROES: 'heroes', SAVES: 'saves', TRADE: 'trade', WALLETS: 'wallets', BOSS: 'boss', TRUSTCHECK: 'on' });
+global.__KEYS = { trade: ['pk', 'sk'], heroes: ['pid'], saves: ['userId'], wallets: ['userId'], boss: ['w', 's'] };
 const D = require('@aws-sdk/client-dynamodb'), { dayCap } = require('../lambda/opencap'), db = new D.DynamoDBClient({});
 const { handler } = require('../lambda/market'), np = require('../lambda/np');
 const S = v => ({ S: String(v) }), N = v => ({ N: String(v) }), H = 36e5, now = Date.now(), pid = s => crypto.createHash('sha256').update('lh:' + s).digest('hex').slice(0, 16);
@@ -55,4 +55,23 @@ const buy = (sub, id, t, qs) => call(sub, 'POST /market/buy', { id, cls: 'mage',
   const e = await list('two2', 2, 10); assert.deepEqual(await see('zero2'), [77]); assert.equal((await buy('zero2', e.id, 2)).error, 'tier'); assert.equal((await call('two', 'GET /market', null, { mine: '1' })).open, false);
   assert.ok((await call('boss', 'POST /market/list', { open: true }, null, '[admins]')).ok); assert.deepEqual(await see('zero2'), [10, 77]); console.log('ok  the off switch closes and reopens it');
   const cn = await call('two', 'POST /market/cancel', { id: b.id, cls: 'mage' }); assert.ok(cn.ok && cn.item.t === 2); console.log('ok  taking a listing down');
+  // boss shards and Sigils: any other tier, both ways, one total with gear
+  const use = (file, sub, rk, body, qs) => require('../lambda/' + file).handler({ routeKey: rk, body: body && JSON.stringify(body), queryStringParameters: qs, requestContext: { authorizer: { jwt: { claims: { sub } } } } }).then(r => ({ code: r.statusCode, ...JSON.parse(r.body) }));
+  await hero('deep', 3, ge(48, 0, 0, 48000, 3)); await hero('deep2', 3, ge(48, 0, 0, 48000, 3)); await hero('newbie', 0, ge(48, 0, 0, 4800, 0)); await hero('pal', 0, ge(48, 0, 0, 48000, 0));
+  const sh = (sub, price, qs) => use('loot', sub, 'POST /shards/list', { k: 1, n: 1, price, name: 'Seller' }, qs), shBuy = (sub, id, qs) => use('loot', sub, 'POST /shards/buy', { id, name: 'Buyer' }, qs);
+  const big = await sh('newbie', 1e8), ok1 = await sh('newbie', 300), ok2 = await sh('newbie', 200);
+  let v = await use('loot', 'deep', 'GET /shards'); assert.deepEqual([v.l.map(x => x.price).sort(), v.hid], [[200, 300], 1], 'the 9 Dec sale is not on offer to a later tier');
+  v = await use('loot', 'pal', 'GET /shards'); assert.deepEqual([v.l.length, v.hid], [3, 0], 'the own tier sees all of it'); assert.equal((await shBuy('deep', big.id)).error, 'cap');
+  assert.ok((await shBuy('deep', ok1.id)).ok); assert.equal((await shBuy('deep2', ok2.id)).error, 'cap', 'the day has 100 left'); v = await use('loot', 'newbie', 'GET /shards', null, { mine: '1' }); assert.deepEqual([v.cap, v.used, v.l.length], [400, 300, 2]);
+  assert.ok((await shBuy('pal', big.id)).ok, 'no limit in the own tier'); console.log('ok  boss shards: capped for other tiers, free in the own tier');
+  for (const u of ['newbie', 'deep', 'pal']) await db.send(new D.PutItemCommand({ TableName: 'wallets', Item: { userId: S(u), bal: N(1000), own: { SS: ['f.plain'] } } }));
+  const sg = (sub, price) => use('exchange', sub, 'POST /sigils/list', { n: 10, price, name: 'Seller' }), sgBuy = (sub, id) => use('exchange', sub, 'POST /sigils/buy', { id, name: 'Buyer' });
+  const s1 = await sg('newbie', 100), s2 = await sg('newbie', 50), s3 = await sg('newbie', 60); v = await use('exchange', 'deep', 'GET /sigils'); assert.equal(v.listings.length, 3);
+  assert.ok((await sgBuy('deep', s2.id)).ok, '300 in shards and 50 in Sigils'); assert.equal((await sgBuy('deep', s1.id)).error, 'cap'); assert.equal((await sgBuy('deep', s3.id)).error, 'cap', 'one total for shards and Sigils');
+  v = await use('exchange', 'newbie', 'GET /sigils'); assert.deepEqual([v.cap, v.used, v.mine.length], [400, 350, 2]); assert.ok((await sgBuy('pal', s1.id)).ok); console.log('ok  Sigils: the same daily total');
+  // gold parked with a friend: the listing outlives a Riftfall, the old income does not
+  await hero('rift', 1, ge(48, 0, 0, 48e6, 1)); const old = await sh('rift', 3e6); assert.ok((await use('loot', 'pal', 'GET /shards')).l.some(x => x.price === 3e6));
+  await hero('rift', 2, ge(48, 0, 1, 48e6, 1)); assert.equal((await shBuy('pal', old.id)).error, 'cap'); await hero('rift', 2, ge(25, 48e6, 0, 48e6 + 25000, 2)); assert.equal((await shBuy('pal', old.id)).error, 'cap'); console.log('ok  a listing from before a Riftfall uses the new income');
+  const hp = pid('newbie#hc'); await db.send(new D.PutItemCommand({ TableName: 'heroes', Item: { pid: S(hp), u: S('newbie'), hc: N(1), name: S('Hc') } })); await db.send(new D.PutItemCommand({ TableName: 'saves', Item: { userId: S('newbie#hc'), ck: S(JSON.stringify({ pts: ge(48, 0, 0, 96000, 0) })) } }));
+  assert.equal((await use('loot', 'newbie', 'GET /shards', null, { mine: '1', hc: '1' })).cap, 8000, 'a Hardcore hero has their own income'); console.log('ok  Hardcore shards use the Hardcore save');
 })().catch(e => { console.error(e); process.exit(1); });

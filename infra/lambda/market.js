@@ -10,7 +10,7 @@
 const { DynamoDBClient, GetItemCommand, QueryCommand, TransactWriteItemsCommand } = require('@aws-sdk/client-dynamodb'), crypto = require('crypto');
 const db = new DynamoDBClient({}), T = process.env.TABLE, H = process.env.HEROES, SAVES = process.env.SAVES;
 const trust = require('./trust'); // v140: a buyer pays with gold the server trusts (trust.js)
-const { dayCap } = require('./opencap');
+const OC = require('./opencap');
 const CLS = ['tank', 'healer', 'rogue', 'mage', 'necro', 'paladin', 'ranger', 'bard'], SLOT = 'main off head neck chest robe legs feet ring'.split(' '), RAR = ['common', 'fine', 'rare', 'epic', 'set'], JOB = 'forage smith herb armor prospect lamp'.split(' ');
 const SET = { vigil: 'tank', grace: 'healer', night: 'rogue', regalia: 'mage', crown: 'necro', dawn: 'paladin', trail: 'ranger', troupe: 'bard' };
 const BAD = /(fuck|shit|cunt|nigg|fag|rape|nazi|hitler|bitch|whore|dick|cock|puss|slut|porn|retard)/i;
@@ -34,13 +34,9 @@ const newId = () => Date.now().toString(36).padStart(9, '0') + crypto.randomByte
 const Q = (pk, x) => db.send(new QueryCommand({ TableName: T, KeyConditionExpression: 'pk = :p', ExpressionAttributeValues: { ':p': S(pk) }, ...x }));
 const row = i => ({ id: i.sk.S, cls: i.cls.S, seller: i.seller.S, name: i.name.S, item: JSON.parse(i.item.S), price: +i.price.S, at: +i.at.N, cap: i.cap ? +i.cap.N : undefined });
 const get = (pk, sk) => db.send(new GetItemCommand({ TableName: T, Key: { pk: S(pk), sk: S(sk) } })).then(r => r.Item);
-const dayOf = t => new Date(t).toISOString().slice(0, 10);
-const paid = (pid, now) => get('mcap#' + pid, dayOf(now)).then(i => i ? +i.n.N : 0);
-async function capOf(sub, now, np) {
-  if (!np || !SAVES) return 0; // nobody is on a tier below a first playthrough
-  try { const r = (await db.send(new GetItemCommand({ TableName: SAVES, Key: { userId: S(sub) }, ProjectionExpression: 'ck' }))).Item; return dayCap(r && r.ck ? JSON.parse(r.ck.S) : null, now, np); }
-  catch (e) { console.log('cap', e.name || e); return 0; }
-}
+const C = OC.sellers({ GetItemCommand }, db, { trade: T, heroes: H, saves: SAVES });
+const paid = (pid, now) => C.count(pid, now).then(i => i ? +i.n.N : 0);
+const capOf = async (sub, now, np) => np && SAVES ? C.capOf(sub, now, np) : 0; // gear only sells down, and nobody is below a first playthrough
 exports.handler = async (e) => {
   const cl = e.requestContext.authorizer && e.requestContext.authorizer.jwt && e.requestContext.authorizer.jwt.claims;
   if (!cl || !cl.sub) return res(401, E);
@@ -104,16 +100,14 @@ exports.handler = async (e) => {
       { Delete: { TableName: T, Key: { pk: S('sell#' + L.seller), sk: S(id) } } }];
     if (buy) ops.push({ Put: { TableName: T, Item: { pk: S('inbox#' + L.seller), sk: S(newId()), type: S('sale'), from: S(me), fromName: S(b.name), item: S(JSON.stringify(L.item)), gold: S(t ? Math.floor(L.price * .95) : L.price), at: { N: '' + now } } } });
     if (far) {
-      const K = { pk: S('mcap#' + L.seller), sk: S(dayOf(now)) }, o = await get(K.pk.S, K.sk.S), n = (o ? +o.n.N : 0) + L.price;
-      if (!(n <= L.cap)) return res(409, { error: 'cap' });
-      // written only if nobody else bought from this seller meanwhile, so two buyers can't both use the same room
-      ops.push({ Put: { TableName: T, Item: { ...K, n: { N: '' + n }, ttl: { N: '' + Math.floor(now / 1000 + 3 * 86400) } }, ...(o ? { ConditionExpression: 'n = :o', ExpressionAttributeValues: { ':o': o.n } } : { ConditionExpression: 'attribute_not_exists(pk)' }) } });
+      const cnt = await C.take(L.seller, now, L.price, L.cap);
+      if (!cnt) return res(409, { error: 'cap' });
+      ops.push(cnt);
     }
     try { await db.send(new TransactWriteItemsCommand({ TransactItems: ops })); }
     catch (x) {
       if (x.name !== 'TransactionCanceledException') throw x;
-      const c = (x.CancellationReasons || [])[0];
-      return far && c && c.Code === 'None' ? res(409, { error: 'busy' }) : res(404, { error: 'gone' });
+      return far && OC.busy(x) ? res(409, { error: 'busy' }) : res(404, { error: 'gone' });
     }
     return res(200, { ok: true, item: L.item, price: L.price });
   }
