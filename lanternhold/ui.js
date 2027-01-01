@@ -2565,7 +2565,7 @@
     x += '<p>Send companions who rest at the Campfire out on jobs. They earn gold, hero XP, Dust and gear while your party fights. New jobs every 4 hours.</p>' +
       '<details class="howto"><summary>How expeditions work</summary><p>Each job has a difficulty, a length and a skill: Might (tanks and paladins), Mending (healers, paladins and bards), Stealth (rogues and rangers), Arcana (mages) or Spirit (necromancers). The team leader needs the job’s gear rating. Better gear, the right class, rarer companions, ranks and extra team members (up to ' + L.EXP_TEAM + ') raise the odds.' + helpQ('gear', 'What is Gear Rating?') + '</p><p>Fail and they come home to rest for a few hours. On Deadly and Legendary jobs a hired companion can fall. Their gear always comes home, and for a day the Mercy Corps can carry them back. Story and Legendary companions never fall.</p><p>From Act Three the board also posts an <b>alliance contract</b> (pays half again), and from Act Four a <b>Nexus</b> run, the hardest job there is. Both count for your alliance.</p><p>Ranks: Veteran after 3 wins (+5% odds), Elite after 10 (+10%, 10% faster), Champion after 25 (+15%, 25% more loot).</p></details>' +
       '<div class="npcstat"><span>Out now <b>' + e.runs.length + ' / ' + L.expRuns(S) + '</b></span><span>New jobs in <b>' + fmtTime(next) + '</b></span>' + (e.ally && e.ally.w === Math.floor(Date.now() / 6048e5) ? '<span>For your alliance this week <b>' + e.ally.n + '</b></span>' : '') + '</div>';
-    if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>';
+    if (e.runs.length) x += '<h4 class="npcbh">Out on the road</h4><div class="explist">' + e.runs.map(expRunCard).join('') + '</div>' + alAsk();
     if (e.fallen.length) x += '<h4 class="npcbh">Fallen</h4><div class="explist">' + e.fallen.map(f => { const m = f.hire && f.hire.m; return '<div class="expc"><div class="exph"><b>' + esc(m ? m.name : f.id) + '</b><span class="muted">' + fmtTime((f.until - Date.now()) / 1000) + ' left</span></div><p>The Mercy Corps can still carry them home, at power level ' + fmt(f.lv) + '.</p><button class="btn small" data-exprescue="' + f.id + '">Send the Mercy Corps · ' + fmt(f.cost.gold) + ' gold, ' + fmt(f.cost.dust) + ' Dust</button></div>'; }).join('') + '</div>';
     x += '<h4 class="npcbh">Jobs posted</h4>' + (e.offers.length ? '<div class="explist">' + e.offers.map(expOfferCard).join('') + '</div>' : '<p class="note">Every job on the board is taken. New ones go up in ' + fmtTime(next) + '.</p>');
     return x + '</div>';
@@ -2619,6 +2619,7 @@
   }, 15000);
   function npcClick(t) {
     if (t.dataset.festclaim != null) { const r = L.festClaim(S); if (r) { sfx.relic(); save(); const ft = L.FEATS.find(q => q.id === r.feat); toast('star', 'Festival complete', '+' + fmt(r.gold) + ' gold, +' + fmt(r.dust) + ' Dust and the feat ' + (ft ? ft.name : '') + ' (a keepsake, no damage bonus).' + (r.egg ? ' And a ' + L.petKind(r.egg.k).egg + ' for the Hatchery!' : r.waits ? ' Your ' + r.waits.egg + ' comes once ' + (L.hatchOpen(S) ? 'your egg basket has room.' : 'the Hatchery opens at hero level ' + L.PET_HLV + '.') : ''), 'feat'); paintBoard(); updatePanel(true); } return true; }
+    if (t.dataset.alask != null) { alAskGo(); return true; }
     if (t.dataset.expgo) { expPick(t.dataset.expgo); return true; }
     if (t.dataset.expsame) { const o = L.expState(S).offers.find(y => y.id === t.dataset.expsame); if (o && sameP(o)) expSent(o, S.exp.last.slice()); return true; }
     if (t.dataset.expclaim != null) { expClaimUi(+t.dataset.expclaim); return true; }
@@ -5782,6 +5783,7 @@
       LOOKS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '. This device only.' + ((k === 'light' && LOOK.light && LOOK.noLight) || (k === 'fog' && LOOK.fog && LOOK.noFog) || (k === 'heroes' && LOOK.heroes && RIG && RIG.tired > 1) || (k === 'stage' && LOOK.stage && LOOK.noStage) ? ' <b>Paused now: this device ran slow.</b>' : '') + '</small></span><input type="checkbox" data-look="' + k + '"' + (LOOK[k] ? ' checked' : '') + '></label>').join('') +
       '<h3 class="sethead">Notifications</h3><p class="setnote">Choose which pop-ups show in the corner. Switched-off ones still go to the bell.</p>' +
       TOAST_KINDS.map(([k, n, d]) => '<label class="setrow setnotif"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-notif="' + k + '"' + (toastOff(k) ? '' : ' checked') + '></label>').join('') +
+      alHtml() +
       '<h3 class="sethead">Playing with others</h3><label class="setrow setnotif"><span>Party invites from players<small>Off: nobody can invite your hero to their party, and waiting invites are declined. Play solo with your companions and NPC hires.</small></span><input type="checkbox" id="s-inv"' + (S.settings.noInv ? '' : ' checked') + '></label>' +
       '<label class="setrow setnotif"><span>Auto-claim (Lanternholder)<small>Finished bounties and daily quests claim themselves while Lanternholder is on</small></span><input type="checkbox" id="s-aclaim"' + (S.settings.autoClaim === false ? '' : ' checked') + '></label>' +
       (CL ? '<label class="setrow setnotif"><span>Lanternholder tips<small>A short note when a limit Lanternholder lifts gets in your way, at most once a day</small></span><input type="checkbox" id="s-nudge"' + (S.nudgeOff ? '' : ' checked') + '></label>' : '') +
@@ -5797,7 +5799,7 @@
       '<p class="credits">Lanternhold &middot; A Grand War game by Born 2 Game, LLC. &copy; 2026 Born 2 Game, LLC. Made with care, no ads, no tracking.</p>' +
       '<p class="setver">' + esc(($('ver') && $('ver').textContent) || '') + '</p>' +
       '<div class="row" data-nofold><button class="btn" id="s-close">Done</button></div>', m => {
-        foldHeads(m, 'h3.sethead', 's:');
+        foldHeads(m, 'h3.sethead', 's:'); alBind(m);
         m.querySelector('#s-sound').onchange = e => { S.settings.sound = e.target.checked; };
         m.querySelectorAll('[data-look]').forEach(i => i.onchange = () => { const k = i.dataset.look; LOOK[k] = i.checked; LOOK.retry(); later.length = 0; foeAnim.dying.length = 0; try { localStorage.setItem('lh_look_' + k, i.checked ? 'on' : 'off'); } catch (x) {} });
         const dk = m.querySelector('#s-dark'); if (dk) dk.onchange = e => { document.documentElement.classList.toggle('dark', e.target.checked); try { localStorage.setItem('lh_dark', e.target.checked ? 'on' : 'off'); } catch (x) {} };
@@ -6332,6 +6334,7 @@
         m.querySelector('#a-sync').onclick = () => pushCloud(false);
         m.querySelector('#a-out').onclick = async () => {
           await pushCloud(true);
+          if (AL.sub) await alOff(); // alerts belong to the hero who signed out
           try { await cognito('RevokeToken', { Token: sess.refresh }); } catch (e) {}
           sess = null; storeSess(); try { localStorage.removeItem('lh_wix'); localStorage.removeItem('lh_bal'); } catch (e) {} paintAccount(); closeModal(); toast('user', 'Signed out', 'Your progress stays on this device too.', '');
         };
@@ -6453,7 +6456,7 @@
     try { await dcPost('/discord/link', { token: t }, await idToken()); toast('user', 'Discord linked', 'From now on, opening Lanternhold in Discord signs you in to this hero.', 'feat'); }
     catch (e) { toast('lock', 'Discord not linked', e.code === 'taken' ? 'That Discord account already belongs to another hero.' : 'You are signed in, but linking did not work. It will try again next time.', 'warn'); }
   }
-  async function eraseCloud() { if (CL && signedIn()) { try { await api('DELETE'); } catch (e) {} } }
+  async function eraseCloud() { if (CL && signedIn()) { if (AL.key) await alOff(true); try { await api('DELETE'); } catch (e) {} } }
   if (CL) {
     $('btn-account').hidden = false; paintAccount();
     $('btn-account').addEventListener('click', openAccount);
@@ -6469,6 +6472,157 @@
     // v153: going to the background or closing sends with keepalive; pagehide covers browsers that close without hiding first
     document.addEventListener('visibilitychange', () => { if (document.hidden && signedIn()) { lastHide = Date.now(); pushCloud(true, false, true); } else if (!document.hidden) peekCloud(); });
     window.addEventListener('pagehide', () => { if (signedIn() && Date.now() - lastHide > 2000) pushCloud(true, false, true); });
+  }
+
+  // ---------- phone app and alerts (John, 1 Jan 2027: "I like 1 to 5", idea 4) ----------
+  // Install: manifest.webmanifest and the icons in app/. Nothing else is needed, and no service worker is involved.
+  // Alerts: off until the player turns them on. sw.js only shows alerts (no fetch handler and no cache, so it can never serve
+  // an old build). The game knows when its own timers end and hands the server that list (POST /push, infra/lambda/push.js);
+  // the server pushes each one when it is due. S.settings.al = { on, exp: 0, egg: 0, away: 0, ev: 0 (0 = that kind is off), night: 0 (0 = also at night) }.
+  // `on` travels with the save, so a computer keeps the list right for the phone that has alerts on.
+  const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), DROID = /Android/.test(UA);
+  const FRAMED = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+  const inApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let bip = null; // the browser's own "install" prompt, when it offers one (Chrome, Edge, Samsung)
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; });
+  window.addEventListener('appinstalled', () => { bip = null; actPush([Date.now(), 'app', 'Added the game to the home screen']); });
+  const canInstall = () => !DC && !FRAMED && !inApp() && !!(bip || IOS || DROID);
+  if (inApp()) try { if (!localStorage.getItem('lh_app')) { localStorage.setItem('lh_app', '1'); actPush([Date.now(), 'app', 'Opened from the home screen icon']); } } catch (e) {}
+  function openInstall() {
+    const step = l => '<ol class="steps">' + l.map(x => '<li>' + x + '</li>').join('') + '</ol>';
+    // An iPhone gives a home screen app its own empty storage, so a guest's hero would seem to be gone.
+    const guest = IOS && CL && !signedIn();
+    modal('<h2>Add to ' + (IOS || DROID ? 'your home screen' : 'this computer') + '</h2><p>Lanternhold gets its own icon and opens without the browser bars. It is the same game and updates itself the same way.</p>' +
+      (guest ? '<p class="warn">Sign in first. On iPhone and iPad the home screen app starts empty, and your account is what brings your hero along.</p>' : '') +
+      (bip ? '' : IOS ? step(['Tap <b>Share</b> in your browser. In newer Safari it is behind the <b>…</b> button.', 'Choose <b>Add to Home Screen</b>, and leave <b>Open as Web App</b> on if you see it.', 'Tap <b>Add</b>, open Lanternhold from the new icon and sign in once more.'])
+        : step(['Open your browser’s menu, usually <b>⋮</b> at the top right.', 'Choose <b>Add to Home screen</b> or <b>Install app</b>.', 'Open Lanternhold from the new icon.'])) +
+      '<div class="row">' + (bip ? '<button class="btn" id="ins-go">Add Lanternhold</button>' : '') + (guest ? '<button class="btn" id="ins-in">Sign in</button>' : '') + '<button class="btn ghost" id="ins-x">' + (bip || guest ? 'Not now' : 'Done') + '</button></div>', m => {
+        m.querySelector('#ins-x').onclick = closeModal;
+        const si = m.querySelector('#ins-in'); if (si) si.onclick = () => { closeModal(); openAccount(); };
+        const go = m.querySelector('#ins-go'); if (go) go.onclick = async () => { const p = bip; bip = null; closeModal(); try { await p.prompt(); } catch (e) {} };
+      });
+  }
+  const AL_KINDS = [['exp', 'Expeditions', 'A team is back at the Guild Hall'], ['egg', 'Eggs', 'An egg in a nest is ready to hatch'], ['away', 'Time away', 'Your party has earned all it can without you'], ['ev', 'Events', 'The world boss, Marlow’s Cup and festivals begin']];
+  const AL_MAX = 12, AL_NIGHT = 22, AL_MORN = 8, AL_AHEAD = 7.5 * 864e5;
+  const AL = { key: '', sub: null, last: null, lastAway: 0, busy: false };
+  const alSet = () => (S.settings && S.settings.al) || {};
+  const alHas = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const alHere = () => !!(alSet().on && AL.sub); // on for this save, and this device gets them
+  const alOffer = () => !!(AL.key && !DC && !FRAMED && signedIn() && !alHere() && (alHas() ? Notification.permission !== 'denied' : IOS && !inApp()));
+  // Night: an alert due between 10 PM and 8 AM, this device's time, waits for 8 AM.
+  function alDay(t) { if (alSet().night === 0) return t; const d = new Date(t), h = d.getHours(); if (h >= AL_MORN && h < AL_NIGHT) return t; if (h >= AL_NIGHT) d.setDate(d.getDate() + 1); d.setHours(AL_MORN, 0, 0, 0); return d.getTime(); }
+  // Everything coming up, as [kind, when, count]. Ends of the same kind within 15 minutes become one alert at the later time.
+  function alPlan(now) {
+    const c = alSet(), l = [], add = (k, t) => { if (t > now) l.push([k, alDay(t), 1]); }; if (!c.on || !S.hero) return l;
+    if (c.exp !== 0) ((S.exp && S.exp.runs) || []).forEach(r => add('exp', r.end));
+    if (c.egg !== 0) ((S.pets && S.pets.nest) || []).forEach(e => add('egg', e.done));
+    if (c.away !== 0) add('away', now + L.offlineWindow(S) * 1000);
+    if (c.ev !== 0) {
+      if (L.canUse(S, 'boss')) { const w = L.wbWindow(now); add('boss', w.start > now ? w.start : w.start + 7 * 864e5); }
+      if (L.fishOpen(S)) { const q = L.cupAt(now); add('cup', q.start); }
+      const f = L.FESTIVALS.find(x => x.from > now); if (f) add('fest', f.from);
+    }
+    l.sort((a, b) => a[1] - b[1]); const out = [];
+    for (const x of l) { const p = out.find(y => y[0] === x[0] && x[1] - y[1] <= 15 * 60e3); if (p) { p[1] = x[1]; p[2]++; } else if (x[1] - now < AL_AHEAD) out.push(x); }
+    return out.sort((a, b) => a[1] - b[1]).slice(0, AL_MAX);
+  }
+  // Times go out as "ms from now", so a phone whose clock is off still gets its alerts on time.
+  const alOut = (l, now) => l.map(x => [x[0], x[1] - now, x[2]]);
+  async function alSend(leave) {
+    if (!AL.key || !alSet().on || !signedIn() || dormant || !cloudReady || AL.busy) return;
+    const now = Date.now(), l = alPlan(now), sig = x => x[0] + Math.round(x[1] / 6e4) + 'x' + x[2], away = (l.find(x => x[0] === 'away') || [0, 0])[1], was = AL.last;
+    const mine = l.filter(x => x[0] !== 'away').map(sig), gone = (was || []).filter(x => !mine.includes(sig(x)));
+    const same = was && !gone.length && mine.length === was.length;
+    // In the background an alert that just came due is the server's to send: don't take it off the list before it goes out.
+    const due = was && document.hidden && gone.length && gone.every(x => x[1] <= now) && mine.every(k => was.some(x => sig(x) === k));
+    if ((same || due) && Math.abs(away - AL.lastAway) < (leave ? 5 : 30) * 60e3) return;
+    AL.busy = true;
+    try { const r = await api('POST', { act: 'plan', at: alOut(l, now) }, '/push', leave); AL.last = l.filter(x => x[0] !== 'away'); AL.lastAway = away; if (r && r.devs === 0) { S.settings.al = Object.assign({}, alSet(), { on: 0 }); save(); } } catch (e) {}
+    AL.busy = false;
+  }
+  const unB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  async function alJoin() {
+    const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }); await navigator.serviceWorker.ready;
+    let s = await reg.pushManager.getSubscription(); const k = unB64(AL.key);
+    if (s && s.options && s.options.applicationServerKey && String(new Uint8Array(s.options.applicationServerKey)) !== String(k)) { await s.unsubscribe(); s = null; }
+    if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+    const now = Date.now(), l = alPlan(now), r = await api('POST', { act: 'on', sub: s.toJSON(), at: alOut(l, now) }, '/push'); if (!r) throw new Error('no server');
+    AL.sub = s; AL.last = l.filter(x => x[0] !== 'away'); AL.lastAway = (l.find(x => x[0] === 'away') || [0, 0])[1];
+    try { localStorage.setItem('lh_push', String(now)); } catch (e) {}
+  }
+  async function alOn() {
+    // The question has to come straight from the tap, before anything else is waited for (iPhone refuses it otherwise).
+    const p = await Notification.requestPermission(); if (p !== 'granted') return false;
+    const was = S.settings.al; S.settings.al = Object.assign({}, was, { on: 1 });
+    try { await alJoin(); save(); pushCloud(true); return true; } catch (e) { S.settings.al = was; throw e; }
+  }
+  async function alOff(all) {
+    const s = AL.sub; AL.sub = null; AL.last = null; try { localStorage.removeItem('lh_push'); } catch (e) {}
+    let r = null; try { if (signedIn() && (s || all)) r = await api('POST', all ? { act: 'clear' } : { act: 'off', ep: s.endpoint }, '/push'); } catch (e) {}
+    try { if (s) await s.unsubscribe(); } catch (e) {}
+    return r ? r.devs : 0;
+  }
+  // Settings > Phone app and alerts.
+  function alHtml() {
+    if (DC || FRAMED) return '';
+    const c = alSet(), on = alHere(), ins = canInstall() ? '<div class="row"><button class="btn ghost" id="al-ins">' + (IOS || DROID ? 'Add to home screen' : 'Install on this computer') + '</button></div>' : '';
+    let a = '';
+    if (!CL || !AL.key && signedIn()) a = '';
+    else if (!signedIn()) a = '<p class="setnote">Sign in to get alerts, such as when an expedition is back.</p>';
+    else if (!alHas()) a = IOS && !inApp() ? '<p class="setnote">On iPhone and iPad, alerts work in the home screen app. Add it first, then turn them on there.</p>' : '<p class="setnote">This browser can’t show alerts.</p>';
+    else if (Notification.permission === 'denied') a = '<p class="setnote">Your browser is blocking alerts from Lanternhold. Allow notifications for this site in its settings, then come back.</p>';
+    else a = '<label class="setrow setnotif"><span>Alerts on this device<small>A note from your phone or computer while the game is closed</small></span><input type="checkbox" id="al-on"' + (on ? ' checked' : '') + '></label>' +
+      (on ? AL_KINDS.map(([k, n, d]) => '<label class="setrow setnotif alsub"><span>' + n + '<small>' + d + '</small></span><input type="checkbox" data-al="' + k + '"' + (c[k] === 0 ? '' : ' checked') + '></label>').join('') +
+        '<label class="setrow setnotif alsub"><span>Quiet at night<small>Anything from 10 PM to 8 AM waits for the morning</small></span><input type="checkbox" data-al="night"' + (c.night === 0 ? '' : ' checked') + '></label>' +
+        '<div class="row"><button class="btn ghost" id="al-test">Send a test alert</button></div>' : '');
+    return a || ins ? '<h3 class="sethead">' + (a ? 'Phone app and alerts' : 'Phone app') + '</h3><div id="al-box">' + a + ins + '</div>' : '';
+  }
+  function alBind(m) {
+    const box = m.querySelector('#al-box'); if (!box) return;
+    const redo = () => { const d = document.createElement('div'); d.innerHTML = alHtml(); const n = d.querySelector('#al-box'); if (n && box.isConnected) { box.replaceWith(n); alBind(m); } };
+    const ins = box.querySelector('#al-ins'); if (ins) ins.onclick = openInstall;
+    const o = box.querySelector('#al-on'); if (o) o.onchange = async () => {
+      o.disabled = true;
+      if (o.checked) { let ok = false; try { ok = await alOn(); } catch (e) { toast('lock', 'Could not turn on alerts', 'Try again in a moment.', 'warn'); } if (ok) toast('star', 'Alerts are on', 'Send a test to see one.', 'feat'); }
+      else { const left = await alOff(); if (!left) { S.settings.al = Object.assign({}, alSet(), { on: 0 }); save(); } }
+      redo();
+    };
+    box.querySelectorAll('[data-al]').forEach(i => i.onchange = () => { S.settings.al = Object.assign({}, alSet(), { [i.dataset.al]: i.checked ? 1 : 0 }); save(); AL.last = null; alSend(); });
+    const t = box.querySelector('#al-test'); if (t) t.onclick = async () => {
+      t.disabled = true; let ok = false; try { const r = AL.sub && await api('POST', { act: 'test', ep: AL.sub.endpoint }, '/push'); ok = !!(r && r.ok); } catch (e) {}
+      if (!ok) toast('lock', 'No test alert this time', 'Wait half a minute and try again, or turn alerts off and on.', 'warn'); setTimeout(() => { t.disabled = false; }, 20000);
+    };
+  }
+  // The Expedition Board asks once the first team is out: that is when an alert is worth having.
+  const alAsk = () => alOffer() ? '<button class="linkbtn alask" data-alask>Alert me when they are back</button>' : '';
+  async function alAskGo() {
+    if (!alHas()) { openInstall(); return; }
+    try { if (await alOn()) { toast('star', 'Alerts are on', 'Pick which ones in Settings, Phone app and alerts.', 'feat'); paintBoard(); } } catch (e) { toast('lock', 'Could not turn on alerts', 'Try again in a moment.', 'warn'); }
+  }
+  // Tapping an alert opens the right place, once the save is in and nothing else is on screen.
+  function alGo(k) {
+    const go = { exp: () => { switchTab('guild'); setTimeout(() => { const e = $('expb'); if (e) e.scrollIntoView({ block: 'start' }); }, 200); }, egg: () => openHatchery(), boss: () => openBoss(), cup: () => openFishing('cup'), fest: () => switchTab('guild') }[k];
+    if (!go) return; let n = 0;
+    const t = setInterval(() => { if (++n > 120 || dormant) { clearInterval(t); return; } if (!S.hero || document.hidden || !$('modal').hidden || (CL && signedIn() && !cloudReady)) return; clearInterval(t); go(); }, 500);
+  }
+  if (CL && !DC && !FRAMED) {
+    try { const q = new URLSearchParams(location.search), k = q.get('go'); if (k != null) { q.delete('go'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); alGo(k); } } catch (e) {}
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.lhgo != null) alGo(e.data.lhgo); });
+    const clean = async () => { try { const g = await navigator.serviceWorker.getRegistration('/'); if (g && g.getNotifications) (await g.getNotifications()).forEach(n => n.close()); } catch (e) {} };
+    const start = async () => {
+      if (!signedIn() || AL.key || dormant) return;
+      let r = null; try { r = await api('GET', null, '/push'); } catch (e) {} if (!r || !r.key) return; AL.key = r.key;
+      if (!alHas() || Notification.permission !== 'granted') return;
+      try {
+        const at = +localStorage.getItem('lh_push') || 0; if (!at) return;
+        const g = await navigator.serviceWorker.getRegistration('/'); AL.sub = g ? await g.pushManager.getSubscription() : null;
+        // Once a day the device says it is still here (the server forgets one after 90 days); also after the browser changed its address.
+        if (alSet().on && (!AL.sub || Date.now() - at > 864e5)) await alJoin();
+      } catch (e) {}
+    };
+    setTimeout(start, 6000); setInterval(() => { if (!AL.key && signedIn() && !document.hidden) start(); }, 300000);
+    setInterval(alSend, 15000, false);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) alSend(true); else clean(); }); clean();
   }
 
   // ---------- support link ----------
@@ -9540,6 +9694,8 @@
         '<b>Music</b> opens the player: eight original tracks, skip, shuffle, volume and mute.',
         '<b>Notifications</b> keeps your last 120 pop-ups, sorted into tabs, to read again.',
         'The <b>Why we fight</b> opening plays on your first visit. Replay it any time from Settings.',
+        '<b>Home screen</b>: <b>Get the app</b> in the Menu gives the game its own icon and hides the browser bars. On iPhone and iPad sign in first, because the home screen app starts empty.',
+        '<b>Alerts</b>: Settings, <b>Phone app and alerts</b>, can tell you when an expedition is back, an egg is ready, your party has earned all it can while you are away, or an event begins. They start switched off, you need to be signed in, and they stay quiet at night. On iPhone and iPad they work in the home screen app.',
         'Lanternhold is free. Once the game’s costs are covered, the proceeds go to the Mercy Corps giving: children’s hospitals, food pantries and local schools.']],
       ['Hardcore mode', 'i:flame', 'A second save for players who are ready to lose companions and gear. Pick it from Switch save in the Menu or Settings.', [
         'Hardcore is its own run with its own hero. Heroes, gold and gear never move between your Normal and Hardcore saves, and you need to be signed in.',
@@ -12348,6 +12504,7 @@
   { const main = $('mb-main'), more = $('mb-more'), mv = (id, to) => { const e = $(id); if (!e) return; const l = { 'btn-notes': 'Notifications', 'btn-guide': 'Guide', 'btn-settings': 'Settings', 'btn-music': 'Music', 'btn-full': 'Full screen', 'btn-discord': 'Discord' }[id]; if (l) e.dataset.l = l; to.appendChild(e); };
     main.appendChild(menuRow('mb-chat', 'chat', 'Chat', () => $('btn-chat').click()));
     ['btn-notes', 'btn-guide', 'btn-settings', 'btn-music', 'btn-full'].forEach(id => mv(id, main));
+    main.appendChild(menuRow('mb-app', 'lamp', 'Get the app', openInstall));
     if (CL) more.appendChild(menuRow('mb-slots', 'flame', 'Switch save', () => openSlots()));
     ['online', 'sigils', 'btn-discord', 'support', 'warstrip'].forEach(id => mv(id, more));
     mv('ver', $('mb-foot'));
@@ -12361,7 +12518,7 @@
   function paintMenuDot() {
     const n = $('notedot'), c = $('chatdot'), chatHid = !$('btn-chat') || $('btn-chat').hidden;
     const cn = c && !c.hidden && phone() ? 1 : 0, nn = n && !n.hidden ? 1 : 0;
-    $('menudot').hidden = !(cn || nn); $('mb-chat').hidden = !phone() || chatHid; $('mb-chat').classList.toggle('hasnew', !!cn);
+    $('menudot').hidden = !(cn || nn); $('mb-chat').hidden = !phone() || chatHid; $('mb-app').hidden = !canInstall(); $('mb-chat').classList.toggle('hasnew', !!cn);
   }
   setInterval(paintMenuDot, 1000); paintMenuDot();
 
