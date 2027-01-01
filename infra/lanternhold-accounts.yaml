@@ -1298,6 +1298,34 @@ Resources:
       AuthorizerId: !Ref JwtAuthorizer
       Target: !Sub 'integrations/${WorldBossIntegration}'
 
+  # Siege of the Hold (v211): same function, infra/lambda/siege.js. Made live by infra/deploy/v211/siege.sh.
+  SiegeGetRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: GET /siege
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub 'integrations/${WorldBossIntegration}'
+
+  SiegeDefendRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /siege/defend
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub 'integrations/${WorldBossIntegration}'
+
+  SiegeClaimRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /siege/claim
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub 'integrations/${WorldBossIntegration}'
+
   # World boss loot (v105): the seeded Legendary and boss-shard draw after each event, and the boss-shard market.
   LootFunctionRole:
     Type: AWS::IAM::Role
