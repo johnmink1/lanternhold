@@ -37,6 +37,7 @@
       authorize: function (o) { calls.push(['authorize', o]); return Promise.resolve({ code: 'mock-code' }); },
       authenticate: function (o) { calls.push(['authenticate', o]); return Promise.resolve({ user: { id: '1', username: 'mock' } }); },
       openExternalLink: function (o) { calls.push(['openExternalLink', o.url]); return Promise.resolve({ opened: true }); },
+      setActivity: function (o) { calls.push(['setActivity', o.activity]); return Promise.resolve(o.activity); },
     } };
     DC.ready = Promise.resolve();
   } else {
