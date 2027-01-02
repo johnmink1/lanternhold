@@ -29,6 +29,9 @@
     .map(function (f) { return "@font-face{font-family:'" + f[0] + "';font-style:normal;font-weight:" + f[1] + ";font-display:swap;src:url(discord/fonts/" + f[2] + ".woff2) format('woff2')}"; }).join('');
   document.head.appendChild(css);
   document.documentElement.classList.add('indiscord');
+  // Discord on phones lays its own title and Leave buttons over the top of the Activity (John, 1 Jan 2027): the launch
+  // address says platform=mobile, and the game's top bar moves down below them (html.dcmobile in style.css).
+  if (/[?&](platform=mobile|mobile)\b/.test(location.search)) document.documentElement.classList.add('dcmobile');
   // Where players came from (admin Players view): count Activity players apart from website visitors.
   try { var rf = localStorage.getItem('lh_ref'); if (!rf || rf === 'discord') localStorage.setItem('lh_ref', 'discord-act'); } catch (e) {}
 

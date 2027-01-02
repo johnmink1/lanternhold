@@ -1,4 +1,4 @@
-/* lh-build 202701010925 */
+/* lh-build 202701011710 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -5985,7 +5985,9 @@
   }
   const wbName = id => WB_NAMES[Math.floor(Date.parse(id + 'T00:00:00Z') / 6048e5) % WB_NAMES.length];
   // Which phase the server's total has reached, and how far into it (id: the event, for its phase size).
-  function wbPhase(total, id) { let k = 0, need = id && !wbOld(id) ? WB_HP1R : WB_HP1, t = total; while (t >= need && k < 30) { t -= need; need *= 2; k++; } return { broken: k, into: t, need }; }
+  // For show only: the server still stops at 30 phases for the claim's gold. This count stopped there too, so past 2.1e18
+  // total damage the last phase showed less than 0% left (Kyvia, 1 Jan 2027).
+  function wbPhase(total, id) { let k = 0, need = id && !wbOld(id) ? WB_HP1R : WB_HP1, t = total; while (t >= need && k < 300) { t -= need; need *= 2; k++; } return { broken: k, into: t, need }; }
   function startAssault(s, now, name) {
     if (resting(s, now) || !alive(s).length || (s.wb && s.wb.until > now)) return false;
     const id = wbWindow(now).id, old = wbOld(id), unit = foeHp(Math.max(1, s.maxFloorEver), false);
