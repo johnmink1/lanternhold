@@ -1,0 +1,52 @@
+// node tests/ui/cooking.ui.js   (SHOTS=dir to save screenshots)
+// v214 cooking: the kitchen's three pages, soups in the pantry and on the hazard sheet, town orders, spare servings, the cook-off
+// before, during and after, real cooks from GET /hof, the Notice Board, the Cooking leaderboard and Hall of Fame, an old server.
+const { chromium, serve, boot, clear } = require('./lib');
+const { suite } = require('../lib');
+const T = suite('cooking ui');
+const mk = L => { const s = L.newState(); L.startGame(s, 'multi', 'mage', 'Testa', 'unsworn'); s.levels.you = 600; s.hxp = 5e4; s.maxFloor = s.maxFloorEver = 63; s.floor = 63; s.autoAdvance = false; let x = 0; for (let i = 1; i < 14; i++) x += L.cookNeed(i);
+  s.fish = { at: Date.now(), x: 9000, sc: 5200, pr: 14, pool: 'fun', log: { cis0: [1, 5, 0.04] }, cx: x + 40, fil: { d: 90, h: 60, m: 30, x: 30, l: 9 }, ing: { g: 14, p: 3, burn: 9, gloom: 6, crush: 2 }, pan: { h2: 4, d0: 2, d2: 9, s1burn: 3 }, mast: { d0: 220, h0: 60, d2: 12 }, soup: { gloom: { id: 's1gloom', n: 8 } }, bag: [],
+    off: { '2027-01': { e: [['m2', 88, 1, 0], ['h2', 91, 0, 0], ['d2', 74, 0, 1]] } } }; return s; };
+const e5 = a => ['long', 'd3', 'h3', 'm3', 'x3'].map(id => [id, a, 1, 2]);
+const t3 = [{ name: 'Kestrel', cls: 'rogue', v: 5 }], hof = { fast: [], rich: t3, boss: t3, np: [], kills: t3, earned: t3, feats: t3, time: t3, embers: t3, cls: {}, n: 2 };
+const fish = { lv: [{ name: 'Kestrel', cls: 'rogue', v: 31 }], big: [{ name: 'Kestrel', cls: 'rogue', v: 210.4, e: ['tid7', 96, 210.4] }], cups: {} };
+const cook = { lv: [{ name: 'Kestrel', cls: 'rogue', v: 31 }, { name: 'Testa', cls: 'mage', v: 14 }], offs: { '2027-01': { n: 2, top: [{ name: 'Kestrel', cls: 'rogue', v: 690, e: e5(96) }, { name: 'Bramwell', cls: 'tank', v: 300, e: e5(40) }], v: [690, 300] } } };
+(async () => {
+  const { srv, url } = await serve(), br = await chromium.launch(), shot = async (pg, n) => { if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/' + n + '.png' }); };
+  await Promise.all(['desktop', 'phone'].map(async size => {
+    let mode = 'new'; const api = (r, u) => /\/hof/.test(u) ? r.fulfill(mode === 'down' ? { status: 500, body: '' } : { status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(mode === 'old' ? hof : Object.assign({}, hof, { fish, cook })) }).then(() => 1) : 0;
+    const { ctx, pg, errs } = await boot(br, url, size, mk, { api }), S = (f, a) => pg.evaluate(f, a), ok = (c, n) => T.ok(c, size + ': ' + n);
+    const go = async t => { await S(t => { localStorage.setItem('testoff', String(Date.parse(t) - (performance.timeOrigin + performance.now()))); }, t); await pg.reload(); await pg.waitForFunction(() => window.LHDebug && window.LHDebug.S && window.LHDebug.S.hero); await pg.waitForTimeout(900); await clear(pg); };
+    await ctx.addInitScript(() => { const off = +localStorage.getItem('testoff') || 0, R = Date, now = () => R.now() + off; window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } }; });
+    const open = async k => { await S(() => { const b = document.createElement('button'); b.dataset.hold = 'cook'; document.getElementById('townbox').appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(400); if (k) await pg.click('[data-fk="' + k + '"]'); await pg.waitForTimeout(250); };
+    const fits = () => S(() => { const b = document.getElementById('fishbody'), R = b.getBoundingClientRect(); return b.scrollWidth <= b.clientWidth + 2 && ![...b.querySelectorAll('*')].some(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > R.right + 2 || r.left < R.left - 2); }); });
+    const txt = () => S(() => document.getElementById('fishbody').textContent), F = e => S(e => (0, eval)('(' + e + ')')(window.LHDebug.S.fish), e.toString());
+    const pic = async () => S(() => [...document.querySelectorAll('#fishbody img')].every(i => !i.complete || i.naturalWidth > 0)), to = s => S(s => document.querySelector(s).scrollIntoView({ block: 'start' }), s);
+    // kitchen
+    await go('2027-01-02T12:00:00Z'); await open(); ok(/Lampbloom Soup/.test(await txt()) && /8 .*left, 1\d(\.\d)?% blocked/.test(await S(() => document.querySelector('.fsoups').textContent)) && await fits() && await pic(), 'the kitchen shows the active soup'); await shot(pg, 'kitchen-' + size);
+    await S(() => document.querySelectorAll('#fishbody details').forEach(d => { if (!d.open) d.querySelector('summary').click(); })); await pg.waitForTimeout(300); ok(/Rift Pepper/.test(await txt()) && await fits() && await pic() && await S(() => document.querySelectorAll('.fstars').length > 2), 'ingredients, soups and stars open and fit'); await to('[data-ffold="ingr"]'); await shot(pg, 'pantry-' + size); await to('[data-ffold="ksoup"]'); await shot(pg, 'soups-' + size);
+    await pg.click('[data-fquick="s1burn"]'); await pg.waitForTimeout(200); ok(await F(f => f.pan.s1burn === 5 && f.ing.burn === 6), 'a soup is cooked from herbs'); await pg.click('[data-feat="s1burn"]'); await pg.waitForTimeout(200); ok(await F(f => f.soup.burn.n === 5 && !f.meal), 'and eaten beside a meal');
+    await pg.click('[data-fgive="d2"]'); await pg.waitForTimeout(200); ok(await F(f => f.pan.d2 === 8 && f.sc > 5200), 'a spare serving is given for Scales');
+    // town orders
+    await pg.click('[data-fk="town"]'); await pg.waitForTimeout(300); ok(await S(() => document.querySelectorAll('[data-ftown]').length) === 3 && await fits() && await pic(), 'three orders'); await F(f => { f.town.l.forEach((o, i) => { if (i < 2) f.pan[o.id] = 9; }); }); await pg.click('[data-fk=""]'); await pg.click('[data-fk="town"]'); await pg.click('[data-ftown="0"]'); await pg.waitForTimeout(250); ok(/Filled/.test(await txt()) && await F(f => f.town.l[0].h === f.town.l[0].n), 'one is filled'); await shot(pg, 'town-' + size);
+    await pg.click('[data-fk="off"]'); await pg.waitForTimeout(250); ok(/Starts in 2 days/.test(await txt()) && !/Cook for the judges/.test(await txt()) && await fits(), 'the cook-off says when it starts'); await pg.click('#fi-x');
+    // live
+    await go('2027-01-08T12:00:00Z'); await open('off'); let t = await txt(); ok(/Kestrel/.test(t) && /Bramwell/.test(t) && /Ends in 3 days/.test(t) && await S(() => document.querySelectorAll('.cupboard li').length === 8) && await fits() && await pic(), 'standings with real cooks and townsfolk'); await shot(pg, 'off-' + size); await to('.cupboard'); await shot(pg, 'off-standings-' + size);
+    await S(() => document.querySelector('[data-fpep]').click()); await pg.waitForTimeout(150); await pg.click('[data-fplate="d3"]:not(:disabled), [data-fplate="l2"]:not(:disabled), [data-fplate="x2"]:not(:disabled)'); await pg.waitForTimeout(200); ok(/For the judges/.test(await txt()), 'a plate goes on the fire'); await shot(pg, 'off-stove-' + size);
+    await S(() => new Promise(r => { const g = () => { const m = document.getElementById('fmk'), z = document.querySelector('.fz2'); if (m && Math.abs(parseFloat(m.style.left) - (parseFloat(z.style.left) + 4.5)) < 4) { document.querySelector('[data-f="off"]').click(); r(); } else requestAnimationFrame(g); }; g(); })); await pg.waitForTimeout(300);
+    ok(await F(f => f.off['2027-01'].e.length === 4 && f.ing.p === 2) && /1 plate left today/.test(await txt()) && /\d+ points/.test(await txt()) && await fits(), 'it scores and is entered'); await shot(pg, 'off-scored-' + size); await pg.click('#fi-x');
+    await pg.click('#btn-todo'); await pg.waitForTimeout(300); ok(await S(() => /Cook-Off/.test(document.getElementById('modal').textContent)), 'on the Notice Board'); await shot(pg, 'board-' + size); await clear(pg);
+    // over
+    mode = 'down'; await go('2027-01-14T12:00:00Z'); await open('off'); await pg.waitForTimeout(400); ok(await S(() => document.querySelector('[data-foff]').disabled) && /did not answer/.test(await txt()), 'no collecting while the server is out'); mode = 'new'; await go('2027-01-14T12:00:00Z'); await open('off'); await pg.waitForTimeout(400); const p0 = await F(f => f.ing.p || 0); await pg.click('[data-foff]'); await pg.waitForTimeout(400);
+    ok(await S(() => !document.querySelector('[data-foff]')) && /of 8/.test(await txt()) && /January 2027 winners/.test(await txt()) && await F(f => f.ing.p || 0) >= p0 && await fits(), 'collected once, winners listed'); await shot(pg, 'off-over-' + size); await pg.click('#fi-x').catch(() => 0); await clear(pg);
+    // hazard sheet, Riftfall 6
+    await S(() => { const S = window.LHDebug.S; S.np = 6; S.npAt = Date.now(); S.room = { f: S.floor, k: 'burn' }; S.fish.soup = {}; S.fish.pan.s1burn = 2; if (S.foe) { S.foe.hp = S.foe.max = 1e30; S.foe.atk = 0; } S.foeIdx = 2; }); await pg.waitForTimeout(400); await pg.click('#roomchip'); await pg.waitForTimeout(300); ok(/Frostmint/.test(await S(() => document.getElementById('modal').innerText)) && /seep/i.test(await S(() => document.getElementById('modal').innerText)), 'the hazard sheet names the soup and the seep'); await shot(pg, 'hazard-' + size); await clear(pg);
+    // leaderboard, Hall of Fame
+    const lb = async k => { await S(k => { document.querySelector('[data-tab="codex"]').click(); document.querySelector('#codexseg [data-cx="board"]').click(); document.querySelector('#lbseg [data-lb="' + k + '"]').click(); }, k); await pg.waitForTimeout(600); };
+    await lb('fish'); await S(() => { document.querySelectorAll('#boardtop details').forEach(d => d.open = true); document.getElementById('lbseg').scrollIntoView(); }); t = await S(() => document.getElementById('boardtop').textContent); ok(/Cooking level 31/.test(t) && /Cook-Off/.test(t) && await S(() => document.documentElement.scrollWidth <= innerWidth), 'the leaderboard'); await shot(pg, 'lb-' + size);
+    await lb('hof'); t = await S(() => document.getElementById('hoftop').textContent); ok(/cook/i.test(t) && /Kestrel/.test(t), 'Hall of Fame lines');
+    mode = 'old'; await go('2027-02-07T12:00:00Z'); await open('off'); ok(/Townsfolk/.test(await txt()) && await fits(), 'an older server still gives a contest'); await pg.click('#fi-x'); await clear(pg); await lb('fish'); await lb('hof');
+    T.ok(!errs.length, size + ': no page errors (' + errs.join('; ') + ')'); await ctx.close();
+  }));
+  await br.close(); srv.close(); process.exit(T.done() ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

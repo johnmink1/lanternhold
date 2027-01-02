@@ -6,6 +6,20 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v214 (not shipped yet, stacked on v213): the kitchen grows (John picked ideas 1 to 5, 2 Jan 2027)
+
+Five things, all in the Cook page of Fishing (`FX.k`: Kitchen, Town orders, Cook-Off). Ships after v213. Every number and date below is Claude's choice; John can change any of them.
+
+- **From the dungeon** (`INGR`, `ingrFind`): 1 kill in 7 drops something. Animals mostly drop Deep Game; the rest is the region's own herb (`herbAt`, five herbs, one for each hazard, a new one every 10 floors). Elites and guardians drop Rift Pepper 1 time in 10. Daily caps 60 game, 60 herbs, 12 pepper, under Today's limits. Nothing from chests, goblins or world bosses, and nothing while away.
+- **Soups against hazard rooms** (dishes with `w`): one plain and one grand soup per hazard, blocking 12% and 22% before cooking level and stars. A serving covers the whole party for its next 5 rooms of that kind (at most 20). Soups sit beside the meal (`s.fish.soup`), do not stop hunger, and do nothing in the Siege, Rising Water or other safe fights. Auto-eat opens one at the door.
+- **Harder Riftfalls:** from Riftfall 6 all hazard protection is 10 points lower, 2 more a tier (`hazSeep`), until the party has that room's soup.
+- **Signature dishes** (`DISH_STARS`, `s.fish.mast`): a star at 10, 50 and 200 times cooked, each making that dish 5% stronger. Three stars on one dish earns the title Signature Chef.
+- **Town orders** (`townOrders`, `s.fish.town`): three dishes a day you can already cook, paid in Scales. All three also pay one Rift Pepper. **Give** hands over any spare serving (6 a day are paid, more are taken for nothing), which also answers Kyvia's full pantry: cook without eating it all first.
+- **Hesper's Cook-Off** (`offAt`, `offTable`, `s.fish.off`): the 5th to the 11th of every month, UTC. Two plates a day, best plates of 5 different dishes, timing counts most. Townsfolk fill the table to 8 and make room for real players. Prizes are Rift Pepper, Scales and titles. It shares `contestAt` and `contestTable` with Marlow's Cup. Leaderboard, Hall of Fame and Notice Board lines too.
+- **AWS (not run, needs John's go):** `infra/deploy/v214/server.sh` changes lanternhold-save and lanternhold-hof only, after v211/all.sh. save.js checks and records cooking entries (`kx`), hof.js serves `cook: {lv, offs}`. Without it the game works and the cook-off has townsfolk only. `infra/lambda/cookdata.js` is made by `node infra/tools/cookdata.js`: run it again whenever DISHES or the cook-off numbers change. The script carries the save.js change that Season 3 needs. Never run v211/all.sh after it. Keep branch claude/project-thread-hxto88: the script downloads from it.
+- **Simulated, not real players** (`/mnt/project-files/cooking/cook-sim.js`, `seep-sim.js`): Scales over 60 days +4 to 5% with town orders and ingredients, cooking level 26 to 28, 135 of 180 orders filled. Cook-off, alone against townsfolk: cooking level 8 with good timing makes the top three 4 times in 10, level 12 about 9 in 10, and winning takes about level 30. Riftfall 6 with a Paladin: a Smothering Room takes 26% of damage before, 29% now with no soup, 21% with a plain soup and 17% with a grand one. Floors cleared an hour over all five hazards moved less than the noise of the run (337 kills before; 325, 342 and 328 after).
+- Tests: `tests/cooking.test.js`, `tests/ui/cooking.ui.js`, `infra/test/cookoff.test.js`.
+
 ## v213 (not shipped yet): Season 2, "The Expansion", Feb 1 to Apr 25, 2027 (John picked "Build the full plan", 1 Jan 2027)
 
 Plan: https://claude.ai/artifact/QdLsiwirfDXcos1fYgXhHU . PR #283, built on v211 (live). Must be live by Jan 31. Looks, room pay and dials were proposed by Claude.
@@ -452,6 +466,7 @@ John: "the higher a player does New playthrough the more difficult things should
 | NP+4 | Hazard rooms (`hazChance`, `hazHit`) | Paladin's aura, Epic and Legendary pets, warded gear |
 | NP+4 | A party with no meal has less damage and health (`hunger`) | Fishing and cooking: any meal |
 | NP+5 | Guardians bring a beast that takes lantern time (`foeBeast`) | Any pet attack chases it off |
+| NP+6 | Hazards seep through protection (`hazSeep`) | The soup made for that room |
 
 ## v196 (shipped 30 Dec 2026 inside PR #233, built as PR #224): harder hazard rooms from NP+4 (John, 29 Dec 2026: "NP +4 should have more occurances of the hazard levels and they should hit harder so players focus on auras")
 

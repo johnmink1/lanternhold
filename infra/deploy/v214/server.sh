@@ -1,10 +1,10 @@
 # Lanternhold v214: Hesper's Cook-Off and the cooking boards (John, 2 Jan 2027). Run AFTER v211/all.sh, before the first cook-off.
 # Paste into AWS CloudShell. Changes two functions (lanternhold-save, lanternhold-hof). No new tables, routes or roles.
-# Code comes from GitHub at commit COMMIT, checked by md5. Both live functions must be the version this script
+# Code comes from GitHub at commit f43f196a541c5412771ba816027e7e2a5b50b83a, checked by md5. Both live functions must be the version this script
 # expects BEFORE anything changes; they are backed up to ~/lhbak. Safe to run twice. Prints the undo lines at the end.
 set -e
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1 AWS_PAGER=""
-B=https://nyu3u8gc73.execute-api.us-east-1.amazonaws.com; RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/COMMIT/infra/deploy/v214/dist/
+B=https://nyu3u8gc73.execute-api.us-east-1.amazonaws.com; RAW=https://raw.githubusercontent.com/johnmink1/lanternhold/f43f196a541c5412771ba816027e7e2a5b50b83a/infra/deploy/v214/dist/
 TS=$(date -u +%Y%m%d%H%M%S); mkdir -p ~/lhbak ~/lhv214 && cd ~/lhv214; DO=""; UNDO=""
 echo "1/3 fetching the new code"
 curl -sf -o lanternhold-save.js "${RAW}lanternhold-save.js" && [ "$(md5sum < lanternhold-save.js | cut -c1-32)" = "9e9cf964ef8145ec582b4037fa6bb5b5" ] || { echo "lanternhold-save: download failed or changed. Stopping; nothing changed."; exit 1; }
