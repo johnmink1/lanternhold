@@ -1,4 +1,4 @@
-/* lh-build 202701011710 */
+/* lh-build 202701021631 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -5988,10 +5988,19 @@
   // For show only: the server still stops at 30 phases for the claim's gold. This count stopped there too, so past 2.1e18
   // total damage the last phase showed less than 0% left (Kyvia, 1 Jan 2027).
   function wbPhase(total, id) { let k = 0, need = id && !wbOld(id) ? WB_HP1R : WB_HP1, t = total; while (t >= need && k < 300) { t -= need; need *= 2; k++; } return { broken: k, into: t, need }; }
+  // The most damage one assault can count. From Season 2's first weekend it grows with the Riftfall, by as much as that
+  // tier's foes are tougher (John, 2 Jan 2027, after Kyvia: top players who all reach the limit tie for first). Before, 600
+  // foes of a first playthrough were only about 13 Riftfall 3 foes on floor 346. It never passes the server's own ceiling
+  // (wbSrv, the same curve as fh in worldboss.js), so what the fight shows is what counts.
+  const WB_NP_FROM = '2027-02-01', wbSrv = f => 10 * (1.22 ** (f - 1) * 1.03 ** Math.max(0, f - 60) * 1.04 ** Math.max(0, f - 140)) ** .4 * 1.0108 ** (Math.max(0, f - 15) + Math.max(0, f - 40));
+  function wbCap(s, id) {
+    const f = Math.max(1, s.maxFloorEver), base = WB_CEIL * foeHp(f, false), np = id >= WB_NP_FROM ? npFoeHp(s, f) : 1;
+    return np > 1 ? Math.max(base, Math.min(base * np, WB_CEIL * wbSrv(Math.min(1500, f + 10)))) : base;
+  }
   function startAssault(s, now, name) {
     if (resting(s, now) || !alive(s).length || (s.wb && s.wb.until > now)) return false;
     const id = wbWindow(now).id, old = wbOld(id), unit = foeHp(Math.max(1, s.maxFloorEver), false);
-    s.wb = old ? { until: now + WB_TIME * 1000, score: 0, unit, name, old: true } : { until: now + WB_TIME * 1000, score: 0, name, id, k: wbBoss(id), cap: WB_CEIL * unit };
+    s.wb = old ? { until: now + WB_TIME * 1000, score: 0, unit, name, old: true } : { until: now + WB_TIME * 1000, score: 0, name, id, k: wbBoss(id), cap: wbCap(s, id) };
     s.foe = null; s.foeSwing = 0; qEv(s, 'assault', { gob: false });
     return true;
   }
@@ -8739,7 +8748,7 @@
     HAZ_NP, HAZ_MAX, hazChance, hazHit, HAZARDS, HAZ_BY, HAZ_FLOOR, HAZ_CHANCE, HAZ_PAY, HAZ_AURA, HAZ_CAP, HAZ_RING, HAZ_ARMOR, HAZ_UP, HAZ_LOW, HAZ_DROP, hazDepth, hazardOn, hazFull, hazAura, PAL_GUARD, palGuard, hazProt, hazCut, wardVal, rollRoom, hazardClear, makeWard,
     PATHS, pathById, pathOf, pathVal, goldBase, goldMult,
     HEAD_STEP, HEAD_FULL, headFull, headGoal, headCost, headKindling, headStarts,
-    LOADOUT_NAME_MAX, nameLoadout, killFoe, damageFoe, soak, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, SEASONS, SEA_STEP, SEA_GOAL, SEA_ROOM, SEA_ROOMS, SEA_ROOM_WV, SEA_SIEGE, SEA_FEST, setSeaEarly, seaNow, seaOpen, seaNext, seaBy, seaState, seaMax, seaStep, seaStars, seaRoomsLeft, seaReady, seaServer, seaDust, seaTake,
+    LOADOUT_NAME_MAX, nameLoadout, killFoe, damageFoe, soak, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, wbCap, WB_NP_FROM, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, SEASONS, SEA_STEP, SEA_GOAL, SEA_ROOM, SEA_ROOMS, SEA_ROOM_WV, SEA_SIEGE, SEA_FEST, setSeaEarly, seaNow, seaOpen, seaNext, seaBy, seaState, seaMax, seaStep, seaStars, seaRoomsLeft, seaReady, seaServer, seaDust, seaTake,
     RW_TIME, RW_DAY, RW_MAX, RW_FLOOR, RW_ASK, RW_ROLL, RW_WAVES, RW_HIT, RW_PAY, rwOn, safeOn, rwOpen, rwState, rwThaw, startRising, rwGoOn, rwLeave, rwLeft, rwNeed, rwPay, SG_TIME, SG_PER, SG_WAVES, SG_WAVE, SG_NEED, SG_MIN, SG_FIRST, SG_FLOOR, SG_RANKS, SG_HIT, SG_RIGHT, SG_RIGHT_MAX, SG_SCAR, SG_GATES, sgOn, sgWin, sgWaveAt, sgName, sgRight, sgLeft, sgPts, sgPower, startSiege, siegePaid, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, upgradeParts, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

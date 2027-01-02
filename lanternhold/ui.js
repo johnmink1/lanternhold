@@ -1,4 +1,4 @@
-/* lh-build 202701011710 */
+/* lh-build 202701021631 */
 /* Lanternhold — browser front end. */
 (function () {
   'use strict';
@@ -10657,6 +10657,7 @@
       'New: season stars. Earn them from weekly goals, flooded rooms, Sieges and the Thaw, and collect 20 rewards. Nothing is sold.',
       'New looks to earn: the Snowmelt emblem and frame, the title Icebreaker, the Oilskin Cloak and the Meltwater Otter.',
       'The Thaw is fair for everyone now: waves won in flooded rooms count as eels, and finishing it gives a Thaw egg.',
+      'World bosses: from February 5, the damage limit per assault grows with your Riftfall.',
       'Christmas wear can still be put on after the event, in Hardcore too. Find it on the Gear tab, under Extra wear.',
     ] },
     { v: 212, date: 'January 2027', title: 'Buy in Discord, and one Auto-train switch', items: [
@@ -11746,7 +11747,7 @@
       (up ? '<div class="wbphase"><small>The assault opens Friday 00:00 UTC, in ' + wbDur(x.next - x.now) + '. The shared health bar starts fresh at phase 1.</small>' + was + '</div></div></div>' :
       '<div class="wbphase"><div class="wbph"><b>Phase ' + (ph.broken + 1) + '</b><span>' + pct + '%</span></div><div class="bar wbbar2"><i style="width:' + pct + '%"></i></div><small>' + ph.broken + (ph.broken === 1 ? ' phase' : ' phases') + ' broken so far · ' + (st ? st.n : 0) + (st && st.n === 1 ? ' delver has' : ' delvers have') + ' joined</small></div></div></div>') +
       '<ul class="passfx">' + (old ? '<li><b>Assaults</b><span>Two minutes against the boss at the strength of your deepest floor. One every 15 minutes. Strike and use your abilities for more damage.</span></li>' :
-        '<li><b>Assaults</b><span>Two minutes against the boss. One every 15 minutes. Every point of real damage you deal chips the shared health bar, so the stronger your party, the more you deal. One assault counts up to ' + fmt(L.WB_CEIL * L.foeHp(Math.max(1, S.maxFloorEver), false)) + ' at your deepest floor. Your best ' + L.WB_BEST + ' assaults count toward your rank, Sigils and Mythic roll. It hits hard and uses ' + esc(L.SPECIALS[tr.sp].name) + ': if your party falls, the assault ends.</span></li>' +
+        '<li><b>Assaults</b><span>Two minutes against the boss. One every 15 minutes. Every point of real damage you deal chips the shared health bar, so the stronger your party, the more you deal. One assault counts up to ' + fmt(L.wbCap(S, vid)) + ' at your deepest floor' + (S.np && vid >= L.WB_NP_FROM ? ' and Riftfall' : '') + '. Your best ' + L.WB_BEST + ' assaults count toward your rank, Sigils and Mythic roll. It hits hard and uses ' + esc(L.SPECIALS[tr.sp].name) + ': if your party falls, the assault ends.</span></li>' +
         '<li><b>' + esc(tr.trait) + '</b><span>' + esc(tr.line) + ' Weak to ' + cn(tr.weak) + ' (+' + Math.round(L.WB_WEAK * 100) + '% damage), resists ' + tr.resist.map(cn).join(' and ') + ' (−' + Math.round(L.WB_RESIST * 100) + '%).</span></li>' +
         '<li><b>Fight beside players</b><span>Hired and story companions deal half damage to the boss. Your hero and other players\' heroes in your party deal full damage.</span></li>') +
       '<li><b>Rewards</b><span>After the weekend: 3 Sigils for taking part, 1 more for every phase the server breaks (up to 5), and 5 more for the top three. Plus a big purse of gold.</span></li>' +
