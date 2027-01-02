@@ -63,6 +63,12 @@ Plan: https://claude.ai/artifact/QdLsiwirfDXcos1fYgXhHU . PR #283, built on v211
 - **Not tested on a real iPhone or Android phone yet.** Send a test alert from Settings on each after the AWS step.
 - Tests: `tests/alerts.test.js`, `tests/ui/alerts.ui.js`, `infra/test/push.test.js`.
 
+## Hotfix after v212: cooking and eating jumped to the top of the page (Kyvia, 2 Jan 2027)
+
+- In the Fishing window, `paint(false, at)` with `at = spot(button)` keeps the tapped button where it was. Only a new page, a cast, the stove and a Cup prize go to the top (`paint(true)`). A new button there should use `at` too.
+- The Cook page shows results where you tapped: what you cooked in the recipe's own row (`.fdone`), what you ate at its dish. Cooking by hand still opens the stove at the top, then comes back to the recipe.
+- Test: `tests/ui/cookscroll.ui.js`.
+
 ## Hotfix after v212: the world boss's health went below zero (Kyvia, 1 Jan 2027)
 
 - `wbPhase` in core.js stopped counting at 30 phases (about 1.07e18 total damage), so past 2.1e18 the last phase showed less than 0% left. It now counts on. Only the display was wrong: the boss never dies, it falls back on Monday, and `worldboss.js` and `loot.js` still stop at 30 phases, which only matters for the claim's gold (x(1 + phases)).
