@@ -48,7 +48,7 @@ T.ok(L.FISH_SHORE.every((p, i, a) => !i || p.f > a[i - 1].f && p.lv > a[i - 1].l
   T.ok(!L.enchPole(s, 'willow', 1, 'swift').ok && !L.enchPole(s, 'lamp', 0, 'swift').ok, 'one slot on a plain pole, none on a pole you don’t own');
   f.poles.storm = []; T.ok(L.enchPole(s, 'storm', 0, 'swift').ok && !L.enchPole(s, 'storm', 1, 'swift').ok && L.enchPole(s, 'storm', 1, 'sure').ok, 'two different ones on an Epic pole'); }
 // cooking and meals
-{ const s = open(), f = s.fish, now = Date.now(); T.ok(new Set(L.DISHES.map(r => r.id)).size === L.DISHES.length && L.DISHES.every(r => r.k.every(m => L.FISH_FIL[m] && r.need[m] > 0) && r.lv <= L.COOK_MAX), L.DISHES.length + ' recipes, each its own');
+{ const s = open(), f = s.fish, now = Date.now(); T.ok(new Set(L.DISHES.map(r => r.id)).size === L.DISHES.length && L.DISHES.every(r => (r.w ? L.HAZ_BY[r.w] : r.k.length && r.k.every(m => L.FISH_FIL[m])) && Object.keys(r.need).every(m => (L.FISH_FIL[m] || L.INGR[m]) && r.need[m] > 0) && r.lv <= L.COOK_MAX), L.DISHES.length + ' recipes, each its own');
   T.ok(!L.cookStart(s, 'd0').ok, 'no fillets, no dish'); f.fil = { d: 100 }; T.ok(!L.cookStart(s, 'd2').ok && L.cookStart(s, 'd0').ok && f.fil.d === 96, 'cooking level gates recipes; fillets are used when it goes on the fire');
   const a = L.cookDone(s, 2); L.cookStart(s, 'd0'); const b = L.cookDone(s, 1); L.cookStart(s, 'd0'); const c = L.cookDone(s, 0); L.cookStart(s, 'd0'); const q = L.cookDone(s, null);
   T.ok(a.n === 3 && b.n === 2 && c.n === 1 && q.n === 2 && f.pan.d0 === 8 && a.xp > b.xp && b.xp > c.xp, 'gold 3 servings, green 2, singed 1, quick 2'); T.ok(L.cookDone(s, 2) === null, 'nothing on the fire, nothing cooked');
