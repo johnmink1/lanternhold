@@ -1762,7 +1762,11 @@
   // party takes from hits in every fight. Played, hired or borrowed alike; two Paladins don't stack.
   const PAL_GUARD = 0.1, palGuard = s => (palUp(s) ? PAL_GUARD : 0);
   const wardVal = it => (it && HAZ_BY[it.wr] ? (it.slot === 'ring' ? HAZ_RING : HAZ_ARMOR) + HAZ_UP * (it.up || 0) : 0);
-  const hazProt = (s, id, k) => Math.min(HAZ_CAP, hazAura(s) + petAura(s) + wearVal(s, id, 'wr_' + k));
+  // v214: a soup made for the room shields everyone too. And the cooking step of the Riftfall ladder (John, 29 Dec 2026): from HAZ_SEEP_NP
+  // hazards seep through, so gear, auras and pets together hold less, unless the party has had that room's soup.
+  const HAZ_SEEP_NP = 6, HAZ_SEEP = 0.1, HAZ_SEEP_UP = 0.02, seepAt = t => (t >= HAZ_SEEP_NP ? HAZ_SEEP + HAZ_SEEP_UP * (t - HAZ_SEEP_NP) : 0);
+  const hazSeep = (s, k) => (safeOn(s) || !fishOpen(s) || soupOn(s, k) ? 0 : seepAt(npFoeTier(s, s.floor)));
+  const hazProt = (s, id, k) => { const b = soupOn(s, k); return Math.max(0, Math.min(HAZ_CAP, hazAura(s) + petAura(s) + wearVal(s, id, 'wr_' + k) + (b ? b.v : 0)) - hazSeep(s, k)); };
   // What is left of hazard k for one hero: 0 when that hazard isn't here.
   function hazCut(s, id, k) { const h = hazardOn(s); return h && h.id === k ? hazFull(s, h) * (1 - hazProt(s, id, k)) : 0; }
   // Called when the next foe is due: the first fight of a floor decides what kind of floor it is.
@@ -1772,13 +1776,13 @@
     if (s.foeIdx || s.floor < HAZ_FLOOR || isBossFloor(s.floor) || (s.wb && s.wb.until > now) || (s.xmas && s.xmas.on)) return;
     const r = rng || Math.random; if (r() >= hazChance(npFoeTier(s, s.floor))) return;
     const h = HAZARDS[Math.floor(r() * HAZARDS.length)]; s.room.k = h.id;
-    events && events.push({ type: 'room', k: h.id, first: !s.stats.roomsIn }); s.stats.roomsIn = (s.stats.roomsIn || 0) + 1;
+    autoSoup(s, h.id, events); events && events.push({ type: 'room', k: h.id, first: !s.stats.roomsIn }); s.stats.roomsIn = (s.stats.roomsIn || 0) + 1;
   }
   // Clearing the room can turn up a warded piece: an extra find, so ordinary drops never become bound.
   function hazardClear(s, now, rng, events) {
     const h = hazardOn(s); if (!h) return;
     const r = rng || Math.random; s.stats.rooms = (s.stats.rooms || 0) + 1;
-    events && events.push({ type: 'roomclear', k: h.id });
+    soupUse(s, h.id, events); events && events.push({ type: 'roomclear', k: h.id });
     if (r() < HAZ_DROP && evOk(s, 'ward', now)) { evUse(s, 'ward', now); packFind(s, makeWard(s, s.floor, h.id, r), events, { f: s.floor }); }
   }
   function makeWard(s, f, k, rng) {
@@ -1827,7 +1831,7 @@
   function chestChance(s) { return Math.min(CHEST_MAX, CHEST_BASE + Math.min(MOTH_MAX, relicVal(s, 'moth')) + sk(s, 'chest')); }
   // Daily caps on random events, per hero, reset at UTC midnight like the daily quests. Once a cap is hit that event
   // stops showing up until tomorrow (a normal foe takes its place). The Admin event spawner ignores the caps.
-  const EV_DAY = { chest: 40, pack: 60, lock: 20, goblin: 6, ghost: 12, merchant: 8, mercy: 6, relic: 5, egg: 3, ward: 6, fgear: 6, pgear: 5 };
+  const EV_DAY = { chest: 40, pack: 60, lock: 20, goblin: 6, ghost: 12, merchant: 8, mercy: 6, relic: 5, egg: 3, ward: 6, fgear: 6, pgear: 5, game: 60, herb: 60, spice: 12 };
   function evDay(s, now) {
     const d = new Date(now || s.clock || Date.now()).toISOString().slice(0, 10);
     if (!s.evd || s.evd.d !== d) s.evd = { d, n: {} };
@@ -1839,10 +1843,10 @@
   // Today's limits (John, 27 Nov 2026: "is there a way I can see my allocation for that day so I'm not just grinding?").
   // What each daily cap has used so far, for the Quest book and the Dashboard. Every cap turns over at UTC midnight.
   const EV_NAME = { relic: ['Relics from repeat guardians', 'A first clear (the kill that opens the way down) rolls a 35% chance and never counts.'], chest: ['Treasure chests', ''], lock: ['Locked chests', ''],
-    pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'], ward: ['Warded gear found', 'From clearing hazard rooms.'], fgear: ['Gear pulled up while fishing', ''], pgear: ['Pet gear found', 'From guardians, treasure chests and Alliance elites. The world boss piece never counts.'] };
+    pack: ['Monster packs', ''], goblin: ['Loot Goblins', ''], ghost: ['Ghost Lanterns', ''], merchant: ['Wandering merchants', ''], mercy: ['Mercy Corps rescues and wounded', ''], egg: ['Hatchery eggs found', 'From guardians, treasure chests and expeditions. World boss and festival eggs never count.'], ward: ['Warded gear found', 'From clearing hazard rooms.'], fgear: ['Gear pulled up while fishing', ''], pgear: ['Pet gear found', 'From guardians, treasure chests and Alliance elites. The world boss piece never counts.'], game: ['Deep Game for the kitchen', 'Mostly from animals in the Deep.'], herb: ['Herbs for the kitchen', 'From any ordinary monster. Each region has its own.'], spice: ['Rift Pepper for the kitchen', 'From elites and guardians.'] };
   function dayLimits(s, now) {
     const t = now || Date.now(), d = new Date(t).toISOString().slice(0, 10), n = s.evd && s.evd.d === d ? s.evd.n : {};
-    const out = Object.keys(EV_NAME).filter(k => k === 'egg' || k === 'pgear' ? hatchOpen(s) : k === 'fgear' ? fishOpen(s) : k !== 'ward' || (s.maxFloorEver || 1) >= HAZ_FLOOR).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
+    const out = Object.keys(EV_NAME).filter(k => k === 'egg' || k === 'pgear' ? hatchOpen(s) : k === 'fgear' || k === 'game' || k === 'herb' || k === 'spice' ? fishOpen(s) : k !== 'ward' || (s.maxFloorEver || 1) >= HAZ_FLOOR).map(k => ({ k, name: EV_NAME[k][0], note: EV_NAME[k][1], used: Math.min(EV_DAY[k], n[k] || 0), max: EV_DAY[k] }));
     if (Object.keys(s.relics || {}).length) { const r = raisesToday(s, t); out.splice(1, 0, { k: 'raise', name: 'Relic raises', note: 'Codex, Relics. Win ' + RAISE_WINS + ' Expeditions in a day for a second one.', used: r.used, max: r.max }); }
     if (npPlus(s)) out.push({ k: 'press', name: 'Dust Press', note: 'Dust pressed at the Enchanter.', used: PRESS_DAY - Math.max(0, pressLeft(s, t)), max: PRESS_DAY });
     if (fishOpen(s)) out.push({ k: 'fgold', name: 'Fishmonger', note: 'Minutes of your income Marlow pays for whole fish.', used: Math.min(FISH_GOLD_DAY / 60, Math.round((FISH_GOLD_DAY - fishGoldLeft(s, t)) / 60)), max: FISH_GOLD_DAY / 60 });
@@ -2354,7 +2358,15 @@
   // seconds of the player's own steady income (pipRate) and stops at FISH_GOLD_DAY seconds a UTC day.
   const FISH_FIL = { d: { n: 'Fiery', k: 'pdps', what: 'party damage', c: '#e8683a' }, h: { n: 'Hearty', k: 'php', what: 'party health', c: '#b8885a' }, m: { n: 'Tender', k: 'pheal', what: 'party healing', c: '#7ac0a0' }, x: { n: 'Bright', k: 'xp', what: 'hero XP', c: '#8aa8e8' }, l: { n: 'Lucky', k: 'loot', what: 'gear finds', c: '#e0b840' } };
   const FISH_FIL_N = [1, 2, 4, 9, 25], FISH_FIL_MAX = 999, FISH_GOLD_S = [10, 18, 40, 100, 400], FISH_GOLD_DAY = 1200, FISH_WISH = 3;
-  // Recipes: r look, lv cooking level, need fillets, k the bonuses, v each one's size before cooking level (+COOK_PER a level).
+  // ---------- Dungeon ingredients (v214, John, 2 Jan 2027: "I like 1 to 5": monsters drop meat, herbs and spices by region, so
+  // cooking isn't only about fish) ----------
+  // Ordinary monsters drop one now and then (INGR_CH): the region's herb, or game (mostly from animals, GAME_FAMS). Elites
+  // and guardians can drop Rift Pepper. Each has a day's limit (EV_DAY game, herb, spice). Held in s.fish.ing. The five herbs take
+  // turns region by region, and each is for the soup against one kind of hazard room.
+  const INGR = { g: { n: 'Deep Game', c: '#b8604a' }, p: { n: 'Rift Pepper', c: '#e0463a' }, burn: { n: 'Frostmint', c: '#7fd0c8' }, wither: { n: 'Kingsroot', c: '#c0a050' }, drain: { n: 'Springcress', c: '#6ab84a' }, gloom: { n: 'Lampbloom', c: '#f0c040' }, crush: { n: 'Ironbark', c: '#8a7a6a' } };
+  const INGR_CH = 1 / 7, GAME_FAMS = ['rat', 'beetle', 'moth', 'bat', 'crab', 'eel', 'hound', 'toad', 'stag'], PEPPER_CH = 0.1;
+  // Recipes: r look, lv cooking level, need fillets (FISH_FIL keys) and dungeon ingredients (INGR keys), k the bonuses, v each one's size before cooking level (+COOK_PER a level).
+  // A soup has w instead: the hazard it is made for, v the share of it kept off the whole party for the next SOUP_ROOMS such rooms.
   // One cooking makes 2 servings, 3 if it comes off the fire in the gold, 1 if singed. Cooking XP is the fillets used.
   const COOK_MAX = 30, COOK_PER = 0.01, FISH_MEAL_MS = 30 * 60e3;
   // The pantry (v195, John, 30 Dec 2026: "lets make it upgradable"): bought with Scales, gated by cooking level (lv).
@@ -2370,9 +2382,15 @@
   ].flatMap(l => l.map((x, i) => { const m = 'dhmxl'[i]; return { id: m + x.r, n: x.n, r: x.r, lv: x.lv, need: { [m]: x.c }, k: [m], v: x.v }; })).concat([
     { id: 'watch', n: 'Night Watch Supper', r: 2, lv: 14, need: { d: 8, h: 8 }, k: ['d', 'h'], v: 0.03 },
     { id: 'road', n: 'Wanderer’s Hotpot', r: 2, lv: 17, need: { x: 8, l: 8 }, k: ['x', 'l'], v: 0.03 },
+    { id: 'hunt0', n: 'Camp Skewers', r: 0, lv: 2, need: { g: 5 }, k: ['d'], v: 0.02 },
+    { id: 'hunt2', n: 'Hunter’s Pot', r: 2, lv: 10, need: { g: 10, p: 1 }, k: ['h', 'm'], v: 0.03 },
+    { id: 'hunt3', n: 'Warden’s Roast', r: 3, lv: 22, need: { g: 20, p: 3 }, k: ['d', 'h'], v: 0.045 },
     { id: 'long', n: 'The Long Table', r: 4, lv: 28, need: { d: 12, h: 12, m: 12, x: 12, l: 12 }, k: ['d', 'h', 'm', 'x', 'l'], v: 0.03 },
-  ]).sort((a, b) => a.lv - b.lv);
+  ]).concat([['burn', 'Frostmint Soup', 'Glacier Bisque'], ['wither', 'Kingsroot Broth', 'Evergreen Stew'], ['drain', 'Springcress Soup', 'Wellwater Stew'], ['gloom', 'Lampbloom Soup', 'Lanternlight Stew'], ['crush', 'Ironbark Broth', 'Bulwark Stew']].flatMap(([w, a, b], i) => [
+    { id: 's1' + w, n: a, r: 1, lv: 3 + i, need: { g: 3, [w]: 3 }, k: [], w, v: 0.12 }, { id: 's3' + w, n: b, r: 3, lv: 16 + i, need: { g: 5, [w]: 8, p: 1 }, k: [], w, v: 0.22 }])).sort((a, b) => a.lv - b.lv);
   const by = (list, id) => list.find(x => x.id === id) || null;
+  // Signature dishes (v214): cooking the same dish DISH_STARS times earns its stars, each worth STAR_PER more strength. s.fish.mast = { dish: times }.
+  const DISH_STARS = [10, 50, 200], STAR_PER = 0.05, SOUP_ROOMS = 5, SOUP_MAX = 20;
   // ---------- Weather and time of day at the pools (v209, John, 1 Jan 2027: "rain, fog and night change what bites, and some
   // fish only show up in certain conditions") ----------
   // Worked out from the clock, the same for every player, nothing saved. Each pool has its own weather, a new roll every
@@ -2399,7 +2417,7 @@
   const fishOpen = s => !!(s && s.hero) && (heroLv(s) >= FISH_HLV || !!(s.fish && +s.fish.at > 0));
   function fishOf(s) {
     const f = s.fish = s.fish && typeof s.fish === 'object' && !Array.isArray(s.fish) ? s.fish : {}, ob = k => { if (!f[k] || typeof f[k] !== 'object' || Array.isArray(f[k])) f[k] = {}; };
-    ob('poles'); ob('own'); ob('gear'); ob('lures'); ob('log'); ob('fil'); ob('pan'); if (!Array.isArray(f.bag)) f.bag = [];
+    ob('poles'); ob('own'); ob('gear'); ob('lures'); ob('log'); ob('fil'); ob('pan'); ob('ing'); ob('mast'); ob('soup'); if (!Array.isArray(f.bag)) f.bag = [];
     if (!f.poles.willow) f.poles.willow = []; if (!by(FISH_POLES, f.pole) || !f.poles[f.pole]) f.pole = 'willow';
     if (!by(FISH_LURES, f.lure)) f.lure = 'bread'; if (!by(FISH_POOLS, f.pool)) f.pool = 'cis';
     f.x = +f.x > 0 ? +f.x : 0; f.sc = +f.sc > 0 ? +f.sc : 0; f.pr = Math.max(0, f.pr | 0); f.box = Math.max(0, Math.min(FISH_BOXES.length - 1, f.box | 0));
@@ -2486,13 +2504,15 @@
     { n: 'The Ropewalk Twins', c: 6, h: 0.65, l: 0.05, z: 0 }, { n: 'Little Pim', c: 3, h: 0.6, l: 0, z: 0 },
   ];
   // The contest running at `now`, or else the next one. m is its id (year and month).
-  function cupAt(now) {
-    const d = new Date(now || Date.now()), of = (y, mo) => { const a = Date.UTC(y, mo, CUP_FROM); return { m: new Date(a).toISOString().slice(0, 7), start: a, end: a + CUP_DAYS * 864e5 }; };
+  const cupAt = now => contestAt(CUP_FROM, now);
+  // Any monthly contest that starts on day `from` and runs CUP_DAYS (the Cup, and the cook-off).
+  function contestAt(from, now) {
+    const d = new Date(now || Date.now()), of = (y, mo) => { const a = Date.UTC(y, mo, from); return { m: new Date(a).toISOString().slice(0, 7), start: a, end: a + CUP_DAYS * 864e5 }; };
     let c = of(d.getUTCFullYear(), d.getUTCMonth()); if (+d >= c.end) c = of(d.getUTCFullYear(), d.getUTCMonth() + 1);
     c.live = +d >= c.start && +d < c.end; return c;
   }
   // A contest by its month id.
-  function cupOf(m) { const a = Date.parse(m + '-' + CUP_FROM + 'T00:00:00Z'); return { m, start: a, end: a + CUP_DAYS * 864e5 }; }
+  function cupOf(m, from) { const a = Date.parse(m + '-' + String(from || CUP_FROM).padStart(2, '0') + 'T00:00:00Z'); return { m, start: a, end: a + CUP_DAYS * 864e5 }; }
   const cupFinal = (m, now) => (now || Date.now()) >= cupOf(m).end + CUP_GRACE;
   function cupPts(e) { const sp = e && FISH_BY[e[0]]; if (!sp) return 0; return Math.round(CUP_BASE[sp.r] * (0.5 + 0.5 * Math.max(0, Math.min(1, (e[1] - sp.a) / (sp.b - sp.a))))); }
   const cupSum = l => l.reduce((a, e) => a + cupPts(e), 0);
@@ -2523,13 +2543,15 @@
   }
   // The table. srv: the server's { n, top: [{ name, cls, v, e }], v: [every score] } for this month, or null. Your own row
   // always comes from your save. Returns { rows: best first, me: your place or 0, n: anglers in all }.
-  function cupTable(s, m, srv, now) {
-    const my = cupScore(s, m), name = s.hero && s.hero.name, top = (srv && srv.top) || [], mine = top.find(p => p.name === name) || (my && top.find(p => p.v === my && JSON.stringify(p.e) === JSON.stringify(cupRow(s, m).e))) || null, vs = ((srv && srv.v) || top.map(p => p.v)).slice();
+  const cupTable = (s, m, srv, now) => contestTable(s, cupRow(s, m), cupScore(s, m), cupFolk(m, now), srv);
+  // row: your entry ({ e }) and my its score, people: the townsfolk, strongest first.
+  function contestTable(s, row, my, people, srv) {
+    const name = s.hero && s.hero.name, top = (srv && srv.top) || [], mine = top.find(p => p.name === name) || (my && top.find(p => p.v === my && JSON.stringify(p.e) === JSON.stringify(row.e))) || null, vs = ((srv && srv.v) || top.map(p => p.v)).slice();
     if (mine) { const i = vs.indexOf(mine.v); if (i >= 0) vs.splice(i, 1); }
     // Your score can be on the server without a row in its top ten (you came 11th or lower).
     else if (my && srv && srv.v && srv.v.length > top.length) { const i = vs.lastIndexOf(my); if (i >= top.length) vs.splice(i, 1); }
-    const folk = cupFolk(m, now).slice(CUP_FOLK.length - Math.max(0, CUP_FIELD - vs.length - (my ? 1 : 0))).filter(p => p.v > 0);
-    const rows = top.filter(p => p !== mine).concat(folk, my ? [{ name, cls: s.hero.cls, v: my, e: cupRow(s, m).e, me: 1 }] : []).sort((a, b) => b.v - a.v || (b.me | 0) - (a.me | 0) || (a.npc | 0) - (b.npc | 0));
+    const folk = people.slice(people.length - Math.max(0, CUP_FIELD - vs.length - (my ? 1 : 0))).filter(p => p.v > 0);
+    const rows = top.filter(p => p !== mine).concat(folk, my ? [{ name, cls: s.hero.cls, v: my, e: row.e, me: 1 }] : []).sort((a, b) => b.v - a.v || (b.me | 0) - (a.me | 0) || (a.npc | 0) - (b.npc | 0));
     return { rows, me: my ? 1 + vs.filter(v => v > my).length + folk.filter(p => p.v > my).length : 0, n: vs.length + folk.length + (my ? 1 : 0) };
   }
   const cupPrize = (s, place, full) => { const p = place >= 1 && place <= 3 ? CUP_PRIZE[place - 1] : full ? CUP_PRIZE[3] : null; return p ? { pr: p.pr, sc: p.sc * fishLv(s) } : null; };
@@ -2674,20 +2696,31 @@
   const cookNeed = lv => Math.round(3.3 * lv * lv + 8);
   function cookLevel(s) { let x = (s.fish && +s.fish.cx) || 0, lv = 1; while (lv < COOK_MAX && x >= cookNeed(lv)) { x -= cookNeed(lv); lv++; } return { lv, into: lv >= COOK_MAX ? 0 : x, need: lv >= COOK_MAX ? 0 : cookNeed(lv) }; }
   const cookLv = s => cookLevel(s).lv, servings = s => { const p = fishOf(s).pan; return DISHES.reduce((a, r) => a + Math.max(0, p[r.id] | 0), 0); };
-  function cookWhy(s, id) {
+  // What a recipe needs is either a fillet or a dungeon ingredient.
+  const ingOf = (s, k) => Math.max(0, Math.min(FISH_FIL_MAX, fishOf(s).ing[k] | 0)), foodOf = (s, k) => INGR[k] ? ingOf(s, k) : filletsOf(s, k), foodName = k => INGR[k] ? INGR[k].n : FISH_FIL[k].n + ' fillets';
+  function foodUse(s, k, n) { const f = fishOf(s); if (INGR[k]) f.ing[k] = Math.max(0, ingOf(s, k) - n); else f.fil[k] = Math.max(0, filletsOf(s, k) - n); }
+  const dishTimes = (s, id) => Math.max(0, (s.fish && s.fish.mast && s.fish.mast[id]) | 0), starsAt = n => DISH_STARS.filter(x => n >= x).length, dishStars = (s, id) => starsAt(dishTimes(s, id));
+  const signatures = s => DISHES.filter(r => dishStars(s, r.id) >= DISH_STARS.length).length;
+  function cookWhy(s, id, plate) {
     const r = by(DISHES, id); if (!r) return 'No such recipe'; if (cookLv(s) < r.lv) return 'Needs cooking level ' + r.lv;
-    for (const m in r.need) if (filletsOf(s, m) < r.need[m]) return 'Not enough ' + FISH_FIL[m].n + ' fillets';
-    return servings(s) >= pantry(s).hold ? 'Your pantry is full' : '';
+    for (const m in r.need) if (foodOf(s, m) < r.need[m]) return 'Not enough ' + foodName(m);
+    return !plate && servings(s) >= pantry(s).hold ? 'Your pantry is full' : '';
   }
-  function cookStart(s, id) {
-    const f = fishOf(s); if (f.stove) cookDone(s, 0); const why = cookWhy(s, id), r = by(DISHES, id); if (why) return { ok: false, why };
-    for (const m in r.need) f.fil[m] = filletsOf(s, m) - r.need[m]; f.stove = id; return { ok: true, r };
+  // plate: { sp: season it } cooks the dish for the judges of the cook-off: no servings, one of the day's plates.
+  function cookStart(s, id, plate, now) {
+    const f = fishOf(s); if (f.stove) cookDone(s, 0); const why = cookWhy(s, id, plate) || (plate ? plateWhy(s, id, plate.sp, now) : ''), r = by(DISHES, id); if (why) return { ok: false, why };
+    for (const m in r.need) foodUse(s, m, r.need[m]);
+    if (plate) { if (plate.sp) foodUse(s, 'p', 1); const d = fishDay(now); f.cook = { d, n: f.cook && f.cook.d === d ? f.cook.n + 1 : 1 }; }
+    f.plate = plate ? { m: offAt(now).m, sp: plate.sp ? 1 : 0 } : null; f.stove = id; return { ok: true, r };
   }
-  function cookDone(s, q) {
-    const f = fishOf(s), r = by(DISHES, f.stove), lv0 = cookLv(s); f.stove = null; if (!r) return null;
-    const n = q === 2 ? 3 : q === 0 ? 1 : 2; let xp = 0; for (const m in r.need) xp += r.need[m]; xp = Math.round(xp * (q === 2 ? 1.5 : q === 0 ? 0.5 : 1));
-    f.pan[r.id] = Math.max(0, f.pan[r.id] | 0) + n; f.cx += xp; s.stats.meals = (s.stats.meals || 0) + n;
-    return { r, n, xp, q, lv: cookLv(s) > lv0 ? cookLv(s) : 0 };
+  // acc: for a plate, how close to the middle of the gold it came off, 0 to 100.
+  function cookDone(s, q, acc) {
+    const f = fishOf(s), r = by(DISHES, f.stove), lv0 = cookLv(s), pl = f.plate; f.stove = null; f.plate = null; if (!r) return null;
+    const n = pl ? 0 : q === 2 ? 3 : q === 0 ? 1 : 2; let xp = 0; for (const m in r.need) xp += r.need[m]; xp = Math.round(xp * (q === 2 ? 1.5 : q === 0 ? 0.5 : 1));
+    const e = pl && [r.id, Math.max(0, Math.min(100, Math.round(+acc || 0))), pl.sp ? 1 : 0, dishStars(s, r.id)], add = pl ? offEnter(s, pl.m, e) : 0;
+    if (n) f.pan[r.id] = Math.max(0, f.pan[r.id] | 0) + n; f.cx += xp; s.stats.meals = (s.stats.meals || 0) + n;
+    const s0 = dishStars(s, r.id); f.mast[r.id] = Math.min(99999, dishTimes(s, r.id) + 1);
+    return { r, n, xp, q, lv: cookLv(s) > lv0 ? cookLv(s) : 0, star: dishStars(s, r.id) > s0 ? dishStars(s, r.id) : 0, plate: e, pts: e ? offPts(e) : 0, add };
   }
   const pantry = s => PANTRIES[Math.max(0, Math.min(PANTRIES.length - 1, (s.fish && s.fish.shelf) | 0))];
   function pantryUp(s) {
@@ -2698,20 +2731,109 @@
   // Eats a serving: one meal at a time, and another serving of the same one adds time.
   function eatMeal(s, id, now) {
     const f = fishOf(s), r = by(DISHES, id); now = now || Date.now(); if (!r || !(f.pan[id] > 0)) return { ok: false, why: 'None in the pantry' };
+    if (r.w) return soupEat(s, r);
     const m = f.meal, same = m && m.id === id && m.until > now;
     if (same && m.until - now + FISH_MEAL_MS > pantry(s).h * 3600e3 + 1000) return { ok: false, why: 'You are full. A meal can last ' + pantry(s).h + ' hours at most' };
     if (!--f.pan[id]) delete f.pan[id]; f.meal = { id, until: (same ? m.until : now) + FISH_MEAL_MS }; return { ok: true, r, v: mealV(s, r) };
   }
   // What each bonus of a recipe is worth: cooking level, then the Tidecaller set.
-  const mealV = (s, r) => r.v * (1 + COOK_PER * (cookLv(s) - 1)) * (fishSetN(s) >= 5 ? 1 + FISH_SET.five : 1);
-  const fishMeal = (s, now) => { const m = s.fish && s.fish.meal, r = m && by(DISHES, m.id); now = now || Date.now(); return r && m.until > now && m.until < now + pantry(s).h * 3600e3 + 6e4 ? { m: r, v: mealV(s, r), left: m.until - now } : null; };
+  const mealV = (s, r) => r.v * (1 + COOK_PER * (cookLv(s) - 1)) * (1 + STAR_PER * dishStars(s, r.id)) * (!r.w && fishSetN(s) >= 5 ? 1 + FISH_SET.five : 1);
+  // ---------- Soups against hazard rooms (v214) ----------
+  // A soup is not a meal: it sits beside one, does nothing for hunger, and counts rooms instead of minutes. s.fish.soup = { hazard: { id, n } }:
+  // the next n rooms of that kind are weaker for the whole party, borrowed heroes too. Nothing in Rising Water or the Siege.
+  function soupOf(s, k) { const x = s.fish && s.fish.soup && typeof s.fish.soup === 'object' ? s.fish.soup[k] : null, r = x && by(DISHES, x.id), n = x ? Math.min(SOUP_MAX, x.n | 0) : 0; return r && r.w === k && n > 0 ? { r, n, v: mealV(s, r) } : null; }
+  const soupOn = (s, k) => (safeOn(s) ? null : soupOf(s, k));
+  function soupEat(s, r) {
+    const f = fishOf(s), c = soupOf(s, r.w), same = c && c.r === r;
+    if (same && c.n + SOUP_ROOMS > SOUP_MAX) return { ok: false, why: 'That is enough soup for ' + c.n + ' rooms already' };
+    if (c && !same && c.v > mealV(s, r)) return { ok: false, why: 'A stronger soup is still working' };
+    if (!--f.pan[r.id]) delete f.pan[r.id]; f.soup[r.w] = { id: r.id, n: (same ? c.n : 0) + SOUP_ROOMS }; return { ok: true, r, v: mealV(s, r), soup: f.soup[r.w].n };
+  }
+  // Auto-eat also opens a soup on the way into the room it is made for, the plainest first.
+  function autoSoup(s, k, events) { if (!autoEats(s) || soupOf(s, k)) return; const f = fishOf(s), r = DISHES.filter(x => x.w === k && f.pan[x.id] > 0).sort((a, b) => a.r - b.r)[0]; if (r && soupEat(s, r).ok && events) events.push({ type: 'fishate', r, left: servings(s) }); }
+  function soupUse(s, k, events) { const c = soupOn(s, k); if (!c) return; s.fish.soup[k].n = c.n - 1; if (c.n === 1) { delete s.fish.soup[k]; events && events.push({ type: 'soupout', r: c.r }); } }
+  // A monster's share for the kitchen. Called for every kill outside the safe fights.
+  const herbAt = f => HAZARDS[Math.floor((Math.max(1, f) - 1) / 10) % HAZARDS.length].id;
+  function ingrFind(s, foe, f, now, r, events) {
+    if (!fishOpen(s) || foe.world || foe.chest || foe.goblin || foe.wounded) return;
+    const add = (k, cap) => { if (!evOk(s, cap, now)) return; evUse(s, cap, now); const g = fishOf(s).ing, first = !s.stats.ingr; g[k] = Math.min(FISH_FIL_MAX, ingOf(s, k) + 1); s.stats.ingr = (s.stats.ingr || 0) + 1; events && events.push({ type: 'ingr', k, first }); };
+    if ((foe.elite || foe.boss) && r() < PEPPER_CH) add('p', 'spice');
+    if (r() < INGR_CH) { const game = r() < (GAME_FAMS.includes(foe.sprite) ? 0.6 : 0.25); add(game ? 'g' : herbAt(f), game ? 'game' : 'herb'); }
+  }
+  // ---------- Town orders (v214): townsfolk ask for dishes, and spare servings can always be given away ----------
+  // Three a UTC day from the last TOWN_PICK recipes you learned: s.fish.town = { k: day, l: [{ id, n, h, sc, who }], g: servings given }.
+  // Pay is Scales for what went into the dish; all three add a Rift Pepper. Any serving can go to the town table, which pays for the
+  // first TOWN_GIVE a day and after that only makes room in the pantry.
+  const TOWN_WHO = ['The night watch', 'The schoolroom', 'The Guild Hall', 'The healers', 'The lamplighters', 'Pip’s wagon', 'The Archivist', 'The masons', 'The ferry crew', 'The new arrivals'], TOWN_PICK = 8, TOWN_PAY = 2, TOWN_GIVE = 6;
+  const servePay = (s, r) => { let n = 0; for (const k in r.need) n += r.need[k]; const best = FISH_POOLS.reduce((a, p) => poolWhy(s, p) ? a : Math.max(a, poolNo(p.id)), 0); return n / 2 * TOWN_PAY * (1 + 0.25 * best); };
+  const givePay = (s, r) => Math.max(1, Math.round(servePay(s, r) / 4));
+  function townOrders(s, now) {
+    const f = fishOf(s), d = fishDay(now), a = f.town, ok = a && typeof a === 'object' && a.k >= d && a.k <= fishDay((now || Date.now()) + 1728e5) && Array.isArray(a.l) && a.l.length === 3 && a.l.every(o => o && by(DISHES, o.id) && o.n > 0 && o.h >= 0 && o.sc >= 0 && TOWN_WHO.includes(o.who));
+    if (ok) return a;
+    let h = 2166136261; for (const c of 'town' + d) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    const r = n => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return Math.floor((h >>> 8) / 16777216 * n); }, lv = cookLv(s), list = DISHES.filter(x => x.lv <= lv).slice(-TOWN_PICK), who = TOWN_WHO.slice();
+    const l = [0, 1, 2].map(i => { const x = list.length > 1 ? list.splice(r(list.length), 1)[0] : list[0], n = 1 + r(x.r >= 3 ? 2 : 3); return { id: x.id, n, h: 0, sc: Math.round(servePay(s, x) * n), who: who.splice(r(who.length), 1)[0] }; });
+    return f.town = { k: d, l, g: 0 };
+  }
+  function townGive(s, i, now) {
+    const f = fishOf(s), a = townOrders(s, now), o = a.l[i], n = o ? Math.min(o.n - o.h, Math.max(0, f.pan[o.id] | 0)) : 0; if (!o || o.h >= o.n) return { ok: false, why: 'Nothing to hand over' }; if (!(n > 0)) return { ok: false, why: 'None in the pantry' };
+    f.pan[o.id] -= n; if (!f.pan[o.id]) delete f.pan[o.id]; o.h += n; const done = o.h >= o.n, all = done && a.l.every(x => x.h >= x.n);
+    if (done) { f.sc += o.sc; s.stats.townOrders = (s.stats.townOrders || 0) + 1; } if (all) f.ing.p = Math.min(FISH_FIL_MAX, ingOf(s, 'p') + 1); return { ok: true, n, done, all, sc: done ? o.sc : 0 };
+  }
+  const giveLeft = (s, now) => Math.max(0, TOWN_GIVE - Math.max(0, townOrders(s, now).g | 0));
+  function mealGive(s, id, now) {
+    const f = fishOf(s), r = by(DISHES, id); if (!r || !(f.pan[id] > 0)) return { ok: false, why: 'None in the pantry' };
+    const sc = giveLeft(s, now) > 0 ? givePay(s, r) : 0; f.town.g = (f.town.g | 0) + 1; if (!--f.pan[id]) delete f.pan[id]; f.sc += sc; s.stats.mealsGiven = (s.stats.mealsGiven || 0) + 1; return { ok: true, r, sc };
+  }
+  // ---------- Hesper's Cook-Off, the monthly cooking contest (v214; John, 1 Jan 2027: cooking gets the same as Marlow's Cup) ----------
+  // From the 5th to the 11th of every month, UTC. OFF_PLATES plates a day go to the judges, cooked by hand. A plate [dish, how close to
+  // the middle of the gold (0 to 100), seasoned, stars] scores offPts; a score is the best plates of OFF_BEST different dishes.
+  // s.fish.off = { '2027-03': { e: [plates], cl: place } }, s.fish.medal = [golds, silvers, bronzes]. Table, townsfolk and prizes work like the Cup's.
+  const OFF_FORM = 0.14, OFF_FROM = 5, OFF_PLATES = 2, OFF_BEST = 5, OFF_BASE = [100, 104, 108, 114, 120], OFF_SPICE = 0.05, OFF_STAR = 0.02;
+  const OFF_PRIZE = [{ p: 8, sc: 60 }, { p: 5, sc: 40 }, { p: 3, sc: 25 }, { p: 1, sc: 10 }];
+  // Strongest first. lv cooking level, c plates a day, h how steady their hand is on a good month (up to OFF_FORM less), sp how often they season, st stars. A new recipe in DISHES changes past results too.
+  const OFF_FOLK = [
+    { n: 'Madam Orlaith', lv: 30, c: 2, h: 1, sp: 1, st: 3 }, { n: 'Baker Tolliver', lv: 30, c: 2, h: 1, sp: 0.9, st: 3 }, { n: 'Sister Wren', lv: 24, c: 2, h: 0.95, sp: 0.5, st: 1 }, { n: 'Dunstan the Cooper', lv: 16, c: 2, h: 0.88, sp: 0.2, st: 0 },
+    { n: 'Old Peg Marrow', lv: 12, c: 2, h: 0.85, sp: 0.1, st: 0 }, { n: 'The Brindle Boys', lv: 8, c: 2, h: 0.75, sp: 0, st: 0 }, { n: 'Cadet Finch', lv: 5, c: 1, h: 0.6, sp: 0, st: 0 }, { n: 'Little Pim', lv: 3, c: 1, h: 0.45, sp: 0, st: 0 },
+  ];
+  const offAt = now => contestAt(OFF_FROM, now), offFinal = (m, now) => (now || Date.now()) >= cupOf(m, OFF_FROM).end + CUP_GRACE;
+  const offPts = e => { const r = e && by(DISHES, e[0]); return r ? Math.round(OFF_BASE[r.r] * (0.5 + 0.5 * Math.max(0, Math.min(100, +e[1] || 0)) / 100) * (1 + (e[2] ? OFF_SPICE : 0) + OFF_STAR * Math.max(0, Math.min(DISH_STARS.length, e[3] | 0)))) : 0; };
+  const offSum = l => l.reduce((a, e) => a + offPts(e), 0), offRow = (s, m) => { const c = s.fish && s.fish.off, r = c && typeof c === 'object' && c[m]; return r && Array.isArray(r.e) ? r : null; }, offScore = (s, m) => { const r = offRow(s, m); return r ? offSum(r.e) : 0; };
+  // The best plate of each dish, best first.
+  const offBest = l => l.slice().sort((a, b) => offPts(b) - offPts(a)).filter((e, i, q) => offPts(e) && q.findIndex(x => x[0] === e[0]) === i).slice(0, OFF_BEST);
+  const platesLeft = (s, now) => { const c = fishOf(s).cook; return offAt(now).live ? Math.max(0, OFF_PLATES - (c && c.d === fishDay(now) ? Math.max(0, c.n | 0) : 0)) : 0; };
+  function plateWhy(s, id, sp, now) { if (!offAt(now).live) return 'The cook-off is not on'; if (platesLeft(s, now) <= 0) return 'No plates left today'; const r = by(DISHES, id); return sp && ingOf(s, 'p') < 1 + (r.need.p || 0) ? 'Not enough Rift Pepper to season it' : ''; }
+  function offEnter(s, m, e) {
+    const f = s.fish, all = f.off = f.off && typeof f.off === 'object' && !Array.isArray(f.off) ? f.off : {}, r = offRow(s, m) || (all[m] = { e: [] }), a = offSum(r.e); if (r.cl) return 0;
+    r.e = offBest(r.e.concat([e])); for (const k of Object.keys(all).sort().slice(0, -CUP_KEEP)) delete all[k]; return offSum(r.e) - a;
+  }
+  function offFolk(m, now) {
+    const c = cupOf(m, OFF_FROM), t = Math.min(c.end, now || Date.now());
+    return OFF_FOLK.map(q => {
+      let h = 2166136261; for (const ch of 'off' + m + q.n) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+      const r = () => { h = (h + 0x6D2B79F5) >>> 0; let x = Math.imul(h ^ h >>> 15, 1 | h); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+      const know = DISHES.filter(x => x.lv <= q.lv).slice(-9), e = [], hand = q.h - OFF_FORM * r();
+      for (let i = 0; i < q.c * CUP_DAYS; i++) { const at = c.start + (i + r()) / (q.c * CUP_DAYS) * (c.end - c.start), x = know[Math.floor(r() * know.length)], acc = Math.round(100 * (1 - (1 - hand) * (r() + r()))), sp = r() < q.sp ? 1 : 0; if (at <= t) e.push([x.id, Math.max(0, acc), sp, q.st]); }
+      const b = offBest(e); return { name: q.n, npc: 1, v: offSum(b), e: b };
+    });
+  }
+  const offTable = (s, m, srv, now) => contestTable(s, offRow(s, m), offScore(s, m), offFolk(m, now), srv);
+  const offPrize = (s, place, full) => { const p = place >= 1 && place <= 3 ? OFF_PRIZE[place - 1] : full ? OFF_PRIZE[3] : null; return p ? { p: p.p, sc: p.sc * cookLv(s) } : null; };
+  const offOwed = (s, now) => Object.keys((s.fish && s.fish.off) || {}).sort().filter(m => { const r = offRow(s, m); return r && r.e.length && !r.cl && offFinal(m, now); });
+  function offClaim(s, m, srv, now) {
+    const r = offRow(s, m); if (!r || !r.e.length || r.cl) return { ok: false, why: 'Nothing to collect' }; if (!offFinal(m, now)) return { ok: false, why: 'The judges are still tasting' };
+    const t = offTable(s, m, srv, now), p = offPrize(s, t.me, r.e.length >= OFF_BEST), f = fishOf(s); r.cl = t.me; if (!t.me) return { ok: false, why: 'Nothing to collect' };
+    if (t.me <= 3) { f.medal = Array.isArray(f.medal) ? f.medal : [0, 0, 0]; f.medal[t.me - 1] = (f.medal[t.me - 1] | 0) + 1; }
+    if (p) { f.ing.p = Math.min(FISH_FIL_MAX, ingOf(s, 'p') + p.p); f.sc += p.sc; } return { ok: true, place: t.me, n: t.n, prize: p };
+  }
+  const fishMeal = (s, now) => { const m = s.fish && s.fish.meal, r = m && by(DISHES, m.id); now = now || Date.now(); return r && !r.w && m.until > now && m.until < now + pantry(s).h * 3600e3 + 6e4 ? { m: r, v: mealV(s, r), left: m.until - now } : null; };
   // v196 (John, 29 Dec 2026: every new mechanic makes a later New Playthrough harder, this one "at NP+4"): from NP+4 the
   // Deep is cold, and a party with no meal has less damage and health, more with every tier. Any meal keeps it away.
   const HUNGER_NP = 4, HUNGER = 0.1, HUNGER_UP = 0.02, hungerAt = t => t >= HUNGER_NP ? HUNGER + HUNGER_UP * (t - HUNGER_NP) : 0;
   const hunger = s => { const c = hungerAt(npFoeTier(s, s && s.floor)); return c && fishOpen(s) && !fishMeal(s) ? c : 0; };
   // Auto-eat takes the dish you last ate, then the plainest one left, so the best dishes wait for you to pick them.
   const autoEats = s => !!(s && s.autoeat && s.fish && !s.fish.noauto);
-  const nextDish = s => { const f = fishOf(s), l = DISHES.filter(r => f.pan[r.id] > 0), m = f.meal && l.find(r => r.id === f.meal.id); return m || l.sort((a, b) => a.r - b.r || a.lv - b.lv)[0] || null; };
+  const nextDish = s => { const f = fishOf(s), l = DISHES.filter(r => !r.w && f.pan[r.id] > 0), m = f.meal && l.find(r => r.id === f.meal.id); return m || l.sort((a, b) => a.r - b.r || a.lv - b.lv)[0] || null; };
   function autoEat(s, now, events) {
     if (!autoEats(s) || s.awayQ > 0 || fishMeal(s, now)) return null; // time away is settled first (awayMeals)
     const r = nextDish(s); if (!r) return null; eatMeal(s, r.id, now); if (events) events.push({ type: 'fishate', r, left: servings(s) }); return r;
@@ -2722,7 +2844,7 @@
     const out = []; if (!s.fish || !(sec > 0)) return [[null, Math.max(0, sec || 0)]];
     const f = fishOf(s), t0 = now - away * 1000, end = t0 + sec * 1000; let t = t0;
     const eat = (id, to) => { const n = (Math.min(end, to) - t) / 1000; if (n > 0) { out.push([id, n]); t += n * 1000; } };
-    if (f.meal && by(DISHES, f.meal.id) && f.meal.until > t0 && f.meal.until < t0 + pantry(s).h * 3600e3 + 6e4) eat(f.meal.id, f.meal.until);
+    if (f.meal && (by(DISHES, f.meal.id) || { w: 1 }).w == null && f.meal.until > t0 && f.meal.until < t0 + pantry(s).h * 3600e3 + 6e4) eat(f.meal.id, f.meal.until);
     if (autoEats(s)) for (let r; end - t > 1 && (r = nextDish(s));) { if (!--f.pan[r.id]) delete f.pan[r.id]; f.meal = { id: r.id, until: t + FISH_MEAL_MS }; eat(r.id, f.meal.until); }
     if (end - t > 1) out.push([null, (end - t) / 1000]); return out;
   }
@@ -6386,6 +6508,7 @@
     dropGear(s, foe, rng, events);
     if (!foe.world && pathVal(s, 'rolls')) dropGear(s, foe, rng, events); // the Hunt: a second roll
     dropSigils(s, foe, rng, events);
+    ingrFind(s, foe, f, now || Date.now(), rng || Math.random, events);
     if (foe.boss && !foe.world && forgeFirst(s, foe, f)) forgeOf(s).g = f;
     forgeFind(s, foe, rng, events, now || Date.now());
     if ((foe.boss && !foe.world) || foe.chest) eggFind(s, foe.chest ? 'chest' : 'boss', f, rng, events, now);
@@ -7331,6 +7454,7 @@
   };
   const TITLE_TIER = ['Bronze', 'Silver', 'Gold', 'Lantern'];
   const TITLE_CATS = [['deep', 'The descent'], ['fight', 'Fighting'], ['guard', 'Guardians and elites'], ['beast', 'Creatures'], ['crew', 'Companions'], ['hero', 'Your hero'], ['craft', 'Crafting'], ['purse', 'Gold and treasure'], ['ember', 'Embers and new starts'], ['tale', 'Story, home and events']];
+  const offWins = (s, k) => ((s.fish && Array.isArray(s.fish.medal) && s.fish.medal) || []).slice(0, k).reduce((a, n) => a + (n | 0), 0);
   const cupWins = (s, k) => ((s.fish && Array.isArray(s.fish.won) && s.fish.won) || []).slice(0, k).reduce((a, n) => a + (n | 0), 0);
   const TITLES = (() => {
     const st = k => s => (s.stats && s.stats[k]) || 0, len = o => Object.keys(o || {}).length, floor = s => s.maxFloorEver || 1, seen = id => s => (s.story && s.story.seen && s.story.seen[id] ? 1 : 0);
@@ -7410,6 +7534,8 @@
         ['wk', 'the Steadfast', 2, 'away', 'Finish all three weekly goals 4 times', st('weeks'), 4], ['bo', 'Bounty Hunter', 2, 'gold', 'Finish 50 bounties', st('bounties'), 50],
         ['wa', 'Worldbreaker', 3, 'boss', 'Fight 25 world boss assaults', st('wbAssaults'), 25], ['ht', 'Nestkeeper', 1, 'loot', 'Hatch 5 eggs', st('hatched'), 5],
         ['fc1', 'Cup Angler', 1, 'loot', 'Finish in the top three of Marlow\u2019s Cup', s => cupWins(s, 3), 1], ['fc2', 'Champion Angler', 3, 'loot', 'Win Marlow\u2019s Cup', s => cupWins(s, 1), 1],
+        ['co1', 'Cook-Off Finalist', 1, 'loot', 'Finish in the top three of Hesper\u2019s Cook-Off', s => offWins(s, 3), 1], ['co2', 'Champion Cook', 3, 'loot', 'Win Hesper\u2019s Cook-Off', s => offWins(s, 1), 1],
+        ['sig1', 'Signature Chef', 2, 'loot', 'Earn all three stars on a dish', signatures, 1], ['town1', 'Friend of the Table', 1, 'loot', 'Fill 50 town orders', st('townOrders'), 50],
         ['gk', 'Gatekeeper', 3, 'look', 'Defend in all six waves of one Siege of the Hold', s => (s.siege && s.siege.gk ? 1 : 0), 1],
         ['dv1', 'the Borrowed Blade', 1, 'xp', 'Finish 7 Daily Delves', st('delves'), 7], ['dv2', 'Eight Rooms Deep', 2, 'lamp', 'Clear all eight rooms of a Daily Delve 10 times', st('delveClears'), 10],
         ['dv3', 'Best of the Day', 3, 'crit', 'Finish a Daily Delve first on the board', s => (delveOf(s).won || [0])[0], 1],
@@ -8695,7 +8821,7 @@
       if (cc) rows.push(st('pdps', PET_COLL * cc, 'Pet Log', cc + ' of ' + PET_KINDS.length * PET_RAR.length + ' grown'));
       add('pets', 'Hatchery pets', 'egg', rows); }
     { const m = fishMeal(s, now), n = fishKinds(s);
-      add('fish', 'Fishing', 'fish', (m ? m.m.k : []).map(k => st(FISH_FIL[k].k, m.v, m.m.n, 'Meal, ends in ' + Math.ceil(m.left / 60000) + ' min')).concat(n ? st('xp', FISH_COLL * n, 'Fish Log', n + ' of ' + FISH.length + ' kinds caught') : []).filter(Boolean)); }
+      add('fish', 'Fishing', 'fish', (m ? m.m.k : []).map(k => st(FISH_FIL[k].k, m.v, m.m.n, 'Meal, ends in ' + Math.ceil(m.left / 60000) + ' min')).concat(HAZARDS.map(h => soupOf(s, h.id)).filter(Boolean).map(b => ({ n: b.r.n, t: 'Blocks ' + (Math.round(b.v * 1000) / 10) + '% of the ' + HAZ_BY[b.r.w].name + ' for everyone, ' + b.n + (b.n === 1 ? ' room' : ' rooms') + ' left' })), n ? st('xp', FISH_COLL * n, 'Fish Log', n + ' of ' + FISH.length + ' kinds caught') : []).filter(Boolean)); }
     add('traits', 'Companion traits', 'users', keys.map(k => st(k, traitVal(s, k))));
     const en = s.gear && s.bag ? enchTotals(s) : {};
     add('ench', 'Enchants on worn gear', 'dust', Object.keys(en).filter(k => PERK_KEY[k]).map(k => st(k, en[k])));
@@ -8722,6 +8848,8 @@
     FISH_SHORE, FISH_SKY, NIGHT_S, SKY_MS, SKY_DAY, SKY_NIGHT, fishSky, skyHas, fishStatsAt, ROUGH_NP, ROUGH, ROUGH_UP, roughWater, FISH_BOATS, ORDER_WEEK, ORDER_PEARLS, fishStamps, boatOf, weekEnd, fishOrders, orderFits, orderHave, orderWants, orderGive, poolNo,
     FISH, FISH_BY, FISH_POOLS, FISH_POLES, FISH_BOXES, FISH_GEAR, FISH_SLOTS, FISH_LURES, FISH_ENCH, FISH_STATS, FISH_TIERS, FISH_FIL, FISH_GOLD_DAY, FISH_WISH, DISHES, COOK_MAX, COOK_PER, PANTRIES, AUTOEAT_ITEM, AUTOEAT_COST, FISH_MEAL_MS, FISH_GRADE, FISH_HLV, FISH_MAX, FISH_EVERY, FISH_AWAY, FISH_CASTS, FISH_COLL, FISH_FIND, FISH_LOOT, FISH_SET, PEARL_COST, PEARL_LV, PEARL_POOL, fishSetN,
     FISH_SHAPE, CUP_FROM, CUP_DAYS, CUP_BEST, CUP_FIELD, CUP_GRACE, CUP_BASE, CUP_PRIZE, CUP_FOLK, cupAt, cupOf, cupFinal, cupPts, cupRow, cupScore, cupFolk, cupTable, cupPrize, cupOwed, cupClaim,
+    INGR, INGR_CH, GAME_FAMS, PEPPER_CH, DISH_STARS, STAR_PER, SOUP_ROOMS, SOUP_MAX, HAZ_SEEP_NP, HAZ_SEEP, HAZ_SEEP_UP, seepAt, hazSeep, ingOf, foodOf, foodName, ingrFind, herbAt, dishTimes, dishStars, signatures, soupOf, soupOn, soupUse, TOWN_WHO, TOWN_GIVE, servePay, givePay, giveLeft, townOrders, townGive, mealGive,
+    OFF_FROM, OFF_PLATES, OFF_BEST, OFF_BASE, OFF_SPICE, OFF_STAR, OFF_PRIZE, OFF_FOLK, offAt, offFinal, offPts, offRow, offScore, offFolk, offTable, offPrize, offOwed, offClaim, platesLeft, plateWhy,
     fishOpen, fishOf, fishNeed, fishLevel, fishLv, poolWhy, fishBox, fishSlots, fishLure, fishStats, fishChance, fishEvery, fishOdds, fishGrade, fishPay, fishTick, castsLeft, fishCast, fishReel, setPool, setLure, fishBuy, luresHeld, fishWear, poleEnchDust, enchPole, sellFish, cleanFish, fishFillets, filletsOf, fishWish, fishGold, fishGoldLeft, fishRate, cookLevel, cookLv, cookNeed, cookWhy, cookStart, cookDone, eatMeal, HUNGER_NP, HUNGER, HUNGER_UP, hungerAt, hunger, pantry, pantryUp, autoEats, autoEat, nextDish, awayMeals, awayGold, mealV, servings, fishMeal, fishKinds, fishVal,
     PET_LV_GROWN, PET_LV_MAX, PET_LV_ATK, PET_LV_BONUS, PET_LV_S, petLv, petLvNext, petBonusK, PG_SLOTS, PG_RAR, PG_CH, PG_MAX, PG_FORGE, PG_PARTS, PG_FDUST, PG_SET, pgSet, pgSetName, pgSetText, PG_MYTHIC_FLOOR, pgRar, petGearOf, pgById, pgName, pgVal, pgText, pgFits, pgWearer, pgWorn, wearPetGear, pgBest, wearPetBest, takePetGear, pgDust, scrapPetGear, pgSpare, scrapPetSpare, pgUpDust, pgUpParts, upPetGear, pgForgeWhy, forgePetGear, addPetGear, petGearFind, petGearBoss, pgOdds, pgBossOdds,
     PET_CD, PET_ATK, petAtkNum, petAtkText, petFx, petTwist, petBase, petCdLeft, petAtkWhy, petAttack, petWants, GB_NP, GB_WARN, GB_BITE, beastLoss,

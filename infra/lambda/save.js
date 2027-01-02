@@ -30,7 +30,7 @@ const zlib = require('zlib'), crypto = require('crypto');
 const SC = require('./savecheck');
 const HC = require('./hccheck');
 const RH = require('./rhythm');
-const FC = require('./fishcup');
+const FC = require('./fishcup'), CO = require('./cookoff');
 const SE = require('./seasons');
 const db = new D.DynamoDBClient({});
 const { TABLE, TRADE, HEROES, WALLETS } = process.env, MODE = process.env.SAVECHECK || 'log';
@@ -90,7 +90,7 @@ function hof(s) {
     // Season boards (seasons.js): deepest floor of this Riftfall, and the Riftfall.
     f: Math.floor(n(s.maxFloorEver)), np: Math.floor(n(s.np)),
     // v209 fishing boards: fishing XP, kinds caught, heaviest fish (fishcup.js).
-    ...FC.records(s) };
+    ...FC.records(s), ...CO.records(s) };
 }
 async function putHof(sub, s) {
   // Only a named, unbanned hero row gets records (a player with no public hero fails the condition, which is fine).
@@ -110,9 +110,10 @@ async function putHof(sub, s) {
   await up('SET ftc=:f, fas=:a', 'attribute_exists(#n) AND attribute_not_exists(ftc)', { ':f': f, ':a': { N: String(Math.min(Date.now(), h.fa || Date.now())) } });
   await up('SET ftc=:f, fas=:t', 'attribute_exists(#n) AND ftc < :f', { ':f': f, ':t': { N: String(Date.now()) } });
   // v209 Marlow's Cup: this hero's entry while the contest runs. It only ever goes up, so t is when the score was reached.
-  const c = FC.entry(s, Date.now());
+  // v214 Hesper's Cook-Off works the same way (cookoff.js). The two never run on the same day.
+  const fc = FC.entry(s, Date.now()), oc = fc ? null : CO.entry(s, Date.now()), c = fc || oc, pre = fc ? 'f' : 'o';
   if (c) await db.send(new D.UpdateItemCommand({ TableName: HEROES, Key: { pid: { S: pidOf(sub) } }, UpdateExpression: 'SET #s=:s, #e=:e',
-    ConditionExpression: 'attribute_exists(#n) AND attribute_not_exists(ban) AND (attribute_not_exists(#s) OR #s < :s)', ExpressionAttributeNames: { '#n': 'name', '#s': 'fs' + c.m, '#e': 'fe' + c.m },
+    ConditionExpression: 'attribute_exists(#n) AND attribute_not_exists(ban) AND (attribute_not_exists(#s) OR #s < :s)', ExpressionAttributeNames: { '#n': 'name', '#s': pre + 's' + c.m, '#e': pre + 'e' + c.m },
     ExpressionAttributeValues: { ':s': { N: String(c.v) }, ':e': { S: JSON.stringify({ v: c.v, e: c.e, t: Date.now() }) } } })).catch(e => { if (e.name !== 'ConditionalCheckFailedException') throw e; });
 }
 async function logSave(sub, now, sv, b, flags, rf) {

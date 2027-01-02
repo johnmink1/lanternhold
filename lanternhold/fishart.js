@@ -106,6 +106,27 @@
     return svg(64, 64, d + steam);
   }
   const fillet = c => svg(64, 64, P('M6 38 C14 18 38 12 58 22 C54 40 34 52 14 48 C10 47 6 44 6 38Z', c) + P('M6 38 C14 18 38 12 58 22 C40 20 20 28 12 44 C8 43 6 41 6 38Z', sh(c, 0.45), ' stroke-width="1.4"') + L('M22 41 q8 -4 8 -14 M32 41 q9 -5 9 -16 M42 36 q7 -5 8 -12', sh(c, 0.5), 2));
+  // Dungeon ingredients (v214): g game, p Rift Pepper, and a herb for each hazard.
+  const leaf = (x, y, a, c, k) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ') scale(' + (k || 1) + ')">' + P('M0 0 C-11 -8 -9 -22 0 -30 C9 -22 11 -8 0 0Z', c) + L('M0 -3 V-22', sh(c, -0.35), 1.8) + '</g>';
+  const ING = {
+    g: () => P('M14 42 C4 26 18 10 34 14 C50 16 54 34 42 42 C34 50 22 52 14 42Z', '#b8604a') + P('M20 38 C14 28 22 20 32 21 C42 22 44 32 37 36 C31 42 25 43 20 38Z', '#e0a088', ' stroke-width="1.4"') + L('M42 42 L52 52', INK, 9) + L('M42 42 L52 52', '#f2ede2', 5) + C(55, 50, 4, '#f2ede2', ' stroke="' + INK + '" stroke-width="1.6"') + C(50, 56, 4, '#f2ede2', ' stroke="' + INK + '" stroke-width="1.6"'),
+    p: () => L('M32 16 C32 8 38 6 42 7', INK, 6) + L('M32 16 C32 8 38 6 42 7', '#5a8a3a', 3.4) + P('M22 20 C26 12 40 12 43 20 C47 36 36 52 18 58 C24 46 18 34 22 20Z', '#e0463a') + L('M28 22 C26 32 29 40 26 47', '#ff9a80', 3),
+    burn: () => leaf(32, 56, 0, '#8fd8d0', 1.3) + leaf(32, 54, -48, '#7fd0c8') + leaf(32, 54, 48, '#7fd0c8') + C(22, 22, 2, '#f4ffff') + C(43, 20, 2, '#f4ffff'),
+    wither: () => L('M32 26 V12 M32 18 l-9 -8 M32 18 l9 -8', '#6a9a48', 4) + P('M22 28 C28 22 38 22 43 28 C48 38 40 46 36 60 C32 52 30 52 26 58 C26 46 16 40 22 28Z', '#c0a050') + L('M25 34 h10 M30 42 h9', '#7a6020', 2),
+    drain: () => L('M32 58 C32 44 30 36 32 22', '#4a8a30', 4) + C(20, 30, 9, '#6ab84a', ' stroke="' + INK + '" stroke-width="2"') + C(44, 28, 9, '#6ab84a', ' stroke="' + INK + '" stroke-width="2"') + C(32, 16, 10, '#84d060', ' stroke="' + INK + '" stroke-width="2"') + C(21, 45, 7, '#6ab84a', ' stroke="' + INK + '" stroke-width="2"') + C(43, 44, 7, '#6ab84a', ' stroke="' + INK + '" stroke-width="2"'),
+    gloom: () => L('M32 60 V34', '#5a8a3a', 4) + leaf(32, 56, 58, '#5a8a3a', 0.6) + C(32, 24, 20, '#ffe080', ' opacity=".35"') + P('M18 16 C22 20 26 14 32 8 C38 14 42 20 46 16 C50 32 42 38 32 38 C22 38 14 32 18 16Z', '#f0c040') + C(32, 27, 4, '#fff6c0'),
+    crush: () => P('M16 12 L44 8 L50 50 L22 57Z', '#8a7a6a') + P('M44 8 L52 14 L56 48 L50 50Z', '#5a4c40') + L('M22 18 L27 50 M31 15 L33 32 M36 30 L42 48 M40 14 L41 24', '#5a4c40', 2.4),
+  };
+  const ing = k => svg(64, 64, (ING[k] || ING.g)());
+  // Hesper, who runs the Hold's kitchen: headscarf, gray curls, ladle.
+  function hesper() {
+    return svg(96, 96, '<circle cx="48" cy="48" r="46" fill="#3f2a22"/><circle cx="48" cy="42" r="34" fill="#ffb050" opacity=".18"/>' +
+      P('M12 94 C12 72 26 64 48 64 C70 64 84 72 84 94Z', '#8a4a3a') + P('M33 67 L30 94 H66 L63 67 C54 73 42 73 33 67Z', '#f2ead8') + L('M33 82 h30', '#c8a860', 2.4) +
+      P('M30 36 C28 56 36 66 48 66 C60 66 68 56 66 36Z', '#a86e4c') + C(29, 44, 5.5, '#c8c4c0', ' stroke="' + INK + '" stroke-width="2"') + C(67, 44, 5.5, '#c8c4c0', ' stroke="' + INK + '" stroke-width="2"') + C(30, 53, 4.5, '#c8c4c0', ' stroke="' + INK + '" stroke-width="2"') + C(66, 53, 4.5, '#c8c4c0', ' stroke="' + INK + '" stroke-width="2"') +
+      P('M27 40 C24 14 38 8 48 8 C58 8 72 14 69 40 C60 30 36 30 27 40Z', '#4f8a78') + C(40, 17, 2.2, '#f0e0a0') + C(52, 15, 2.2, '#f0e0a0') + C(60, 24, 2.2, '#f0e0a0') + C(34, 27, 2.2, '#f0e0a0') + C(47, 25, 2.2, '#f0e0a0') +
+      L('M37 44 q4 -4 8 0 M52 44 q4 -4 8 0', INK, 2.6) + L('M41 54 q7 7 15 0', '#6a2e22', 2.8) + P('M46 46 q3 -2 5 0 q1 5 -2.500 5 q-3.500 0 -2.500 -5Z', '#94593a', ' stroke-width="1.4"') + C(37, 51, 3, '#d8765a', ' opacity=".5"') + C(60, 51, 3, '#d8765a', ' opacity=".5"') +
+      L('M78 92 L72 62', INK, 7) + L('M78 92 L72 62', '#c8a060', 3.6) + P('M62 52 C62 64 80 66 81 54Z', '#b8c0c8'));
+  }
   // The kitchen fire, for a dish cooked by hand. 640 x 260.
   function hearth(c) {
     let d = '<defs><radialGradient id="hl"><stop offset="0" stop-color="#ffb347" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a20" stop-opacity="0"/></radialGradient></defs><rect width="640" height="260" fill="#1c120d"/>';
@@ -172,5 +193,5 @@
     if (n === 1) d += P('M36 44 h10 v8 h-10Z', '#c8a878', ' stroke-width="1.4"') + L('M14 30 L46 56', INK, 4.5) + L('M14 30 L46 56', '#d0a870', 2.2);
     return svg(64, 64, d + w);
   }
-  root.LHFish = Object.freeze({ sky, wx, boat, fish, pole, lure, gear, box, pond, pearl, dish, fillet, hearth, monger, cup });
+  root.LHFish = Object.freeze({ sky, wx, boat, fish, pole, lure, gear, box, pond, pearl, dish, fillet, hearth, monger, cup, ing, hesper });
 })(typeof window !== 'undefined' ? window : globalThis);

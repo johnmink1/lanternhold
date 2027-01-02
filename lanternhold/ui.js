@@ -1765,6 +1765,10 @@
         toast('egg', e.egg.src === 'first' ? 'The Hatchery is open!' : e.egg.src === 'gift' ? 'Festival gift: ' + kd.egg : 'Egg found: ' + petRarN(e.egg.r) + ' ' + kd.egg, e.egg.src === 'first' ? 'A warm Ember egg waits for you in the Hold. Open Town and tap Hatchery to warm it in a nest.' : 'It hatches into a ' + kd.pet + '. Warm it in a nest at the Hatchery in the Hold.', 'feat');
       } else if (e.type === 'raid' || e.type === 'mended') {
         raidToast(e);
+      } else if (e.type === 'soupout') {
+        flog('loot', '<b>' + esc(e.r.n) + '</b> has worn off');
+      } else if (e.type === 'ingr') {
+        flog('loot', 'For the kitchen: <b>' + L.INGR[e.k].n + '</b>'); if (e.first) toast('fish', 'Something for the kitchen', L.INGR[e.k].n + '. Monsters drop ingredients now. Cook them in Town, at the Kitchen.', 'feat');
       } else if (isFishEv(e)) {
         fishEvents([e], false);
       } else if (e.type === 'eggfull') {
@@ -2170,7 +2174,7 @@
       ['dust', 'Dust', fmt(S.dust || 0), 'Enchanting (gear and fishing poles), forging, raising relics, Hatchery treats, some hires sign on for Dust.', 'Scrapping gear, Expeditions, bounties.'],
       ['dust', 'Rift-glass', fmt(S.rglass || 0), 'Raising a tier IX enchant to tier X at the Enchanter (' + L.RIFT_COST + ' each, plus ' + L.RIFT_DUST + ' Dust). Resets with a Riftfall.', 'Some guardians past floor ' + L.RIFT_FROM + ', and Hard or tougher expeditions once you have been that deep.'],
       ['hammer', 'Forge parts', fmt(L.forgeOf(S).p) + ' / ' + fmt(L.satchelById(L.forgeOf(S).on).cap), 'Forging gear with powers at the Armorer, and upgrading it. Your satchel sets how many you can carry.', 'Breaking down Common to Epic gear.'],
-      ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes and fishing gear.', 'Cleaning fish and filling Marlow’s orders (Town, Fishmonger).'],
+      ['fish', 'Scales', fmt(L.fishOf(S).sc), 'Poles, lures, tackle boxes, fishing gear and the pantry.', 'Cleaning fish, Marlow’s orders and town orders (Town, Fishmonger and Kitchen).'],
       ['fish', 'Deep Pearls', fmt(L.fishOf(S).pr), 'The Mythic Tidecaller fishing set (' + L.PEARL_COST + ' a piece).', 'Legendary fish, Epic trophies, finished pools, Marlow’s weekly orders and Marlow’s Cup.'],
       ['flame', 'Embers (bonus)', fmt(S.embers), '+4% damage and gold each, for good. Resets with a Riftfall.', 'Rekindling from floor ' + L.REKINDLE_FLOOR + ' or deeper.'],
       ['flame', 'Embers to spend', fmt(L.emberLeft(S)), 'Hold works and Pip’s Gilded Casket. Spending never lowers the bonus.', 'Every Ember a Rekindle pays, plus ' + L.QUEST_EMBERS + ' for finishing all three daily quests.'],
@@ -4659,16 +4663,17 @@
   }
   $('coldchip').addEventListener('click', e => {
     e.stopPropagation(); const h = L.hunger(S); if (!h) return; const n = L.servings(S);
-    modal('<div class="center"><h2>Your party is hungry</h2><p>From Riftfall ' + L.HUNGER_NP + ' the Deep is cold. Without a meal your party has <b>' + pct0(h) + ' less damage and health</b>.</p><p class="note">Any meal keeps the cold away while it lasts. ' + (n ? 'You have ' + n + (n === 1 ? ' serving' : ' servings') + ' in the pantry.' : 'Catch fish, clean them, and cook a dish.') + '</p></div><div class="row" style="justify-content:center"><button class="btn" id="cd-k">Open the kitchen</button><button class="btn ghost" id="cd-x">Close</button></div>', md => { md.querySelector('#cd-x').onclick = closeModal; md.querySelector('#cd-k').onclick = () => openFishing('cook'); });
+    modal('<div class="center"><h2>Your party is hungry</h2><p>From Riftfall ' + L.HUNGER_NP + ' the Deep is cold. Without a meal your party has <b>' + pct0(h) + ' less damage and health</b>.</p><p class="note">Any meal keeps the cold away while it lasts (a soup is not enough). ' + (n ? 'You have ' + n + (n === 1 ? ' serving' : ' servings') + ' in the pantry.' : 'Catch fish, clean them, and cook a dish.') + '</p></div><div class="row" style="justify-content:center"><button class="btn" id="cd-k">Open the kitchen</button><button class="btn ghost" id="cd-x">Close</button></div>', md => { md.querySelector('#cd-x').onclick = closeModal; md.querySelector('#cd-k').onclick = () => openFishing('cook'); });
   });
   function openRoom() {
     const h = L.hazardOn(S); if (!h) return;
-    const p = v => Math.round(v * 100) + '%', full = L.hazFull(S, h), au = L.hazAura(S);
+    const p = v => Math.round(v * 100) + '%', full = L.hazFull(S, h), au = L.hazAura(S), sb = L.soupOn(S, h.id), soups = L.DISHES.filter(r => r.w === h.id), has = S.fish && soups.filter(r => (L.fishOf(S).pan[r.id] | 0) > 0).pop(), soupFor = (has || soups[0]).n;
     const rows = S.party.filter(Boolean).map(id => { const m = L.memberById(id); return '<div class="rmrow"><span>' + esc(m.name) + '</span><small>' + L.CLASSES[m.cls].name + '</small><b>' + p(L.hazProt(S, id, h.id)) + ' protected</b></div>'; }).join('');
     modal('<div class="center"><h2 class="hch" style="--ic:' + h.color + '">' + icon(h.icon) + h.name + '</h2><p>' + h.say(full) + '. It lasts until this floor is cleared.</p><p class="good">+' + p(L.HAZ_PAY) + ' gold and hero XP in here, and a chance at ' + h.ward + ' gear.</p></div>' +
       '<div class="rmrows">' + rows + '</div>' +
-      '<p class="note small">' + h.ward + ' rings and armor protect whoever wears them. ' + (au ? 'Your Paladin’s aura blocks ' + p(au) + ' for the whole party. ' : 'A Paladin’s aura blocks ' + p(L.HAZ_AURA) + ' for the whole party. ') + (L.petAura(S) ? esc(L.petWalker(S).name) + '’s aura blocks ' + (Math.round(L.petAura(S) * 1000) / 10) + '%. ' : 'Epic and Legendary pets have a small aura too. ') + 'At most ' + p(L.HAZ_CAP) + ' in all.</p>' +
-      '<div class="row" style="justify-content:center"><button class="btn" id="rm-x">Got it</button></div>', md => { md.querySelector('#rm-x').onclick = closeModal; });
+      '<p class="note small">' + h.ward + ' rings and armor protect whoever wears them. ' + (au ? 'Your Paladin’s aura blocks ' + p(au) + ' for the whole party. ' : 'A Paladin’s aura blocks ' + p(L.HAZ_AURA) + ' for the whole party. ') + (L.petAura(S) ? esc(L.petWalker(S).name) + '’s aura blocks ' + (Math.round(L.petAura(S) * 1000) / 10) + '%. ' : 'Epic and Legendary pets have a small aura too. ') + 'At most ' + p(L.HAZ_CAP) + ' in all.' + (L.hazSeep(S, h.id) ? ' <b class="bad">This deep the hazard seeps through: ' + p(L.hazSeep(S, h.id)) + ' less protection until you eat ' + esc(soupFor) + '.</b>' : '') + '</p>' +
+      (sb ? '<p class="note small good">' + esc(sb.r.n) + ' blocks ' + fPct(sb.v) + ' for everyone, ' + sb.n + (sb.n === 1 ? ' room' : ' rooms') + ' left.</p>' : '') + (sb || !L.fishOpen(S) || L.safeOn(S) ? '' : '<div class="row" style="justify-content:center"><button class="btn ghost" id="rm-soup">' + (has ? 'Eat ' + esc(has.n) : 'Cook ' + esc(soupFor)) + '</button></div>') +
+      '<div class="row" style="justify-content:center"><button class="btn" id="rm-x">Got it</button></div>', md => { md.querySelector('#rm-x').onclick = closeModal; const q = md.querySelector('#rm-soup'); if (q) q.onclick = () => { if (!has) { openFishing('cook'); return; } const r = L.eatMeal(S, has.id, Date.now()); if (r.ok) { sfx.buy(); save(); openRoom(); } else toast('fish', has.n, r.why + '.'); }; });
   }
   $('roomchip').addEventListener('click', e => { e.stopPropagation(); openRoom(); });
   function wardBlock(it) {
@@ -6025,7 +6030,7 @@
   function awayRelease(c) { if (!c.hold) return; c.hold = false; events.push(...c.ev.splice(0)); }
   const awayEv = e => e.type === 'raid' || e.type === 'mended' || isFishEv(e);
   // Most useful first: things that run out or are broken, then rewards, then ways to get stronger.
-  const AWAY_ORDER = ['siege', 'season', 'water', 'goblin', 'raid', 'exp', 'cupwon', 'eggs', 'quests', 'delve', 'stats', 'gear', 'held', 'kindling', 'forge', 'boss', 'forder', 'fish', 'mail', 'fest', 'cup', 'xmas'];
+  const AWAY_ORDER = ['siege', 'season', 'water', 'goblin', 'raid', 'exp', 'cupwon', 'offwon', 'eggs', 'quests', 'delve', 'stats', 'gear', 'held', 'kindling', 'forge', 'boss', 'forder', 'torder', 'fish', 'mail', 'fest', 'cup', 'off', 'xmas'];
   function awayRows() {
     let all = []; try { all = todoRows(true); } catch (e) {}
     const at = x => AWAY_ORDER.indexOf(x.k), rows = all.filter(x => at(x) >= 0 && !x.m && (x.n || x.k === 'gear' || (x.k === 'siege' && sgState().live && !sgState().fresh && !sg.none))).sort((a, b) => at(a) - at(b));
@@ -8222,11 +8227,11 @@
     await cupLoad(true); if (CN.err) throw 0; if (lbView !== 'fish') return;
     const j = CN.j.fish, me = S.hero && S.hero.name, hc = HCS ? '<b class="hcred">Hardcore heroes only.</b> ' : ''; if (!j) { box.innerHTML = '<p class="note">The fishing boards open soon.</p>'; return; }
     const list = (l, f) => l.length ? '<ol class="lboard">' + l.map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.name === me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + whoLink(p.name, p.cls, HCS) + '</b> ' + (L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="lbf">' + f(p) + '</span></li>').join('') + '</ol>' : '<p class="note">Nobody yet.</p>';
-    const past = pastCups(Date.now()).filter(c => c.rows.length);
+    const past = pastCups(Date.now()).filter(c => c.rows.length), offs = pastOffs(Date.now()).filter(c => c.rows.length);
     box.innerHTML = '<p class="note">' + hc + 'Updates every few minutes.</p>' +
       '<details class="fold" open><summary>Fishing level</summary>' + list(j.lv || [], p => '<b>Fishing level ' + p.v + '</b>') + '</details>' +
       '<details class="fold"><summary>Heaviest fish</summary>' + list(j.big || [], p => '<b>' + fWt(p.v) + '</b><small>' + esc((L.FISH_BY[p.e[0]] || {}).n || '') + ', ' + fLen(p.e[1]) + '</small>') + '</details>' +
-      '<details class="fold"><summary>Marlow’s Cup winners</summary>' + (past.length ? past.map(c => '<div class="ltitle">' + cupName(c.m) + '</div>' + cupRows({ rows: c.rows, me: 0 }, 3)).join('') : '<p class="note">The first winners will be named here when the Cup ends.</p>') + '</details>';
+      '<details class="fold"><summary>Marlow’s Cup winners</summary>' + (past.length ? past.map(c => '<div class="ltitle">' + cupName(c.m) + '</div>' + cupRows({ rows: c.rows, me: 0 }, 3)).join('') : '<p class="note">The first winners will be named here when the Cup ends.</p>') + '</details>' + (CN.j.cook ? '<details class="fold"><summary>Cooking level</summary>' + list(CN.j.cook.lv || [], p => '<b>Cooking level ' + p.v + '</b>') + '</details><details class="fold"><summary>Cook-Off winners</summary>' + (offs.length ? offs.map(c => '<div class="ltitle">' + cupName(c.m) + '</div>' + cupRows({ rows: c.rows, me: 0 }, 3, offPic)).join('') : '<p class="note">The first winners will be named here when the Cook-Off ends.</p>') + '</details>' : '');
   }
   // v131 Hall of Fame (John, 26 Nov 2026): records across the Reach from GET /hof (infra/lambda/hof.js). Hidden feats
   // never count, and nothing here says who was first to NP+1.
@@ -8243,6 +8248,8 @@
     ['fishlv', 'fish', 'Master anglers', 'Highest fishing level', v => 'Fishing level ' + v],
     ['fishbig', 'fish', 'Heaviest fish', 'The heaviest fish landed', v => fWt(v)],
     ['fishcup', 'crown', 'Cup champions', 'Most Marlow’s Cup wins, last 12 contests', v => v + (v === 1 ? ' win' : ' wins')],
+    ['cooklv', 'flame', 'Master cooks', 'Highest cooking level', v => 'Cooking level ' + v],
+    ['cookoff', 'crown', 'Cook-Off champions', 'Most Cook-Off wins, last 12 contests', v => v + (v === 1 ? ' win' : ' wins')],
   ];
   function hofDur(ms) {
     const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
@@ -8257,8 +8264,9 @@
       const r = await fetch(CL.api.replace(/\/$/, '') + '/hof'); if (!r.ok) throw r.status;
       const j0 = await r.json(), j = HCS ? j0.hc || {} : j0, me = S.hero && S.hero.name, medal = ['top1', 'top2', 'top3'];
       if (j.fish) { CN.j = j; CN.at = Date.now(); CN.err = 0; j.fishlv = (j.fish.lv || []).slice(0, 3); j.fishbig = (j.fish.big || []).slice(0, 3);
-        const w = {}; for (const c of pastCups(Date.now())) { const p = c.rows[0]; if (p && !p.npc) (w[p.name] = w[p.name] || { name: p.name, cls: p.cls, v: 0 }).v++; } j.fishcup = Object.values(w).sort((a, b) => b.v - a.v).slice(0, 3); }
-      const recs = HOF.filter(x => j.fish || x[0].slice(0, 4) !== 'fish');
+        const w = {}; for (const c of pastCups(Date.now())) { const p = c.rows[0]; if (p && !p.npc) (w[p.name] = w[p.name] || { name: p.name, cls: p.cls, v: 0 }).v++; } j.fishcup = Object.values(w).sort((a, b) => b.v - a.v).slice(0, 3);
+        if (j.cook) { const k = {}; for (const c of pastOffs(Date.now())) { const p = c.rows[0]; if (p && !p.npc) (k[p.name] = k[p.name] || { name: p.name, cls: p.cls, v: 0 }).v++; } j.cooklv = (j.cook.lv || []).slice(0, 3); j.cookoff = Object.values(k).sort((a, b) => b.v - a.v).slice(0, 3); } }
+      const recs = HOF.filter(x => (j.fish || x[0].slice(0, 4) !== 'fish') && (j.cook || x[0].slice(0, 4) !== 'cook'));
       // v131: compact. Each record is one line showing its leader; tap to open the top 3 (John: "collapse things").
       const who = p => '<b>' + whoLink(p.name, p.cls, HCS) + '</b>' + (L.CLASSES[p.cls] ? ' ' + classTag(p.cls) : '');
       const line = (ic, name, lead, val, body, mine) => '<details class="hofd' + (mine ? ' me' : '') + '"><summary>' + icon(ic) + '<span class="hofn">' + name + '</span><span class="hofl1">' + lead + '</span><span class="hofv">' + val + '</span></summary>' + body + '</details>';
@@ -9458,7 +9466,10 @@
   const fStatText = o => Object.keys(o).map(k => '+' + fPct(o[k]) + ' ' + L.FISH_STATS[k]).join(', ');
   const roman = n => ['', 'I', 'II', 'III', 'IV', 'V'][n] || '', isFishEv = e => e.type.slice(0, 4) === 'fish';
   const FX = { v: 'water', msg: '', cast: null, last: null, t: 0, raf: 0, wait: 0, sell: 0, sp: null, open: {}, stove: null, dish: null };
-  const dishPic = r => fImg('dish', { c: r.k.length > 2 ? '#f0a040' : L.FISH_FIL[r.k[0]].c, r: r.r }), fUp = d => d.k.map(m => L.FISH_FIL[m].what).join(d.k.length > 2 ? ', ' : ' and ');
+  const dishCol = r => r.w ? L.INGR[r.w].c : r.k.length > 2 ? '#f0a040' : L.FISH_FIL[r.k[0]].c, dishPic = r => fImg('dish', { c: dishCol(r), r: r.r === 1 ? 0 : r.r }), fUp = d => d.k.map(m => L.FISH_FIL[m].what).join(d.k.length > 2 ? ', ' : ' and ');
+  const foodPic = k => L.INGR[k] ? fImg('ing', k) : fImg('fillet', L.FISH_FIL[k].c);
+  const dishDoes = (r, v) => r.w ? 'Blocks ' + fPct(v) + ' of ' + L.HAZ_BY[r.w].what + ' in the next ' + L.SOUP_ROOMS + ' ' + L.HAZ_BY[r.w].name + 's' : '+' + fPct(v) + ' ' + fUp(r);
+  const starText = id => { const n = L.dishTimes(S, id), k = L.dishStars(S, id), m = L.DISH_STARS; return n ? '<small class="fstars" title="Each star makes the dish ' + Math.round(L.STAR_PER * 100) + '% stronger"><span aria-label="' + k + ' of ' + m.length + ' stars">' + '★'.repeat(k) + '<i>' + '★'.repeat(m.length - k) + '</i></span> ' + (k < m.length ? fmt(n) + ' of ' + m[k] + ' cooked' : 'Signature dish') + '</small>' : ''; };
   const fishFull = () => { try { return !!S.fish && L.fishOpen(S) && L.fishOf(S).bag.length >= L.fishBox(S).fish; } catch (e) { return false; } };
   const fMoney = () => '<span class="fmoney"><b>' + fmt(L.fishOf(S).sc) + '</b> Scales</span><span class="fmoney pearl"><img src="' + fImg('pearl', 0) + '" alt=""><b>' + fmt(L.fishOf(S).pr) + '</b> Deep Pearls</span>';
   function fishHead() {
@@ -9535,21 +9546,62 @@
       (rows || '<p class="note">Nothing in the basket yet.</p>') +
       '<p class="note small">Scales buy tackle and fillets are for cooking. His gold follows your own income and stops at ' + L.FISH_GOLD_DAY / 60 + ' minutes’ worth a day.</p>';
   }
+  const foodNeed = r => Object.keys(r.need).map(x => { const have = L.foodOf(S, x); return '<span class="' + (have >= r.need[x] ? '' : 'short') + '"><img src="' + foodPic(x) + '" alt="">' + Math.min(have, r.need[x]) + '/' + r.need[x] + ' ' + (L.INGR[x] || L.FISH_FIL[x]).n + '</span>'; }).join('');
+  // The Cook page has three parts (v214): the kitchen, the town's orders and the monthly cook-off.
+  const townReady = () => L.townOrders(S).l.filter(o => o.h < o.n && L.fishOf(S).pan[o.id] > 0).length;
+  function kitchenSeg() {
+    const o = townReady(), c = L.offAt(Date.now()).live || L.offOwed(S).length;
+    return '<div class="subseg fkseg">' + [['', 'Kitchen', 0], ['town', 'Town orders', o], ['off', 'Cook-Off', c ? (L.offOwed(S).length ? '!' : 'On') : 0]].map(([k, n, b]) => '<button data-fk="' + k + '" class="' + ((FX.k || '') === k ? 'on' : '') + '">' + n + (b ? ' <em>' + b + '</em>' : '') + '</button>').join('') + '</div>';
+  }
+  function townHtml() {
+    const f = L.fishOf(S), now = Date.now(), a = L.townOrders(S, now), done = a.l.filter(o => o.h >= o.n).length, day = (Math.floor(now / 864e5) + 1) * 864e5, left = L.giveLeft(S, now), pan = L.DISHES.filter(r => f.pan[r.id] > 0);
+    return fishMsg() + '<div class="fmong"><img src="' + fImg('hesper', 0) + '" alt=""><div><b>Hesper, the cook</b><small>“The whole Hold eats at my table. Cook what they ask for, and bring me anything you can’t finish.”</small></div></div>' +
+      '<h3 class="sub">Today’s orders <small>' + done + ' of 3 · new in ' + skyIn(day - now) + '</small></h3>' + a.l.map((o, i) => { const r = L.DISHES.find(x => x.id === o.id), have = Math.min(o.n - o.h, f.pan[o.id] || 0), ok = o.h >= o.n;
+        return '<div class="frow ford r-' + FRAR[r.r] + (ok ? ' done' : '') + '"><img src="' + dishPic(r) + '" alt=""><div class="finfo"><b>' + o.n + ' × ' + esc(r.n) + '</b><small>' + esc(o.who) + (o.h && !ok ? ' · ' + o.h + ' handed in' : '') + ' · ' + fmt(o.sc) + ' Scales</small></div><div class="fact">' + (ok ? '<span class="good">Filled</span>' : '<button class="btn small" data-ftown="' + i + '"' + (have ? '' : ' disabled') + '>' + (have ? 'Hand over ' + have : 'None in pantry') + '</button>') + '</div></div>'; }).join('') +
+      '<p class="note small">Fill all three for a Rift Pepper.</p>' +
+      '<h3 class="sub">Spare servings <small>' + (left ? left + ' more paid today' : 'paid again tomorrow') + '</small></h3>' + (pan.map(r => '<div class="frow r-' + FRAR[r.r] + '"><img src="' + dishPic(r) + '" alt=""><div class="finfo"><b>' + esc(r.n) + ' × ' + f.pan[r.id] + '</b></div><div class="fact"><button class="btn small ghost" data-fgive="' + r.id + '">Give one' + (left ? ' · ' + fmt(L.givePay(S, r)) + ' Scales' : '') + '</button></div></div>').join('') || '<p class="note">Your pantry is empty.</p>') +
+      '<p class="note small">Pantry full? Give servings to the town table and keep cooking. The first ' + L.TOWN_GIVE + ' a day are paid.</p>';
+  }
+  // ---------- Hesper's Cook-Off (v214): the cooking version of Marlow's Cup, on the same table ----------
+  const offSrv = m => (CN.j && CN.j.cook && CN.j.cook.offs && CN.j.cook.offs[m]) || null, offPay = p => p ? '+' + p.p + ' Rift Pepper and ' + fmt(p.sc) + ' Scales' : '';
+  const offPic = e => { const r = L.DISHES.find(x => x.id === e[0]); return r ? '<img src="' + dishPic(r) + '" alt="' + esc(r.n) + '" title="' + esc(r.n) + ', ' + e[1] + '% perfect">' : ''; };
+  const pastOffs = now => [...new Set(Object.keys((CN.j && CN.j.cook && CN.j.cook.offs) || {}).concat(Object.keys(L.fishOf(S).off || {})))].filter(m => L.offFinal(m, now)).sort().reverse().map(m => Object.assign({ m }, L.offTable(S, m, offSrv(m), now)));
+  function offHtml() {
+    const now = Date.now(), c = L.offAt(now), owed = L.offOwed(S, now), r = L.offRow(S, c.m), t = L.offTable(S, c.m, offSrv(c.m), now), med = L.fishOf(S).medal || [0, 0, 0], prev = CN.j && !CN.err && !owed.length ? pastOffs(now)[0] : null, left = L.platesLeft(S, now), sp = FX.pep ? 1 : 0;
+    const known = L.DISHES.filter(d => d.lv <= L.cookLv(S)).sort((a, b) => b.r - a.r || a.lv - b.lv);
+    return fishMsg() + owed.map(m => '<div class="cupwon"><img src="' + fImg('cup', 0) + '" alt=""><div><b>' + cupName(m) + ' is over</b><small>' + (CN.err || !CN.j ? 'The judges need the online server. ' + (CN.err ? 'It did not answer. Try again in a minute.' : 'One moment...') : 'You scored ' + fmt(L.offScore(S, m)) + '. Collect to see your place.') + '</small></div><button class="btn small" data-foff="' + m + '"' + (CN.err || !CN.j ? ' disabled' : '') + '>Collect</button></div>').join('') +
+      '<div class="cuphead' + (c.live ? ' live' : '') + '"><img src="' + fImg('hesper', 0) + '" alt=""><div><b>Hesper’s Cook-Off, ' + cupName(c.m) + '</b><small>' + (c.live ? 'On now. Ends in ' + cupLeft(c.end - now) + '.' : 'Starts in ' + cupLeft(c.start - now) + '.') + ' ' + cupDates(c) + ', your time.</small></div></div>' +
+      '<p class="note">Cook <b>' + L.OFF_PLATES + ' plates a day</b> for the judges. Your score is your best plates of <b>' + L.OFF_BEST + ' different dishes</b>. Timing counts most; grander dishes, stars and Rift Pepper add a little.</p>' +
+      (c.live ? '<h3 class="sub">Your best ' + L.OFF_BEST + ' <small>' + fmt(L.offScore(S, c.m)) + ' points' + (t.me ? ', ' + placeOf(t.me) + ' of ' + t.n : '') + '</small></h3><div class="cupmine">' + Array.from({ length: L.OFF_BEST }, (_, i) => { const e = r && r.e[i], d = e && L.DISHES.find(x => x.id === e[0]); return d ? '<span class="r-' + FRAR[d.r] + '">' + offPic(e) + '<b>' + L.offPts(e) + '</b><small>' + esc(d.n) + '</small></span>' : '<span class="none"><small>Empty</small></span>'; }).join('') + '</div>' +
+        '<h3 class="sub">Cook for the judges <small>' + (left ? left + (left === 1 ? ' plate' : ' plates') + ' left today' : 'no plates left today') + '</small></h3>' +
+        (left ? '<label class="fauto"><input type="checkbox" data-fpep' + (sp ? ' checked' : '') + '> Season with a Rift Pepper: +' + Math.round(L.OFF_SPICE * 100) + '% points (you have ' + L.ingOf(S, 'p') + ')</label>' +
+          known.map(d => { const no = L.cookWhy(S, d.id, true) || L.plateWhy(S, d.id, sp, now); return '<div class="frow r-' + FRAR[d.r] + '"><img src="' + dishPic(d) + '" alt=""><div class="finfo"><b>' + esc(d.n) + '</b>' + starText(d.id) + '<small class="fneed">' + foodNeed(d) + '</small></div><div class="fact"><button class="btn small" data-fplate="' + d.id + '"' + (no ? ' disabled' : '') + '>Cook it</button></div></div>'; }).join('') : '') +
+        '<h3 class="sub">Standings</h3>' + (t.rows.length ? cupRows(t, 8, offPic) : '<p class="note">Nobody has served a plate yet.</p>') + (CN.err ? '<p class="note small">Other players could not load right now.</p>' : '') : '') +
+      '<h3 class="sub">Prizes</h3><ul class="cupprize">' + [1, 2, 3, 4].map(i => '<li>' + (i < 4 ? '<img src="' + fImg('cup', i - 1) + '" alt="">' : '<i></i>') + '<b>' + (i < 4 ? placeOf(i) : 'Everyone with ' + L.OFF_BEST + ' dishes') + '</b><span>' + offPay(L.offPrize(S, i, true)) + '</span></li>').join('') + '</ul>' +
+      (med.some(Boolean) ? '<p class="note">Your medals: ' + med.map((n, i) => n ? n + ' ' + ['gold', 'silver', 'bronze'][i] : '').filter(Boolean).join(', ') + '.</p>' : '') +
+      (prev && prev.rows.length ? '<h3 class="sub">' + cupName(prev.m) + ' winners</h3>' + cupRows({ rows: prev.rows, me: 0 }, 3, offPic) : '') +
+      '<p class="note small">The judges eat what you serve, so plates don’t fill your pantry. Townsfolk fill the table up to ' + L.CUP_FIELD + ' cooks and make room as real players enter.</p>';
+  }
   function fishKitchen() {
     const f = L.fishOf(S), m = L.fishMeal(S), lv = L.cookLevel(S), k = FX.stove, r0 = k && L.DISHES.find(r => r.id === k.id), n = L.servings(S), o = FX.dish;
-    const eff = r => '+' + fPct(L.mealV(S, r)) + ' ' + fUp(r);
-    if (k) return '<div class="fpond fhearth"><img class="fbg" src="' + fImg('hearth', r0.k.length > 2 ? '#f0a040' : L.FISH_FIL[r0.k[0]].c) + '" alt=""><div class="fplace"><b>' + esc(r0.n) + '</b></div><div class="freel"><i class="fz1" style="left:' + (k.z - 14) + '%;right:' + (86 - k.z) + '%"></i><i class="fz2" style="left:' + (k.z - 4.5) + '%;right:' + (95.5 - k.z) + '%"></i><i class="fmk" id="fmk"></i></div></div><p class="fstat">Take it off the fire in the gold.</p><div class="row fcastrow"><button class="btn" data-f="off">Take it off!</button></div>';
-    const need = r => Object.keys(r.need).map(x => { const have = L.filletsOf(S, x); return '<span class="' + (have >= r.need[x] ? '' : 'short') + '"><img src="' + fImg('fillet', L.FISH_FIL[x].c) + '" alt="">' + Math.min(have, r.need[x]) + '/' + r.need[x] + ' ' + L.FISH_FIL[x].n + '</span>'; }).join('');
+    const eff = r => dishDoes(r, L.mealV(S, r));
+    if (k) return '<div class="fpond fhearth"><img class="fbg" src="' + fImg('hearth', dishCol(r0)) + '" alt=""><div class="fplace"><b>' + esc(r0.n) + '</b></div><div class="freel"><i class="fz1" style="left:' + (k.z - 14) + '%;right:' + (86 - k.z) + '%"></i><i class="fz2" style="left:' + (k.z - 4.5) + '%;right:' + (95.5 - k.z) + '%"></i><i class="fmk" id="fmk"></i></div></div><p class="fstat">' + (k.plate ? 'For the judges: the closer to the middle of the gold, the better.' : 'Take it off the fire in the gold.') + '</p><div class="row fcastrow"><button class="btn" data-f="off">Take it off!</button></div>';
+    const at = kitchenSeg(); if (FX.k === 'town') return at + townHtml(); if (FX.k === 'off') return at + offHtml();
     const known = L.DISHES.filter(r => r.lv <= lv.lv).sort((a, b) => b.r - a.r || a.lv - b.lv), next = L.DISHES.filter(r => r.lv > lv.lv).slice(0, 3), ate = FX.msg && FX.ate, pan = L.DISHES.filter(r => f.pan[r.id] > 0 || r.id === ate);
     const pt = L.pantry(S), up = L.PANTRIES[L.PANTRIES.indexOf(pt) + 1];
     const shelf = up ? '<div class="frow r-' + FRAR[up.r] + '"><div class="finfo"><b>Upgrade: ' + esc(up.n) + '</b><small>Holds ' + up.hold + ' servings, and you can eat ' + up.h + ' hours ahead</small></div><div class="fact"><button class="btn small" data-f="shelf"' + (lv.lv >= up.lv && f.sc >= up.cost ? '' : ' disabled') + '>' + (lv.lv < up.lv ? 'Cooking level ' + up.lv : fmt(up.cost) + ' Scales') + '</button></div></div>' : '';
     const autoRow = S.autoeat ? '<label class="fauto"><input type="checkbox" data-fnoauto' + (f.noauto ? '' : ' checked') + '> Auto-eat: the same dish again, then your plainest</label>'
       : CL ? '<div class="frow"><div class="finfo"><b>Auto-eat</b><small>Eats the next serving when a meal runs out, even while you are away</small></div><div class="fact"><button class="btn small ghost" data-f="auto">' + sigil + ' ' + fmt(L.AUTOEAT_COST) + '</button></div></div>' : '';
-    return '<div class="fmeal">' + icon('flame') + '<div><b>' + (m ? esc(m.m.n) + ': ' + eff(m.m) : 'No meal right now') + '</b><small>' + (m ? '<span id="fmealt">' + fmtTime(m.left / 1000) + '</span> left' : L.hunger(S) ? 'Your party is hungry: ' + pct0(L.hunger(S)) + ' less damage and health until it eats.' : 'Clean fish into fillets, cook a dish, then eat it for a party bonus.') + '</small></div></div>' +
+    const soups = L.HAZARDS.map(h => L.soupOf(S, h.id)).filter(Boolean), herb = L.herbAt(S.floor);
+    const row = r => { const no = L.cookWhy(S, r.id) ? ' disabled' : ''; return '<div class="frow r-' + FRAR[r.r] + '"><img src="' + dishPic(r) + '" alt=""><div class="finfo"><b>' + esc(r.n) + '</b>' + starText(r.id) + '<small>' + eff(r) + '</small><small class="fneed">' + foodNeed(r) + '</small>' + (o && o.r.id === r.id ? '<small class="fdone"><span class="good">' + (o.q === 2 ? 'Perfect! ' : o.q === 0 ? 'A bit singed. ' : '') + 'Made ' + o.n + (o.n === 1 ? ' serving' : ' servings') + ' · ' + (f.pan[r.id] || 0) + ' in the pantry · +' + o.xp + ' cooking XP</span></small>' : '') + '</div><div class="fact"><button class="btn small" data-fcook="' + r.id + '"' + no + '>Cook</button><button class="btn small ghost" data-fquick="' + r.id + '"' + no + '>Quick cook</button></div></div>'; };
+    const group = (id, n, l, note) => { const all = L.DISHES.filter(r => !!r.w === (id === 'soup')).length, op = FX.open['k' + id] == null ? id === 'meal' : FX.open['k' + id]; return '<details class="fold" data-ffold="k' + id + '"' + (op ? ' open' : '') + '><summary>' + n + ' <small>' + l.length + ' of ' + all + '</small></summary>' + (note ? '<p class="note small">' + note + '</p>' : '') + (l.map(row).join('') || '<p class="note">None learned yet.</p>') + '</details>'; };
+    return at + '<div class="fmeal">' + icon('flame') + '<div><b>' + (m ? esc(m.m.n) + ': ' + eff(m.m) : 'No meal right now') + '</b><small>' + (m ? '<span id="fmealt">' + fmtTime(m.left / 1000) + '</span> left' : L.hunger(S) ? 'Your party is hungry: ' + pct0(L.hunger(S)) + ' less damage and health until it eats.' : 'Clean fish into fillets, cook a dish, then eat it for a party bonus.') + '</small></div></div>' +
       '<div class="flv fcook"><b>Cooking level ' + lv.lv + '</b><div class="qbar"><i style="width:' + (lv.need ? lv.into / lv.need * 100 : 100).toFixed(1) + '%"></i></div><small>' + (lv.need ? fmt(lv.into) + ' / ' + fmt(lv.need) + ' XP' : 'Top level') + ' · every level makes meals 1% stronger</small></div>' +
       '<div class="ffil">' + Object.keys(L.FISH_FIL).map(x => '<span><img src="' + fImg('fillet', L.FISH_FIL[x].c) + '" alt=""><b>' + L.filletsOf(S, x) + '</b><small>' + L.FISH_FIL[x].n + '</small></span>').join('') + '</div>' +
-      '<h3 class="sub">Pantry <small>' + n + ' / ' + pt.hold + ' servings</small></h3>' + (ate ? '' : fishMsg()) + autoRow + (pan.map(r => (f.pan[r.id] > 0 ? '<div class="frow r-' + FRAR[r.r] + '"><img src="' + dishPic(r) + '" alt=""><div class="finfo"><b>' + esc(r.n) + ' × ' + f.pan[r.id] + '</b><small>' + eff(r) + '</small></div><div class="fact"><button class="btn small" data-feat="' + r.id + '">Eat</button></div></div>' : '') + (r.id === ate ? fishMsg() : '')).join('') || '<p class="note">Empty. Cooked dishes wait here until you eat them.</p>') + shelf +
-      '<h3 class="sub">Recipes <small>' + known.length + ' of ' + L.DISHES.length + '</small></h3>' + known.map(r => { const no = L.cookWhy(S, r.id) ? ' disabled' : ''; return '<div class="frow r-' + FRAR[r.r] + '"><img src="' + dishPic(r) + '" alt=""><div class="finfo"><b>' + esc(r.n) + '</b><small>' + eff(r) + '</small><small class="fneed">' + need(r) + '</small>' + (o && o.r.id === r.id ? '<small class="fdone"><span class="good">' + (o.q === 2 ? 'Perfect! ' : o.q === 0 ? 'A bit singed. ' : '') + 'Made ' + o.n + (o.n === 1 ? ' serving' : ' servings') + ' · ' + (f.pan[r.id] || 0) + ' in the pantry · +' + o.xp + ' cooking XP</span></small>' : '') + '</div><div class="fact"><button class="btn small" data-fcook="' + r.id + '"' + no + '>Cook</button><button class="btn small ghost" data-fquick="' + r.id + '"' + no + '>Quick cook</button></div></div>'; }).join('') +
+      '<details class="fold" data-ffold="ingr"' + (FX.open.ingr ? ' open' : '') + '><summary>From the dungeon <small>' + L.INGR[herb].n + ' grows on your floor</small></summary><div class="ffil fing">' + Object.keys(L.INGR).map(x => '<span' + (x === herb ? ' class="on"' : '') + '><img src="' + foodPic(x) + '" alt=""><b>' + L.ingOf(S, x) + '</b><small>' + L.INGR[x].n + '</small></span>').join('') + '</div><p class="note small">Monsters drop game and the region’s own herb. Elites and guardians can drop Rift Pepper.</p></details>' +
+      (soups.length ? '<div class="fsoups">' + soups.map(b => '<span style="--rc:' + L.HAZ_BY[b.r.w].color + '">' + icon(L.HAZ_BY[b.r.w].icon) + '<span><b>' + esc(b.r.n) + '</b><small>' + b.n + ' ' + L.HAZ_BY[b.r.w].name + (b.n === 1 ? '' : 's') + ' left, ' + fPct(b.v) + ' blocked</small></span></span>').join('') + '</div>' : '') +
+      '<h3 class="sub">Pantry <small>' + n + ' / ' + pt.hold + ' servings</small></h3>' + (ate ? '' : fishMsg()) + autoRow + (pan.map(r => (f.pan[r.id] > 0 ? '<div class="frow r-' + FRAR[r.r] + '"><img src="' + dishPic(r) + '" alt=""><div class="finfo"><b>' + esc(r.n) + ' × ' + f.pan[r.id] + '</b><small>' + eff(r) + '</small></div><div class="fact"><button class="btn small" data-feat="' + r.id + '">Eat</button><button class="btn small ghost" data-fgive="' + r.id + '" title="Give one serving to the town table">Give</button></div></div>' : '') + (r.id === ate ? fishMsg() : '')).join('') || '<p class="note">Empty. Cooked dishes wait here until you eat them.</p>') + shelf +
+      '<h3 class="sub">Recipes</h3>' + group('meal', 'Meals', known.filter(r => !r.w)) + group('soup', 'Soups for hazard rooms', known.filter(r => r.w), 'Made from what monsters drop. A serving shields the whole party in the next ' + L.SOUP_ROOMS + ' rooms of its kind. It goes beside a meal and never replaces one.') +
       (next.length ? '<p class="note small">Next: ' + next.map(r => esc(r.n) + ' at cooking level ' + r.lv).join(', ') + '.</p>' : '') +
       '<p class="note small">Cook: take the dish off the fire in the gold for 3 servings, 2 in the green, 1 if it singes. Quick cook always makes 2. A serving lasts 30 minutes, one meal at a time; more of the same adds time, up to ' + pt.h + ' hours.</p>';
   }
@@ -9603,8 +9655,8 @@
   const cupDates = c => { const f = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); return f(c.start) + ' to ' + f(c.end); };
   const cupPay = p => p ? '+' + p.pr + ' Deep Pearls and ' + fmt(p.sc) + ' Scales' : '';
   const cupFish = e => { const sp = L.FISH_BY[e[0]]; return sp ? '<img src="' + fImg('fish', sp) + '" alt="' + esc(sp.n) + '" title="' + esc(sp.n) + ', ' + fLen(e[1]) + '">' : ''; };
-  function cupRows(t, k) {
-    return '<ol class="lboard cupboard">' + t.rows.slice(0, k).map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + (p.npc || p.me ? esc(p.name) : whoLink(p.name, p.cls, HCS)) + '</b> ' + (p.npc ? '<small>Townsfolk</small>' : p.me ? '<small>You</small>' : L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="cupf">' + (p.e || []).slice(0, 5).map(cupFish).join('') + '</span><span class="lbf"><b>' + fmt(p.v) + '</b></span></li>').join('') + '</ol>' +
+  function cupRows(t, k, pic) {
+    return '<ol class="lboard cupboard">' + t.rows.slice(0, k).map((p, i) => '<li class="' + (i < 3 ? 'top' + (i + 1) : '') + (p.me ? ' me' : '') + '"><span class="lbr">' + (i + 1) + '</span><span class="lbn"><b>' + (p.npc || p.me ? esc(p.name) : whoLink(p.name, p.cls, HCS)) + '</b> ' + (p.npc ? '<small>Townsfolk</small>' : p.me ? '<small>You</small>' : L.CLASSES[p.cls] ? classTag(p.cls) : '') + '</span><span class="cupf">' + (p.e || []).slice(0, 5).map(pic || cupFish).join('') + '</span><span class="lbf"><b>' + fmt(p.v) + '</b></span></li>').join('') + '</ol>' +
       (t.me > k ? '<p class="note small">You are ' + placeOf(t.me) + ' of ' + t.n + '.</p>' : '');
   }
   function fishCup() {
@@ -9636,12 +9688,13 @@
   }
   function openFishing(view) {
     if (!L.fishOpen(S)) { toast('fish', 'Fishing', 'Fishing opens at hero level ' + L.FISH_HLV + '.'); return; }
-    Object.assign(FX, { v: view || 'water', msg: '', cast: null, last: null, sell: 0, sp: null, stove: null, dish: null, ate: null });
+    Object.assign(FX, { v: view || 'water', msg: '', cast: null, last: null, sell: 0, sp: null, stove: null, dish: null, ate: null, k: '' });
+    if (view === 'off' || view === 'town') { FX.v = 'cook'; FX.k = view; }
     const live = () => !$('modal').hidden && $('fishbody'), stop = () => { clearInterval(FX.t); clearTimeout(FX.wait); cancelAnimationFrame(FX.raf); FX.cast = null; if (FX.stove) { FX.stove = null; L.cookDone(S, 0); save(); } };
     // `at` (from spot) is the button just tapped: it stays under the finger when a message or a row appears above it.
     const spot = t => { const k = Object.keys(t.dataset)[0]; return { sel: '[data-' + k + '="' + t.dataset[k] + '"]', y: t.getBoundingClientRect().top }; };
     const paint = (top, at) => { const b = $('fishbody'), m = $('modalbody'); if (!b) return; const y = m.scrollTop; b.innerHTML = fishHtml(); m.scrollTop = top ? 0 : y; const e = at && b.querySelector(at.sel); if (e) m.scrollTop += e.getBoundingClientRect().top - at.y; key = sig(); };
-    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S), L.servings(S), S.autoeat, FX.v === 'water' ? (k => k.w + k.night + Math.floor(Date.now() / 6e4))(skyNow()) : '', FX.v === 'cup' || FX.v === 'water' && L.cupAt().live ? CN.at + ':' + !!CN.j + CN.err + !!CN.p + Math.floor(Date.now() / 6e4) : ''].join(); }; let key = '';
+    const sig = () => { const f = L.fishOf(S); return [f.x, f.bag.length, f.sc, f.pr, !L.fishMeal(S), L.servings(S), S.autoeat, FX.v === 'water' ? (k => k.w + k.night + Math.floor(Date.now() / 6e4))(skyNow()) : '', FX.v === 'cup' || FX.v === 'cook' && FX.k === 'off' || FX.v === 'water' && L.cupAt().live ? CN.at + ':' + !!CN.j + CN.err + !!CN.p + Math.floor(Date.now() / 6e4) : ''].join(); }; let key = '';
     const reel = q => { const c = FX.cast; if (!c || c.st !== 'bite') return; cancelAnimationFrame(FX.raf); clearTimeout(FX.wait); const ev = [], o = L.fishReel(S, q, Date.now(), Math.random, ev); FX.last = o; if (o && o.got.length) { o.got[0].sp.r >= 2 || o.got[0].isNew ? sfx.relic() : sfx.coin(); } else sfx.fail();
       if (o && !o.got.length && c.late) o.late = 1; FX.cast = null; fishEvents(ev.filter(isFishEv), true); ev.filter(e => !isFishEv(e)).forEach(e => events.push(e)); save(); paint(); };
     const mark = () => { const c = FX.cast; return c ? (1 - Math.cos((performance.now() - c.t0) / c.per * Math.PI * 2)) / 2 : 0; };
@@ -9654,30 +9707,36 @@
     };
     // A dish on the fire: the marker crosses once, and left alone it singes.
     const heat = () => FX.stove ? Math.min(1, (performance.now() - FX.stove.t0) / FX.stove.ms) : 0;
-    const takeOff = () => { const k = FX.stove; if (!k) return; const x = Math.abs(heat() * 100 - k.z); FX.stove = null; cancelAnimationFrame(FX.raf); served(L.cookDone(S, x <= 4.5 ? 2 : x <= 14 ? 1 : 0), k.at); };
-    const served = (o, at) => { FX.dish = o; if (o) { o.q === 0 ? sfx.fail() : o.q === 2 ? sfx.relic() : sfx.buy(); if (o.lv) { const nw = L.DISHES.filter(r => r.lv === o.lv); toast('fish', 'Cooking level ' + o.lv, nw.length ? 'New recipe: ' + nw.map(r => r.n).join(', ') + '.' : 'Your meals are a little stronger.', 'feat'); } } save(); paint(false, at); };
+    const takeOff = () => { const k = FX.stove; if (!k) return; const x = Math.abs(heat() * 100 - k.z); FX.stove = null; cancelAnimationFrame(FX.raf); served(L.cookDone(S, x <= 4.5 ? 2 : x <= 14 ? 1 : 0, 100 - x * 8), k.at); };
+    const served = (o, at) => { FX.dish = o; if (o) { if (o.plate) FX.msg = esc(o.r.n) + ': ' + o.plate[1] + '% perfect, ' + o.pts + ' points.' + (o.add ? ' <span class="good">+' + o.add + ' to your score</span>' : ' Your best five stay as they were.'); if (o.star) toast('fish', o.r.n + ': ' + o.star + (o.star === 1 ? ' star' : ' stars'), 'This dish is ' + Math.round(L.STAR_PER * 100) + '% stronger from now on' + (o.star === L.DISH_STARS.length ? ', and it is one of your signature dishes.' : '.'), 'feat'); o.q === 0 ? sfx.fail() : o.q === 2 ? sfx.relic() : sfx.buy(); if (o.lv) { const nw = L.DISHES.filter(r => r.lv === o.lv); toast('fish', 'Cooking level ' + o.lv, nw.length ? 'New recipe: ' + nw.map(r => r.n).join(', ') + '.' : 'Your meals are a little stronger.', 'feat'); } } save(); paint(!!(o && o.plate), at); };
     const burn = () => { const m = $('fmk'); if (!FX.stove) return; if (!m || !live()) { stop(); return; } const h = heat(); m.style.left = (h * 100).toFixed(2) + '%'; if (h >= 1) { takeOff(); return; } FX.raf = requestAnimationFrame(burn); };
     modal('<div class="maphead"><div><h2>Fishing' + helpQ('camp', 'Fishing') + '</h2><small>Dark water, patient people, very strange fish.</small></div><button class="iconbtn" id="fi-x" aria-label="Close">&times;</button></div><div class="fishing" id="fishbody">' + fishHtml() + '</div>', md => {
       const body = md.querySelector('#fishbody'); // new each time, the sheet around it is not: listeners there would pile up
       md.classList.add('fishsheet'); md.querySelector('#fi-x').onclick = () => { stop(); closeModal(); }; stop(); key = sig();
-      cupLoad(); FX.t = setInterval(() => { if (!live()) { stop(); return; } if (FX.v === 'cup' || L.cupAt().live) cupLoad(); const s = $('fstat'); if (s && !FX.cast) s.textContent = fishSoon(); const m = L.fishMeal(S), mt = $('fmealt'); if (mt) mt.textContent = m ? fmtTime(m.left / 1000) : '0s'; if (!FX.cast && !FX.stove && sig() !== key) paint(); }, 1000);
+      cupLoad(); FX.t = setInterval(() => { if (!live()) { stop(); return; } if (FX.v === 'cup' || FX.v === 'cook' && FX.k === 'off' || L.cupAt().live) cupLoad(); const s = $('fstat'); if (s && !FX.cast) s.textContent = fishSoon(); const m = L.fishMeal(S), mt = $('fmealt'); if (mt) mt.textContent = m ? fmtTime(m.left / 1000) : '0s'; if (!FX.cast && !FX.stove && sig() !== key) paint(); }, 1000);
       body.addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('[data-ffold]'); if (d) FX.open[d.dataset.ffold] = d.open; }, true);
-      body.addEventListener('change', e => { if (e.target.matches('[data-fauto]')) { L.fishOf(S).auto = e.target.checked ? 1 : 0; save(); } else if (e.target.matches('[data-fnoauto]')) { L.fishOf(S).noauto = e.target.checked ? 0 : 1; save(); } });
+      body.addEventListener('change', e => { if (e.target.matches('[data-fauto]')) { L.fishOf(S).auto = e.target.checked ? 1 : 0; save(); } else if (e.target.matches('[data-fpep]')) { FX.pep = e.target.checked; paint(); } else if (e.target.matches('[data-fnoauto]')) { L.fishOf(S).noauto = e.target.checked ? 0 : 1; save(); } });
       const act = e => {
-        const t = e.target.closest('[data-f],[data-fv],[data-fcup],[data-forder],[data-fpool],[data-fcook],[data-fquick],[data-feat],[data-fclean],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
+        const t = e.target.closest('[data-f],[data-fv],[data-fk],[data-ftown],[data-fgive],[data-foff],[data-fplate],[data-fcup],[data-forder],[data-fpool],[data-fcook],[data-fquick],[data-feat],[data-fclean],[data-fsell],[data-fwear],[data-fbuy],[data-flure],[data-fench],[data-fsp]'); if (!t || t.disabled) return; const d = t.dataset;
         if (d.f === 'reel') { const x = Math.abs(mark() - 0.5); reel(x <= 0.09 ? 2 : x <= 0.27 ? 1 : 0); return; } if (d.f === 'cast') { cast(); return; } if (d.f === 'off') { takeOff(); return; }
         if (FX.cast || FX.stove) return; const at = spot(t), sell = FX.sell; FX.msg = ''; FX.ate = d.feat; FX.sell = 0; FX.dish = null;
         if (d.f === 'auto') { stop(); openAutoEat(() => openFishing('cook')); return; }
         if (d.f === 'shelf') { const r = L.pantryUp(S); if (r.ok) sfx.buy(); FX.msg = r.ok ? esc(r.x.n) + ': room for ' + r.x.hold + ' servings.' : r.why + '.'; }
-        if (d.fv) { FX.v = d.fv; paint(true); return; }
+        if (d.fv) { FX.v = d.fv; FX.k = ''; paint(true); return; } if (d.fk != null) { FX.k = d.fk; paint(true); return; }
         if (d.fsp) { FX.sp = FX.sp === d.fsp ? null : d.fsp; paint(false, at); return; }
         if (d.fcup) { t.disabled = true; /* fresh standings: late saves count for 60 minutes, results open at 65, the boards cache for up to 4 */ cupLoad(true).then(() => { if (!live()) return; if (CN.err || !CN.j) { paint(); return; }
             const r = L.cupClaim(S, d.fcup, cupSrv(d.fcup), Date.now()); if (r.ok) { r.place <= 3 ? sfx.relic() : sfx.coin(); flog('loot', 'Marlow’s Cup, ' + cupName(d.fcup) + ': <b>' + placeOf(r.place) + '</b> of ' + r.n); try { pushCloud(true); } catch (x) {} }
             FX.msg = r.ok ? placeOf(r.place) + ' of ' + r.n + ' in ' + cupName(d.fcup) + '. ' + (r.prize ? cupPay(r.prize) + '.' : 'Enter ' + L.CUP_BEST + ' fish next time for a prize.') : r.why + '.'; save(); paint(true); }); return; }
-        if (d.fpool) { if (L.setPool(S, d.fpool, Date.now())) { sfx.thud(); FX.last = null; } }
+        if (d.foff) { t.disabled = true; cupLoad(true).then(() => { if (!live()) return; if (CN.err || !CN.j) { paint(); return; }
+            const r = L.offClaim(S, d.foff, offSrv(d.foff), Date.now()); if (r.ok) { r.place <= 3 ? sfx.relic() : sfx.coin(); flog('loot', 'Hesper’s Cook-Off, ' + cupName(d.foff) + ': <b>' + placeOf(r.place) + '</b> of ' + r.n); try { pushCloud(true); } catch (x) {} }
+            FX.msg = r.ok ? placeOf(r.place) + ' of ' + r.n + ' in ' + cupName(d.foff) + '. ' + (r.prize ? offPay(r.prize) + '.' : 'Serve ' + L.OFF_BEST + ' different dishes next time for a prize.') : r.why + '.'; save(); paint(true); }); return; }
+        if (d.fplate) { const r = L.cookStart(S, d.fplate, { sp: FX.pep ? 1 : 0 }, Date.now()); if (r.ok) { FX.stove = { id: d.fplate, plate: 1, z: 45 + Math.random() * 37, ms: 2600 + Math.random() * 900, t0: performance.now(), at: null }; save(); sfx.thud(); paint(true); burn(); return; } FX.msg = r.why + '.'; }
+        else if (d.ftown) { const r = L.townGive(S, +d.ftown, Date.now()); if (r.ok) { sfx.coin(); if (r.done) flog('loot', 'Filled a town order: <b>' + fmt(r.sc) + '</b> Scales'); } FX.msg = !r.ok ? r.why + '.' : r.done ? 'Order filled: ' + fmt(r.sc) + ' Scales' + (r.all ? ', and a Rift Pepper for all three' : '') + '.' : 'Handed over ' + r.n + '.'; }
+        else if (d.fgive) { const r = L.mealGive(S, d.fgive, Date.now()); if (r.ok) sfx.buy(); FX.ate = d.fgive; FX.msg = r.ok ? 'Gave ' + esc(r.r.n) + ' to the town table' + (r.sc ? ' for ' + fmt(r.sc) + ' Scales.' : '.') : r.why + '.'; }
+        else if (d.fpool) { if (L.setPool(S, d.fpool, Date.now())) { sfx.thud(); FX.last = null; } }
         else if (d.fquick) { const r = L.cookStart(S, d.fquick); if (r.ok) { served(L.cookDone(S, null), at); return; } FX.msg = r.why + '.'; }
         else if (d.fcook) { const r = L.cookStart(S, d.fcook); if (r.ok) { FX.stove = { id: d.fcook, z: 45 + Math.random() * 37, ms: 2600 + Math.random() * 900, t0: performance.now(), at }; save(); sfx.thud(); paint(true); burn(); return; } FX.msg = r.why + '.'; }
-        else if (d.feat) { const r = L.eatMeal(S, d.feat, Date.now()); FX.msg = r.ok ? esc(r.r.n) + ': +' + fPct(r.v) + ' ' + fUp(r.r) + '.' : r.why + '.'; if (r.ok) sfx.buy(); }
+        else if (d.feat) { const r = L.eatMeal(S, d.feat, Date.now()); FX.msg = r.ok ? esc(r.r.n) + ': ' + (r.soup ? 'good for the next ' + r.soup + ' ' + L.HAZ_BY[r.r.w].name + 's.' : '+' + fPct(r.v) + ' ' + fUp(r.r) + '.') : r.why + '.'; if (r.ok) sfx.buy(); }
         else if (d.fclean) { if (d.fclean === 'all' && sell !== 'clean') { FX.sell = 'clean'; paint(false, at); return; } const r = L.cleanFish(S, d.fclean); if (r.n) { sfx.buy(); FX.msg = 'Cleaned ' + r.n + ' fish: ' + fmt(r.pay) + ' Scales and ' + fmt(r.fil) + (r.fil === 1 ? ' fillet.' : ' fillets.'); } }
         else if (d.forder) { const [k, i] = d.forder.split(':'), r = L.orderGive(S, k, +i, Date.now()); if (r.ok) { r.boat ? sfx.relic() : sfx.coin(); if (r.boat) toast('fish', r.boat.n + ' is yours', 'You can row to ' + L.FISH_POOLS.find(p => p.boat === L.boatOf(S)).n + ' now. Look under Fish, By boat.', 'feat'); if (r.done) flog('loot', 'Filled an order for Marlow: <b>' + fmt(r.sc) + '</b> Scales'); }
           FX.msg = !r.ok ? r.why + '.' : r.done ? 'Order filled: ' + fmt(r.sc) + ' Scales' + (r.st ? ', ' + r.st + (r.st === 1 ? ' stamp' : ' stamps') : '') + (r.pr ? ', ' + r.pr + ' Deep Pearl' + (r.pr === 1 ? '' : 's') : '') + '.' : 'Handed over ' + r.n + ' fish.'; }
@@ -10295,9 +10354,14 @@
         '<b>Tackle</b>: poles, lures, hats, vests, boots, nets and tackle boxes cost <b>Scales</b>, which you get for cleaning fish. A few Legendary pieces only turn up on the line. Poles can be enchanted for Dust.',
         'Your hero’s <b>Luck</b> stat brings rarer fish. Now and then the line pulls up ordinary gear too, up to ' + L.EV_DAY.fgear + ' pieces a day.',
         '<b>Marlow the fishmonger</b> buys whole fish for gold, up to ' + L.FISH_GOLD_DAY / 60 + ' minutes of your own income a day, and pays ' + L.FISH_WISH + ' times the price for the fish he wants that day. Or he cleans a fish into Scales and fillets. It is one or the other.',
-        '<b>Cooking</b> has its own level, to ' + L.COOK_MAX + ', with ' + L.DISHES.length + ' recipes made from fillets. Take a dish off the fire in the gold for an extra serving. Dishes wait in your pantry until you eat them. It holds ' + L.PANTRIES[0].hold + ' servings, and Scales and cooking levels upgrade it to ' + L.PANTRIES[L.PANTRIES.length - 1].hold + '.',
-        'From <b>Riftfall ' + L.HUNGER_NP + '</b> the Deep is cold: a party with no meal has ' + Math.round(L.HUNGER * 100) + '% less damage and health, and ' + Math.round(L.HUNGER_UP * 100) + '% less again with every tier after. Any meal keeps it away.',
-        '<b>Meals</b> give damage, health, healing, hero XP or gear finds (some give more than one) for 30 minutes a serving, one meal at a time, eaten up to ' + L.PANTRIES[0].h + ' hours ahead (' + L.PANTRIES[L.PANTRIES.length - 1].h + ' with the biggest pantry). Every cooking level makes them 1% stronger. <b>Auto-eat</b> (' + L.AUTOEAT_COST + ' Sigils, once) eats the next serving for you, even while you are away.',
+        '<b>Cooking</b> has its own level, to ' + L.COOK_MAX + ', with ' + L.DISHES.length + ' recipes made from fillets and from what monsters drop. Take a dish off the fire in the gold for an extra serving. Dishes wait in your pantry until you eat them. It holds ' + L.PANTRIES[0].hold + ' servings, and Scales and cooking levels upgrade it to ' + L.PANTRIES[L.PANTRIES.length - 1].hold + '.',
+        '<b>Dungeon ingredients</b>: monsters drop Deep Game and the region’s own herb, and elites and guardians can drop Rift Pepper. So some dishes need no fish at all. The five herbs take turns, one region each.',
+        '<b>Soups</b> go beside a meal. A serving shields the whole party in the next ' + L.SOUP_ROOMS + ' hazard rooms of its kind, and you can stock up for ' + L.SOUP_MAX + ': ' + L.HAZARDS.map(h => L.DISHES.find(r => r.w === h.id).n + ' for the ' + h.name).join(', ') + '. From <b>Riftfall ' + L.HAZ_SEEP_NP + '</b> hazards seep through: all protection is ' + Math.round(L.HAZ_SEEP * 100) + ' points weaker, and ' + Math.round(L.HAZ_SEEP_UP * 100) + ' more with every tier, unless you have had that room’s soup.',
+        '<b>Signature dishes</b>: cook the same dish ' + L.DISH_STARS.join(', ').replace(/, (\d+)$/, ' and $1') + ' times to earn its stars. Each makes it ' + Math.round(L.STAR_PER * 100) + '% stronger, and the third brings a title.',
+        '<b>Town orders</b>: three dishes a day for Scales, and a Rift Pepper when you fill them all. Spare servings can go to the town table any time, so a full pantry never stops you. The first ' + L.TOWN_GIVE + ' a day are paid.',
+        '<b>Hesper’s Cook-Off</b> is a cooking contest, the ' + L.OFF_FROM + 'th to the ' + (L.OFF_FROM + L.CUP_DAYS - 1) + 'th of every month (UTC). Cook ' + L.OFF_PLATES + ' plates a day for the judges, and your best plates of ' + L.OFF_BEST + ' different dishes count. The top three win Rift Pepper, Scales and a title.',
+        'From <b>Riftfall ' + L.HUNGER_NP + '</b> the Deep is cold: a party with no meal has ' + Math.round(L.HUNGER * 100) + '% less damage and health, and ' + Math.round(L.HUNGER_UP * 100) + '% less again with every tier after. Any meal keeps it away, but a soup does not.',
+        '<b>Meals</b> give damage, health, healing, hero XP or gear finds (some give more than one) for 30 minutes a serving, one meal at a time, eaten up to ' + L.PANTRIES[0].h + ' hours ahead (' + L.PANTRIES[L.PANTRIES.length - 1].h + ' with the biggest pantry). Every cooking level makes them 1% stronger. <b>Auto-eat</b> (' + L.AUTOEAT_COST + ' Sigils, once) eats the next serving for you, even while you are away, and opens a soup when you walk into its room.',
         '<b>Marlow’s Cup</b> is a fishing contest, the ' + L.CUP_FROM + 'th to the ' + (L.CUP_FROM + L.CUP_DAYS - 1) + 'st of every month (UTC). Fish landed by hand are entered for you and your best ' + L.CUP_BEST + ' count: rarer fish score more, and so do big ones for their kind. The top three win Deep Pearls, Scales and a title, and townsfolk fill the table when few players enter.',
         'The <b>Tidecaller</b> set is Mythic and made only from Deep Pearls (' + L.PEARL_COST + ' a piece, fishing level ' + L.PEARL_LV + '). Legendary fish, Epic trophies and finished pools give pearls. ' + L.FISH_SET.text.map(x => x[0] + ' pieces: ' + x[1]).join('. ') + '.',
         'Everything here stays through Rekindle and Riftfall, and does nothing in the Ember Ring.']],
@@ -10652,6 +10716,15 @@
   // ---------- patch notes ----------
   // Newest first. Bump `v` for each release; players see the notes once after updating.
   const PATCH_NOTES = [
+    { v: 214, date: 'February 2027', title: 'The kitchen grows', items: [
+      'Monsters now drop game, herbs and Rift Pepper, with new dishes that need no fish.',
+      'Ten soups, two for each kind of hazard room. They shield the whole party and go beside your meal.',
+      'Town orders: three dishes a day for Scales. You can also give spare servings away when your pantry is full.',
+      'Cook a dish often and it earns stars, up to 15% stronger.',
+      'Hesper’s Cook-Off: a cooking contest from the 5th to the 11th of every month, with prizes for the top three.',
+      'From Riftfall 6, hazards seep through your protection unless you have had the right soup.',
+      'Four new titles, a cooking leaderboard and two Hall of Fame records.',
+    ] },
     { v: 213, date: 'February 2027', title: 'Season 2: The Expansion', items: [
       'Season 2 runs from February 1 to April 25. Nothing is wiped, and the season boards start from zero.',
       'New: Rising Water. Three flooded rooms a day, ten waves each. Climb out with what you have, or go on before the water wins.',
@@ -13192,6 +13265,7 @@
     { const c = chip('gobbar'); if (c) add(0, 'Golden Loot Goblin', c.s, c.wait ? 'See' : 'Hunt', c.go, !c.wait, 'goblin'); }
     if (L.canUse(S, 'guild')) { const x = L.festState(S); if (x && !x.st.done) { const t = x.steps.find(q => !q.done); add(0, x.f.name, x.all ? 'Your festival reward is ready' : t ? t.text + ' (' + fmt(t.n) + ' of ' + fmt(t.need) + ')' : '', x.all ? 'Claim' : 'See', () => { switchTab('guild'); const f = $('festb'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }, x.all, 'fest'); } }
     if (L.fishOpen(S) && S.fish) { const n = Date.now(), c = L.cupAt(n), v = L.cupScore(S, c.m); if (c.live) add(0, 'Marlow’s Cup', (v ? fmt(v) + ' points. ' : 'Cast by hand to enter. ') + 'Ends in ' + cupLeft(c.end - n), 'Fish', () => openFishing('cup'), !v, 'cup'); }
+    if (L.fishOpen(S) && S.fish) { const n = Date.now(), c = L.offAt(n), v = L.offScore(S, c.m), k = L.platesLeft(S, n); if (c.live) add(0, 'Hesper’s Cook-Off', (v ? fmt(v) + ' points. ' : '') + (k ? k + (k === 1 ? ' plate' : ' plates') + ' left today. ' : '') + 'Ends in ' + cupLeft(c.end - n), 'Cook', () => openFishing('off'), k > 0, 'off'); }
     if (!$('surge').hidden) add(0, 'Lantern Surge', 'Running now. ' + $('surgect').textContent + ' left', 'See', () => $('surge').click());
     if (!$('mercy').hidden) add(0, 'Mercy’s Blessing', 'Running now. ' + $('mercyct').textContent + ' left', 'See', () => $('mercy').click());
     const view = v => { switchTab('rekindle'); const b = document.querySelector('#tab-rekindle .subseg [data-v="' + v + '"]'); if (b) b.click(); };
@@ -13202,8 +13276,8 @@
     { const x = S.exp && S.exp.runs ? S.exp.runs.filter(q => q.end <= now).length : 0; if (x) add(1, x === 1 ? 'An expedition is back' : x + ' expeditions are back', 'See how it went and collect', 'See', () => { guildV = 'exp'; switchTab('guild'); }, 1, 'exp'); }
     if (eggs) add(1, eggs + (eggs === 1 ? ' egg is' : ' eggs are') + ' ready', 'Waiting in the Hatchery', 'Hatch', () => openHatchery(), 1, 'eggs');
     { const x = L.HOLD_BUILD.find(q => L.holdBroken(S, q.id)); if (x) add(1, x.name + ' is broken', 'A warband got in. Its perks are off until it is repaired', 'Repair', openWorks, 1, 'raid'); else if (full && L.raidOn(S) && L.guardsOf(S).length < L.RAID_GUARDS) add(1, 'Room on the wall', L.guardsOf(S).length + ' of ' + L.RAID_GUARDS + ' guards for the next raid', 'Guard', openGuards); }
-    if (L.fishOpen(S) && S.fish) { const n = Date.now(); if (L.cupOwed(S, n).length) add(1, 'Marlow’s Cup is over', 'See your place and collect', 'Collect', () => openFishing('cup'), 1, 'cupwon'); }
-    if (L.fishOpen(S) && S.fish) { const x = orderLeft(); if (x.ready) add(1, 'Marlow’s orders', x.ready === 1 ? 'You have fish for one of them' : 'You have fish for ' + x.ready + ' of them', 'Hand over', () => openFishing('bag'), 1, 'forder'); }
+    if (L.fishOpen(S) && S.fish) { const n = Date.now(); if (L.cupOwed(S, n).length) add(1, 'Marlow’s Cup is over', 'See your place and collect', 'Collect', () => openFishing('cup'), 1, 'cupwon'); if (L.offOwed(S, n).length) add(1, 'Hesper’s Cook-Off is over', 'See your place and collect', 'Collect', () => openFishing('off'), 1, 'offwon'); }
+    if (L.fishOpen(S) && S.fish) { const x = orderLeft(); if (x.ready) add(1, 'Marlow’s orders', x.ready === 1 ? 'You have fish for one of them' : 'You have fish for ' + x.ready + ' of them', 'Hand over', () => openFishing('bag'), 1, 'forder'); const k = townReady(); if (k) add(1, 'Town orders', k === 1 ? 'You have a dish someone asked for' : 'You have dishes for ' + k + ' of them', 'Hand over', () => openFishing('town'), 1, 'torder'); }
     if (fishFull()) add(1, 'Your fish basket is full', 'The line waits until you make room', 'Fish', () => openFishing('bag'), 1, 'fish');
     if (+mail) add(1, 'Mailbox', mail + ' waiting for you', 'Open', () => DASH_FN.mail(), 1, 'mail');
     if (full && L.canUse(S, 'gear')) { const id = S.party.find(x => x && !L.isGuest(S, x) && Object.keys(L.betterFor(S, x)).length); if (id) add(1, 'Better gear in your pack', 'For ' + L.memberById(id).name, 'Gear', () => { gearWho = id; switchTab('gear'); const b = document.querySelector('#tab-gear .subseg [data-v="kit"]'); if (b) b.click(); }, 0, 'gear'); }
@@ -13281,7 +13355,7 @@
     const at = { map: ['map', 'Map', 'Floors you have reached'] }, SUB = { camp: 'Rest, heal, change gear', ench: 'Enchants and Dust', arm: 'Upgrade, merge, melt', store: 'Tonics, oil, draughts', portal: 'Tokens for Mythic gear' };
     holdTents().forEach(([id, n, , , sub]) => { const nn = holdName(id, n); at[id] = [id, n, nn !== n ? nn : SUB[id] || sub]; });
     if (L.hatchOpen(S)) at.hatch = ['hatch', 'Hatchery', 'Warm eggs, raise pets', eggs];
-    if (L.fishOpen(S)) { at.fish = ['fish', 'Fishing', cup ? 'Marlow’s Cup' : 'Dungeon pools and tackle', cup]; at.monger = ['monger', 'Fishmonger', 'Sell or clean your catch', fishFull() ? '!' : 0]; at.cook = ['cook', 'Kitchen', 'Cook fish into meals']; }
+    if (L.fishOpen(S)) { at.fish = ['fish', 'Fishing', cup ? 'Marlow’s Cup' : 'Dungeon pools and tackle', cup]; at.monger = ['monger', 'Fishmonger', 'Sell or clean your catch', fishFull() ? '!' : 0]; at.cook = ['cook', 'Kitchen', 'Cook meals and fill town orders', S.fish && (L.offAt(Date.now()).live && L.platesLeft(S) || L.offOwed(S).length) ? 'Contest' : 0]; }
     if (L.npPlus(S) || L.holdOpen(S)) at.works = ['workswin', 'Hold works', 'Build and repair'];
     signs.forEach(b => { const k = TOWN_TABS[b.dataset.tab]; if (k) at[k] = [b.dataset.tab, b.querySelector('span').textContent.trim(), '', k === 'market' ? mail : 0, b]; });
     const show = Object.keys(at).reduce((a, k) => { a[k] = 1; return a; }, {}), st = { show, hold: hs.hold, rank: hs.rank, broke: hs.broke, reno: hs.reno };

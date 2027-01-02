@@ -4059,3 +4059,8 @@ html.dcmobile #toasts{top:calc(8px + var(--dctop))}
 html.dcmobile #lh-intro .i-skip{top:calc(8px + var(--dctop))}
 html.dcmobile .modal{padding-top:calc(8px + var(--dctop))}
 html.dcmobile .mus-panel,html.dcmobile #menubox{top:calc(52px + var(--dctop));max-height:calc(100vh - 72px - var(--dctop))}
+.fstars{display:block;color:var(--muted)}.fstars span{color:#f0b452;letter-spacing:1px}.fstars i{font-style:normal;color:var(--dim);opacity:.55}
+.ffil.fing{grid-template-columns:repeat(7,minmax(0,1fr));margin:0 0 8px}.fing .on{border-color:var(--gold)}
+.fsoups{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;margin:0 0 9px}.fsoups>span{display:flex;gap:9px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-left:3px solid var(--rc);border-radius:8px;background:var(--bg2)}.fsoups svg{width:20px;height:20px;flex:none;color:var(--rc)}.fsoups small{display:block;color:var(--muted)}
+.fishing .fkseg{margin:0 0 10px}
+@media (max-width:560px){.ffil.fing{grid-template-columns:repeat(4,minmax(0,1fr))}}
