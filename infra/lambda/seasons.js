@@ -8,6 +8,21 @@
 // number only goes up, so loading an old copy of a save never counts the same floors, guardians or Embers twice.
 'use strict';
 const S1_END = Date.UTC(2027, 0, 25, 5), S2_START = Date.UTC(2027, 1, 1, 5), S2_END = Date.UTC(2027, 3, 26, 4), S1_WB = Date.UTC(2026, 10, 27);
+// One row per season after the first (the game's rows: SEASONS in lanternhold/core.js; infra/test/season2.test.js checks they agree).
+// The race of season n is the hero row's attribute 's' + n. track: the steps of the reward track that the server gives, a wallet
+// item or a number of Sigils. fest: when the season's festival opens. title and frame: the board prizes.
+const SEASONS = [
+  { n: 2, from: S2_START, to: S2_END, title: 't.champ2', frame: 'f.first2', fest: Date.UTC(2027, 2, 14), track: { 1: 'e.snowmelt', 3: 5, 5: 't.icebreaker', 7: 5, 10: 'f.snowmelt', 11: 5, 14: 5, 18: 5 } },
+];
+const at = now => SEASONS.find(x => now >= x.from && now < x.to) || null, by = n => SEASONS.find(x => x.n === n) || null;
+// The season whose track can still be collected: the one running, or the last one until the next begins.
+const open = now => SEASONS.filter(x => x.from <= now).pop() || null;
+// The most stars anyone can have by now: 10 a week (three weekly goals, four flooded rooms), 5 for each Siege, 10 for the festival.
+function most(x, now) {
+  const D = 864e5, mon = x.from - ((new Date(x.from).getUTCDay() + 6) % 7) * D - (x.from % D), end = Math.min(now, x.to); let n = Math.ceil((Math.min(end, x.to - D) - mon) / (7 * D)) * 10 + (end >= x.fest ? 10 : 0);
+  for (let t = new Date(x.from), y = t.getUTCFullYear(), m = t.getUTCMonth(); ; m++) { const l = Date.UTC(y, m + 1, 0), a = l - new Date(l).getUTCDay() * D - 2 * D; if (a > end) break; if (a >= x.from) n += 5; }
+  return n;
+}
 const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
 const js = (x, d) => { try { return (x && JSON.parse(x.S)) || d; } catch (e) { return d; } };
 const nOf = (i, k) => (i && i[k] ? +i[k].N || 0 : 0);
@@ -17,12 +32,12 @@ function stamp(now) {
   return [', s1=if_not_exists(s1,if_not_exists(hf,:z)), s1f=if_not_exists(s1f,if_not_exists(fl,:one)), s1n=if_not_exists(s1n,if_not_exists(np,:zero)), s1l=if_not_exists(s1l,if_not_exists(lv,:one)), s1c=if_not_exists(s1c,if_not_exists(cls,:e))',
     { ':z': { S: '{}' }, ':one': { N: '1' }, ':zero': { N: '0' }, ':e': { S: '-' } }];
 }
-// The hero's Season 2 record after a save with record numbers h; old = the row as it was before that save.
+// The hero's record in the running season after a save with record numbers h; old = the row as it was before that save. It goes in 's' + at(now).n.
 function race(old, h, now) {
-  if (now < S2_START || now >= S2_END) return null;
+  const c = at(now); if (!c) return null;
   // A hero with no record from before, but older than the season (played signed out), starts from what it has now.
-  const was = js(old && old.hf, null) || (h.cr && h.cr < S2_START ? h : null), cr = String(h.cr || 0);
-  const x = js(old && old.s2, null) || { b: {}, g: [0, 0], n: was ? num(was.np) || nOf(old, 'np') : h.np, f: was ? num(was.f) || nOf(old, 'fl') || 1 : 1, h: {} };
+  const was = js(old && old.hf, null) || (h.cr && h.cr < c.from ? h : null), cr = String(h.cr || 0);
+  const x = js(old && old['s' + c.n], null) || { b: {}, g: [0, 0], n: was ? num(was.np) || nOf(old, 'np') : h.np, f: was ? num(was.f) || nOf(old, 'fl') || 1 : 1, h: {} };
   // A game the season has not seen yet starts from its last record before the season, or from what it has now.
   if (!x.b[cr]) { const from = was && String(was.cr || 0) === cr ? was : was ? h : { bk: 0, em: 0 }; x.b[cr] = [num(from.bk), num(from.em)]; }
   x.g = [Math.max(x.g[0], h.bk - x.b[cr][0]), Math.max(x.g[1], h.em - x.b[cr][1])];
@@ -50,4 +65,4 @@ function weekends(from, to, now) {
   return out;
 }
 const WB_PTS = [10, 8, 6, 5, 4, 3, 2], wbPts = place => WB_PTS[place] || 1;
-module.exports = { S1_END, S2_START, S2_END, S1_WB, stamp, race, floors, one, weekends, wbPts, js, nOf };
+module.exports = { S1_END, S2_START, S2_END, S1_WB, SEASONS, at, by, open, most, stamp, race, floors, one, weekends, wbPts, js, nOf };

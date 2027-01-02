@@ -1,4 +1,4 @@
-/* lh-build 202701011710 */
+/* lh-build 202701021631 */
 /* Lanternhold: An Idle Descent — game rules and state (no DOM). v2: party of five, foes strike back, story. */
 (function (root) {
   'use strict';
@@ -106,7 +106,7 @@
   const warWinOn = s => !!(s && s.warWin && s.warWin.side && sideOf(s) === s.warWin.side);
   const reviveMs = s => (warWinOn(s) ? WARWIN_REVIVE : REVIVE_TIME) * 1000 * (postOn(s, 'alder') ? 1 - UNIQ_ALDER : 1);
   // v125 Two-Headed Coin (Pip's Curio): a fallen hero has a 25% chance to be back up in 3 seconds.
-  const downAt = (s, now) => now + (s && s.hc && !sgOn(s) ? HC_DYING * 1000 : fxOnW(s, 'coin') && Math.random() < 0.25 ? 3000 : reviveMs(s));
+  const downAt = (s, now) => now + (s && s.hc && !safeOn(s) ? HC_DYING * 1000 : fxOnW(s, 'coin') && Math.random() < 0.25 ? 3000 : reviveMs(s));
   // Banner lantern (John, 2026-11-24): the more Grand War territories your banner holds right now, the bigger its buff:
   // +1% damage, health, healing and gold per territory, up to +15%. s.warLive = { held: { side: n }, total, week } comes
   // from the war site's /api/nexus.json and refreshes every 15 minutes.
@@ -1748,14 +1748,14 @@
   // Strength by depth: 60% where rooms start, full at the end of Act One, half as much again by the end of the story.
   const hazDepth = f => 0.6 + 0.4 * Math.max(0, Math.min(1, (f - HAZ_FLOOR) / (ACT_ONE_END - HAZ_FLOOR))) + 0.5 * Math.max(0, Math.min(1, (f - ACT_ONE_END) / (STORY_END - ACT_ONE_END)));
   // The hazard in force right now, or null.
-  const hazardOn = s => (s.room && s.room.k && s.room.f === s.floor && !isBossFloor(s.floor) && !(s.foe && (s.foe.world || s.foe.xm)) && !(s.wb && s.wb.until > (s.clock || Date.now())) && !(s.xmas && s.xmas.on) && HAZ_BY[s.room.k]) || null;
+  const hazardOn = s => (rwOn(s) ? (s.wb.dry ? null : HAZ_BY[s.wb.hz] || null) : s.room && s.room.k && s.room.f === s.floor && !isBossFloor(s.floor) && !(s.foe && (s.foe.world || s.foe.xm)) && !(s.wb && s.wb.until > (s.clock || Date.now())) && !(s.xmas && s.xmas.on) && HAZ_BY[s.room.k] || null);
   // v196 (John, 29 Dec 2026: "NP +4 should have more occurances of the hazard levels and they should hit harder so players
   // focus on auras"): from NP+4 rooms come more often and hit harder, more with every tier after it. A share that is lost
   // (healing, mana, damage) stops at HAZ_MAX, so a room never shuts anything off.
   const HAZ_NP = 4, HAZ_NP_CHANCE = 0.35, HAZ_NP_CHANCE_UP = 0.05, HAZ_NP_HIT = 1.5, HAZ_NP_HIT_UP = 0.1, HAZ_MAX = 0.9;
   const hazChance = t => (t >= HAZ_NP ? HAZ_NP_CHANCE + HAZ_NP_CHANCE_UP * (t - HAZ_NP) : HAZ_CHANCE);
   const hazHit = t => (t >= HAZ_NP ? HAZ_NP_HIT + HAZ_NP_HIT_UP * (t - HAZ_NP) : 1);
-  const hazFull = (s, h) => { const v = h.v * hazDepth(s.floor) * hazHit(npFoeTier(s, s.floor)); return h.id === 'crush' ? v : Math.min(HAZ_MAX, v); };
+  const hazFull = (s, h) => { if (rwOn(s)) return h.v; const v = h.v * hazDepth(s.floor) * hazHit(npFoeTier(s, s.floor)); return h.id === 'crush' ? v : Math.min(HAZ_MAX, v); };
   const palUp = s => s.party.some(id => id && !(s.down && s.down[id]) && lvl(s, id) > 0 && memberById(id).cls === 'paladin');
   const hazAura = s => (palUp(s) ? HAZ_AURA : 0);
   // v201 (John, 31 Dec 2026: "the paladin should have the auro for part protection"): the aura also cuts the damage the whole
@@ -1868,7 +1868,9 @@
   // Festival pets: looks only, no bonus, not in the collection count. art = the sprite they share, hue = its tint.
   const PET_LOOKS = { frost: { id: 'frost', egg: 'Frost egg', pet: 'Frost Owlet', art: 'shade', hue: 320, fest: 'night26' },
     deer: { id: 'deer', egg: 'Jingle egg', pet: 'Reindeer Calf', art: 'deer', hue: 0, fest: 'xmas26' },
-    snow: { id: 'snow', egg: 'Snow egg', pet: 'Snowling Pup', art: 'snow', hue: 0, fest: 'xmas26b' } };
+    snow: { id: 'snow', egg: 'Snow egg', pet: 'Snowling Pup', art: 'snow', hue: 0, fest: 'xmas26b' },
+    thaw: { id: 'thaw', egg: 'Thaw egg', pet: 'Brook-newt', art: 'glow', hue: 290, fest: 'thaw27' },
+    otter: { id: 'otter', egg: 'Otter egg', pet: 'Meltwater Otter', art: 'otter', hue: 0, fest: 'sea2' } };
   const PET_RAR = [
     { id: 'common', n: 'Common', h: 1, grow: 2 }, { id: 'fine', n: 'Uncommon', h: 3, grow: 6 }, { id: 'rare', n: 'Rare', h: 6, grow: 12 },
     { id: 'epic', n: 'Epic', h: 12, grow: 24 }, { id: 'legend', n: 'Legendary', h: 24, grow: 72 },
@@ -5582,7 +5584,7 @@
   const FESTIVALS = [
     { id: 'night26', name: 'The Longest Night', from: Date.UTC(2026, 11, 19), to: Date.UTC(2026, 11, 28), feat: 'fest_night', line: 'Lanterns hang over the Hold for the longest night of the year.',
       steps: [['bossKills', 25, 'Light the lanterns: beat 25 guardians'], ['chests', 10, 'Gather gifts: open 10 treasure chests'], ['kills', 3000, 'Keep the dark back: defeat 3,000 foes']] },
-    { id: 'thaw27', name: 'The Thaw', from: Date.UTC(2027, 2, 14), to: Date.UTC(2027, 2, 22), feat: 'fest_thaw', thaw: 1, line: 'For one week the Weeping Aqueduct runs clean, and its eels carry spring gifts.',
+    { id: 'thaw27', name: 'The Thaw', from: Date.UTC(2027, 2, 14), to: Date.UTC(2027, 2, 22), feat: 'fest_thaw', thaw: 1, line: 'For one week the Weeping Aqueduct runs clean, and its eels carry spring gifts. They swim into the flooded rooms too: every wave you win there counts as an eel.',
       steps: [['eels', 40, 'Catch the run: defeat 40 eels'], ['bossKills', 25, 'Clear the channels: beat 25 guardians'], ['kills', 3000, 'Spring cleaning: defeat 3,000 foes']] },
     { id: 'summer27', name: 'Midsummer Ember Games', from: Date.UTC(2027, 5, 19), to: Date.UTC(2027, 5, 28), feat: 'fest_summer', line: 'The Ember Ring hosts the summer games, and the Hold turns out to watch.',
       steps: [['elites', 60, 'Warm up: beat 60 elite warband soldiers'], ['bossKills', 30, 'Champion’s round: beat 30 guardians'], ['kills', 4000, 'Endurance: defeat 4,000 foes']] },
@@ -5606,8 +5608,8 @@
     const gold = foeGold(lootF(Math.max(1, s.maxFloorEver || 1)), true) * goldBase(s) * npGold(s) * 20, dust = Math.round(50 + (s.maxFloorEver || 1) * 2);
     s.gold += gold; s.stats.goldEarned += gold; s.dust = (s.dust || 0) + dust;
     s.feats[x.f.feat] = Date.now();
-    const egg = eggFest(s, null, now);
-    return { gold, dust, feat: x.f.feat, egg, waits: egg ? null : eggFestWaits(s) };
+    const egg = eggFest(s, null, now), stars = seaFest(s, x.f.id, now);
+    return { gold, dust, stars, feat: x.f.feat, egg, waits: egg ? null : eggFestWaits(s) };
   }
   // ---------- The Christmas Road (John, 22 Dec 2026: "a new act that players can run through that's christmas themed that
   // is only open for a few days", with cosmetics worn over gear, potions and special items) ----------
@@ -5657,6 +5659,7 @@
     { id: 'nose', at: 'face', name: 'Glowing Red Nose', cost: 0, how: 'The special daily present' },
     { id: 'scarf', at: 'neck', name: 'Candy Stripe Scarf', cost: 0, from: 8 }, { id: 'bells', at: 'neck', name: 'Jingle Bells', cost: 40 }, { id: 'lights', at: 'neck', name: 'String of Lights', cost: 80 },
     { id: 'sack', at: 'back', name: 'Sack of Presents', cost: 80 }, { id: 'ginger', at: 'back', name: 'Gingerbread Shield', cost: 70 }, { id: 'cape', at: 'back', name: 'Santa’s Cape', cost: 120 }, { id: 'wings', at: 'back', name: 'Snow Angel Wings', cost: 150 },
+    { id: 'oilskin', at: 'back', name: 'Oilskin Cloak', cost: 0, sea: 2, how: 'Season 2 track' },
   ];
   const XMAS_AT = ['head', 'face', 'neck', 'back'];
   const xmWearById = id => XMAS_WEAR.find(w => w.id === id) || null;
@@ -5969,7 +5972,7 @@
   const wbBoss = id => Math.floor(Date.parse(id + 'T00:00:00Z') / 6048e5) % WB_TRAITS.length;
   // How much of a party member's damage reaches the boss: class trait, then half for hired and story companions.
   function wbMult(s, id) {
-    if (sgOn(s)) return 1;
+    if (safeOn(s)) return 1;
     if (!s.wb || s.wb.old || !s.foe || !s.foe.world) return npMarkMult(s, id);
     if (s.wb.gob) return id === 'you' || isGuest(s, id) ? 1 : WB_NPC;
     const t = WB_TRAITS[s.wb.k || 0], c = memberById(id) && memberById(id).cls;
@@ -5985,16 +5988,26 @@
   // For show only: the server still stops at 30 phases for the claim's gold. This count stopped there too, so past 2.1e18
   // total damage the last phase showed less than 0% left (Kyvia, 1 Jan 2027).
   function wbPhase(total, id) { let k = 0, need = id && !wbOld(id) ? WB_HP1R : WB_HP1, t = total; while (t >= need && k < 300) { t -= need; need *= 2; k++; } return { broken: k, into: t, need }; }
+  // The most damage one assault can count. From Season 2's first weekend it grows with the Riftfall, by as much as that
+  // tier's foes are tougher (John, 2 Jan 2027, after Kyvia: top players who all reach the limit tie for first). Before, 600
+  // foes of a first playthrough were only about 13 Riftfall 3 foes on floor 346. It never passes the server's own ceiling
+  // (wbSrv, the same curve as fh in worldboss.js), so what the fight shows is what counts.
+  const WB_NP_FROM = '2027-02-01', wbSrv = f => 10 * (1.22 ** (f - 1) * 1.03 ** Math.max(0, f - 60) * 1.04 ** Math.max(0, f - 140)) ** .4 * 1.0108 ** (Math.max(0, f - 15) + Math.max(0, f - 40));
+  function wbCap(s, id) {
+    const f = Math.max(1, s.maxFloorEver), base = WB_CEIL * foeHp(f, false), np = id >= WB_NP_FROM ? npFoeHp(s, f) : 1;
+    return np > 1 ? Math.max(base, Math.min(base * np, WB_CEIL * wbSrv(Math.min(1500, f + 10)))) : base;
+  }
   function startAssault(s, now, name) {
     if (resting(s, now) || !alive(s).length || (s.wb && s.wb.until > now)) return false;
     const id = wbWindow(now).id, old = wbOld(id), unit = foeHp(Math.max(1, s.maxFloorEver), false);
-    s.wb = old ? { until: now + WB_TIME * 1000, score: 0, unit, name, old: true } : { until: now + WB_TIME * 1000, score: 0, name, id, k: wbBoss(id), cap: WB_CEIL * unit };
+    s.wb = old ? { until: now + WB_TIME * 1000, score: 0, unit, name, old: true } : { until: now + WB_TIME * 1000, score: 0, name, id, k: wbBoss(id), cap: wbCap(s, id) };
     s.foe = null; s.foeSwing = 0; qEv(s, 'assault', { gob: false });
     return true;
   }
   function endAssault(s, events, fell) {
     if (!s.wb) return;
     if (sgOn(s)) return endSiege(s, events, fell);
+    if (rwOn(s)) return endRising(s, events, fell ? 'fell' : s.wb.wait ? 'out' : 'left'); // walking off in the middle of a wave keeps half, like the water
     const wb = s.wb, cut = x => wb.old || !wb.cap ? Math.floor(x * 10) / 10 : Math.floor(x), score = Math.min(wb.old || !wb.cap ? WB_CAP : wb.cap, cut(wb.score));
     s.wb = null; if (s.foe && s.foe.world) { s.foe = null; s.foeSwing = 0; }
     s.stats.wbAssaults = (s.stats.wbAssaults || 0) + 1;
@@ -6046,6 +6059,7 @@
   function wbFoe(s) {
     const f = Math.max(1, s.maxFloorEver);
     if (sgOn(s)) return sgFoe(s);
+    if (rwOn(s)) return rwFoe(s);
     const nu = !s.wb.old && s.wb.cap, t = WB_TRAITS[s.wb.k || 0];
     if (s.wb.gob) return { name: s.wb.name, sprite: 'goldgoblin', world: true, gob: true, boss: false, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp: 1e300, max: 1e300, hue: 0, atk: foeDps(f, true) * FOE_SWING * 0.9, mods: [], ward: 0, wardAt: 0, sp: null, spAt: 0, spWind: null };
     return { name: s.wb.name, sprite: 'colossus', world: true, boss: false, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp: 1e300, max: 1e300, hue: 0, atk: foeDps(f, true) * FOE_SWING * (nu ? WB_ATK : 0.8), mods: [], ward: 0, wardAt: 0, sp: nu ? t.sp : null, spAt: 0, spWind: null };
@@ -6064,6 +6078,7 @@
     { name: 'East Gate', band: 'The Ironshell Drove', sprite: 'beetle', hue: 0, weak: 'mage', foes: ['Ironshell', 'Ram Beetle', 'Siege Beetle'], chief: 'The Ironshell Queen' },
   ];
   const sgOn = s => !!(s && s.wb && s.wb.sg != null);
+  const rwOn = s => !!(s && s.wb && s.wb.rw), safeOn = s => sgOn(s) || rwOn(s); // safeOn: fights where nobody dies and nothing drops
   function sgOf(y, m) { const last = Date.UTC(y, m + 1, 0), a = last - new Date(last).getUTCDay() * 864e5 - 1728e5; return { id: new Date(a).toISOString().slice(0, 10), start: a, end: a + 2592e5 }; }
   // The Siege that holds t or began last before it (the first one while there has been none), and when the next begins.
   function sgWin(t) {
@@ -6116,12 +6131,140 @@
     s.stats.sieges = (s.stats.sieges || 0) + 1;
     events && events.push({ type: 'sgend', g: w.sg, id: w.id, w: w.w, pts, ranks: w.k, fell: !!fell, ck: w.score > 0 ? Math.ceil(pts * Math.min(1, (w.ck || 0) / w.score)) : 0, iv: (w.iv || []).slice(0, 3000) });
   }
+  // ---------- Grand War seasons (John, 1 Jan 2027: "Build the full plan") ----------
+  // One row per season. Everything below reads the row, so Season 3 is a new row, its looks and its twist. from/to are
+  // midnight Eastern (infra/lambda/seasons.js keeps the same dates; infra/test/season2.test.js checks they agree).
+  // track: SEA_STEP stars a step. k: look = a wallet item the server gives, sig = Sigils (server), egg, dust, wear = worn
+  // over gear, pet = a looks-only pet's egg. Rewards can be collected until the next season begins.
+  const SEASONS = [
+    { n: 2, name: 'The Expansion', from: Date.UTC(2027, 1, 1, 5), to: Date.UTC(2027, 3, 26, 4), twist: 'rw', fest: 'thaw27', title: 't.champ2', frame: 'f.first2', track: [
+      { k: 'look', id: 'e.snowmelt' }, { k: 'dust' }, { k: 'sig', n: 5 }, { k: 'dust' }, { k: 'look', id: 't.icebreaker' },
+      { k: 'egg' }, { k: 'sig', n: 5 }, { k: 'dust' }, { k: 'dust' }, { k: 'look', id: 'f.snowmelt' },
+      { k: 'sig', n: 5 }, { k: 'egg' }, { k: 'dust' }, { k: 'sig', n: 5 }, { k: 'wear', id: 'oilskin' },
+      { k: 'dust' }, { k: 'egg' }, { k: 'sig', n: 5 }, { k: 'dust' }, { k: 'pet', id: 'otter' }] },
+  ];
+  const SEA_STEP = 4, SEA_GOAL = 2, SEA_ROOM = 1, SEA_ROOMS = 4, SEA_ROOM_WV = 3, SEA_SIEGE = 5, SEA_FEST = 10;
+  let SEA_EARLY = false; // admins try the season before it opens; never saved, like EARLY
+  const setSeaEarly = v => { SEA_EARLY = !!v; };
+  // The season whose race is running (or the next one, for an admin), and the one whose rewards can still be collected.
+  const seaNow = now => { now = now || Date.now(); return SEASONS.find(x => now >= x.from && now < x.to) || (SEA_EARLY && SEASONS.find(x => now < x.from)) || null; };
+  const seaOpen = now => { now = now || Date.now(); return seaNow(now) || SEASONS.filter(x => x.from <= now).pop() || null; };
+  const seaNext = now => { now = now || Date.now(); return SEASONS.find(x => now < x.from) || null; };
+  const seaBy = n => SEASONS.find(x => x.n === n) || null;
+  // s.sea = { n, e: 1 if begun early, st: stars, got: { step: 1 }, wk: { week: stars from rooms }, sg: { siege: 1 }, th: festival done }.
+  // A new season pays out what was reached and left on the old track (all but the server's part), then starts at zero.
+  function seaState(s, now) {
+    const x = seaOpen(now); if (!x || !s.hero) return null; now = now || Date.now(); const early = now < x.from ? 1 : 0;
+    let q = s.sea; if (!q || typeof q !== 'object' || q.n !== x.n || (q.e && !early)) {
+      const old = q && typeof q === 'object' && q.n !== x.n && seaBy(q.n); if (old) for (let i = 1; i <= old.track.length; i++) seaTake(s, i, now, old);
+      q = s.sea = { n: x.n, st: 0, got: {}, wk: {}, sg: {} }; if (early) q.e = 1;
+    }
+    if (!(q.st >= 0)) q.st = 0; for (const k of ['got', 'wk', 'sg']) if (!q[k] || typeof q[k] !== 'object') q[k] = {};
+    return q;
+  }
+  const seaMax = x => x.track.length * SEA_STEP, seaStep = (q, x) => Math.min(x.track.length, Math.floor((q ? q.st : 0) / SEA_STEP));
+  function seaStars(s, n, now) { const q = seaState(s, now), x = q && seaBy(q.n); if (!q) return 0; const was = seaStep(q, x); q.st += n; if (seaStep(q, x) > was) q.up = seaStep(q, x); return n; }
+  // Stars for a weekly goal: only weeks that began during the season count (a week begins at midnight UTC, hours before the season's own start).
+  function seaGoal(s, w, now) { const x = seaNow(now) || seaOpen(now), a = weekStart(w) + 864e5; return x && ((a >= x.from && a < x.to) || (now || Date.now()) < x.from) ? seaStars(s, SEA_GOAL, now) : 0; }
+  function seaSiege(s, id, now) { const x = seaOpen(now), q = x && seaState(s, now), t = Date.parse(id); if (!q || q.sg[id] || !(t >= x.from && t < x.to)) return 0; q.sg[id] = 1; return seaStars(s, SEA_SIEGE, now); }
+  function seaFest(s, id, now) { const x = seaNow(now), q = x && seaState(s, now); if (!q || q.th || x.fest !== id) return 0; q.th = 1; return seaStars(s, SEA_FEST, now); }
+  const seaRoomsLeft = (s, now) => { const q = seaState(s, now); return q ? Math.max(0, SEA_ROOMS - (q.wk[weekNo(now)] || 0)) : 0; };
+  function seaRoom(s, now) { const q = seaNow(now) && seaState(s, now), w = weekNo(now); if (!q || (q.wk[w] || 0) >= SEA_ROOMS) return 0; q.wk[w] = (q.wk[w] || 0) + 1; return seaStars(s, SEA_ROOM, now); }
+  const seaReady = (s, now) => { const q = seaState(s, now), x = q && seaBy(q.n); if (!q) return []; const o = []; for (let i = 1; i <= seaStep(q, x); i++) if (!q.got[i]) o.push(i); return o; };
+  const seaServer = r => r.k === 'look' || r.k === 'sig';
+  const seaDust = s => 2 * Math.round(10 + (s.maxFloorEver || 1)); // twice a weekly goal's
+  // Gives step i. The page calls it with ok once the server has given a look or Sigils. Returns what came, or { why }.
+  function seaTake(s, i, now, x0, ok, rng) {
+    const q = x0 ? s.sea : seaState(s, now), x = x0 || (q && seaBy(q.n)), r = x && x.track[i - 1]; if (!r || !q || q.got[i] || i > seaStep(q, x)) return null;
+    if (seaServer(r)) { if (!ok) return null; q.got[i] = 1; return { k: r.k, id: r.id, n: r.n }; }
+    if (r.k === 'dust') { const n = seaDust(s); q.got[i] = 1; s.dust = (s.dust || 0) + n; return { k: 'dust', n }; }
+    if (r.k === 'wear') { q.got[i] = 1; xmOf(s).own[r.id] = 1; return { k: 'wear', id: r.id }; }
+    if (!hatchOpen(s)) return { why: 'hatch' }; if (petsOf(s).eggs.length >= PET_EGGS_MAX) return { why: 'full' };
+    const g = rng || Math.random, e = r.k === 'pet' ? addEgg(s, r.id, 'common', 'gift', null, now) : addEgg(s, PET_KINDS[Math.floor(g() * PET_KINDS.length)].id, g() < 0.25 ? 'rare' : 'fine', 'gift', null, now);
+    q.got[i] = 1; return { k: 'egg', egg: e };
+  }
+
+  // ---------- Rising Water (Season 2's twist) ----------
+  // Flooded rooms: RW_DAY a day, opened whenever the player likes, up to RW_MAX saved up. Ten waves, each harder; win them
+  // before the water reaches the lantern (RW_TIME seconds of fighting, some rooms are deeper than others; the clock stops between waves). After each wave: climb
+  // out with everything or go on. If the water wins, half is kept. A wave is so many seconds (RW_WAVES) of this party's own
+  // steady damage times a roll, like the Siege's ranks, so a room asks the same of every floor and class. Each room carries one
+  // of the five hazards at full strength, so a Paladin and warded gear help. A fight is s.wb with rw: 1 and safeOn holds.
+  // s.rw = { d: UTC day, n: rooms waiting, auto: climb out after this wave (0 = ask), best }.
+  const RW_TIME = [75, 135], RW_DAY = 3, RW_MAX = 6, RW_FLOOR = 12, RW_ASK = 60, RW_HEAL = 0.15, RW_DUST = 0.25, RW_LIFE = 30 * 60e3;
+  const RW_WAVES = [5, 6, 7, 9, 11, 13, 15, 17, 19, 21], RW_HIT = [0.03, 0.032, 0.035, 0.039, 0.044, 0.05, 0.057, 0.065, 0.075, 0.086], RW_ROLL = [0.6, 1.5];
+  const RW_PAY = [0.3, 0.7, 1.2, 1.8, 2.6, 3.6, 4.8, 6.3, 8, 10]; // minutes of steady income for leaving after each wave
+  const RW_FOES = [['Melt Newt', 'slime'], ['Silt Crawler', 'beetle'], ['Cold Eel', 'eel'], ['Drift Shade', 'ghost'], ['Ice Jaw', 'eel']], RW_LAST = ['The Undertow', 'eel'];
+  const rwOpen = (s, now) => !!(s.hero && (s.maxFloorEver || 1) >= RW_FLOOR && (seaNow(now) || {}).twist === 'rw');
+  const rwDay = now => Math.floor((now || Date.now()) / 864e5);
+  function rwState(s, now) {
+    const d = rwDay(now); let q = s.rw; if (!q || typeof q !== 'object') q = s.rw = { d, n: RW_DAY, auto: 0, best: 0 };
+    if (!(q.n >= 0)) q.n = 0; if (!(q.d <= d + 1)) q.d = d; if (d > q.d) { q.n = Math.min(RW_MAX, q.n + RW_DAY * (d - q.d)); q.d = d; } q.n = Math.min(RW_MAX, Math.floor(q.n));
+    return q;
+  }
+  const rwThaw = now => { const f = festNow(now); return !!(f && f.thaw); };
+  // Sized without the room's hazard, so a hazard costs something and an aura or a ward wins it back.
+  function rwPower(s) { const w = s.wb, rm = s.room; if (w) w.dry = 1; s.room = null; try { return sgPower(s); } finally { if (w) delete w.dry; s.room = rm; } }
+  const rwNeed = (w, k) => w.D * RW_WAVES[k] * (w.ro[k] || 1);
+  function startRising(s, now, rng) {
+    if (!rwOpen(s, now) || resting(s, now) || visiting(s) || !alive(s).length || (s.wb && s.wb.until > now) || nexusOn(s)) return false;
+    if (s.hc && s.party.some(x => x && s.down[x])) return false;
+    const q = rwState(s, now); if (q.n < 1) return false; q.n--;
+    const r = rng || Math.random, hp0 = {}; for (const x of s.party) if (x) { hp0[x] = s.down[x] ? 0 : s.hp[x]; delete s.down[x]; s.hp[x] = maxHpOf(s, x); }
+    const f = []; for (let i = 0; i < 9; i++) f.push(Math.floor(r() * RW_FOES.length));
+    s.wb = { rw: 1, hz: HAZARDS[Math.floor(r() * HAZARDS.length)].id, until: now + RW_LIFE, name: 'Flooded Room', score: 0, D: 1, at: now, k: 0, left: 0, r: 0, hp0, fo: f, ro: RW_WAVES.map(() => RW_ROLL[0] + r() * (RW_ROLL[1] - RW_ROLL[0])), th: rwThaw(now) ? 1 : 0 };
+    s.wb.left = s.wb.top = Math.round(RW_TIME[0] + r() * (RW_TIME[1] - RW_TIME[0])); s.wb.D = Math.max(1, rwPower(s)); s.wb.r = rwNeed(s.wb, 0);
+    s.foe = null; s.foeSwing = 0; s.foeGap = 0; s.dots = {}; s.poison = {}; s.cc = {};
+    return true;
+  }
+  function rwSize(s, now) { const w = s.wb; if (w.wait || now < w.at + 1000) return; w.at = now; const D = rwPower(s); if (D > w.D * 1.0001) { w.r *= D / w.D; w.D = D; } }
+  // The clock. True = nothing else happens this tick (between waves, or the room is over).
+  function rwTick(s, dt, now, events) {
+    const w = s.wb; if (w.wait) {
+      // Everyone holds their breath: cooldowns, buffs and summons wait too, so a pause wins nothing.
+      const ms = dt * 1000; for (const k in s.abil) if (s.abil[k]) { if (s.abil[k].readyAt > now - ms) s.abil[k].readyAt += ms; if (s.abil[k].until > now - ms) s.abil[k].until += ms; }
+      for (const m of s.minions) m.until += ms;
+      if (now >= w.wait + RW_ASK * 1000) endRising(s, events, 'out'); return true;
+    }
+    if (!s.foe || (s.foeGap || 0) > now) return false;
+    w.left -= dt; if (w.left > 0) return false; w.left = 0; endRising(s, events, 'water'); return true;
+  }
+  function rwHurt(s, dmg, now, events) {
+    const w = s.wb; if (w.wait || w.k >= RW_WAVES.length) return; w.score += dmg; w.r -= dmg; if (w.r > 0) return;
+    w.k++; w.r = 0; s.foe = null; s.foeSwing = 0; if (w.th || rwThaw(now)) s.stats.eels = (s.stats.eels || 0) + 1;
+    const q = rwState(s, now), last = w.k >= RW_WAVES.length, auto = q.auto > 0;
+    events && events.push({ type: 'rwwave', k: w.k, last });
+    if (last || (auto && w.k >= q.auto)) return endRising(s, events, 'out');
+    if (auto) return rwGoOn(s, now); w.wait = now;
+  }
+  function rwGoOn(s, now) {
+    const w = s.wb; if (!rwOn(s) || w.k >= RW_WAVES.length || w.r > 0) return false;
+    w.wait = 0; w.r = rwNeed(w, w.k); s.dots = {}; s.poison = {}; s.cc = {}; s.foe = null; s.foeSwing = 0; s.foeGap = now + 700;
+    for (const id of s.party) if (id) { const mx = maxHpOf(s, id); delete s.down[id]; s.hp[id] = Math.min(mx, Math.max(0, s.hp[id] || 0) + mx * RW_HEAL); }
+    return true;
+  }
+  const rwLeave = (s, events) => { if (!rwOn(s) || !s.wb.wait) return false; endRising(s, events, 'out'); return true; };
+  const rwLeft = w => (w.wait || w.k >= RW_WAVES.length ? 0 : Math.max(0, Math.min(1, w.r / rwNeed(w, w.k))));
+  // What k waves are worth right now: gold for RW_PAY minutes of steady income and a little Dust.
+  function rwPay(s, k) { const m = k > 0 ? RW_PAY[Math.min(k, 10) - 1] : 0; return { gold: k > 0 ? Math.max(20 * k, Math.round(pipRate(s) * 60 * m)) : 0, dust: Math.round((10 + (s.maxFloorEver || 1)) * RW_DUST * m / 10) }; }
+  function rwFoe(s) {
+    const w = s.wb, k = Math.min(w.k, 9), F = w.th ? ['Thaw Eel', 'eel'] : k >= 9 ? RW_LAST : RW_FOES[w.fo[k]] || RW_FOES[0]; let hp = 0; for (const id of s.party) if (id) hp += maxHpOf(s, id);
+    return { name: k >= 9 ? RW_LAST[0] : F[0], sprite: F[1], hue: 170, world: true, rw: 1, boss: false, chest: false, elite: false, side: null, ambush: 0, pack: 0, hp: 1e300, max: 1e300, atk: hp * RW_HIT[k], mods: [], ward: 0, wardAt: 0, sp: null, spAt: 0, spWind: null };
+  }
+  // how: out = climbed out, water = the water reached the lantern, fell = the party went under, left = walked off mid-wave. The party goes home as it came.
+  function endRising(s, events, how) {
+    const w = s.wb, now = s.clock || Date.now(), pay = rwPay(s, w.k), half = how !== 'out'; s.wb = null; if (s.foe && s.foe.world) s.foe = null; s.foeSwing = 0; s.foeGap = now + 900; s.minions = []; s.dots = {}; s.poison = {}; s.cc = {}; if (s.hc) s.hc.dyingLoad = null;
+    for (const id of s.party) if (id) { delete s.down[id]; const mx = maxHpOf(s, id), h = (w.hp0 || {})[id]; s.hp[id] = h > 0 ? Math.min(mx, h) : mx * 0.4; }
+    const gold = half ? Math.round(pay.gold / 2) : pay.gold, dust = half ? Math.round(pay.dust / 2) : pay.dust, star = w.k >= SEA_ROOM_WV ? seaRoom(s, now) : 0, q = rwState(s, now);
+    s.gold += gold; s.stats.goldEarned += gold; s.dust = (s.dust || 0) + dust; s.stats.rwRooms = (s.stats.rwRooms || 0) + 1; s.stats.rwWaves = (s.stats.rwWaves || 0) + w.k; const best = w.k > (q.best || 0); if (best) q.best = w.k;
+    events && events.push({ type: 'rwend', how, k: w.k, gold, dust, star, best, hz: w.hz, left: w.left });
+  }
   // The gold half of the reward (the server pays the Sigils): h hours of the party's steady income, once per Siege.
   function siegePaid(s, id, r) {
     const q = s.siege = s.siege && typeof s.siege === 'object' ? s.siege : {}, got = q.got = q.got && typeof q.got === 'object' ? q.got : {}; if (got[id]) return null;
     const gold = r.h > 0 ? Math.max(500 * r.h, Math.round(pipRate(s) * 3600 * Math.min(2, r.h))) : 0;
     got[id] = 1; for (const k of Object.keys(got).sort().slice(0, -6)) delete got[k]; if (r.gk) q.gk = 1;
-    s.gold += gold; s.stats.goldEarned += gold; return { gold };
+    const stars = r.h > 0 ? seaSiege(s, id, s.clock) : 0; s.gold += gold; s.stats.goldEarned += gold; return stars ? { gold, stars } : { gold };
   }
   function rollMods(f, boss, elite, b, r) {
     let n = boss ? (f >= 20 ? 1 : 0) + (f >= 60 ? 1 : 0) + (f >= 110 ? 1 : 0) : elite ? (f >= 30 ? 1 : 0) + (f >= 100 ? 1 : 0) : (f >= 40 && r() < Math.min(0.4, 0.08 + (f - 40) / 300) ? 1 : 0);
@@ -6148,7 +6291,7 @@
       if (s.foe.lock || s.foe.wounded) return; // overkill never spills onto a lock
       const foe = s.foe, mult = (foe.boss ? (1 + relicVal(s, 'lens')) * (1 + titleVal(s, 'boss')) * (postOn(s, 'ilse') ? 1 + UNIQ_ILSE : 1) : 1) * (1 + fxOn(s, 'vuln', now || Date.now())) * (foe.world ? 1 : 1 + petTwist(s, 'ember', now)) * (1 + beastBonus(s, foe));
       let dmg = amount * mult;
-      if (foe.world && sgOn(s)) { sgHurt(s, dmg, now || Date.now(), events); drain(s, dmg); rec(dmg); return; }
+      if (foe.world && safeOn(s)) { (rwOn(s) ? rwHurt : sgHurt)(s, dmg, now || Date.now(), events); drain(s, dmg); rec(dmg); return; }
       if (foe.world) { if (s.wb.gob && gobDash(s, now || Date.now()) && !gobRogue(s)) return; s.wb.score += s.wb.old || !s.wb.cap ? dmg / s.wb.unit : dmg; drain(s, dmg); rec(dmg); return; }
       if (foe.shield > 0) dmg *= 1 - SHIELD_CUT;
       if (foe.ward > 0) { const soak = Math.min(foe.ward, dmg); foe.ward -= soak; dmg -= soak; amount = dmg / mult; if (dmg <= 0) return; }
@@ -6575,7 +6718,7 @@
   }
   // Raising costs HC_RAISE x the Hymn's mana; the extra is paid only when someone is raised.
   function hcRaiseCost(s, id, fallen, events) {
-    if (!s.hc || !fallen.length || sgOn(s)) return fallen;
+    if (!s.hc || !fallen.length || safeOn(s)) return fallen;
     const extra = AB_COST * (HC_RAISE - 1);
     if (resOf(s, id) >= extra) { s.res[id] = resOf(s, id) - extra; return fallen; }
     events && events.push({ type: 'hcnomana', id });
@@ -6605,7 +6748,7 @@
   }
   function stopRetry(s) { s.retryAt = 0; s.retryF = 0; s.heldF = 0; } // heldF: the floor that beat the party WIPE_HOLD times in a row
   function wipe(s, now, events) {
-    if (sgOn(s)) { endAssault(s, events, true); s.foeGap = now + 900; return; } // a beaten party keeps its points and its gear
+    if (safeOn(s)) { endAssault(s, events, true); s.foeGap = now + 900; return; } // a beaten party keeps its points and its gear
     // Falling to the world boss just ends the assault; the damage dealt still counts.
     // v143 Hardcore: a world boss kills like any monster, so the whole party falling is a Hardcore wipe.
     if (s.foe && s.foe.world && s.hc) { endAssault(s, events, true); return hcWipe(s, now, events); }
@@ -6863,23 +7006,23 @@
     payWages(s, dt, now, events);
     uniqTick(s, dt, now, events);
     if (s.wb && (now >= s.wb.until || resting(s, now))) endAssault(s, events);
-    if (sgOn(s)) sgSize(s, now);
+    if (sgOn(s)) sgSize(s, now); else if (rwOn(s)) { rwSize(s, now); if (rwTick(s, dt, now, events)) return; }
     if (s.unlocked.length && !(s.traits && s.unlocked.every(id => s.traits[id]))) for (const id of s.unlocked) traitsOf(s, id);
     if (!(s.pets && s.pets.first) && s.hero && hatchOpen(s)) petFirstEgg(s, events, now);
     if (s.hero) { eggFest(s, events, now); fishTick(s, now, rng, events); autoEat(s, now, events); raidTick(s, now, rng, events); }
     if (s.xmas && s.xmas.on && !xmOpen(now)) { xmLeave(s); events && events.push({ type: 'xclosed' }); }
     if (visiting(s)) return;
-    if (s.hc && !sgOn(s)) hcTick(s, now, events);
+    if (s.hc && !safeOn(s)) hcTick(s, now, events);
     if (resting(s, now)) {
       if (s.hc) hcAtCamp(s, now, events);
       for (const id of s.party) if (id) { delete s.down[id]; const mx = maxHpOf(s, id); s.hp[id] = Math.min(mx, (s.hp[id] || 0) + mx * 0.25 * (1 + campTrait(s, 'rest')) * dt); }
       s.minions = []; s.lantern = 0; s.dots = {}; s.res = {}; s.oom = {}; s.cc = {};
       return;
     }
-    if (s.foe && !atCamp(s, now)) samplePipIncome(s, now);
+    if (s.foe && !rwOn(s) && !atCamp(s, now)) samplePipIncome(s, now);
     if (s.foe && s.pets && s.pets.walk && !atCamp(s, now)) { const up = petGrow(s, dt); if (up && events && (up.up || up.lv > PET_LV_GROWN)) events.push({ type: up.up ? 'petgrow' : 'petlv', pet: up.pet, stage: up.stage, lv: up.lv }); }
     // story recruits and revivals
-    if (s.hc && !sgOn(s)) { for (const id of s.party.slice()) if (id && s.down[id] && s.down[id] <= now) { hcDie(s, id, now, events); if (!s.party.includes('you') || s.floor <= CAMP_FLOOR) return; } }
+    if (s.hc && !safeOn(s)) { for (const id of s.party.slice()) if (id && s.down[id] && s.down[id] <= now) { hcDie(s, id, now, events); if (!s.party.includes('you') || s.floor <= CAMP_FLOOR) return; } }
     else for (const id of s.party) if (id && s.down[id] && s.down[id] <= now) { delete s.down[id]; s.hp[id] = maxHpOf(s, id) * 0.4; }
     // mana and stamina come back over time; an out-of-mana healer wakes up again at RES_WAKE
     s.res = s.res || {}; s.oom = s.oom || {};
@@ -7113,7 +7256,7 @@
   // Everything else (gold, Dust, floors, levels, XP, stat points, skills, Kindling, other gear, Embers, relics, companions,
   // hires, story) starts fresh.
   const NP_KEEP = ['hero', 'heroRar', 'ladV', 'mode', 'lore', 'feats', 'settings', 'stats', 'boh', 'rosterUps', 'autoeat', 'pass', 'passTrial', 'passTrialGiven', 'sub', 'keeper', 'created', 'econ', 'wd', 'ref', 'npLog',
-    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'shards', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest', 'ttl', 'fish', 'hw', 's1Gift', 'siege', 'delve'];
+    'tonic', 'fx', 'items', 'tut', 'seenNotes', 'notesShown', 'war', 'warLive', 'warWin', 'mercy', 'mercyAt', 'surge', 'surgeAt', 'sigPend', 'sigDay', 'wbTok', 'wbLoot', 'shards', 'sentInv', 'curios', 'reno', 'hold', 'pip', 'emberSpend', 'emberSpent', 'xmas', 'gulpLoot', 'srvAt', 'srvPt', 'awayQ', 'awayLoad', 'pets', 'forge', 'fest', 'ttl', 'fish', 'hw', 'siege', 's1Gift', 'rw', 'sea', 'delve'];
   // v187 (Kyvia, 28 Dec 2026; John picked "Keep both"): Mythics go along into a New Playthrough, since a set takes over a
   // year of weekends. They keep upgrades and enchantments, but drop to the item level of floor 1 in the new tier: the
   // Armorer tempers them back up as the run gets deeper. A Hardcore Lost Pack is not part of the bag, so it stays lost.
@@ -8466,8 +8609,8 @@
   const WBY = {}; for (const l of WGOALS) for (const d of l) WBY[d.id] = d;
   const weekText = q => (WBY[q.id] ? WBY[q.id].t(q) : 'A weekly goal'), weekGo = q => (WBY[q.id] || {}).go || '';
   const weekReward = s => ({ gold: Math.max(50, Math.round(pipRate(s) * 60 * WEEK_MIN)), dust: Math.round(10 + (s.maxFloorEver || 1)) });
-  function payWeek(s, wk, q) {
-    const rw = weekReward(s); q.got = 1; s.gold += rw.gold; s.dust = (s.dust || 0) + rw.dust;
+  function payWeek(s, wk, q, now) {
+    const rw = weekReward(s); q.got = 1; { const st = seaGoal(s, wk.w, now); if (st) rw.stars = st; } s.gold += rw.gold; s.dust = (s.dust || 0) + rw.dust;
     if (wk.q.every(x => x.got) && !wk.k) { wk.k = 1; rw.kindling = WEEK_KIND; s.kindling = (s.kindling || 0) + WEEK_KIND; s.stats.weeks = (s.stats.weeks || 0) + 1; }
     return rw;
   }
@@ -8476,7 +8619,7 @@
     if (!s.hero || (s.maxFloorEver || 1) < BOUNTY_FLOOR) return { w, q: [], locked: true };
     if (!s.weekly || s.weekly.w !== w) {
       const old = s.weekly, paid = [];
-      if (old && Array.isArray(old.q)) for (const q of old.q) if (q.have >= q.n && !q.got) paid.push(payWeek(s, old, q));
+      if (old && Array.isArray(old.q)) for (const q of old.q) if (q.have >= q.n && !q.got) paid.push(payWeek(s, old, q, now));
       const was = old && Array.isArray(old.q) ? old.q.map(q => q.id) : [];
       s.weekly = { w, q: WGOALS.map((l, i) => {
         const ok = l.filter(d => !d.g || qGate(s, d)), fresh = ok.filter(d => !was.includes(d.id)), pool = fresh.length ? fresh : ok, d = pool[(w + i) % pool.length];
@@ -8486,7 +8629,7 @@
     }
     return s.weekly;
   }
-  function claimWeek(s, i, now) { const wk = weekState(s, now), q = wk.q[i]; return !q || q.got || q.have < q.n ? null : payWeek(s, wk, q); }
+  function claimWeek(s, i, now) { const wk = weekState(s, now), q = wk.q[i]; return !q || q.got || q.have < q.n ? null : payWeek(s, wk, q, now); }
   const bountyGo = b => (QBY[b.id] || {}).go || '';
   const bountyCat = b => (QBY[b.id] || {}).c || '';
 
@@ -8605,7 +8748,8 @@
     HAZ_NP, HAZ_MAX, hazChance, hazHit, HAZARDS, HAZ_BY, HAZ_FLOOR, HAZ_CHANCE, HAZ_PAY, HAZ_AURA, HAZ_CAP, HAZ_RING, HAZ_ARMOR, HAZ_UP, HAZ_LOW, HAZ_DROP, hazDepth, hazardOn, hazFull, hazAura, PAL_GUARD, palGuard, hazProt, hazCut, wardVal, rollRoom, hazardClear, makeWard,
     PATHS, pathById, pathOf, pathVal, goldBase, goldMult,
     HEAD_STEP, HEAD_FULL, headFull, headGoal, headCost, headKindling, headStarts,
-    killFoe, damageFoe, soak, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, LOADOUT_NAME_MAX, nameLoadout, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, SG_TIME, SG_PER, SG_WAVES, SG_WAVE, SG_NEED, SG_MIN, SG_FIRST, SG_FLOOR, SG_RANKS, SG_HIT, SG_RIGHT, SG_RIGHT_MAX, SG_SCAR, SG_GATES, sgOn, sgWin, sgWaveAt, sgName, sgRight, sgLeft, sgPts, sgPower, startSiege, siegePaid, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, upgradeParts, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
+    LOADOUT_NAME_MAX, nameLoadout, killFoe, damageFoe, soak, dropGear, retryLater, stopRetry, RETRY_AFTER, packFind, setLike, makeFoe, lockFoe, goblinFoe, wlFoe, WIPE_HOLD, LOADOUT_FREE, LOADOUT_PASS, loadoutSlots, saveLoadout, wearLoadout, offlineGoldPerSec, regold, WB_TIME, WB_COOL, WB_HP1, WB_CAP, WB_HP1R, WB_BEST, WB_CEIL, wbCap, WB_NP_FROM, WB_NPC, WB_WEAK, WB_RESIST, WB_TRAITS, wbOld, wbBoss, wbMult, wbWindow, wbName, wbPhase, startAssault, SEASONS, SEA_STEP, SEA_GOAL, SEA_ROOM, SEA_ROOMS, SEA_ROOM_WV, SEA_SIEGE, SEA_FEST, setSeaEarly, seaNow, seaOpen, seaNext, seaBy, seaState, seaMax, seaStep, seaStars, seaRoomsLeft, seaReady, seaServer, seaDust, seaTake,
+    RW_TIME, RW_DAY, RW_MAX, RW_FLOOR, RW_ASK, RW_ROLL, RW_WAVES, RW_HIT, RW_PAY, rwOn, safeOn, rwOpen, rwState, rwThaw, startRising, rwGoOn, rwLeave, rwLeft, rwNeed, rwPay, SG_TIME, SG_PER, SG_WAVES, SG_WAVE, SG_NEED, SG_MIN, SG_FIRST, SG_FLOOR, SG_RANKS, SG_HIT, SG_RIGHT, SG_RIGHT_MAX, SG_SCAR, SG_GATES, sgOn, sgWin, sgWaveAt, sgName, sgRight, sgLeft, sgPts, sgPower, startSiege, siegePaid, endAssault, GOBLIN_FLOOR, GOBLIN_CHANCE, GOBLIN_TIME, GOBLIN_GOLD, ECON_AT, campCost, CAMP_FREE_FLOOR, resting, KEEPER, keeperOn, keeperMult, BOUNTY_FLOOR, BOUNTY_HOURS, BOUNTY_MS, bountyWin, bountyState, bountyReward, claimBountyAt, bountyText, qFreshLv, MERCH_FLOOR, MERCH_LIFE, MERCH_OFF, merchantTick, merchantBuy, SHIELD_FLOOR, SHIELD_CUT, SHIELD_TAP, SHIELD_DECAY, DOT_VS, dotMult, CC, ccOf, stunned, disarmed, addCC, GHOST_FLOOR, GHOST_LIFE, GHOST_MAX, GHOST_STATS, ghostSap, ghostTick, ghostBreak, HERO_DPS, RES_KIND, RES_MAX, RES_REGEN, AB_COST, SPEC_COST, HEAL_DRAIN, RES_WAKE, resKind, resOf, resRegen, oom, wearTotals, wearVal, MODS, SPECIALS, SPECIAL_WARN, SPECIAL_FLOOR, SPECIAL_CHANCE, DOTS, DOT_FIGHTS, BOSS_SPECIAL, BODY_SPECIAL, FOE_SPECIAL, specialTick, LOCK_FLOOR, LOCK_CHANCE, LOCK_TIME, LOCK_TAP, LOCK_SKIP, LOCK_SIGIL, LOCK_GOLD, lockGold, lockDust, lockRogue, SHUFFLE_EVERY, SHUFFLE_WARN, SHUFFLE_TIME, SHUFFLE_GAP, shuffler, shuffleTime, shufBase, shufRestore, shuffleTick, ACT_ONE_END, ACT_TWO_AT, actTwoOpen, STORY_END, STORY_ITEM, ACTS, actOf, setEarly, isEarly, floorCap, storySide, endingOf, storyDone, CRYSTAL_HP, CRYSTAL_ATK, CRYSTAL_MOD_EVERY, CRYSTAL_MARKS, crystalOpen, canOpenCrystal, openCrystal, crystalDepth, DEEP_HP, DEEP_ATK, deepHp, deepAtk, CHEST_BASE, MOTH_MAX, CHEST_MAX, EV_DAY, evOk, dayLimits, chestChance, JOB_SETS, JOB_SET_TWO, JOB_SET_THREE, jobGear, jobSetCount, rollJobSet, rollGear, SLOTS, POS, SLOT_NAME, posType, fitsPos, normItem, itemStats, itemScore, weightOf, wornAt, wornPos, openPos, replaces, robeOn, bestKit, gearPctOf, bagCap, BAG_STEP, BAG_UPS_MAX, bagUpCost, buyBag, unlockCost, unlockSlot, unlocksOf, CLOTH, RARITY, SETS, LORE, GEAR_CAP, UP_MAX, gearName, gearPct, equip, unequip, upgrade, upgradeCost, upgradeParts, salvage, salvageValue, toggleLock, mergeable, mergeRisk, mergeItems, massMergePlan, isUpgrade, autoScrapHit, autoScrapPack, REGION_SETS, RSET_SLOTS, rsetTwo, rsetFour, rsetCounts, rsetBonus, gearGold, regionSetAt, rollRegionSet, rollGoblinSack, GOBLIN_SACK_CHANCE, GOBLIN_SACK_GOLD, RSET_DROP, lootBonus, rarOdds, regionLoot, dustValue, enchCost, ENCH, sockets, enchList, enchText, enchTotals, disenchant, enchDirty, ITYPES, tyOf, usersOf, usable, classLocked, SHOP_FX, FIELD_FX, atShop, enchCostAt, fieldTier, wearer, itemOf, setCount, setBonus, gearMult, startGame, addGuest, dismissGuest, registerHero, isGuest, NPC_POWER, milestoneMult, nextMilestone, abilityActive, abilityDuration, featCount, critChance, partyMult, lvl, alive, gearRating,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   // v144: frozen in the browser, so the game's rules can't be swapped out from the console (e.g. a gold formula).

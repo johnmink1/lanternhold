@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- lh-build 202701011710 -->
+<!-- lh-build 202701021631 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -17,15 +17,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#04070d">
 <!-- lhmove: head.js restores progress handed over from the old address. No inline scripts here: Discord's Activity frame blocks them. -->
-<script src="head.js?v=202701011710"></script>
+<script src="head.js?v=202701021631"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="app/apple-180.png">
 <meta name="apple-mobile-web-app-title" content="Lanternhold">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=202701011710">
-<link rel="stylesheet" href="paper.css?v=202701011710">
-<link rel="stylesheet" href="page.css?v=202701011710">
+<link rel="stylesheet" href="style.css?v=202701021631">
+<link rel="stylesheet" href="paper.css?v=202701021631">
+<link rel="stylesheet" href="page.css?v=202701021631">
 </head>
 <body>
 <div id="app">
@@ -90,6 +90,7 @@
         <div class="nextrow"><button class="nextstep" id="nextstep" hidden></button></div>
         <div class="hint" id="hint">Tap to strike</div>
         <i class="roomglow" id="roomglow" hidden></i>
+        <i class="rwwater" id="rwwater" hidden aria-hidden="true"></i>
         <div class="achips" id="achips"><button class="achip roomchip" id="roomchip" type="button" hidden></button><button class="achip roomchip" id="coldchip" type="button" hidden></button><button class="achip xmchip" id="xmchip" hidden></button><button class="gobhunt achip" id="gobhunt" hidden></button><button class="wbbar achip" id="wbbar" hidden></button><button class="wbbar gobbar achip" id="gobbar" hidden></button><button class="achip threatchip" id="threatchip" hidden></button></div>
         <i class="klant" id="keeperbar" hidden role="img" aria-label="The Lantern Keeper is here"></i>
         <i class="klant blant" id="bannerlamp" hidden role="img" aria-label="Banner lantern"></i>
@@ -100,6 +101,7 @@
       <div class="foe">
         <div class="restcard" id="restcard"></div>
         <div class="enchpanel picker" id="enchpanel" hidden></div>
+        <div class="rwask" id="rwask" hidden></div>
         <div class="foename"><span id="foename">Cellar Gloop</span><span class="tag" id="foetag"></span></div>
         <div class="foemods" id="foemods"></div>
         <div class="bar hp"><i id="hpbar"></i><b id="wardbar"></b><span id="hptext">10 / 10</span></div>
@@ -294,26 +296,26 @@
 </svg>
 
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<script src="config.js?v=202701011710"></script>
+<script src="config.js?v=202701021631"></script>
 <!-- Discord Activity: always loaded, both files do nothing outside Discord (boot.js checks the address). Discord's frame blocked them when head.js wrote them in with document.write. -->
-<script src="discord/sdk.js?v=202701011710"></script>
-<script src="discord/boot.js?v=202701011710"></script>
-<script src="music.js?v=202701011710"></script>
-<script src="core.js?v=202701011710"></script>
-<script src="sprites.js?v=202701011710"></script>
-<script src="vector.js?v=202701011710"></script>
-<script src="holdart.js?v=202701011710"></script>
-<script src="townmap.js?v=202701011710"></script>
-<script src="herocard.js?v=202701011710"></script>
-<script src="fishart.js?v=202701011710"></script>
-<script src="fx.js?v=202701011710"></script>
-<script src="look.js?v=202701011710"></script>
-<script src="rig.js?v=202701011710"></script>
-<script src="beast.js?v=202701011710"></script>
-<script src="stage.js?v=202701011710"></script>
-<script src="delve.js?v=202701011710"></script>
-<script src="delveui.js?v=202701011710"></script>
-<script src="ui.js?v=202701011710"></script>
-<script src="intro.js?v=202701011710"></script>
+<script src="discord/sdk.js?v=202701021631"></script>
+<script src="discord/boot.js?v=202701021631"></script>
+<script src="music.js?v=202701021631"></script>
+<script src="core.js?v=202701021631"></script>
+<script src="sprites.js?v=202701021631"></script>
+<script src="vector.js?v=202701021631"></script>
+<script src="holdart.js?v=202701021631"></script>
+<script src="townmap.js?v=202701021631"></script>
+<script src="herocard.js?v=202701021631"></script>
+<script src="fishart.js?v=202701021631"></script>
+<script src="fx.js?v=202701021631"></script>
+<script src="look.js?v=202701021631"></script>
+<script src="rig.js?v=202701021631"></script>
+<script src="beast.js?v=202701021631"></script>
+<script src="stage.js?v=202701021631"></script>
+<script src="delve.js?v=202701021631"></script>
+<script src="delveui.js?v=202701021631"></script>
+<script src="ui.js?v=202701021631"></script>
+<script src="intro.js?v=202701021631"></script>
 </body>
 </html>

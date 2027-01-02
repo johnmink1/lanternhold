@@ -6,6 +6,24 @@ This handoff stands on its own for the new Lanternhold project. v175 went live 2
 
 From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everything about the game: code and releases, the wiki, the AWS backend, promotion and itch.io, and player feedback. The Born 2 Game project no longer takes Lanternhold work. This repo is the project's repository, and this file is the long-form memory: update it when something lasting changes (a new system, a deploy, a decision from John).
 
+## v213 (not shipped yet): Season 2, "The Expansion", Feb 1 to Apr 25, 2027 (John picked "Build the full plan", 1 Jan 2027)
+
+Plan: https://claude.ai/artifact/QdLsiwirfDXcos1fYgXhHU . PR #283, built on v211 (live). Must be live by Jan 31. Looks, room pay and dials were proposed by Claude.
+
+- **Rising Water** (the twist, `tw: 'rw'`): from floor `RW_FLOOR` 12, 3 rooms a day at midnight UTC, 6 saved at most. Ten waves on the Siege's sizing (foes match the party, `sgPower`), so depth does not matter. The water is one clock for the whole room (`RW_TIME`, 75 to 135 s, drawn per room) and stands still between waves. After a wave: climb out with all, or go on. Water wins, party falls, or leaving mid-wave (closing the game too): half. `safeOn(s)` = Siege or flooded room: nobody dies, nothing drops, no hero XP. `endRising` pays. One hazard per room at a fixed strength.
+- Dials: `RW_WAVES` (seconds of party damage per wave), `RW_ROLL` (spread), `RW_HIT`, `RW_PAY` (minutes of income by wave; a full day is about 30 at most). Simulated over weak, middle and deep parties of every class: nearly all end at wave 6 to 10, average 7.3 to 8.8, and depth makes no difference. Healers and Paladins do a little better.
+- Idle: `s.rw.auto` climbs out after the chosen wave; an unanswered question climbs out after `RW_ASK` 60 s.
+- **Stars and track**: 20 steps of `SEA_STEP` 4 stars. Weekly goals `SEA_GOAL` each, a room with `SEA_ROOM_WV` waves 1 (`SEA_ROOMS` a week), a Siege `SEA_SIEGE`, the season's festival `SEA_FEST`. 80 needed of 145. Save: `s.sea`, `s.rw` (kept through Riftfall). Looks and Sigils are claimed from the server (`POST /season/claim`, once per account, wallet marker `x.s2.<step>`); Dust, eggs and the cloak are given by the game. Not sold, and no stats on anything.
+- The server checks that the season is open, that the hero has played it, and that the step is possible by that date. It does not see stars themselves, so a cheater could take looks and 25 Sigils early.
+- **Thaw** (Mar 14 to 21): its 40 eels first live on floor 101, which 9 of 17 board heroes had not reached on 1 Jan. Now each wave won in a flooded room counts as an eel, and finishing gives a Thaw egg.
+- Also in this release: the world boss damage limit that grows with the Riftfall (PR #292, see the world boss notes below). It starts the weekend of Feb 5, so v213 must be live by Feb 4.
+- **Christmas wear** can be put on again outside the event: Gear tab, Extra wear. It was stuck after Dec 28.
+- **AWS**: `infra/deploy/season2/server.sh`, by Jan 28, AFTER `v211/all.sh`. It replaces only `lanternhold-season`, lets it read one hero, and adds one route. Do not run `v211/all.sh` or `season1/server.sh` again after it: they put the old season function back. Until it runs, collecting a look says "opens soon" and loses nothing.
+- **Season 3 and 4**: add one row to `SEASONS` in `core.js` and one in `infra/lambda/seasons.js` (dates, name, twist, festival, prizes, 20 steps), the looks, and a new twist if `tw` is not 'rw'. Screens, boards, prizes, the admin winners list and the war room read the row. `save.js` must be deployed before Season 3 (it now names the season field by date; the live one only knows Season 2). Harvest (Oct 24 to 31) would start on Season 4's last day if Season 4 ends Oct 24: move it to Oct 16 to 23.
+- Admin: the Season card has a switch per season. Admins can open the season early on their own account (`setSeaEarly`).
+- **Measure**: players online, weekly goals finished and days played, Jan 11 to 17 against Feb 15 to 21. Target: half of active players at step 5 by Feb 28. If fewer, lower `SEA_STEP` to 3.
+- Tests: `tests/rising.test.js`, `infra/test/season2.test.js`, `tests/ui/season2.ui.js` (real server code).
+
 ## v211 (shipped 1 Jan 2027): the bundle, and its ONE AWS paste
 
 - In it: #269 season end, #270 stat gear mass scrap, #271 install and alerts, #272 loadout names, #273 share card, #274 Siege, #277 welcome back, #278 Daily Delve, #275 the open Market, #281 Discord version fixes and the Terms page. Each has its own section below.
@@ -49,7 +67,8 @@ From 24 Nov 2026, John's Claude project **Lanternhold** is the home for everythi
 
 - `wbPhase` in core.js stopped counting at 30 phases (about 1.07e18 total damage), so past 2.1e18 the last phase showed less than 0% left. It now counts on. Only the display was wrong: the boss never dies, it falls back on Monday, and `worldboss.js` and `loot.js` still stop at 30 phases, which only matters for the claim's gold (x(1 + phases)).
 - The fight also showed damage past the assault's ceiling (`WB_CEIL` 600 x foeHp of the deepest floor), which never counts. `wbDealt` in ui.js stops there and adds "(max)"; the boss window names the ceiling.
-- The ceiling ignores the Riftfall tier on purpose so far: on floor 346, 600 first-playthrough foes are about 13 Riftfall 3 foes. Changing it is John's call. The server's own ceiling still uses the old, steeper curve (`fh`), so it sits above the game's and never cuts anything.
+- **From the first Season 2 weekend (5 Feb 2027, `WB_NP_FROM`) the ceiling grows with the Riftfall** (John picked "Raise it in Season 2", 2 Jan 2027; held for v213): `wbCap` in core.js multiplies it by `npFoeHp` at the deepest floor, 45.5 times for Riftfall 3 on floor 346. Before, that was about 13 Riftfall 3 foes, and top players who all reached it would tie. It switches by date, so shipping it early changes nothing in Season 1.
+- `wbCap` never passes the server's own ceiling (`fh` in worldboss.js, still the old, steeper curve), so the whole raise applies from about floor 230 for Riftfall 1 to 3; at floor 150 it is 3.6 times at most, at 170 2.7 times. Giving shallower heroes the rest means teaching worldboss.js the Riftfall tier (an AWS step). Test: `tests/wbcap.test.js`.
 - `lootBoss` gave the weekend egg and pet gear the odds of 0 phases every time: it worked the phases out from the Mythic chance, which v125 cut to 3%. It now uses `r.ph` from the server, as the Guide says (pet gear 2% to 12% Mythic by phases broken).
 - Tests: `tests/ui/worldboss.ui.js`, `tests/ui/bossloot.ui.js`.
 
